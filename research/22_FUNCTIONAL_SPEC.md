@@ -46,9 +46,8 @@ Verification has two forms. Kuwaiti companies are checked once on registration, 
 | Document | A submitted, signed document with what was read from it; corrections make new versions | version chain; fingerprint |
 | Request | A link to a party for the items it owes on one file, e-mailed when it isn't on Sila | open, done; sent, opened |
 | Check | The result of one file check (§6.2), with the documents it read | pass, warn, fail, pending |
-| Declaration | The broker's declaration steps, recorded from MicroClear | not ready, draft, approved, filed, audited, released |
-| Duty | MicroClear's payment request | amount; paid |
-| Port | Arrival notice charges and free days, charges paid, original handed in, collected, container returned | dates of each step |
+| Declaration | The broker's declaration, prepared and approved in Sila, then filed in MicroClear from the sheet (ADR 0024) | not ready, draft, approved (declared; Sila's last step) |
+| Duty estimate | Worked out by Sila from the tariff and the CIF value in the checked documents | amount |
 | Originals | Where the paper bills of lading are | courier, bank, telex; received |
 | Bank case | A letter of credit or documentary collection at the importer's bank | waiting, examining, discrepant, payable, released; waiver |
 | Document set for a bank | The documents picked for a bank, each at its version then, with Sila's pre-check against the terms (16 §5.1) | reference; documents; pre-check; maker; a bank outside the case and its reference |
@@ -117,16 +116,12 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Switch the eBL to paper | The holder | Active | Paper originals |
 | Ask for an amendment | The holder (eBL) or importer's side | Issued | Back to draft; the issuer's link reopens |
 
-### Declaration, duty and port
+### Declaration
 
 | Action | Who | When | What it changes |
 |---|---|---|---|
 | Prepare the declaration sheet | The file's broker | Every item checked | Draft |
-| Approve and sign | A licensed broker at the file's brokerage | Draft | Approved |
-| Record the filing | The file's broker | Approved | Temporary number and MicroClear's duty |
-| Record the audit result | The file's broker | Filed | Declaration number, outcome, inspection day |
-| Record the release | The file's broker | Audited, goods arrived, duty paid (or none) | Released |
-| Record duty paid, charges paid, original handed in, originals received, goods collected, container returned | Importer's side | In order: collected after release, returned after collected; each once | Port dates; the agent asked for the delivery order once it can issue it |
+| Approve and sign | A licensed broker at the file's brokerage | Draft | Approved: the file is declared and archived; the broker files it in MicroClear from the sheet (ADR 0024) |
 | Download the declaration data (WCO) | The broker; customs | | Nothing: a file to take into a customs system |
 
 ### Bank

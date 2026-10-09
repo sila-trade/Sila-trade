@@ -40,9 +40,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // passenger car tyres, from Kuwait's tariff
     const swap = async (from, to) => { if (from) await p.getByRole("button", { name: `Remove ${dotted(from)}` }).click(); await pickGoods(p, [to]); await p.waitForTimeout(300); return need(); };
     t = await swap(null, "401110100000");
-    ok(/Regulated products \(KUCAS\) .*Certificate of conformity/.test(t), `${tag} tyres: the KUCAS certificate of conformity`);
+    ok(/Regulated products \(KUCAS\) .*Technical inspection report/.test(t) && !/Certificate of conformity/.test(t), `${tag} tyres: the KUCAS inspection report (PAI's certificate follows in its own system)`);
     t = await swap("401110100000", "040120910000");
-    ok(/Food and drink .*(Food release|PAFN).*Health certificate/i.test(t) && !/Certificate of conformity/.test(t), `${tag} long life milk: food release and health certificate instead`);
+    ok(/Food and drink .*Health certificate/i.test(t) && !/Food release|Technical inspection report/.test(t), `${tag} long life milk: the health certificate instead (PAFN's release follows in its own system)`);
     t = await swap("040120910000", DESKS);
     ok(/General goods No approval needed for these goods/.test(t), `${tag} desks: no approval`);
     await swap(DESKS, "401110100000");
@@ -55,7 +55,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/By road .*(Road consignment note|CMR)/.test(t), `${tag} by road: road consignment note`);
     await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
     await p.getByRole("button", { name: /^CIF/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(!/Insurance certificate/.test(t) && /Arrival notice Before declaration · The carrier.s shipping agent/.test(t), `${tag} CIF: no insurance certificate (valued on the invoice)`);
+    ok(!/Insurance certificate/.test(t) && !/Arrival notice/.test(t) && /Delivery order/.test(t), `${tag} CIF: no insurance certificate (valued on the invoice), the delivery order and no arrival notice`);
     // the deal: the terms grouped by who books the transport, then the payment; what they mean together, in lines
     const main = async () => p.locator("main").innerText();
     ok(/You book the transport[\s\S]*EXW[\s\S]*FOB[\s\S]*The supplier books the transport[\s\S]*CFR[\s\S]*CIF/.test(await main()), `${tag} terms grouped by who books the transport`);

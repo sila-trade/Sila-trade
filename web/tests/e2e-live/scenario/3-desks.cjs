@@ -3,8 +3,8 @@
 // documents; the broker sends the certificate of origin back once; the forwarder drafts the house bill in Sila, the
 // supplier asks for a change, approves the corrected draft, and it is issued on paper; the supplier makes its document
 // set for its own bank; Rawabi shares the shipping documents with Dasman Bank, which examines and pays in its own
-// system, and records the originals collected; customs' valuation officer asks the broker a question; the broker
-// declares, the duty is paid, the goods released and collected, the container returned.
+// system; customs' valuation officer asks the broker a question; the shipping agent issues the delivery order; the
+// licensed broker approves the declaration, Sila's last step.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -159,11 +159,6 @@ stage("desks", async (k) => {
     ok(!/Record the discrepancies|Waive the discrepancies/.test(bt), "the bank's examination stays in its own system: nothing to decide in Sila");
     await shot(bk, "desks-bank-documents");
   }
-  // paid at the bank, Rawabi collects the paper originals there and records them
-  if (await F.press(imp, `/trade/shipment/?id=${id}`, /^Mark received$/)) {
-    const got = await until(col, (st) => !!F.fileOf(st, id)?.originals?.receivedAt);
-    ok(!!F.fileOf(got, id)?.originals?.receivedAt, "Rawabi collects the originals from its bank and records them received");
-  } else ok(false, `Rawabi can't record the originals: ${await seen(imp, 30)}`);
   // the credit is settled: Rawabi closes the bank's space, and the bank's link shows nothing of the file any more
   if (await F.press(col, `/trade/shipment/?id=${id}#documents`, /^Close the space$/)) {
     if (bm?.link) { await go(bk, bm.link, 1800); ok(/This space is closed/.test(await main(bk)), "Rawabi closes Dasman Bank's space: its link shows nothing of the file"); }
@@ -185,46 +180,27 @@ stage("desks", async (k) => {
     ok((F.fileOf(ans, id)?.customs?.questions ?? []).some((x) => x.state === "answered" && /JX-PI-2026-0612/.test(x.answer?.text?.en ?? "")), "the broker answers; the valuation officer sees the answer");
   } else ok(false, `the valuation officer can't ask: ${await seen(valuer)}`);
 
-  // ---------------------------------------------------------------- arrival, declared, the duty, released, collected, the container
+  // ---------------------------------------------------------------- arrival, the delivery order, declared: Sila's last step
   const sig = F.item(await k.state(col), id, "SIG");
   ok(!sig || sig.state === "checked", `the importer's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
   // the voyage, compressed: the vessel is two days out when its ETA firms up
   await go(fw, `/request/?t=${o.fwdTok}`);
   await fw.getByLabel("New arrival date").fill(day(2));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
-  // the agent at Shuwaikh the forwarder named: the arrival notice and the delivery order, from its own link
+  // the agent at Shuwaikh the forwarder named: the delivery order, from its own link
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === ctx.orgs.shamiya));
   const agReq = named.requests.find((r) => r.shipment === id && r.to === ctx.orgs.shamiya);
   ok(F.fileOf(named, id)?.agent === ctx.orgs.shamiya, `${f.agent.name}, from Sila's directory, is the file's shipping agent with its own link`);
   const ag = await k.page("agent");
-  const an = C.certificate(null, { title: "Arrival notice", number: "SMA-AN-26-5120", date: day(0), issuer: f.agent.name, lines: ["Shuwaikh Port", "Kuwait"],
-    text: `${f.vessel} voyage ${f.voyage} arrives at Shuwaikh Port. Container ${f.container} for ${C.RAWABI.name}. Charges KWD 142.750; free time until ${day(9)}; empty return by ${day(16)}.` });
-  await F.onLink(ag, agReq?.token, "Arrival notice", await k.pdf("desks-arrival.pdf", an), async (p) => { await p.fill("#e-number", "SMA-AN-26-5120"); await p.fill("#n-charges", "142.75"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.agent.contact);
-  await until(brk, (st) => F.item(st, id, "ARRIVAL")?.state === "checked");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the agent's charges"); }
-  else ok(false, `the broker can't mark the charges paid: ${await seen(brk, 30)}`);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark handed in/)) { const hi = await until(brk, (st) => !!F.fileOf(st, id)?.port?.originalAt); ok(!!F.fileOf(hi, id)?.port?.originalAt, "and hands in the original bill Rawabi collected from its bank"); }
-  else ok(false, `the broker can't mark the original bill handed in: ${await seen(brk, 30)}`);
   await F.onLink(ag, agReq?.token, "Delivery order", await k.pdf("desks-do.pdf", C.certificate(null, { title: "Delivery order", number: "SMA-DO-26-5120", date: day(0), issuer: f.agent.name, lines: ["Shuwaikh Port", "Kuwait"], text: `Deliver container ${f.container} to ${C.RAWABI.name} or ${C.BROKER.name}.` })), async (p) => { await p.fill("#e-number", "SMA-DO-26-5120"); }, f.agent.contact);
   await until(col, (st) => F.item(st, id, "DO")?.state === "checked");
   await F.release(col, id, [/^Customs/]);
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
-  const { est } = await F.declare(clerk, brk, id, { temp: "TD-26-1015120", duty: "297.450" });
+  const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff: 5% on furniture (${est})`);
   await go(imp, `/trade/shipment/?id=${id}`, 2000);
-  ok(/Pay the duty: KWD.297\.450/.test(await main(imp)), "the importer's next step: pay the duty MicroClear calculated");
-  await imp.getByRole("button", { name: /^Mark as paid/ }).first().click(); await imp.waitForTimeout(1500);
-  const paid = await until(imp, (st) => !!F.fileOf(st, id)?.declaration.duty?.paidAt);
-  ok(!!F.fileOf(paid, id)?.declaration.duty?.paidAt, "the importer pays the duty on KGAC's eServices and marks it");
-  await F.result(brk, id, "KW-26-1015120");
-  await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods"); }
-  else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
-  if (await F.press(col, `/trade/shipment/?id=${id}`, /^Mark returned/)) {
-    const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.returnedAt);
-    ok(!!F.fileOf(fin, id)?.port?.returnedAt, `the empty container is returned: ${id} is done`);
-  } else ok(false, `no way to mark the container returned: ${await seen(col, 30)}`);
+  ok(/Declared/.test(await main(imp)) && /Nothing more is needed from you on Sila/.test(await main(imp)) && !/Pay the duty/.test(await main(imp)), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "desks-done");
   void [B];

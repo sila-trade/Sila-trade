@@ -55,8 +55,8 @@ describe("a document sent into a file", () => {
   });
 
   it("tells the broker what waits for the importer's release, and that the file is ready once it has it", () => {
-    // everything the declaration is made from, sent by whoever owes it, in the order it comes (the agent's charges paid on
-    // its arrival notice, the bill handed in, before its delivery order); a correction is sent again where Sila caught one
+    // everything the declaration is made from, sent by whoever owes it, in the order it comes (the delivery order last);
+    // a correction is sent again where Sila caught one
     const by = (org: string) => (org === supplier.org ? supplier : { org, person: Object.values(st.people).find((p) => p.org === org)!.id });
     const due = () => file().checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && gateOf(i) !== "release");
     for (let round = 0; round < 4 && due().length; round++) {
@@ -65,8 +65,6 @@ describe("a document sent into a file", () => {
         i.type === "BL" ? { originals: { how: "courier", ref: "DHL 7730118842" } } : undefined);
       for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
     }
-    if (!file().port?.paidAt) COMMANDS.recordPort(st, imp, FILE, "paid");
-    if (file().originals && file().originals!.how !== "telex") { COMMANDS.recordPort(st, imp, FILE, "received"); COMMANDS.recordPort(st, broker, FILE, "original"); }
     for (const i of due()) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");
     expect(due()).toEqual([]);
     expect(file().wentAhead, JSON.stringify(file().wentAhead?.map((w) => w.open.map((o) => o.reason.en)))).toBeUndefined();
@@ -170,14 +168,14 @@ describe("what the rules of a step give a party without a release", () => {
   });
 });
 
-describe("the shipping agent's arrival notice and delivery order", () => {
-  it("reach the broker clearing the goods as the agent sends them; the importer isn't asked to release them", () => {
+describe("the shipping agent's delivery order", () => {
+  it("reaches the broker clearing the goods as the agent sends it; the importer isn't asked to release it to the broker", () => {
     const agent = { org: "gma", person: "p-gma" };
     expect(file().agent).toBe("gma");
-    COMMANDS.submitDocument(st, agent, FILE, itemOf("ARRIVAL").key, { name: "an.pdf", size: 1000 }, "link", undefined, { number: "GMA-AN-1" });
-    const an = itemOf("ARRIVAL").doc!;
-    expect(seesDoc(st, file(), "mirqab", an)).toBe(true);
-    expect(seesDoc(st, file(), CUSTOMS, an)).toBe(false);
-    expect(toRelease(st, file()).some((r) => r.doc === an)).toBe(false);
+    expect(file().checklist.map((i) => i.type)).not.toContain("ARRIVAL");
+    COMMANDS.submitDocument(st, agent, FILE, itemOf("DO").key, { name: "do.pdf", size: 1000 }, "link", undefined, { number: "GMA-DO-1" });
+    const order = itemOf("DO").doc!;
+    expect(seesDoc(st, file(), "mirqab", order)).toBe(true);
+    expect(toRelease(st, file()).find((r) => r.doc === order)?.to ?? []).not.toContain("mirqab");
   });
 });

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
-import { docOf, orderWaits, runChecks } from "@core/engine";
+import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
 import { clock, resetEnv } from "@core/env";
 import { kybStatus, UNCHECKED } from "@core/kyb";
@@ -232,17 +232,6 @@ describe("found on a live run", () => {
     expect(st.requests.filter((r) => r.shipment === id && r.to === abroad && r.state === "open").every((r) => !r.keys.some((k) => s.checklist.find((i) => i.key === k)?.owner === agent))).toBe(true);
     // the agent hears of the file from its request, not as a correction
     expect(st.notices.filter((n) => n.org === agent).map((n) => n.title.en)).not.toContainEqual(expect.stringMatching(/^Details corrected/));
-  });
-  it("a sea waybill issued in Sila: the delivery order waits for no original, even where the waybill isn't seen", () => {
-    const s = structuredClone(st.shipments.find((x) => x.mode === "sea" && x.checklist.some((i) => i.type === "BL"))!);
-    s.port = { ...(s.port ?? {}), paidAt: new Date(clock()).toISOString() } as never;
-    s.originals = undefined;
-    s.checklist.find((i) => i.type === "BL")!.doc = "DOC-not-seen";
-    const bl = { ...(s.bl ?? {}), state: "issued", kind: "swb" };
-    s.bl = bl as never;
-    expect(orderWaits(s, { docs: {} })).toBeUndefined();
-    bl.kind = "paper";
-    expect(orderWaits(s, { docs: {} })).toBe("bill");
   });
   it("a shipped bill of lading is issued once the goods are on board, not before", () => {
     const day = (d: number) => new Date(clock() + d * 864e5).toISOString().slice(0, 10);

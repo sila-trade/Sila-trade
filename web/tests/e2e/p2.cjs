@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await shot("trade-home");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await shot("imp-0412-overview");
     await p.getByRole("tab", { name: /Documents/ }).click(); await shot("imp-0412-documents");
-    await p.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await shot("imp-0412-sheet-coc", false);
+    await p.locator("main button", { hasText: "Inspection report" }).first().click(); await shot("imp-0412-sheet-ktir", false);
     await p.keyboard.press("Escape");
     await as("broker", "mirqab", "p-khalid");
     await p.goto(B + "/broker/", { waitUntil: "networkidle" }); await shot("broker-desk");

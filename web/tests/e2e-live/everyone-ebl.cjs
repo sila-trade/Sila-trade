@@ -2,7 +2,7 @@
 // supplier and its forwarder finish sign-up from their links and Sila verifies them, so the bill of lading is issued
 // in Sila as an eBL to order: the supplier holds it until paid, then endorses it to the importer, whose broker
 // surrenders it to the forwarder for the delivery order. PAFN checks the documents and plans its sample before
-// arrival and records its result after. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl.cjs
+// arrival; the licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -235,16 +235,6 @@ let t;
   const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
   const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
-  await fwdDoc("Arrival notice", "NSCM-AN-26-9881", async () => { await ag.fill("#n-charges", "96.25"); await ag.fill("#n-free", day(9)); if (await ag.locator("#n-return").count()) await ag.fill("#n-return", day(14)); });
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const pay = brk.getByRole("button", { name: /Mark as paid/ });
-  await pay.first().waitFor({ timeout: 10000 }).catch(() => {});
-  if (!(await pay.count())) { console.error("BRK AT", brk.url(), JSON.stringify(await brk.locator("main button").allInnerTexts())); await brk.screenshot({ path: `${t.OUT}/ebl-debug-pay.png`, fullPage: true }); }
-  ok(await pay.count() > 0, "the broker's next step: pay the agent's charges from its arrival notice");
-  if (await pay.count()) { await pay.first().click(); await brk.waitForTimeout(1500); }
-  // the arrival notice reached the importer first: it releases it to the broker and customs
-  await release(col, PW.colleague, fileId, [/^Customs/]);
   // the importer holds the eBL: it surrenders it to the agent at Shuwaikh for the delivery order
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   const surrender = col.getByRole("button", { name: /^Surrender to Gulf Gateway/ });
@@ -258,10 +248,10 @@ let t;
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in: the goods are here");
 
-  // the arrival notice, the delivery order and the importer's own, released to the broker and customs
+  // the delivery order and the importer's own, released to the broker and customs
   await release(col, PW.colleague, fileId, [/^Customs/]);
-  // ================================================================ the declaration, no duty on rice, the release, collection and the container
-  // everything the declaration is made from; PAFN's release follows it (core procedure.ts)
+  // ================================================================ the declaration, no duty on rice: Sila's last step
+  // everything the declaration is made from; PAFN's release follows it, in PAFN's own system
   const before = (i) => i.type !== "FOOD";
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
@@ -274,46 +264,10 @@ let t;
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
   ok(/Sila's estimate: KWD.0\.000/.test(await main(brk)), "Sila's duty estimate for rice is nil (0% in Kuwait's tariff)");
-  await brk.fill("#d-temp", "TD-26-0919881"); await brk.fill("#d-duty", "0");
-  await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
-  const filed = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
-  const d2 = filed.shipments.find((x) => x.id === fileId)?.declaration;
-  ok(d2?.tempNo === "TD-26-0919881" && d2?.duty?.amount === 0 && !!d2?.duty?.paidAt, "filed in MicroClear with no duty to pay");
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.fill("#d-final", "KW-26-0919881");
-  await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  // customs' release follows PAFN's: the broker's page says so, and recording it now asks first
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
-  { const ask = brk.getByRole("alertdialog");
-    ok(/PAFN hasn't released the goods yet/.test(await main(brk)) && /PAFN hasn't released the goods yet/.test(await ask.innerText()), "customs' release follows PAFN's: the broker's page says so, and recording it now asks first");
-    await ask.getByRole("button", { name: "Not now" }).click(); }
-  // PAFN takes its samples on the filed declaration; the results are in its system: it records the outcome there
-  await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
-  const released = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
-  if (await released.count()) { await released.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-60412"); await pafn.getByRole("button", { name: "Record the outcome" }).click(); await pafn.waitForTimeout(1500); }
-  else ok(false, `PAFN can't record its outcome: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  const out = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pafn?.outcome);
-  ok(out.shipments.find((x) => x.id === fileId)?.agencies?.pafn?.outcome?.kind === "released", "PAFN records the lab result from its system: released");
-  const food = out.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "FOOD");
-  ok(food?.state === "checked" && out.docs[food.doc]?.number === "PAFN-LAB-26-60412", `PAFN's own record is the food release on the file (${food?.state})`);
-
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(1500);
-  const rel = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "released");
-  ok(rel.shipments.find((x) => x.id === fileId)?.declaration.state === "released", "customs releases the goods (recorded from MicroClear)");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  await brk.getByRole("button", { name: /^Mark collected/ }).first().click().catch(() => {}); await brk.waitForTimeout(1500);
-  // a full container: the importer returns it, empty, by the date on the arrival notice
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  const ret = col.getByRole("button", { name: /^Mark returned/ });
-  ok(/Return the empty container by/.test(await main(col)) && await ret.count() > 0, "collected; the importer's next step: return the empty container by the date on the arrival notice");
-  if (await ret.count()) { await ret.first().click(); await col.waitForTimeout(1500); }
-  const fin = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.port?.returnedAt);
-  ok(!!fin.shipments.find((x) => x.id === fileId)?.port?.returnedAt, "the empty container is returned: the file is done");
+  ok(!(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear; nothing to copy back");
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "declared: nothing more asked of the importer");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

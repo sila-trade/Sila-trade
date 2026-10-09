@@ -48,14 +48,12 @@ export default function AgencyHome() {
   const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
   const toPlan = open.filter((s) => !side(s.id)?.plan && !releaseOf(s, me.org));
   const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
-  const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => !!s.eta && new Date(s.eta).getTime() - now < 7 * DAY).length;
   const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
-  // what waits on this desk, file by file in arrival order: a decision to record, a plan to make, documents to correct
+  // what waits on this desk, file by file in arrival order: a plan to make, documents to correct
   const todo: ToDoRow[] = open.flatMap((s) => {
     const base = { key: s.id, href: `/agency/file/?id=${s.id}`, sub: <>{L(s.goods)} · {L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono text-[12px]">{s.id}</span></> };
     const fails = checkSummary(agencyChecks(st, s, me.org)).fail;
-    if (side(s.id)?.release && !side(s.id)!.release!.answer) return [{ ...base, title: tx("Record your decision on the warehouse request", "سجّل قرارك في طلب الانتظار في المستودع") }];
     if (toPlan.includes(s)) return [{ ...base, title: !s.eta ? tx("Plan the release before arrival", "خطّط للإفراج قبل الوصول")
       : Date.parse(s.eta) <= now ? tx(`Plan the release: arrived ${fmtDate(s.eta, "en")}`, `خطّط للإفراج: وصلت في ${fmtDate(s.eta, "ar")}`)
       : tx(`Plan the release before it arrives on ${fmtDate(s.eta, "en")}`, `خطّط للإفراج قبل وصولها في ${fmtDate(s.eta, "ar")}`) }];
@@ -70,7 +68,7 @@ export default function AgencyHome() {
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
         <Stat label={tx("Document problems", "مشكلات المستندات")} value={problems} tone={problems ? "bad" : "ok"} />
         <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} tone={toPlan.length ? "warn" : "ok"} />
-        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request${releases.length === 1 ? "" : "s"} to decide`, `طلبات المستودع للبت: ${releases.length}`) : undefined} />
+        <Stat label={tx("Planned", "مخططة")} value={booked.length} />
       </div>
 
       <div className="mt-6"><ToDo rows={todo.slice(0, 4)} more={{ n: todo.length - 4, href: "#arriving" }} /></div>
@@ -105,19 +103,6 @@ export default function AgencyHome() {
               {booked.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing planned yet.", "لا شيء مخطط بعد.")}</li>}
             </ul>
           </Card>
-          {releases.length > 0 && (
-            <Card>
-              <CardHeader title={tx("Warehouse requests", "طلبات الانتظار في المستودع")} count={releases.length} />
-              <ul className="divide-y divide-line">
-                {releases.map((s) => (
-                  <li key={s.id}><Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2">
-                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}</span><span className="ltr font-mono text-[12px] text-faint">{s.id}</span></div>
-                    <div className="mt-0.5 text-muted">{side(s.id)!.release!.asked.warehouse}</div>
-                  </Link></li>
-                ))}
-              </ul>
-            </Card>
-          )}
           {MEASURES.includes(me.org.id) && (
             <Card>
               <CardHeader title={tx("Precautionary measures", "الإجراءات الاحترازية")} count={measures.length}

@@ -103,30 +103,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
         }
       }
     }
-    // the certificate of conformity: the importer applies to PAI now with the supplier's report; PAI decides after the
-    // declaration is filed, so the next step leads with applying (sending one early stays on the checklist, the importer's call)
-    { const card = p.locator("section[aria-label='Next step']"), c = await card.innerText();
-      ok(/Your turn: .*certificate of conformity/i.test(c) && await card.getByRole("button", { name: "Apply and track it" }).count() > 0 && !(await card.getByRole("button", { name: /^Submit/ }).count()),
-        `the importer applies for the certificate; nothing to submit before the declaration: "${c.replace(/\n+/g, " | ").slice(0, 160)}"`);
-      await card.getByRole("button", { name: "Apply and track it" }).click();
-      await p.getByLabel("Application reference").fill("KUCAS-APP-26-0412");
-      await p.getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);
-      ok((await item("SF-26-0412", "COC")).progress?.ref === "KUCAS-APP-26-0412" && (await item("SF-26-0412", "COC")).state !== "checked", "the application is noted; the certificate stays open until PAI decides");
-      ok(/decides after the declaration is filed/.test(await p.getByRole("dialog").innerText()), "the sheet says PAI's decision fills it in after the declaration");
-      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-    }
-    // the agent's arrival notice, on its link; the broker pays the charges
-    await p.goto(B + "/request/?t=t-0412-a", { waitUntil: "networkidle" });
-    await up("Arrival notice");
-    await as("broker", "mirqab", "p-khalid");
-    await p.goto(B + "/broker/file/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
-    await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Mark as paid" }).click(); await p.waitForTimeout(400);
+    // the importer holds title to the eBL: its next step is the surrender, for the delivery order
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
-    // the agent's arrival notice reaches the broker clearing the goods directly: the importer has nothing to release
-    ok(!(await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Send", exact: true }).count()), "the arrival notice went to the broker directly; the importer sends nothing on");
     const c1 = await p.locator("section[aria-label='Next step']").innerText();
-    ok(/Surrender the eBL for the delivery order/.test(c1), "after the arrival notice, the importer's next step is the surrender");
+    ok(/Surrender the eBL for the delivery order/.test(c1) && !/arrival notice/i.test(c1), "the importer's next step is the surrender; no arrival notice to wait for");
     await shot("importer-surrender");
     await p.locator("section[aria-label='Next step']").getByRole("button", { name: /Surrender to/ }).click(); await p.waitForTimeout(500);
     await sign("Surrender for delivery");

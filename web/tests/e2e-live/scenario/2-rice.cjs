@@ -2,10 +2,9 @@
 // basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (the
 // supplier from the checklist it gives, on record as the producer). The supplier sends its documents; the importer sends the health
 // certificate back once for its verification reference; PAFN asks for the residue analysis, checks the documents,
-// plans samples and agrees the goods may wait in the importer's warehouse; the forwarder issues an eBL to order that
-// the supplier endorses once paid and the importer surrenders for the delivery order; customs reviews it before
-// arrival; the broker declares it; customs releases it into the importer's warehouse, where PAFN's lab result releases
-// it; the container goes back. Messages go both ways on the file and between the broker and its client.
+// and plans samples; the forwarder issues an eBL to order that the supplier endorses once paid and the importer
+// surrenders for the delivery order; customs reviews it before arrival; the licensed broker approves the declaration,
+// Sila's last step. Messages go both ways on the file and between the broker and its client.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -140,24 +139,6 @@ stage("rice", async (k) => {
   const planned = await until(col, (st) => { const x = F.fileOf(st, id)?.agencies?.pafn; return !!x?.checked && !!x?.plan; });
   const side = F.fileOf(planned, id)?.agencies?.pafn;
   ok(!!side?.checked && side?.plan?.path === "sample", `PAFN checks the documents (signed) and plans samples for the lab (${side?.plan?.path}, expected ${side?.booked?.on?.slice(0, 10)})`);
-  // the importer asks to wait for the lab in its own licensed warehouse; PAFN agrees in its system and records it
-  await go(imp, `/trade/shipment/?id=${id}#customs`, 2000);
-  const askWh = imp.getByRole("button", { name: /Request to wait in your warehouse/ });
-  if (await askWh.count()) {
-    await askWh.first().click(); await imp.waitForTimeout(400);
-    await imp.fill("#rel-wh", "Al-Sanabel cold store, Sabhan, block 8, plot 112"); await imp.fill("#rel-lic", "PAFN-WH-2025-0442");
-    await imp.getByRole("dialog").locator("input[type=checkbox]").check();
-    await imp.getByRole("button", { name: "Send the request" }).click(); await imp.waitForTimeout(1200);
-    const asked = await until(pafn, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.release);
-    ok(!!F.fileOf(asked, id)?.agencies?.pafn?.release, "the importer asks PAFN to let the goods wait for the lab in its licensed warehouse");
-    await go(pafn, `/agency/file/?id=${id}`, 1800);
-    await pafn.locator("label").filter({ hasText: /^Agreed/ }).first().click();
-    await pafn.fill("#rel-ref", "PAFN-WR-26-3318");
-    await pafn.getByRole("button", { name: "Record the decision" }).click(); await pafn.waitForTimeout(1200);
-    const agreed = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.release?.answer);
-    ok(F.fileOf(agreed, id)?.agencies?.pafn?.release?.answer?.agreed === true, "PAFN records its decision from its own system: agreed, with its reference");
-  } else ok(false, `the importer has no way to ask for the warehouse release: ${await seen(imp, 40)}`);
-
   // ---------------------------------------------------------------- customs before arrival: the desk reviews it, the head assigns it
   await go(desk, "/customs/", 1800);
   await shot(desk, "rice-customs-desk");
@@ -229,14 +210,6 @@ stage("rice", async (k) => {
   const paafItem = F.item(await k.state(brk), id, "PAAF");
   if (paafItem) await F.onFile(brk, "/broker/file/", id, paafItem.label?.en ?? "Agriculture permit (PAAF)", await k.pdf("rice-paaf.pdf", C.kuwaitPaper(C.SANABEL, { title: "Agricultural import permit", titleAr: "إذن استيراد زراعي", number: "PAAF-PR-26-30417", date: day(0), validUntil: day(30), issuer: "Public Authority for Agriculture Affairs and Fish Resources", issuerAr: "الهيئة العامة لشؤون الزراعة والثروة السمكية", text: "Permission to import 24,000 kg of milled rice from India, subject to phytosanitary inspection on arrival.", textAr: "يسمح باستيراد الأرز المضروب من الهند." })),
     F.certFields("PAAF-PR-26-30417", "PAAF, plant resources", day(30), day(0)), "the broker");
-  // the broker applies to PAFN for the food release in PAFN's system and notes it here
-  const applied = await F.press(brk, `/broker/file/?id=${id}`, "Apply and track it");
-  if (applied) {
-    await brk.getByLabel("Application reference").fill("PAFN-IMP-26-60412");
-    await brk.getByRole("button", { name: "Mark applied" }).click(); await brk.waitForTimeout(1500);
-    const ap = await until(brk, (st) => !!F.item(st, id, "FOOD")?.progress);
-    ok(F.item(ap, id, "FOOD")?.progress?.ref === "PAFN-IMP-26-60412", "the broker applies to PAFN for the food release and notes the reference");
-  } else ok(false, `the broker has no way to track PAFN's release: ${await seen(brk, 40)}`);
   // the broker confirms the tariff codes it will declare
   await go(brk, `/broker/file/?id=${id}#goods`, 2000);
   const confirm = brk.getByRole("button", { name: /Confirm the codes/ });
@@ -254,27 +227,19 @@ stage("rice", async (k) => {
   ok(heard.messages.some((m) => /cold store ready/.test(m.text.en)), "the broker's message on the file reaches the importer");
   await F.message(imp, `/trade/shipment/?id=${id}#messages`, "Thank you Hamad. The truck is booked with Gulf Cold Chain for the morning after discharge.");
 
-  // ---------------------------------------------------------------- arrival: the date firms up, the notice, the charges, the eBL surrendered, the delivery order
+  // ---------------------------------------------------------------- arrival: the date firms up, the eBL surrendered, the delivery order
   await go(fw, `/request/?t=${fwTok}`);
-  // the voyage, compressed: the vessel is two days out when its ETA firms up (the arrival notice opens five days before)
+  // the voyage, compressed: the vessel is two days out when its ETA firms up
   await fw.getByLabel("New arrival date").fill(day(2));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
   const moved = await until(col, (st) => kwd(F.fileOf(st, id)?.eta) === day(2));
   ok(kwd(F.fileOf(moved, id)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up; everyone on the file is told");
-  // the agent the forwarder named at Shuwaikh: the arrival notice and the delivery order, from its own link
+  // the agent the forwarder named at Shuwaikh: the delivery order, from its own link
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.email === f.agent.email));
   const agReq = named.requests.find((r) => r.shipment === id && named.orgs[r.to]?.email === f.agent.email);
   ok(F.fileOf(named, id)?.agent === agReq?.to, `the forwarder's agent at Shuwaikh, ${f.agent.name}, is the file's shipping agent with its own link`);
   const ag = await k.page("agent");
-  const an = C.certificate(null, { title: "Arrival notice", number: "GBSA-AN-26-9881", date: day(0), issuer: f.agent.name, issuerColor: f.agent.color, lines: f.agent.addr,
-    text: `${f.vessel} voyage ${f.voyage} is expected at Shuwaikh Port on ${day(2)}. Container ${f.container} (40' HC) for ${C.SANABEL.name}. Charges due before release of the delivery order: THC, documentation and port dues KWD 96.250. Free time at the port until ${day(9)}; return the empty container by ${day(16)}.`,
-    table: { cols: [["Charge", "l"], ["KWD", "r"]], rows: [["Terminal handling", "62.000"], ["Documentation", "15.000"], ["Port dues", "19.250"]], foot: [{ text: "Total" }, "96.250"] } });
-  await F.onLink(ag, agReq?.token, "Arrival notice", await k.pdf("rice-arrival.pdf", an), async (p) => { await p.fill("#e-number", "GBSA-AN-26-9881"); await p.fill("#n-charges", "96.25"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.agent.contact);
-  await until(brk, (st) => F.item(st, id, "ARRIVAL")?.state === "checked");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the agent's charges from its arrival notice and marks it"); }
-  else ok(false, `the broker can't mark the charges paid: ${await seen(brk, 30)}`);
-  await F.release(col, id, [/^Customs/]);
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Surrender to Gulf Bridge/)) {
     await signHere(col, k.PW, "Surrender for delivery");
     const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state !== "active", 20000);
@@ -286,43 +251,19 @@ stage("rice", async (k) => {
   await until(col, (st) => F.item(st, id, "DO")?.state === "checked");
   await F.release(col, id, [/^Customs/]);
 
-  // ---------------------------------------------------------------- declared, released to the warehouse, PAFN's lab result, the container back
-  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), 20000);
-  ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), `every document but PAFN's release is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ")})`);
-  // PAFN decides on the declaration (core procedure.ts): before it is filed, PAFN's screen says so and records nothing
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  ok(!(await pafn.getByRole("button", { name: "Record the outcome" }).count()), "PAFN records nothing before the declaration is filed");
-  await F.declare(clerk, brk, id, { temp: "TD-26-1009881", duty: 0 });
-  ok(F.item(await k.state(col), id, "FOOD")?.state === "to_submit", "the declaration is filed before PAFN's release, which follows it");
+  // ---------------------------------------------------------------- declared: Sila's last step; PAFN's release follows in its own system
+  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
+  ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => i.type).join(", ") || "all"})`);
+  ok(!F.item(ready, id, "FOOD"), "PAFN's food release isn't on the file: PAFN gives it in its own system after the declaration");
+  await F.declare(clerk, brk, id);
   await go(brk, `/broker/declaration/?id=${id}`, 1800);
   const wco = brk.getByRole("button", { name: /WCO|Download the declaration data/ });
   if (await wco.count()) {
     const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 15000 }).catch(() => null), wco.first().click()]);
     ok(!!dl, `the broker downloads the declaration data in the WCO data model (${dl?.suggestedFilename() ?? "no file"})`);
   } else ok(false, `no WCO download on the declaration sheet: ${await seen(brk, 20)}`);
-  await F.result(brk, id, "KW-26-1009881");
-  // PAFN agreed the goods may wait for the lab in Al-Sanabel's licensed warehouse (temporary release, Resolution 6/2023
-  // Art. 46): customs releases them there without waiting for the result, and PAFN decides on them afterwards
-  await go(brk, `/broker/declaration/?id=${id}`, 1500);
-  const relBtn = brk.getByRole("button", { name: "Record the release" });
-  ok(await relBtn.count() > 0 && await relBtn.isEnabled() && !/PAFN hasn't released the goods yet/.test(await main(brk)), "with PAFN's warehouse agreement, customs' release doesn't wait for the lab");
-  await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods into Al-Sanabel's licensed warehouse, where they wait for the lab"); }
-  else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
-  ok(F.item(await k.state(col), id, "FOOD")?.state === "to_submit", "the food release itself still waits for PAFN's lab result");
-  // PAFN records the lab result decided in its own system, with its reference: that is the food release on the file
-  await go(pafn, `/agency/file/?id=${id}`, 1800);
-  const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
-  if (await rel.count()) { await rel.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-60412"); await pafn.getByRole("button", { name: "Record the outcome" }).click(); await pafn.waitForTimeout(1500); }
-  else ok(false, `PAFN can't record its lab result on goods released to the warehouse: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  const out = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
-  ok(F.fileOf(out, id)?.agencies?.pafn?.outcome?.kind === "released", "PAFN records the lab result from its system: released");
-  { const st = await k.state(brk), food = F.item(st, id, "FOOD");
-    ok(food?.state === "checked" && st.docs?.[food.doc]?.number === "PAFN-LAB-26-60412", `PAFN's own record is the food release on the file, and the broker sees it without waiting for the importer (${food?.state}, ${st.docs?.[food?.doc]?.number})`); }
-  if (await F.press(col, `/trade/shipment/?id=${id}`, /^Mark returned/)) {
-    const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.returnedAt);
-    ok(!!F.fileOf(fin, id)?.port?.returnedAt, `the empty container is returned by ${day(16)}: ${id} is done`);
-  } else ok(false, `no way to mark the container returned: ${await seen(col, 30)}`);
+  await go(col, `/trade/shipment/?id=${id}`, 1800);
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "rice-done");
   await go(col, `/trade/shipment/?id=${id}#history`, 2000);

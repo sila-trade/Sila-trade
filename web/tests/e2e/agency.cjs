@@ -78,14 +78,13 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(t.includes("SF-26-0398") && t.includes("SF-26-0389") && !t.includes("SF-26-0412"), "PAFN sees the turmeric and the dates, not the LED lamps");
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(800);
   ok(/Not sent to you/.test(await text()), "PAFN can't open the LED lamps file");
-  // the turmeric and chillies: a first import of chillies, so high risk; PAFN planned samples and agreed the warehouse;
-  // its release follows the declaration, which waits for the licensed broker
+  // the turmeric and chillies: a first import of chillies, so high risk; PAFN planned samples; its release follows the
+  // declaration, in its own system
   await page.goto(base + "/agency/file/?id=SF-26-0398"); await page.waitForTimeout(900);
   await page.getByRole("button", { name: /Show all \d+ checks/ }).click(); await page.waitForTimeout(300);
   t = await text();
   ok(/Health certificate covers the goods and their batches/.test(t) && /Export Inspection Council of India/.test(t), "turmeric file: health certificate checked against the batches, verifiable with EIC");
-  ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /filed in MicroClear first/.test(t) && !(await page.getByRole("button", { name: "Record the outcome" }).count()) && !/Suggested:/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; PAFN's outcome waits for the declaration, and its screen says so");
-  ok(/Warehouse request agreed/.test(t) && /Al-Rai, block 1, plot 48/.test(t) && /decided in your system · PAFN-TR-26-30418/.test(t) && !/Record the decision/.test(t), "turmeric file: the warehouse decision is recorded with PAFN's reference");
+  ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /Arrived\. Record the outcome your system decides/.test(t) && /Record the outcome decided in your system/.test(t) && !/Suggested:/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; the goods are here, so the outcome is PAFN's to record");
   await page.goto(base + "/agency/file/?id=SF-26-0398#goods"); await page.waitForTimeout(600);
   ok(/High risk/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: the chillies are a first import, high risk");
 
@@ -105,28 +104,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   s = await ship("SF-26-0389");
   ok(s.agencies?.pafn?.plan?.path === "sample" && s.agencies.pafn.booked?.kind === "sample", "PAFN plans samples for the lab and books them");
 
-  // the importer asks to keep the goods in its own warehouse while the lab tests run; PAFN agrees
+  // the importer sees PAFN's plan and what it means
   await as("trade", "dhow", "p-saud", "/trade/shipment/?id=SF-26-0389#customs");
   t = await page.locator("body").innerText();
   ok(/Samples for the lab; goods held until the results/.test(t), "importer: sees PAFN's plan and what it means");
-  await page.getByRole("button", { name: "Request to wait in your warehouse" }).click();
-  await page.getByLabel("Licensed warehouse").fill("Al-Rai, block 1, plot 48"); await page.getByLabel("Warehouse licence").fill("PAFN-WH-2025-1187");
-  await page.getByRole("dialog").locator("input[type=checkbox]").check();
-  await page.getByRole("button", { name: "Send the request" }).click(); await page.waitForTimeout(500);
-  ok((await ship("SF-26-0389")).agencies.pafn.release?.asked?.licence === "PAFN-WH-2025-1187", "importer: request sent with the warehouse licence and the undertaking");
-  await as("agency", "pafn", "p-dana", "/agency/");
-  ok(/Warehouse request/.test(await text()), "PAFN overview: the request is listed");
-  await page.goto(base + "/agency/file/?id=SF-26-0389"); await page.waitForTimeout(800);
-  ok(!(await page.getByRole("button", { name: "Agree", exact: true }).count()), "no agreeing in Sila: the decision is made in PAFN's system");
-  const rec = page.getByRole("button", { name: "Record the decision" });
-  await page.getByRole("radio", { name: "Agreed" }).check();
-  ok(await rec.isDisabled(), "the decision can't be recorded without PAFN's reference");
-  await page.getByLabel("Reference").fill("PAFN-TR-26-30477");
-  await rec.click(); await page.waitForTimeout(500);
-  const ans = (await ship("SF-26-0389")).agencies.pafn.release.answer;
-  ok(ans?.agreed === true && ans.ref === "PAFN-TR-26-30477", "PAFN's decision is recorded with its reference");
-  await as("trade", "dhow", "p-saud", "/trade/shipment/?id=SF-26-0389#customs");
-  ok(/PAFN agreed \(ref PAFN-TR-26-30477\): the goods wait in Al-Rai, block 1, plot 48/.test(await page.locator("body").innerText()), "importer: told it's agreed, with PAFN's reference");
 
   // the broker sees the agency's question, named, and answers it
   await as("broker", "mirqab", "p-khalid", "/broker/questions/");
@@ -145,7 +126,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(!/18 W panel lights/.test(t), "customs' questions don't include PAI's");
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412#documents");
   t = await text();
-  ok(/PAI: Technical inspection at the port · Inspection expected 23 Oct 2026, Inspection yard, Shuwaikh Port/.test(t), "importer: the plan and its expected day show on the conformity certificate");
+  ok(/PAI: Technical inspection at the port · Inspection expected 23 Oct 2026, Inspection yard, Shuwaikh Port/.test(t), "importer: the plan and its expected day show on the inspection report");
   await page.goto(base + "/trade/shipment/?id=SF-26-0412#customs"); await page.waitForTimeout(800);
   ok(/Customs at Shuwaikh Port and PAI see it and the documents they use/.test(await page.locator("body").innerText()), "importer: told PAI also sees the shared file, where it can turn that off");
 

@@ -83,18 +83,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
       "prepared with the note still out for correction, and the file says so"); }
   await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(500);
   { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
-  await p.fill("#d-temp", "TD-26-1031870"); await p.locator("#d-duty").fill("0");
-  await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(500);
-  await p.fill("#d-final", "KWI-26-1031870");
-  await p.getByRole("button", { name: "Record the result" }).click(); await p.waitForTimeout(500);
   { const x = (await st()).shipments.find((y) => y.id === "SF-26-0389");
-    ok(x.declaration.state === "audited" && new Date(x.eta).getTime() > Date.now(), `the dates are declared and checked before the truck arrives (${x.declaration.state}, arrives ${x.eta.slice(0, 10)})`); }
-  ok(await p.getByText(/Customs releases them after that/).isVisible(), "the sheet says customs releases the goods after they arrive");
-  await p.getByRole("button", { name: "Record the release" }).click();
-  { const ask = p.getByRole("alertdialog");
-    ok(/The goods aren't here yet/.test(await ask.innerText()), "recording the release before arrival asks first, and says why");
-    await ask.getByRole("button", { name: "Not now" }).click(); }
-  ok((await st()).shipments.find((y) => y.id === "SF-26-0389").declaration.state === "audited", "nothing is recorded until the broker goes ahead");
+    ok(x.declaration.state === "approved" && new Date(x.eta).getTime() > Date.now(), `the dates are declared before the truck arrives (${x.declaration.state}, arrives ${x.eta.slice(0, 10)})`); }
+  ok(!(await p.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "nothing from MicroClear to copy back after the approval");
 
   // M3: correct the details, then cancel
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");

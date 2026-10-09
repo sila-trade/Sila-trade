@@ -56,9 +56,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
-  // (once the shipping agent's arrival notice is in, if the file expects one)
-  const notice = s.checklist.find((i) => i.type === "ARRIVAL");
-  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id && (!notice || !isOpen(notice)) ? blItem!.doc : undefined;
+  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id ? blItem!.doc : undefined;
   // the appointment is signed and waits on the broker to accept it: theirs to answer, not the importer's to send
   const ownerOf = (i: ChecklistItem) => (accepting(s, i) ? s.awaitingBroker! : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);

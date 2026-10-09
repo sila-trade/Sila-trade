@@ -1,7 +1,7 @@
 // Every kind of party, one import by air paid against documents, from an empty database: wireless routers from China
 // to Kuwait International Airport, a documentary collection through Burgan Bank. The forwarder issues the house air
-// waybill from its link; the importer shares the documents with its bank by link, which presents them outside Sila; the broker files and
-// records the release. BASE=http://localhost:8080 node tests/e2e-live/everyone-air.cjs
+// waybill from its link; the importer shares the documents with its bank by link, which presents them outside Sila; the
+// licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-air.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -127,7 +127,7 @@ let t;
 
   // the importer's own documents, released to the broker and customs (the broker's are its own)
   await release(imp, PW.imp, fileId, [/^Customs/]);
-  // ================================================================ declared, checked, released, collected
+  // ================================================================ declared
   const before = (i) => i.type !== "COC";
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
@@ -141,43 +141,16 @@ let t;
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
   const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,.]+)/)?.[1];
   ok(!!est, `Sila estimates the duty from the tariff (${est})`);
-  await brk.fill("#d-temp", "TD-26-0930412"); await brk.fill("#d-duty", "0");
-  await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
+  // approved: Sila's last step; the broker files it in MicroClear from the sheet
   // the pre-arrival desk works every post; the officer at Shuwaikh Port sees only its own
   await desk.goto(`${B}/customs/pack/?id=${fileId}`); await desk.waitForTimeout(2000);
   const pack = await main(desk);
-  ok(/Routers/i.test(pack) && /TD-26-0930412/.test(pack), "customs' pre-arrival desk sees the declared air file");
+  ok(/Routers/i.test(pack) && /Approved/.test(pack), "customs' pre-arrival desk sees the declared air file");
   await officer.goto(`${B}/customs/pack/?id=${fileId}`); await officer.waitForTimeout(2000);
-  ok(!/TD-26-0930412/.test(await main(officer)), "the officer at Shuwaikh Port doesn't: the file is the airport's");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.fill("#d-final", "KW-26-0930412");
-  await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  // PAI records its outcome once the goods are here
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).first();
-  if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0412"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
-  else ok(false, `PAI can't record its outcome: ${(await main(pai)).split("\n").slice(0, 30).join(" / ")}`);
-  const cleared = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC")?.state === "checked");
-  const coc = cleared.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC");
-  ok(coc?.state === "checked" && cleared.docs[coc.doc]?.number === "KUCAS-REL-26-0412", `PAI's release on the declaration is the certificate on the file (${coc?.state})`);
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const relBtn = brk.getByRole("button", { name: "Record the release" });
-  if (await relBtn.isEnabled()) { await relBtn.click(); await brk.waitForTimeout(1500); }
-  else ok(false, `the broker can't record the release: ${(await main(brk)).split("\n").slice(-12).join(" / ")}`);
-  const relSt = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "released");
-  ok(relSt.shipments.find((x) => x.id === fileId)?.declaration.state === "released", "released (recorded from MicroClear)");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const collect = brk.getByRole("button", { name: /^Mark collected/ });
-  await collect.first().waitFor({ timeout: 10000 }).catch(() => {});
-  if (await collect.count()) { await collect.first().click(); await brk.waitForTimeout(1500); }
-  const done = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.port?.collectedAt);
-  ok(!!done.shipments.find((x) => x.id === fileId)?.port?.collectedAt, "the broker collects the goods from the airport cargo terminal: done");
+  ok(!/Routers/i.test(await main(officer)), "the officer at Shuwaikh Port doesn't: the file is the airport's");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
-  ok(/Collected on/.test(await main(col)) && !/container/i.test((await main(col)).split("How this import goes")[0]), "by air: collected, no container to return");
-
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "by air: declared, nothing more asked");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

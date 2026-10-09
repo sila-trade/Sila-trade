@@ -62,7 +62,8 @@ fs.mkdirSync("cust", { recursive: true });
   await p.screenshot({ path: "cust/2-head-pack.png", fullPage: true });
   await p.goto(base + "/customs/pack/?id=SF-26-0377"); await p.waitForTimeout(900);
   await p.screenshot({ path: "cust/2b-pack-0377.png", fullPage: true });
-  ok(await p.getByText("TD-26-0884731").first().isVisible() && await p.getByText("Temporary number").isVisible(), "declaration card: the temporary number the broker recorded");
+  { const card = await p.locator("main").innerText();
+    ok(/Approved\s+Khalid Al-Mirqab/.test(card) && /Filed in MicroClear by the broker/.test(card) && !/Temporary number/.test(card), "declaration card: approved by the licensed broker, filed in MicroClear by the broker"); }
 
   // 3. the customs home: look at first
   await p.goto(base + "/customs/"); await p.waitForTimeout(900);
@@ -72,7 +73,7 @@ fs.mkdirSync("cust", { recursive: true });
   // 4. the head's post settings: notice and rules
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
   await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
-  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 24 rules/).isVisible(), "the post's rules were signed by its head (the 24 that apply here)");
+  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 21 rules/).isVisible(), "the post's rules were signed by its head (the 21 that apply here)");
   ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
   await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
   ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");

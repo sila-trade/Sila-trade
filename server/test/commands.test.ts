@@ -87,7 +87,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
   ["licensed broker approves the declaration", seat("broker", "mirqab", "p-khalid"), "approveDeclaration", ["SF-26-0398"]],
-  ["broker records the filing", seat("broker", "mirqab", "p-khalid"), "recordFiled", ["SF-26-0398", "TMP-26-118822", 120]],
   ["officer opens the pack", seat("customs", "kgac", "p-fahad"), "viewPack", ["SF-26-0412"]],
   ["officer asks a question", seat("customs", "kgac", "p-fahad"), "askQuestion", ["SF-26-0412", { en: "Send the mill certificate", ar: "أرسلوا شهادة المصنع" }, "INSPECTION"]],
   ["officer marks a file reviewed", seat("customs", "kgac", "p-fahad"), "markReviewed", ["SF-26-0418"]],

@@ -42,11 +42,12 @@ afterAll(async () => { await close(); });
 
 describe("the supplier's invoice decides the approvals", () => {
   it("the invoice's codes for dates add the plant releases the importer's line didn't call for", async () => {
-    // the importer picked the date molasses line: PAFN's release alone
+    // the importer picked the date molasses line: the health certificate alone (PAFN releases it in its own system)
     const id = (await run(seat("trade", "dhow", "p-saud"), "createShipment", [{ mode: "land", country: "SA",
       locode: "SARUH", post: "nuwaiseeb", etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", codes: ["200989110000"], share: false }])).result as string;
     const before = await fileOf(id);
-    expect(types(before)).toEqual(expect.arrayContaining(["FOOD", "HEALTH"]));
+    expect(types(before)).toEqual(expect.arrayContaining(["HEALTH"]));
+    expect(types(before)).not.toContain("FOOD");
     expect(types(before)).not.toContain("PHYTO");
     const supplier = await supplierOf(id, "najd", "p-qahtani");
     await run(supplier, "submitDocument", [id, before.checklist.find((i) => i.type === "INV")!.key, pdf("inv-dates"), null, null, {
@@ -57,7 +58,7 @@ describe("the supplier's invoice decides the approvals", () => {
     // the invoice's lines are the goods now, and the tariff's agencies follow them
     expect(s.lines.map((l) => l.hs)).toEqual(["080410290000", "200989110000"]);
     expect(s.category).toBe("food");
-    expect(types(s)).toEqual(expect.arrayContaining(["FOOD", "HEALTH", "PHYTO", "PAAF"]));
+    expect(types(s)).toEqual(expect.arrayContaining(["HEALTH", "PHYTO", "PAAF"]));
     expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^Added from Kuwait's tariff: Phytosanitary certificate, released by the PAAF \(plant resources\)/)]));
     // what the supplier owes of them is on its request, and it is told
     const owed = s.checklist.filter((i) => i.owner === "najd" && ["PHYTO", "HEALTH"].includes(i.type)).map((i) => i.key);
@@ -67,13 +68,13 @@ describe("the supplier's invoice decides the approvals", () => {
     expect(st.mails.some((m) => m.to === "najd" && /^Also needed: Phytosanitary certificate/.test(m.subject.en))).toBe(true);
   });
 
-  it("codes that aren't KUCAS goods drop the conformity certificate the importer's code called for", async () => {
-    // the importer opened the file with the code it had, an oven's (KUCAS: PAI's certificate, on an inspection report)
+  it("codes that aren't KUCAS goods drop the inspection report the importer's code called for", async () => {
+    // the importer opened the file with the code it had, an oven's (KUCAS: an inspection report, for PAI's certificate)
     const id = (await run(seat("trade", "sahara", "p-hamad"), "createShipment", [{ mode: "sea", country: "TR",
       locode: "TRALI", post: "shuaiba", etd: day(3), eta: day(17), exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", share: false,
       codes: ["851660000001"], value: 42000 }])).result as string;
     const before = await fileOf(id);
-    expect(types(before)).toEqual(expect.arrayContaining(["COC", "KTIR"]));
+    expect(types(before)).toEqual(expect.arrayContaining(["KTIR"]));
     const supplier = await supplierOf(id, "izmir", "p-emre");
     expect((await dbState(pool)).requests.find((r) => r.shipment === id && r.to === "izmir")!.keys)
       .toEqual(expect.arrayContaining(before.checklist.filter((i) => i.type === "KTIR" && i.owner === "izmir").map((i) => i.key)));
@@ -83,9 +84,8 @@ describe("the supplier's invoice decides the approvals", () => {
       lines: [line("Stainless-steel cookware sets, 10 pieces", "أطقم أواني طبخ من الصلب المقاوم للصدأ، 10 قطع", "732393000000", 3000, "set", 14, 21000, 23400, 600, "TR")] }]);
     const st = await dbState(pool), s = st.shipments.find((x) => x.id === id)!;
     expect(s.lines.map((l) => l.hs)).toEqual(["732393000000"]);
-    expect(types(s)).not.toContain("COC");
     expect(types(s)).not.toContain("KTIR");
-    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^No longer needed: Certificate of conformity/)]));
+    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^No longer needed: /)]));
     // and nobody is asked for it any more
     const dropped = before.checklist.filter((i) => ["COC", "KTIR"].includes(i.type)).map((i) => i.key);
     for (const r of st.requests.filter((x) => x.shipment === id)) expect(r.keys.filter((x) => dropped.includes(x))).toEqual([]);
@@ -111,8 +111,8 @@ describe("the goods are their lines in Kuwait's tariff", () => {
     expect(s.goods.ar).not.toBe(s.goods.en);
     expect(s.category).toBe("food");
     expect(s.lines.map((l) => l.hs)).toEqual(["040120910000", "080410290000"]);
-    // PAFN's release for both, and PAAF's for the dates
-    expect(types(s)).toEqual(expect.arrayContaining(["FOOD", "PHYTO"]));
+    // the health certificate for both, and PAAF's for the dates
+    expect(types(s)).toEqual(expect.arrayContaining(["HEALTH", "PHYTO"]));
   });
 
   it("corrects the goods as tariff lines, with the approvals following, until the invoice lists them", async () => {

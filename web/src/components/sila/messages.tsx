@@ -197,10 +197,10 @@ export function Thread({ me, other, shipment, files, types, className }: {
     sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined);
     setText(""); setType("");
   };
-  const openFiles = (files ?? []).filter((s) => !["released", "closed", "cancelled"].includes(stage(s)));
-  // a closed file's conversation is kept as it is
+  const openFiles = (files ?? []).filter((s) => !["declared", "cancelled"].includes(stage(s)));
+  // a cancelled file's conversation is kept as it is
   const thisFile = oneFile ? me.st.shipments.find((s) => s.id === shipment) : undefined;
-  const shut = !!thisFile && stage(thisFile) === "closed";
+  const shut = !!thisFile && stage(thisFile) === "cancelled";
   const linked = (general ? undefined : shipment) ?? file;
   const linkedFile = linked ? me.st.shipments.find((s) => s.id === linked) : undefined;
   const docTypes = oneFile ? (types ?? []) : linkedFile ? [...new Set(linkedFile.checklist.map((i) => i.type))] : [];

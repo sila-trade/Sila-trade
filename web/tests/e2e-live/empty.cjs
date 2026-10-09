@@ -223,41 +223,29 @@ const out = [];
     for (const name of ["Commercial registration", "Import licence", "Signature authentication", "Chamber membership"]) if (await imp.locator("main li").filter({ hasText: name }).count()) listed.push(name);
     ok(listed.length === 0, `the file asks for none of the company's papers ${listed.join(", ")}`);
   }
-  // PAI's conformity clearance is given on the declaration (core procedure.ts): its row says so; sending one early is the
-  // importer's call
+  // PAI's certificate of conformity is given after the declaration, in PAI's own system: not on the file's list
   {
     await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
-    const coc = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
-    const text = await coc.innerText().catch(() => "");
-    ok(/once the declaration is filed|after the declaration/i.test(text), `the certificate of conformity says it follows the declaration (${text.replace(/\n/g, " ").slice(0, 160)})`);
+    ok(!(await imp.locator("li").filter({ hasText: "Certificate of conformity" }).count()), "the file doesn't list PAI's certificate of conformity: PAI gives it in its own system");
   }
 
-  // ---- the agent at the arrival port, from its link: the arrival notice and the delivery order
+  // ---- the agent at the arrival port, from its link: the delivery order
   const withAgent = await until(imp, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency"));
   const agentReq = withAgent.requests.find((r) => r.shipment === fileId && withAgent.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency");
   ok(!!agentReq?.token, "the agent the bill of lading named gets its own request link");
   const ag = await page();
-  for (const [name, number] of [["Arrival notice", "SMA-AN-26-3391"], ["Delivery order", "SMA-DO-26-3391"]]) {
+  for (const [name, number] of [["Delivery order", "SMA-DO-26-3391"]]) {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
     const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
     if (!(await row.count())) { ok(false, `the agent's link has no ${name.toLowerCase()} to upload`); continue; }
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
     await ag.fill("#e-number", number);
-    // the arrival notice: the agent's charges and the free days at the port and for the container
-    if (name === "Arrival notice") { await ag.fill("#n-charges", "185.5"); await ag.fill("#n-free", day(7)); if (await ag.locator("#n-return").count()) await ag.fill("#n-return", day(14)); }
     const b = ag.getByRole("button", { name: /Sign and send into the file/ });
     if (await b.isDisabled()) { ok(false, `${name}: can't be signed: ${(await ag.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`); continue; }
     await b.click(); await ag.waitForTimeout(400);
     await signHere(ag, "Fahad Al-Shammari", /Sign and send/); await ag.waitForTimeout(1500);
     ok(true, `the agent sends the ${name.toLowerCase()}`);
-    if (name !== "Arrival notice") continue;
-    // the broker pays the agent's charges from the arrival notice, as it usually does, and marks it on the file
-    await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
-    await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-    const pay = brk.getByRole("button", { name: /Mark as paid/ });
-    ok(/Pay Shuwaikh Maritime Agency.s charges: KWD.185\.500/.test(await main(brk)) && await pay.count() > 0, "the broker's next step: pay the agent's charges from its arrival notice");
-    await pay.first().click(); await brk.waitForTimeout(1200);
   }
 
   // ---- what came in reaches the importer first: it sends each document on to the parties that use it (docs/adr/0014)
@@ -270,27 +258,6 @@ const out = [];
   ok(held(await until(brk, (st) => held(st) > 0)) > 0, "the supplier's documents are with the importer: the broker doesn't see them yet");
   await release();
   ok(held(await until(brk, (st) => held(st) === 0)) === 0, "the importer releases them to the broker, signed");
-
-  // ---- every document in and checked: the broker prepares the declaration sheet and approves it, signed
-  // everything the declaration is made from; PAI's clearance follows it
-  const before = (i) => i.type !== "COC";
-  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
-  const rs = ready.shipments.find((x) => x.id === fileId);
-  ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
-  await brk.getByRole("button", { name: /Prepare the declaration/ }).click(); await brk.waitForTimeout(1500);
-  await brk.getByRole("button", { name: /Approve and sign/ }).click();
-  await signHere(brk, BRK, /Approve declaration/); await brk.waitForTimeout(1500);
-  const approved = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
-  ok(approved.shipments.find((x) => x.id === fileId)?.declaration.state === "approved", "the licensed broker approves the declaration sheet, signed, ready to file in MicroClear");
-  await brk.screenshot({ path: `${OUT}/empty-7-declaration.png`, fullPage: true });
-  // the filing package to attach in MicroClear: Sila's own PDF, made from the documents' files, kept and verifiable
-  await brk.goto(`${B}/broker/package/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
-  const pkg = dl ? fs.readFileSync(await dl.path()) : Buffer.alloc(0);
-  const pkgSha = require("crypto").createHash("sha256").update(pkg).digest("hex");
-  const pkgSeen = await (await brk.request.get(`${B}/api/verify?q=${pkgSha}`)).json().catch(() => ({}));
-  ok(pkg.subarray(0, 5).toString() === "%PDF-" && pkgSeen.by === "package" && /^SCR-/.test(pkgSeen.package?.report ?? ""), `the broker saves the filing package as Sila's PDF, verifiable by its SHA-256 (${pkgSeen.package?.report}, ${pkgSeen.package?.pages} pages)`);
 
   // ---- the importer shares the file with customs; the head of the post sees it before the goods are cleared
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
@@ -307,6 +274,27 @@ const out = [];
   await head.goto(`${B}/customs/pack/?id=${fileId}#documents`); await head.waitForTimeout(1500);
   ok(/BW-INV-26-0117/.test(await main(head)), "and the documents the importer released to it");
   await head.screenshot({ path: `${OUT}/empty-8-customs.png`, fullPage: true });
+
+  // ---- every document in and checked: the broker prepares the declaration sheet and approves it, signed
+  // everything the declaration is made from; PAI's clearance follows it
+  const before = (i) => i.type !== "COC";
+  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
+  const rs = ready.shipments.find((x) => x.id === fileId);
+  ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
+  await brk.getByRole("button", { name: /Prepare the declaration/ }).click(); await brk.waitForTimeout(1500);
+  await brk.getByRole("button", { name: /Approve and sign/ }).click();
+  await signHere(brk, BRK, /Approve declaration/); await brk.waitForTimeout(1500);
+  const approved = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
+  ok(approved.shipments.find((x) => x.id === fileId)?.declaration.state === "approved", "the licensed broker approves the declaration sheet, signed, ready to file in MicroClear: Sila's last step");
+  await brk.screenshot({ path: `${OUT}/empty-7-declaration.png`, fullPage: true });
+  // the filing package to attach in MicroClear: Sila's own PDF, made from the documents' files, kept and verifiable
+  await brk.goto(`${B}/broker/package/?id=${fileId}`); await brk.waitForTimeout(1800);
+  const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
+  const pkg = dl ? fs.readFileSync(await dl.path()) : Buffer.alloc(0);
+  const pkgSha = require("crypto").createHash("sha256").update(pkg).digest("hex");
+  const pkgSeen = await (await brk.request.get(`${B}/api/verify?q=${pkgSha}`)).json().catch(() => ({}));
+  ok(pkg.subarray(0, 5).toString() === "%PDF-" && pkgSeen.by === "package" && /^SCR-/.test(pkgSeen.package?.report ?? ""), `the broker saves the filing package as Sila's PDF, verifiable by its SHA-256 (${pkgSeen.package?.report}, ${pkgSeen.package?.pages} pages)`);
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));

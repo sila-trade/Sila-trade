@@ -35,36 +35,26 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     let d = await decl(); ok(d.state === "draft", `round ${round}: starts prepared, waiting for approval (${d.state})`);
     if (round === 1) await page.screenshot({ path: "decl/1-start.png" });
     await page.getByRole("button", { name: "Approve and sign" }).click(); await page.waitForTimeout(500); await sign();
-    d = await decl(); const tdVal = await page.locator("input.font-mono").first().inputValue();
-    ok(d.state === "approved" && /^TD-26-\d{7}$/.test(tdVal), `round ${round}: approved; temporary number filled in (${tdVal})`);
-    if (round === 1) await page.screenshot({ path: "decl/2-approved.png" });
-    await page.locator("#d-duty").fill("1204.250");
-    await page.getByRole("button", { name: "Record the declaration" }).click(); await page.waitForTimeout(600);
     d = await decl(); const b1 = await badge();
-    ok(d.state === "filed" && d.tempNo === tdVal && /Waiting for MicroClear's result; Al-Dhow Foodstuff pays the duty/.test(b1), `round ${round}: filed with MicroClear's duty, now "${b1}" with ${d.tempNo}`);
-    if (round === 1) await page.screenshot({ path: "decl/3-declared.png" });
-    const fin = await page.locator("input.font-mono").first().inputValue();
-    await page.getByRole("button", { name: "Record the result" }).click(); await page.waitForTimeout(600);
-    d = await decl(); ok(d.state === "audited" && d.finalNo === fin && /^KWI-26-\d{7}$/.test(fin), `round ${round}: checked by customs as ${fin}`);
-    // customs releases once the duty is paid: the importer marks it paid from its own file
-    await page.getByRole("button", { name: "Record the release" }).click();
-    { const ask = page.getByRole("alertdialog");
-      ok(/The duty isn't paid yet/.test(await ask.innerText()) && /Al-Dhow Foodstuff to pay the duty/.test(await badge()), `round ${round}: the release asks first while the duty is unpaid (${await badge()})`);
-      await ask.getByRole("button", { name: "Not now" }).click(); }
+    ok(d.state === "approved" && d.approvedBy === "p-khalid" && /Approved\. File it in MicroClear/.test(b1) && await page.locator("li[aria-current=step]", { hasText: "File in MicroClear" }).count() === 1,
+      `round ${round}: approved, Sila's last step; "${b1}", filing in MicroClear is the step in hand`);
+    if (round === 1) await page.screenshot({ path: "decl/2-approved.png" });
+    // nothing after it is asked on Sila: no number, duty, result or release to record
+    ok(!(await page.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), `round ${round}: nothing from MicroClear to copy back`);
+    // the importer sees the file declared, with nothing more to do
     { const prev = await page.evaluate(() => localStorage.getItem("sila_session"));
       await page.evaluate((p) => { const s = JSON.parse(p); localStorage.setItem("sila_session", JSON.stringify({ ...s, ws: "trade", org: "dhow", person: "p-saud" })); }, prev);
       await page.goto(base + "/trade/shipment/?id=SF-26-0398"); await page.waitForTimeout(900);
-      await page.locator("section[aria-label='Next step']").getByRole("button", { name: "Mark as paid" }).click(); await page.waitForTimeout(500);
+      const next = await page.locator("section[aria-label='Next step']").innerText();
+      ok(/Declared/.test(next) && /Nothing more is needed from you on Sila/.test(next) && !(await page.locator("section[aria-label='Next step'] button").count()), `round ${round}: the importer's file says declared, nothing more to do`);
+      if (round === 1) await page.screenshot({ path: "decl/3-importer.png" });
       await page.evaluate((p) => localStorage.setItem("sila_session", p), prev); await page.goto(base + "/broker/declaration/?id=SF-26-0398"); await page.waitForTimeout(900); }
-    await page.getByRole("button", { name: "Record the release" }).click(); await page.waitForTimeout(600);
-    d = await decl(); const b2 = await badge(); ok(d.state === "released" && /Released/.test(b2), `round ${round}: released, stage "${b2}"`);
-    if (round === 1) await page.screenshot({ path: "decl/4-released.png" });
     ok(!(await page.getByRole("button", { name: "Start this file again" }).count()), `round ${round}: no reset on the declaration sheet`);
     await restore("SF-26-0398");
     d = await decl(); const b3 = await badge(); const st = await state();
     const n4 = st.notices.find((n) => n.title.en === "Declaration waiting for your approval");
-    const extra = st.notices.filter((n) => n.href.includes("SF-26-0398") && /Declared|Checked by customs|Released/.test(n.title.en)).length;
-    ok(d.state === "draft" && !d.approvedBy && !d.tempNo && /Waiting for your approval/.test(b3) && n4 && extra === 0, `round ${round}: back to the start (${d.state}, "${b3}", approval notice back, ${extra} later notices left)`);
+    const extra = st.notices.filter((n) => n.href.includes("SF-26-0398") && /Declaration approved/.test(n.title.en)).length;
+    ok(d.state === "draft" && !d.approvedBy && /Waiting for your approval/.test(b3) && n4 && extra === 0, `round ${round}: back to the start (${d.state}, "${b3}", approval notice back, ${extra} later notices left)`);
     if (round === 1) await page.screenshot({ path: "decl/5-restored.png" });
   }
   const after = JSON.stringify((await state()).shipments.find((s) => s.id === "SF-26-0412"));

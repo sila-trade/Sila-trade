@@ -38,9 +38,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       await btn.first().click(); await p.waitForTimeout(500);
       const after = await card();
       ok(/Remind/.test(label) && /Reminded today/.test(after), `remind from the card (${label.trim()} → ${/Reminded today/.test(after) ? "reminded today" : after})`);
-      await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/file/?id=SF-26-0377", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/file/?id=SF-26-0389", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       await p.locator('section[aria-label="Next step"] button', { hasText: "Message" }).click(); await p.waitForTimeout(800);
-      ok(/\/broker\/messages\/\?file=SF-26-0377&with=/.test(p.url()), `message from the card opens the shipment's conversation in Messages (${p.url()})`);
+      ok(/\/broker\/messages\/\?file=SF-26-0389&with=/.test(p.url()), `message from the card opens the shipment's conversation in Messages (${p.url()})`);
+      // a declared file: Sila's part is done, nothing more is asked
+      await as("trade", "gulf", "p-fatima"); await p.goto(B + "/trade/shipment/?id=SF-26-0377", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      ok(/^Declared/.test(await card()) && /Nothing more is needed from you on Sila/.test(await card()), `declared file: nothing more asked of the importer (${(await card()).slice(0, 80)})`);
       // counts: the broker no longer owes delivery orders weeks before arrival
       await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       out.push("DESK " + (await p.locator("main").innerText()).split("\n").slice(0, 8).join(" | "));

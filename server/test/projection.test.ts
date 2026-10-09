@@ -55,8 +55,8 @@ describe("the state a viewer reads", () => {
 
   it("carries the files still moving and the recently finished, and older ones only when asked for", async () => {
     const gulf = { kind: "seat" as const, ws: "trade" as const, org: "gulf", person: "p-fatima" };
-    // a file released more than 90 days ago
-    const old = (await pool.query<{ id: string }>("select id from shipments where 'gulf' = any(parties) and decl_state = 'released' order by id limit 1")).rows[0].id;
+    // a file declared more than 90 days ago
+    const old = (await pool.query<{ id: string }>("select id from shipments where 'gulf' = any(parties) and decl_state = 'approved' order by id limit 1")).rows[0].id;
     await pool.query("update shipments set updated_at = now() - interval '120 days' where id = $1", [old]);
     const current = await projection(pool, gulf);
     expect(current.shipments.some((s) => s.id === old)).toBe(false);

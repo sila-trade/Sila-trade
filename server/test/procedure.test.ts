@@ -1,10 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
-import { gateOf } from "@core/engine";
-import { agencyBlockers, agencyDecides, outcomeBlockers, outOfOrder, portBlockers, prepareBlockers, releaseBlockers, submitBlockers, unrecorded } from "@core/procedure";
+import { agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded } from "@core/procedure";
 import type { Blocker } from "@core/refuse";
-import { seesDoc, toRelease } from "@core/view";
 import type { Shipment, State, Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -12,13 +10,13 @@ import { loadScenario, scenarioState } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
 
-// The import's procedure (core procedure.ts), as the real product runs it: a food import by land from Saudi Arabia,
-// PAFN sampling it at the border. Before each step, what the procedure has to say about it: who may not take it and
-// what the record can't hold are refused with the reason (409, logged as refused); what is only still open is a flag,
-// which the person taking the step may go past (a second file does, and the file records it). The steps are taken in
-// Kuwait's order: the supplier's documents, released by the importer to its broker; the declaration prepared, approved
-// by a licensed broker and filed before the truck reaches the border (pre-clearance); customs' check; the goods arrive;
-// PAFN samples them, asks for a re-test and releases them; customs releases them.
+// The import's procedure (core procedure.ts), as the real product runs it: a food import by land from Saudi Arabia.
+// Before each step, what the procedure has to say about it: who may not take it and what the record can't hold are
+// refused with the reason (409, logged as refused); what is only still open is a flag, which the person taking the step
+// may go past (a second file does, and the file records it). The steps are taken in Kuwait's order: the supplier's
+// documents, released by the importer to its broker; the declaration prepared, then approved by a licensed broker,
+// Sila's last step on the file. The broker files it in MicroClear; PAFN decides on the goods in its own system and may
+// note its outcome on its desk in Sila, with its reference.
 
 let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
@@ -53,7 +51,7 @@ beforeAll(async () => {
 afterAll(async () => { await close(); });
 
 describe("a food import by land, step by step", () => {
-  it("the importer opens the file: the food release is PAFN's, after the declaration", async () => {
+  it("the importer opens the file: PAFN's release is in PAFN's own system, not on the checklist", async () => {
     // arriving before it leaves: refused
     await expect(run(IMP, "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb",
       etd: day(3), eta: day(1), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", codes: ["040120910000"], share: true }])).rejects.toMatchObject({ status: 409, refused: "dates_order" });
@@ -61,28 +59,22 @@ describe("a food import by land, step by step", () => {
       etd: day(1), eta: day(3), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: true,
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 3.2, value: 76800, netKg: 24720, grossKg: 26400, packages: 2000, origin: "SA" }] }])).result as string;
     const s = await file();
-    const food = s.checklist.find((i) => i.type === "FOOD")!;
-    expect(food).toMatchObject({ owner: "mirqab", due: "before_release" });
-    expect(gateOf(food)).toBe("release");
+    expect(s.checklist.map((i) => i.type)).not.toContain("FOOD");
+    expect(s.checklist.map((i) => i.type)).not.toContain("PRE");
+    expect(s.checklist.map((i) => i.type)).toContain("HEALTH");
     const req = (await dbState(pool)).requests.find((r) => r.shipment === FILE && r.to === "najd")!;
     supplier = { kind: "link", requestId: req.id, shipment: FILE, actor: { org: "najd", person: "p-qahtani" } };
   });
 
   it("what has nothing to act on is refused; what is only early is said, and left to whoever takes the step", async () => {
-    // nothing prepared to approve, nothing approved to file, nothing checked to release: refused
+    // nothing prepared to approve: refused
     await refused(LICENSED, "approveDeclaration", [FILE], "not_prepared");
-    await refused(CLERK, "recordFiled", [FILE, "TD-26-5550001", 0], "not_approved");
-    await refused(CLERK, "recordReleased", [FILE], "not_checked");
     // and nobody sends what isn't theirs
     await refused(CLERK, "submitDocument", [FILE, (await item("INV")).key, pdf("inv"), null, null, { number: "X" }], "not_yours");
-    // early, and the taker's call: the declaration before its documents, PAFN's decision before the declaration and the
-    // goods, its release brought in before the declaration and before the health certificate it is applied for with,
-    // the goods collected before customs' release
+    // early, and the taker's call: the declaration before its documents, PAFN's outcome before the goods are here
     const st = await dbState(pool), f = await file();
     expect(open(prepareBlockers(st, f, CLERK.actor))).toContain("missing");
-    expect(open(outcomeBlockers(st, f, "pafn", "PAFN-REL-1"))).toEqual(["not_declared", "not_arrived"]);
-    expect(open(submitBlockers(st, f, CLERK.actor, await item("FOOD")))).toEqual(["made_from", "not_declared"]);
-    expect(open(portBlockers(st, f, IMP.actor, "collected"))).toEqual(["not_released"]);
+    expect(open(outcomeBlockers(st, f, "pafn", "PAFN-REL-1"))).toEqual(["not_arrived"]);
   });
 
   it("the supplier's documents reach the importer; the broker prepares once the importer releases them", async () => {
@@ -102,66 +94,46 @@ describe("a food import by land, step by step", () => {
     expect(open(prepareBlockers(st, await file(), CLERK.actor))).toContain("not_released");
     const docs = (await file()).checklist.filter((i) => i.doc && i.owner === "najd").map((i) => i.doc!);
     await run(IMP, "releaseDocuments", [FILE, ["mirqab", "kgac"], docs]);
-    // what's left before the declaration is nothing: PAFN's release follows it, and the land pre-clearance is the
-    // declaration itself, filed before the truck reaches the border
+    // nothing is left before the declaration
     const left = prepareBlockers(await dbState(pool), await file(), CLERK.actor);
     expect(left, JSON.stringify(left.map((b) => b.reason.en))).toEqual([]);
-    expect((await item("FOOD")).state).toBe("to_submit");
     await run(CLERK, "prepareDeclaration", [FILE]);
     expect((await file()).declaration.state).toBe("draft");
   });
 
-  it("only a licensed broker approves; the declaration is filed before the truck reaches the border", async () => {
+  it("only a licensed broker approves; approved, the file is declared and Sila's part ends", async () => {
+    // the truck reaches the border while the declaration is with the licensed broker
+    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01)]);
     await refused(CLERK, "approveDeclaration", [FILE], "not_licensed");
     await run(LICENSED, "approveDeclaration", [FILE]);
-    await refused(CLERK, "recordFiled", [FILE, " ", 0], "no_number");
-    await run(CLERK, "recordFiled", [FILE, "TD-26-5550001", 0]);
-    // its number is the pre-clearance reference the land post looks up
-    const pre = await item("PRE");
-    if (pre) { expect(pre.state).toBe("checked"); expect((await dbState(pool)).docs[pre.doc!].number).toBe("TD-26-5550001"); }
-    await refused(CLERK, "recordFiled", [FILE, "TD-26-5550002", 0], "already_filed");
-    // the file is declared: its details stay as declared
-    await refused(IMP, "cancelShipment", [FILE, "Changed our mind"], "declared");
-    await run(CLERK, "recordAudited", [FILE, "NUW-26-5550001", { en: "Inspection: customs examines the goods", ar: "المعاينة" }]);
-    expect((await file()).declaration.state).toBe("audited");
+    const s = await file();
+    expect(s.declaration).toMatchObject({ state: "approved", approvedBy: "p-khalid" });
+    await refused(LICENSED, "approveDeclaration", [FILE], "already_approved");
+    // declared: its details stay as declared, and nothing more is asked of anyone on it
+    await refused(IMP, "cancelShipment", [FILE, "Changed our mind"], "closed");
+    await refused(IMP, "updateDates", [FILE, day(-2), day(-0.5)], "closed");
+    // the importer and the broker are told, with the declaration sheet to file from
+    const st = await dbState(pool);
+    expect(st.notices.some((n) => n.org === "dhow" && n.href.includes(FILE) && /^Declaration approved ·/.test(n.title.en))).toBe(true);
   });
 
-  it("PAFN decides on the goods once they are here; customs releases them once PAFN has", async () => {
-    const now = await dbState(pool);
-    expect(open(outcomeBlockers(now, await file(), "pafn", "PAFN-LAB-26-1"))).toEqual(["not_arrived"]);
-    expect(open(releaseBlockers(now, await file(), CLERK.actor))).toEqual(["not_arrived", "agency_release"]);
-    // the truck reaches the border
-    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01)]);
-    expect(open(releaseBlockers(await dbState(pool), await file(), CLERK.actor))).toEqual(["agency_release"]);
+  it("PAFN notes the outcome it gave in its own system, on its desk, with its reference", async () => {
+    expect(open(outcomeBlockers(await dbState(pool), await file(), "pafn", "PAFN-LAB-26-1"))).toEqual([]);
     await run(PAFN, "recordOutcome", [FILE, "retest", "PAFN-LAB-26-1", "Aflatoxin M1 near the limit"]);
-    expect(open(releaseBlockers(await dbState(pool), await file(), CLERK.actor))).toEqual(["agency_retest"]);
+    // a re-test isn't an outcome: PAFN still decides
+    expect(agencyDecides(await file(), "pafn")).toBe(true);
     await refused(PAFN, "recordOutcome", [FILE, "released", " "], "no_reference");
     await run(PAFN, "recordOutcome", [FILE, "released", "PAFN-LAB-26-2"]);
-    // PAFN's own record is the release on the checklist, with its reference
-    const food = await item("FOOD");
-    expect(food.state).toBe("checked");
-    const st = await dbState(pool), f = await file();
-    expect(st.docs[food.doc!]).toMatchObject({ type: "FOOD", number: "PAFN-LAB-26-2", issuer: "pafn" });
-    // its decision on the broker's declaration: the broker and customs see it without waiting for the importer
-    expect(seesDoc(st, f, "mirqab", food.doc!) && seesDoc(st, f, "kgac", food.doc!)).toBe(true);
-    expect(toRelease(st, f).some((r) => r.doc === food.doc)).toBe(false);
+    expect((await file()).agencies?.pafn?.outcome).toMatchObject({ kind: "released", ref: "PAFN-LAB-26-2" });
+    expect(agencyDecides(await file(), "pafn")).toBe(false);
     await refused(PAFN, "recordOutcome", [FILE, "destroy", "PAFN-LAB-26-3"], "already_decided");
-    expect(releaseBlockers(await dbState(pool), await file(), CLERK.actor)).toEqual([]);
-    await run(CLERK, "recordReleased", [FILE]);
-    expect((await file()).declaration.state).toBe("released");
     // taken in turn, nothing was gone past
     expect((await file()).wentAhead).toBeUndefined();
   });
 
-  it("the goods leave the border post; there is no container to return by road", async () => {
-    await refused(IMP, "recordPort", [FILE, "returned"], "no_container");
-    await run(IMP, "recordPort", [FILE, "collected"]);
-    expect((await file()).port?.collectedAt).toBeTruthy();
-  });
-
   it("every refusal is in the command log with its reason", async () => {
     const { rows } = await pool.query<{ name: string; result: { code: string; reason: { en: string; ar: string } } }>("select name, result from commands where status = 'refused' order by created_at");
-    expect(rows.length).toBeGreaterThan(10);
+    expect(rows.length).toBeGreaterThan(8);
     expect(rows.find((r) => r.result.code === "not_licensed")).toMatchObject({ name: "approveDeclaration", result: { reason: { en: expect.stringMatching(/licensed broker/), ar: expect.any(String) } } });
     // the same command sent again (its key) is refused again, without running
     const again = await pool.query<{ id: string; result: { code: string } }>("select id, result from commands where status = 'refused' and name = 'approveDeclaration' limit 1");
@@ -191,17 +163,17 @@ describe("going ahead past what is still open", () => {
     expect(s.events.at(-1)!.action.en).toMatch(/^Went ahead with this still open: The commercial invoice isn't in yet/);
   });
 
-  it("PAFN records its decision before the declaration is filed: its call, recorded the same way", async () => {
+  it("PAFN notes its outcome before the goods are here: its call, recorded the same way", async () => {
     await run(PAFN, "recordOutcome", [AHEAD, "released", "PAFN-REL-26-0077"]);
     const s = await ahead();
     expect(s.agencies?.pafn?.outcome?.ref).toBe("PAFN-REL-26-0077");
-    expect(s.wentAhead!.find((w) => w.step === "outcome:pafn")!.open.map((x) => x.code)).toEqual(["not_declared", "not_arrived"]);
+    expect(s.wentAhead!.find((w) => w.step === "outcome:pafn")!.open.map((x) => x.code)).toEqual(["not_arrived"]);
   });
 
   it("what was gone past is on record with who went ahead: nothing on this file is unaccounted for", async () => {
     const st = await dbState(pool);
     const here = outOfOrder(st).filter((x) => x.shipment === AHEAD);
-    expect([...new Set(here.map((x) => x.code))].sort()).toEqual(["agency_before_declaration", "outcome_before_arrival", "outcome_before_declaration", "prepared_without"]);
+    expect([...new Set(here.map((x) => x.code))].sort()).toEqual(["outcome_before_arrival", "prepared_without"]);
     expect(unrecorded(st)).toEqual([]);
   });
 });
@@ -215,80 +187,45 @@ describe("the record held to the procedure", () => {
   it("a step on record before its time is found, by what the record holds and when", () => {
     const st = scenarioState("demo");
     const s = st.shipments.find((x) => x.id === "SF-26-0353")!;
-    const coc = s.checklist.find((i) => i.type === "COC")!;
-    const before = (iso: string, days: number) => new Date(Date.parse(iso) - days * 86_400_000).toISOString();
-    // PAI's certificate dated before the declaration it is given on
-    st.docs[coc.doc!].at = before(s.declaration.filedAt!, 2);
-    // the goods collected before customs released them, the declaration filed without its approval
-    s.port = { ...s.port, collectedAt: before(s.declaration.releasedAt!, 1) };
-    delete s.declaration.approvedBy;
-    expect(outOfOrder(st).filter((x) => x.shipment === s.id).map((x) => x.code).sort()).toEqual(["agency_before_declaration", "collected_unreleased", "filed_unapproved"]);
+    // approved without a licensed broker, and before it was prepared; arriving before it left
+    s.declaration = { state: "approved", preparedAt: new Date(Date.now() - 86_400_000).toISOString(), approvedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() };
+    s.etd = new Date(Date.now() + 5 * 86_400_000).toISOString(); s.eta = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    // PAFN's outcome noted before the goods were here
+    for (const i of s.checklist) if (i.type === "DO") { i.doc = undefined; i.state = "to_submit"; }
+    s.agencies = { pafn: { views: [], outcome: { kind: "released", ref: "PAFN-REL-9", by: "p-dana", at: new Date().toISOString() } } };
+    const codes = (xs: { shipment: string; code: string }[]) => [...new Set(xs.filter((x) => x.shipment === s.id).map((x) => x.code))].sort();
+    // prepared while documents were still out, too
+    const found = ["approved_before_prepared", "approved_unsigned", "dates_order", "outcome_before_arrival", "prepared_without"];
+    expect(codes(outOfOrder(st))).toEqual(found);
     // none of it went through the actions: no record of anyone going ahead
-    expect(unrecorded(st).filter((x) => x.shipment === s.id).map((x) => x.code).sort()).toEqual(["agency_before_declaration", "collected_unreleased", "filed_unapproved"]);
+    expect(codes(unrecorded(st))).toEqual(found);
     // a record that someone went ahead accounts for a step past a flag, never for what the record can't hold
-    s.wentAhead = [{ step: "port:collected", at: s.port.collectedAt!, org: s.importer, by: "p-hamad", open: [] }, { step: "submit:COC", at: st.docs[coc.doc!].at, org: s.importer, by: "p-hamad", open: [] }];
-    expect(unrecorded(st).filter((x) => x.shipment === s.id).map((x) => x.code)).toEqual(["filed_unapproved"]);
+    s.wentAhead = [{ step: "outcome:pafn", at: new Date().toISOString(), org: "pafn", by: "p-dana", open: [] }, { step: "prepare", at: new Date().toISOString(), org: s.broker!, by: "p-mona", open: [] }];
+    expect(codes(unrecorded(st))).toEqual(["approved_before_prepared", "approved_unsigned", "dates_order"]);
   });
 });
 
 describe("the rest of the procedure, from the rules", () => {
   let st: State;
   beforeAll(async () => { st = await dbState(pool); });
-  const sea = () => structuredClone(st.shipments.find((s) => s.mode === "sea" && s.checklist.some((i) => i.type === "DO" && i.state !== "checked") && s.checklist.some((i) => i.type === "ARRIVAL"))!);
 
-  it("by sea, the delivery order follows the agent's charges and the bill of lading", () => {
-    const s = sea();
-    s.port = {};
-    const order = s.checklist.find((i) => i.type === "DO")!;
-    expect(submitBlockers(st, s, { org: order.owner, person: "" }, order).map((b) => b.code)).toContain("charges_unpaid");
-    s.port = { paidAt: new Date().toISOString() };
-    const bl = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
-    const paper = bl && st.docs[bl.doc!]?.type === "BL" && !st.docs[bl.doc!]?.ebl;
-    if (paper) {
-      s.originals = { how: "courier" };
-      expect(submitBlockers(st, s, { org: order.owner, person: "" }, order).map((b) => b.code)).toContain("bill_not_handed_in");
-      s.port.originalAt = new Date().toISOString();
-    }
-    expect(submitBlockers(st, s, { org: order.owner, person: "" }, order).map((b) => b.code)).not.toContain("charges_unpaid");
-  });
-
-  it("the charges are paid once the arrival notice states them; an original is handed in once it has arrived", () => {
-    const s = sea();
-    const arrival = s.checklist.find((i) => i.type === "ARRIVAL")!;
-    arrival.state = "to_submit"; arrival.doc = undefined;
-    expect(portBlockers(st, s, { org: s.importer, person: "" }, "paid").map((b) => b.code)).toEqual(["no_arrival_notice"]);
-    s.originals = { how: "courier" };
-    expect(portBlockers(st, s, { org: s.importer, person: "" }, "original").map((b) => b.code)).toEqual(["originals_not_received"]);
-    s.originals = { how: "telex" };
-    expect(portBlockers(st, s, { org: s.importer, person: "" }, "original").map((b) => b.code)).toEqual(["no_paper_bill"]);
-    expect(portBlockers(st, s, { org: s.exporter, person: "" }, "paid").map((b) => b.code)).toEqual(["not_importer_side"]);
-  });
-
-  it("an agency's refusal is said on customs' release; its agreement to the importer's warehouse clears it", () => {
+  it("an agency decides until its own outcome; a re-test isn't one", () => {
     const s = structuredClone(st.shipments.find((x) => x.id === FILE)!);
-    s.declaration = { ...s.declaration, state: "audited" };
-    s.eta = new Date(Date.now() - 86_400_000).toISOString();
-    s.agencies = { pafn: { views: [], outcome: { kind: "reexport", ref: "PAFN-RX-1", by: "p-dana", at: new Date().toISOString() } } };
-    expect(releaseBlockers(st, s, CLERK.actor).map((b) => b.code)).toEqual(["agency_refused"]);
-    const food = s.checklist.find((i) => i.type === "FOOD")!;
-    food.state = "to_submit"; food.doc = undefined;
-    s.agencies = { pafn: { views: [], release: { asked: { by: "p-saud", at: "", warehouse: "Sulaibiya 4", licence: "WH-1" }, answer: { by: "p-dana", at: "", agreed: true, ref: "PAFN-TR-1" } } } };
-    expect(agencyBlockers(st, s)).toEqual([]);
-    // released into the warehouse, the goods wait there for PAFN's decision, which it still records on the file
-    s.declaration = { ...s.declaration, state: "released", releasedAt: new Date().toISOString() };
+    s.agencies = { pafn: { views: [] } };
     expect(agencyDecides(s, "pafn")).toBe(true);
-    expect(outcomeBlockers(st, s, "pafn", "PAFN-LAB-26-9")).toEqual([]);
-    // without the agreement, customs' release came after PAFN's: nothing is left for it to decide
-    delete s.agencies.pafn.release;
-    s.agencies.pafn.outcome = { kind: "released", ref: "PAFN-LAB-26-8", by: "p-dana", at: new Date().toISOString() };
+    s.agencies.pafn.outcome = { kind: "retest", ref: "PAFN-LAB-1", by: "p-dana", at: new Date().toISOString() };
+    expect(agencyDecides(s, "pafn")).toBe(true);
+    s.agencies.pafn.outcome = { kind: "reexport", ref: "PAFN-RX-1", by: "p-dana", at: new Date().toISOString() };
     expect(agencyDecides(s, "pafn")).toBe(false);
   });
 
   it("every refusal has its reason in English and Arabic", () => {
     const s = structuredClone(st.shipments.find((x) => x.id === FILE)!);
     s.declaration = { state: "not_ready" };
+    s.eta = new Date(Date.now() + 3 * 86_400_000).toISOString();
     for (const it of s.checklist) { it.state = "to_submit"; it.doc = undefined; }
-    for (const b of [...prepareBlockers(st, s, CLERK.actor), ...releaseBlockers(st, s, CLERK.actor), ...portBlockers(st, s, IMP.actor, "collected")]) {
+    const inv = s.checklist.find((i) => i.type === "INV")!;
+    for (const b of [...prepareBlockers(st, s, CLERK.actor), ...approveBlockers(st, s, CLERK.actor), ...outcomeBlockers(st, s, "pafn", " "), ...submitBlockers(st, s, CLERK.actor, inv)]) {
       expect(b.reason.en.trim().length, b.code).toBeGreaterThan(5);
       expect(b.reason.ar, b.code).toMatch(/[؀-ۿ]/);
     }

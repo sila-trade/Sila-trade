@@ -7,11 +7,14 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// A file is finished once the goods are released, collected and the empty container is back: it closes and goes to
-// the archive, kept as it is. Nothing more is added to it, not even a message about it; the documents stay to read.
+// A file is finished on Sila once the licensed broker approves its declaration: it is declared and goes to the archive,
+// kept as it is. The broker files it in MicroClear from the declaration sheet; what follows (customs' check, the duty,
+// the release, the port) is in the systems that own it. Nothing more is added to the file; the documents stay to read,
+// and its parties can still message about it.
 
 const AT = "2026-10-01T09:00:00.000Z";
-const DONE = "SF-26-0361"; // released last week, collected, the container returned
+const DONE = "SF-26-0361"; // declared and released before Sila stopped at the declaration
+const OPEN = "SF-26-0398"; // prepared, waiting for the licensed broker's approval
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
 let st: State;
 const file = (id = DONE) => st.shipments.find((s) => s.id === id)!;
@@ -19,26 +22,30 @@ const file = (id = DONE) => st.shipments.find((s) => s.id === id)!;
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
-describe("a finished file is closed and archived", () => {
-  it("closes once the container is back, dated by that last step", () => {
-    const s = file();
-    expect(stage(s)).toBe("closed");
-    expect(isLive(s)).toBe(false);
-    expect(closedAt(s)).toBe(s.port!.returnedAt);
-    // the step before: collected, the container still out, the file still released and open
-    s.port = { ...s.port, returnedAt: undefined };
-    expect(stage(s)).toBe("released");
+describe("a declared file is closed and archived", () => {
+  it("closes when the licensed broker approves the declaration, dated by the approval", () => {
+    const s = file(OPEN);
+    expect(s.declaration.state).toBe("draft");
+    expect(stage(s)).not.toBe("declared");
     expect(isLive(s)).toBe(true);
+    COMMANDS.approveDeclaration(st, broker, OPEN);
+    expect(stage(file(OPEN))).toBe("declared");
+    expect(isLive(file(OPEN))).toBe(false);
+    expect(closedAt(file(OPEN))).toBe(file(OPEN).declaration.approvedAt);
   });
 
-  it("takes nothing more: no document, no release, no message about it", () => {
+  it("a file recorded further along before counts as declared", () => {
+    expect(stage(file())).toBe("declared");
+    expect(isLive(file())).toBe(false);
+    expect(closedAt(file())).toBeDefined();
+  });
+
+  it("takes nothing more: no document, no release; a message about it still goes", () => {
     const s = file();
     expect(canAddDocument(s, imp)).toBe(false);
     expect(releaseTargets(st, imp, s)).toEqual([]);
     expect(() => COMMANDS.addDocument(st, imp, DONE, "OTHER", { name: "x.pdf", size: 10 }, { number: "X-1" })).toThrow(/closed and archived/);
-    expect(() => COMMANDS.sendMessage(st, imp, broker.org, { en: "About this one", ar: "About this one" }, DONE)).toThrow(/closed and archived/);
-    // a message in general, between the same companies, still goes
-    COMMANDS.sendMessage(st, imp, broker.org, { en: "Next month's shipments", ar: "Next month's shipments" });
-    expect(st.messages.at(-1)?.shipment).toBeUndefined();
+    COMMANDS.sendMessage(st, imp, broker.org, { en: "The duty on this one", ar: "الرسوم على هذه الشحنة" }, DONE);
+    expect(st.messages.at(-1)?.shipment).toBe(DONE);
   });
 });

@@ -170,8 +170,8 @@ function flows(k) {
     return true;
   }
 
-  /** the clerk prepares the declaration, the licensed broker approves it (signed), files it, records the result */
-  async function declare(clerk, brk, id, { temp, duty, final }) {
+  /** the clerk prepares the declaration, the licensed broker approves it (signed): Sila's last step on the file */
+  async function declare(clerk, brk, id) {
     await go(clerk, `/broker/declaration/?id=${id}`);
     const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
     if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
@@ -187,35 +187,13 @@ function flows(k) {
     const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
     const pkg = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
     const seenPkg = await (await brk.request.get(`${B}/api/verify?q=${require("crypto").createHash("sha256").update(pkg).digest("hex")}`)).json().catch(() => ({}));
-    ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report}, ${seenPkg.package?.pages} pages)`);
+    ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report ?? "not found"})`);
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
     const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,]+\.\d{3})/)?.[1];
-    await brk.fill("#d-temp", temp); await brk.fill("#d-duty", String(duty));
-    await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
-    const filed = await until(brk, (st) => fileOf(st, id)?.declaration.state === "filed");
-    ok(fileOf(filed, id)?.declaration.tempNo === temp, `${id}: approved, signed, and filed in MicroClear (${temp}; Sila's estimate ${est}, MicroClear's duty KWD ${duty})`);
-    await shot(brk, `${id}-declaration-filed`);
-    return { est, final };
-  }
-  async function result(brk, id, final) {
-    await go(brk, `/broker/declaration/?id=${id}`, 1500);
-    await brk.fill("#d-final", final);
-    await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
-    const st = await until(brk, (s) => fileOf(s, id)?.declaration.state === "audited");
-    return ok(fileOf(st, id)?.declaration.state === "audited", `${id}: MicroClear's result recorded (${final})`);
-  }
-  async function releaseGoods(brk, id) {
-    let btn;
-    for (let i = 0; i < 3; i++) {
-      await go(brk, `/broker/declaration/?id=${id}`, 800);
-      btn = brk.getByRole("button", { name: "Record the release" });
-      if (await btn.waitFor({ timeout: 10000 }).then(() => btn.isEnabled(), () => false)) break;
-      await brk.waitForTimeout(2000);
-    }
-    if (!(await btn.isEnabled())) return ok(false, `${id}: the broker can't record the release: ${(await main(brk)).split("\n").slice(-14).join(" / ")}`);
-    await btn.click(); await brk.waitForTimeout(1500);
-    const st = await until(brk, (s) => fileOf(s, id)?.declaration.state === "released");
-    return ok(fileOf(st, id)?.declaration.state === "released", `${id}: customs releases the goods (recorded from MicroClear)`);
+    ok(/Approved\. File it in MicroClear/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()),
+      `${id}: approved and signed, Sila's last step; the broker files it in MicroClear from the sheet (Sila's estimate ${est})`);
+    await shot(brk, `${id}-declaration-approved`);
+    return { est };
   }
   /** a step on the file page by its button, clicked once it shows (the page fills in a moment after it loads) */
   async function press(p, url, name, wait = 10000) {
@@ -238,7 +216,7 @@ function flows(k) {
     return true;
   }
 
-  return { fileOf, item, openFile, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, release, declare, result, releaseGoods, press, message, state };
+  return { fileOf, item, openFile, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, release, declare, press, message, state };
 }
 
 module.exports = { flows };

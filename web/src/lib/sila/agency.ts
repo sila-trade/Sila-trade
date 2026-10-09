@@ -1,7 +1,7 @@
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import { type Bi, arN } from "../i18n";
-import { DAY, docOf, landIn, RELEASED_BY } from "./engine";
+import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { lineOf } from "./tariff";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
@@ -76,7 +76,7 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 
 /** The file needs this agency: one of its goods lines, or an approval on its checklist, is the agency's. */
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
-  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || s.checklist.some((i) => AGENCY[o.id]?.approves.includes(i.type)));
+  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0 || s.checklist.some((i) => AGENCY[o.id]?.approves.includes(i.type)));
 
 /** The files an agency sees: shared by the trader before arrival, not cancelled, with goods the agency approves. */
 export const agencyFiles = (st: State, o: Org) => st.shipments.filter((s) => s.customs.shared && !s.cancelled && forAgency(st, s, o));
@@ -99,7 +99,8 @@ export function agencyItems(s: Shipment, o: Org) {
 export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): { o: Org; side: AgencySide }[] {
   return Object.entries(s.agencies ?? {}).flatMap(([id, side]) => {
     const o = st.orgs[id];
-    const mine = o && (AGENCY[id]?.approves.includes(it.type) || (it.type === "AGENCY" && it.agencies?.some((a) => o.agencies?.includes(a))));
+    // its approvals, and the certificates of its own it reads (the inspection report, the health certificate)
+    const mine = o && (AGENCY[id]?.approves.includes(it.type) || (it.type !== "COO" && AGENCY[id]?.certificates.includes(it.type)) || (it.type === "AGENCY" && it.agencies?.some((a) => o.agencies?.includes(a))));
     return mine && (side.checked || side.booked || side.plan) ? [{ o, side }] : [];
   });
 }
@@ -125,7 +126,7 @@ function riskByType(hs: string): { risk: Risk; kind: Bi } {
 export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs);
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
-  const before = new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && x.declaration.state === "released").flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]);
+  const before = new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && isDeclared(x)).flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]);
   const failed = refusals(st, s.exporter, "pafn")[0];
   const raised = [
     ...(before.has(hs6(l.hs)) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),

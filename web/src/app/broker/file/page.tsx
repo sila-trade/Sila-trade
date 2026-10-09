@@ -22,7 +22,7 @@ function Inner() {
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={tx("File not found", "الملف غير موجود")} sub={tx("It may belong to another brokerage.", "قد يكون لمكتب تخليص آخر.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const k = stage(s);
   return <FileView s={s} me={me} back={{ href: "/broker/", label: tx("Client files", "ملفات العملاء") }}
-    actions={(k === "ready" || k === "declared" || k === "released") && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.primary}><FileSignature className="size-4" />{tx("Declaration sheet", "ورقة البيان")}</Link>} />;
+    actions={(k === "ready" || k === "declared") && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.primary}><FileSignature className="size-4" />{tx("Declaration sheet", "ورقة البيان")}</Link>} />;
 }
 
 export default function Page() {

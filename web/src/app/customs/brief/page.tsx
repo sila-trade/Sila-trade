@@ -83,7 +83,6 @@ export default function Brief() {
               { key: "p", label: tx("Problems", "مشكلات"), value: g.stages.problems, tone: "bad" },
               { key: "r", label: tx("Ready", "جاهز"), value: g.stages.ready, tone: "ok" },
               { key: "d", label: tx("Declared", "مقدّم"), value: g.stages.declared, tone: "mark" },
-              { key: "x", label: tx("Released", "مُفرج"), value: g.stages.released, tone: "neutral" },
             ]} /></div>
           </Card>
         </div>

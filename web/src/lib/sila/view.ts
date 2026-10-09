@@ -1,5 +1,5 @@
 import { forAgency } from "./agency";
-import { isFiled, isOpen, RELEASED_BY } from "./engine";
+import { isDeclared, isOpen, RELEASED_BY } from "./engine";
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -50,7 +50,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === d.issuer && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
   // the shipping agent's arrival notice and delivery order are addressed to the importer and the broker clearing the
   // goods, who pays the charges and collects the order: the broker has them as the agent sends them
-  if ((d.type === "ARRIVAL" || d.type === "DO") && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;
+  if (d.type === "DO" && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;
   // customs and the agencies see only what they use, whatever was released to them
   return released(s, org, id) && govNeeds(st, s, org, id);
 }
@@ -92,7 +92,7 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
   // the forwarder drafts the transport document from the shipper's papers: until it has issued it
   const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "EBL" || CARRIAGE.includes(i.type)) && i.owner === s.forwarder && isOpen(i));
-  const gov = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
+  const gov = s.customs.shared && !isDeclared(s) ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
   const presents = (s.payment === "lc" || s.payment === "cad") && CARRIAGE.includes(type);
   const creditOnly = s.checklist.some((i) => i.type === type && i.addedBy === "credit");
   const broker = !!s.broker && !BROKER_SKIPS.includes(type) && valuationUses(st, s, type) && (!creditOnly || govUses(st, CUSTOMS).includes(type));

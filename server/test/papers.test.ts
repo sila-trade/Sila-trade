@@ -102,7 +102,7 @@ describe("files opened while the papers were a shipment's", () => {
   it("lose them while still being prepared; a declared file keeps what it was declared with", async () => {
     const st = await dbState(pool);
     const open = st.shipments.find((s) => s.importer === "gulf" && s.declaration.state === "not_ready" && !s.cancelled)!;
-    const filed = st.shipments.find((s) => ["filed", "audited", "released"].includes(s.declaration.state))!;
+    const filed = st.shipments.find((s) => s.declaration.state === "approved")!;
     const paper = st.papers.find((p) => p.org === "gulf" && p.type === "IL")!;
     const old = (id: string, type: string) => ({ key: type, type, label: { en: type, ar: type }, owner: "gulf", due: "before_declaration", state: "checked", rule: `B-${type}`, layer: "baseline", addedBy: "rules", fromPapers: true, doc: paper.doc });
     for (const s of [open, filed]) {

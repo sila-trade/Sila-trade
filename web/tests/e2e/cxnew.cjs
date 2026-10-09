@@ -57,13 +57,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.locator("aside").getByRole("link", { name: "Overview" }).click(); await p.waitForURL(/\/customs\/?(#.*)?$/); await p.waitForTimeout(600);
   ok((await sel()) === "All posts", "back to the overview from the sidebar: All posts");
 
-  // the file: missing documents in yellow, the agent's papers after arrival, the agency's release after the declaration
+  // the file: missing documents in yellow, the agent's delivery order after arrival; PAI's certificate is PAI's, after
+  // the declaration in its own system, so not on the list
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#documents");
   const rowOf = (name) => p.locator("main li").filter({ has: p.getByText(name, { exact: true }) }).first();
   const badge = async (name) => { const b = rowOf(name).locator("span.rounded-md").filter({ hasText: /Not in yet|After arrival|After the declaration|To be submitted|Checked|Needs correction|Returned for correction|Overdue/ }).first(); return { text: await b.innerText(), cls: await b.getAttribute("class") }; };
-  const kucas = await badge("Certificate of conformity (KUCAS)");
-  // PAI gives the certificate on the filed declaration: not missing before it
-  ok(kucas.text === "After the declaration" && !/warn/.test(kucas.cls), `KUCAS: ${kucas.text}, grey`);
+  ok(!(await rowOf("Certificate of conformity (KUCAS)").count()), "no KUCAS certificate on the list: PAI gives it in its own system");
   const dO = await badge("Delivery order");
   ok(dO.text === "After arrival" && !/warn/.test(dO.cls), "delivery order: After arrival, grey");
   // the agent's arrival notice is the consignee's, not a customs document: customs isn't shown it
@@ -104,7 +103,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // post settings: one count for the rules that apply here
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   const ps = await p.locator("main").innerText();
-  ok(/Rules at this post\s*24/.test(ps) && /: 24 rules\./.test(ps), "post settings: 24 rules apply, 24 signed (the freight invoice under E and F terms; no insurance certificate)");
+  ok(/Rules at this post\s*21/.test(ps) && /: 21 rules\./.test(ps), "post settings: 21 rules apply, 21 signed (the freight invoice under E and F terms; no insurance certificate)");
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none");
   await browser.close(); srv.close();
 })();

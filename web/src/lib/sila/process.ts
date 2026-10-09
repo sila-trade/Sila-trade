@@ -1,12 +1,12 @@
 import type { Bi } from "../i18n";
-import { fromFiling, isActionable, isOpen } from "./engine";
+import { fromFiling, isActionable, isDeclared, isOpen } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE } from "./catalog";
 import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "credit" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration" | "payment" | "release" | "collection";
+export type StepKey = "papers" | "credit" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -69,12 +69,13 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
- * from Kuwaiti authorities, loading, arrival and the delivery order, the declaration, the duty payment, audit and
- * release. Several steps can be under way at once (the supplier's documents and an approval, say).
+ * from Kuwaiti authorities, loading, arrival and the delivery order, and the declaration, Sila's last step (the duty,
+ * customs' check, the release and the port follow in the systems that own them). Several steps can be under way at
+ * once (the supplier's documents and an approval, say).
  */
 export function stepsOf(s: Shipment, now: number): Step[] {
   const d = s.declaration;
-  const filed = d.state === "filed" || d.state === "audited" || d.state === "released";
+  const filed = isDeclared(s);
   // a question from customs or an agency is answered for the declaration, not with the documents it may name
   const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !i.question && (typeof types === "function" ? types(i) : types.includes(i.type)));
   const questions = s.checklist.filter((i) => !!i.question);
@@ -105,17 +106,13 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: [...preclear, ...questions], state: filed ? "done" : docsDone || asked ? "now" : "upcoming", when: d.filedAt },
-    { key: "payment", who: [s.importer], items: [], state: d.duty?.paidAt || d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming", when: d.duty?.paidAt },
-    { key: "release", who: [], items: [], state: d.state === "released" ? "done" : d.state === "audited" || (d.state === "filed" && !!d.duty?.paidAt) ? "now" : "upcoming", when: d.releasedAt ?? d.inspection },
-    { key: "collection", who: [s.broker ?? s.importer, ...(s.mode === "sea" && s.refs.container ? [s.importer] : [])].filter((x, i, a) => a.indexOf(x) === i), items: [],
-      state: s.port?.collectedAt && (s.port.returnedAt || !(s.mode === "sea" && s.refs.container)) ? "done" : d.state === "released" ? "now" : "upcoming", when: s.port?.returnedAt ?? s.port?.collectedAt ?? s.port?.freeUntil },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: [...preclear, ...questions], state: filed ? "done" : docsDone || asked ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );
   return steps;
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>>; shared?: { title: Bi; detail: Bi } }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
     detail: b("Your broker's appointment, signed once and used for every file it covers. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك، يُوقَّع مرة ويُستخدم لكل ملف يشمله. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
@@ -153,25 +150,5 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
       land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
     },
     detail: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير."),
-  },
-  payment: {
-    title: b("Duty payment", "دفع الرسوم"),
-    detail: b("The importer approves the broker's payment request on the customs eServices and pays by KNET.", "يعتمد المستورد طلب الدفع من المخلّص في الخدمات الإلكترونية للجمارك ويدفع عبر كي نت."),
-  },
-  release: {
-    title: b("Customs check and release", "الفحص الجمركي والإفراج"),
-    detail: b("Customs checks the papers, or inspects the goods, and releases them. The decision is made in MicroClear; the broker records it here.", "تفحص الجمارك المستندات أو تعاين البضاعة ثم تفرج عنها. يُتخذ القرار في مايكروكلير ويسجّله المخلّص هنا."),
-  },
-  collection: {
-    title: b("Collection and the empty container", "الاستلام وإعادة الحاوية"),
-    air: b("Collection", "الاستلام"),
-    land: b("Collection", "الاستلام"),
-    detailBy: {
-      air: b("The goods leave the airport cargo terminal with the delivery order and the release, before the free storage time runs out.", "تخرج البضاعة من مبنى الشحن الجوي بإذن التسليم والإفراج قبل انتهاء مدة التخزين المجانية."),
-      land: b("Once released, the truck leaves the border post and delivers the goods.", "بعد الإفراج تغادر الشاحنة المنفذ الحدودي وتسلّم البضاعة."),
-    },
-    detail: b("The goods leave the port with the delivery order and the release, before the free days run out. By sea, the empty container goes back to the shipping line by the date on the arrival notice.", "تخرج البضاعة من الميناء بإذن التسليم والإفراج قبل انتهاء الأيام المجانية، وفي الشحن البحري تعود الحاوية فارغة إلى الخط الملاحي بالموعد المذكور في إشعار الوصول."),
-    // part of a shared container: the goods come out at the freight station and there is no container to return
-    shared: { title: b("Collection", "الاستلام"), detail: b("The goods leave the freight station with the delivery order and the release, before the free days run out.", "تخرج البضاعة من محطة الشحن بإذن التسليم والإفراج قبل انتهاء الأيام المجانية.") },
   },
 };

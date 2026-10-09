@@ -13,9 +13,9 @@ import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-/** A client's files released by customs, still being collected or closed (archived): folded away. */
-const DONE: Stage[] = ["released", "closed"];
-const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, released: 5, closed: 6, cancelled: 7 } as const;
+/** A client's files declared (Sila's part done): folded away. */
+const DONE: Stage[] = ["declared"];
+const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
 

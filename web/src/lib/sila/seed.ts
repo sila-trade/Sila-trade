@@ -1,6 +1,6 @@
 import { kwDay } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, owns, arDocsOf } from "../i18n";
+import { type Bi, arDocsOf } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
@@ -11,7 +11,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 33;
+export const VERSION = 34;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -92,8 +92,7 @@ type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; from?: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; agent?: string; broker: string;
   currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
-  flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number; dutyKwd?: number; dutyPaid?: number }; reviewed?: number;
-  port?: { paid?: number; collected?: number; returned?: number }; // days, relative to now
+  flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number }; reviewed?: number;
   /** the exporting country's export declaration: sent by the exporter, or asked for by customs; its price when it differs */
   exported?: { at: number; unitPrice?: number; asked?: { at: number; by: string; text: Bi } };
 };
@@ -143,15 +142,15 @@ const DEFS: Def[] = [
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830000000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
     ],
     refs: { invoice: "JAD-26-7731", bl: "PGLU2690551", do: "DO-SWK-26-18820", container: "PGLU 448120-2" },
-    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "GTEC", at: -11 }, { type: "KTIR", at: -10 }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "ARRIVAL", at: -3, by: "gma" }, { type: "DO", at: -1, by: "gma" }],
-    shared: true, reviewed: -3, port: { paid: -2 }, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1, dutyKwd: 1125.15 } },
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "GTEC", at: -11 }, { type: "KTIR", at: -10 }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "DO", at: -1, by: "gma" }],
+    shared: true, reviewed: -3, decl: { state: "approved", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
     etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [line({ desc: b("Cotton poplin, 150 cm, bleached", "قماش بوبلين قطني، 150 سم، مبيّض"), hs: "520821000000", qty: 42000, unit: "m", unitPrice: 1.36, netKg: 6300, grossKg: 6620, packages: 210, origin: "CN" })],
     refs: { invoice: "NEL-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-0" },
-    submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "ARRIVAL", at: -12, by: "mirqab" }, { type: "DO", at: -9, by: "mirqab" }],
-    shared: true, reviewed: -12, port: { paid: -10, collected: -6, returned: -3 }, decl: { state: "released", tempNo: "TD-26-0861150", finalNo: "KWI-26-1144902", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9, dutyKwd: 876.8, dutyPaid: -9 } },
+    submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "DO", at: -9, by: "mirqab" }],
+    shared: true, reviewed: -12, decl: { state: "approved", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
   // air, the forwarder still owes the air waybill
   { id: "SF-26-0409", goods: b("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), category: "general", mode: "air", country: "DE", place: b("Hamburg (HAM), Germany", "هامبورغ، ألمانيا"), post: "airport",
     etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg", payment: "open",
@@ -169,8 +168,8 @@ const DEFS: Def[] = [
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
-    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "KTIR", at: -50 }, { type: "ARRIVAL", at: -28, by: "bahar" }, { type: "DO", at: -25, by: "bahar" }],
-    shared: true, reviewed: -28, port: { paid: -26, collected: -22, returned: -16 }, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", preparedBy: "p-ali", approvedBy: "p-ali", at: -25, dutyKwd: 1330.6, dutyPaid: -25 }, exported: { at: -48 } },
+    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "KTIR", at: -50 }, { type: "DO", at: -25, by: "bahar" }],
+    shared: true, reviewed: -28, decl: { state: "approved", preparedBy: "p-ali", approvedBy: "p-ali", at: -25 }, exported: { at: -48 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
@@ -360,15 +359,15 @@ export function seed(nowIso = new Date().toISOString()): State {
   // and the credit to the supplier, who ships against it
   const credit = f15.checklist.find((i) => i.type === "LC")!.doc!;
   f15.releases.push({ id: "RL-0415-S", at: at(-14, 10), org: "kap", by: "p-kap", to: ["siam"], docs: [credit] });
-  // the shipping agent on the demo file: its arrival notice when the ship is due, then the delivery order
-  st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
+  // the shipping agent on the demo file: the delivery order when the ship is in
+  st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
   // what Sila e-mailed the parties who work from their links
   const mail = (id: string, to: string, email: string, day: number, hour: number, subject: Bi, shipment: string, token: string) =>
     st.mails.push({ id, at: at(day, hour), to, email, subject, shipment, token });
   // the count is the request's own: what the supplier owes on the file
   const asked = (id: string) => st.requests.find((r) => r.id === id)!.keys.length;
   mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${arDocsOf(asked("REQ-0412"))} · SF-26-0412`), "SF-26-0412", "t-0412");
-  mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for 2 documents · SF-26-0412", "الأفق الخليجي بانتظار مستندين · SF-26-0412"), "SF-26-0412", "t-0412-a");
+  mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for the delivery order · SF-26-0412", "الأفق الخليجي بانتظار إذن التسليم · SF-26-0412"), "SF-26-0412", "t-0412-a");
   mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${arDocsOf(asked("REQ-0405"))} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
   mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
@@ -470,11 +469,8 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
-    a.release = { asked: { by: "p-saud", at: at(-1, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-1, 13), agreed: true, ref: "PAFN-TR-26-30418" } };
     addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${kwDay(a.booked.on)}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${kwDay(a.booked.on)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
-    addEvent(x, at(-1, 10), b("Sent PAFN a request to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "أرسل إلى هيئة الغذاء طلب انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
-    addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48 (ref PAFN-TR-26-30418)", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48 (المرجع PAFN-TR-26-30418)"), b("PAFN", "هيئة الغذاء"));
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its
   // certificate on the file, with its reference)
@@ -591,37 +587,13 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       answer: { text: b("Yes: the inspection report covers both models; see page 2.", "نعم، تقرير الفحص يشمل الطرازين؛ انظر الصفحة 2."), by: "p-khalid", at: at(-3, 13) } });
   }
   if (d.decl) {
-    const { at: dayAt, dutyKwd, dutyPaid, ...rest } = d.decl;
+    const { at: dayAt, ...rest } = d.decl;
     s.declaration = { ...s.declaration, ...rest };
-    if (dutyKwd) s.declaration.duty = { amount: dutyKwd, paidAt: dutyPaid !== undefined ? at(dutyPaid, 13) : undefined };
     // the broker confirmed the codes when preparing the declaration
     s.codes = { by: rest.preparedBy ?? signer(d.broker), at: at(dayAt ?? 0, 8) };
-    if (dutyPaid !== undefined) addEvent(s, at(dutyPaid, 13), b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"), imp.short);
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
-    if (rest.approvedBy) { s.declaration.approvedAt = t; addEvent(s, t, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
-    if (rest.tempNo) { s.declaration.filedAt = at(dayAt ?? 0, 11); addEvent(s, s.declaration.filedAt, b(`Filed in MicroClear · ${rest.tempNo}`, `قُدّم في مايكروكلير · ${rest.tempNo}`), st.orgs[d.broker].short); }
-    if (rest.finalNo) {
-      s.declaration.auditedAt = at((dayAt ?? 0) + 1, 10); s.declaration.releasedAt = at((dayAt ?? 0) + 2, 12);
-      s.declaration.outcome = b("Papers only: cleared after the document check", "المستندات فقط: أُجيز بعد فحص المستندات");
-      addEvent(s, s.declaration.auditedAt, b(`Checked by customs · declaration ${rest.finalNo}`, `فحصته الجمارك · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
-      addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), st.orgs[d.broker].short);
-    }
-  }
-  // the port: the arrival notice set the charges and free days; the steps after it, as they happened
-  const an = s.checklist.find((i) => i.type === "ARRIVAL" && i.doc);
-  if (an) {
-    const doc = st.docs[an.doc!];
-    s.port = { charges: doc.charges, freeUntil: doc.freeUntil, returnBy: doc.returnBy };
-    const step = (k: "paidAt" | "collectedAt" | "returnedAt", day: number | undefined, what: Bi, who: Bi) => {
-      if (day === undefined) return;
-      s.port![k] = at(day, 12);
-      addEvent(s, s.port![k]!, what, who);
-    };
-    const agent = st.orgs[d.agent ?? ""]?.short ?? b("the shipping agent", "الوكيل الملاحي");
-    step("paidAt", d.port?.paid, b(`${owns(agent.en)} charges paid`, `دُفعت رسوم ${agent.ar}`), st.orgs[d.broker].short);
-    step("collectedAt", d.port?.collected, b("Goods collected from the port", "استُلمت البضاعة من الميناء"), st.orgs[d.broker].short);
-    step("returnedAt", d.port?.returned, b("Empty container returned", "أُعيدت الحاوية فارغة"), imp.short);
+    if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
   }
   // keep the timeline in time order, and the hash chain over that order
   const events = [...s.events].sort((x, y) => x.at.localeCompare(y.at));

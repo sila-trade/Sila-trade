@@ -3,9 +3,9 @@
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
 // on its invoices in its settings, on its record from then. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
-// the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the broker collects the
-// delivery order at the cargo terminal, declares, the client pays the duty; PAI gives its certificate on the
-// declaration, customs releases the goods after it, and they are collected.
+// the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the
+// broker adds the delivery order from the cargo terminal; the licensed broker approves the declaration, Sila's last step.
+// PAI's certificate follows in its own system.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -32,7 +32,7 @@ stage("breakers", async (k) => {
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!s0, "the client sees the file its broker opened");
-  ok(!!s0?.checklist.some((i) => i.type === "COC"), `the codes bring in PAI's certificate of conformity: ${s0?.checklist.map((i) => i.type).join(", ")}`);
+  ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the codes bring in the KUCAS inspection report; PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier signs up, is verified, and changes its bank account
   const sp = await F.claim(o.supTok, f.supplier, { title: "Handelsregisterauszug (commercial register extract)", number: f.supplier.reg, date: day(-30), issuer: "Amtsgericht Köln, Handelsregister B", place: "Cologne, Germany", activity: "manufacture of electrical installation equipment" });
@@ -132,51 +132,15 @@ stage("breakers", async (k) => {
   }
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
-  // the certificate of conformity is PAI's decision on the declaration (core procedure.ts): Al-Fanar applies to PAI with
-  // TÜV Rheinland's report and notes it; its row says the certificate follows the declaration
-  await go(fan, `/trade/shipment/?id=${id}#documents`, 1800);
-  { const row = fan.locator("main li").filter({ hasText: "Certificate of conformity" }).first();
-    ok(/after the declaration|once the declaration is filed|declaration/i.test(await row.innerText()), `the certificate says it follows the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
-  await fan.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await fan.waitForTimeout(500);
-  const applyRef = fan.getByRole("dialog").getByLabel("Application reference");
-  if (await applyRef.count()) { await applyRef.fill("KUCAS-APP-26-0417"); await fan.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await fan.waitForTimeout(1200); }
-  else ok(false, `Al-Fanar can't note its application to PAI: ${(await fan.getByRole("dialog").innerText().catch(() => "no sheet")).split("\n").slice(0, 12).join(" / ")}`);
-  await fan.keyboard.press("Escape").catch(() => {});
-  const applied = await until(fan, (st) => !!F.item(st, id, "COC")?.progress);
-  ok(F.item(applied, id, "COC")?.progress?.ref === "KUCAS-APP-26-0417", "Al-Fanar applies to PAI with the inspection report and notes the reference");
   await F.onFile(brk, "/broker/file/", id, "Delivery order", await k.pdf("breakers-do.pdf", C.kuwaitPaper(C.FANAR, { title: "Delivery order", titleAr: "إذن تسليم", number: "KAC-DO-26-88214", date: day(0), validUntil: day(5), issuer: "Kuwait International Airport, cargo terminal", issuerAr: "مطار الكويت الدولي، مبنى الشحن", text: `Release 70 pieces under HAWB HAF-FRA-26-118204 / MAWB ${f.awb} to ${C.BROKER.name}.`, textAr: "يسلم إلى المخلّص." })),
     F.certFields("KAC-DO-26-88214", "Kuwait airport cargo terminal", day(5), day(0)), "the broker");
   await F.release(fan, id, [/^Customs/]);
-  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "COC").every((i) => i.state === "checked"), 20000);
-  ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "COC").every((i) => i.state === "checked"), `every document but PAI's certificate is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
-  const { est } = await F.declare(clerk, brk, id, { temp: "TD-26-1044417", duty: "174.180" });
+  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
+  ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => i.type).join(", ") || "all"})`);
+  const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff and the Central Bank's euro rate (${est})`);
-  await go(fan, `/trade/shipment/?id=${id}`, 2000);
-  const payDuty = fan.getByRole("button", { name: /^Mark as paid/ });
-  if (await payDuty.count()) { await payDuty.first().click(); await fan.waitForTimeout(1500); }
-  else ok(false, `Al-Fanar has no way to mark the duty paid: ${await seen(fan, 30)}`);
-  const dutyPaid = await until(fan, (st) => !!F.fileOf(st, id)?.declaration.duty?.paidAt);
-  ok(!!F.fileOf(dutyPaid, id)?.declaration.duty?.paidAt, "Al-Fanar pays the duty on KGAC's eServices and marks it");
-  await F.result(brk, id, "KW-26-1044417");
-  // customs' release waits for PAI's, and the broker's page says so
-  await go(brk, `/broker/declaration/?id=${id}`, 1500);
-  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
-  { const ask = brk.getByRole("alertdialog");
-    ok(/PAI hasn't released the goods yet/.test(await main(brk)) && /PAI hasn't released the goods yet/.test(await ask.innerText()), "the release follows PAI's: the broker's page says so, and recording it now asks first");
-    await ask.getByRole("button", { name: "Not now" }).click(); }
-  await go(pai, `/agency/file/?id=${id}`, 1800);
-  const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
-  if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0417"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
-  else ok(false, `PAI can't record its outcome: ${await seen(pai, 40)}`);
-  const paiOut = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.outcome);
-  ok(F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind === "released", `PAI records its decision from its own system, with its reference (${F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind ?? "none"})`);
-  { const st = await k.state(brk), coc = F.item(st, id, "COC");
-    ok(coc?.state === "checked" && st.docs?.[coc.doc]?.number === "KUCAS-REL-26-0417", `PAI's decision is the certificate on the file, seen by the broker (${coc?.state}, ${st.docs?.[coc?.doc]?.number})`); }
-  await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {
-    const fin = await until(fan, (st) => !!F.fileOf(st, id)?.port?.collectedAt);
-    ok(!!F.fileOf(fin, id)?.port?.collectedAt, `the broker collects the goods from the cargo terminal: ${id} is done`);
-  } else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
+  await go(fan, `/trade/shipment/?id=${id}`, 1800);
+  ok(/Declared/.test(await main(fan)) && /Nothing more is needed from you on Sila/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
 });

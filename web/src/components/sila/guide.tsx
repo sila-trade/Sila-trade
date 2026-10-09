@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { STEP, stepsOf, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
@@ -23,16 +23,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
-  // a bill of lading for part of a shared container: no container of the importer's own to return
-  const shared = s.mode === "sea" && !!s.refs.bl && !s.refs.container;
-  const title = (st: Step) => L((shared && STEP[st.key].shared?.title) || (STEP[st.key][s.mode] ?? STEP[st.key].title));
+  const title = (st: Step) => L(STEP[st.key][s.mode] ?? STEP[st.key].title);
   const status = (st: Step): string | null => {
-    if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : d.state === "approved" ? tx("Approved, being filed in MicroClear", "معتمد، قيد التقديم في مايكروكلير") : d.tempNo ? tx(`Filed as ${d.tempNo}`, `قُدّم برقم ${d.tempNo}`) : null;
-    if (st.key === "payment") return st.state === "done" && d.duty?.amount === 0 ? tx("No duty to pay", "لا رسوم مستحقة")
-      : st.state !== "now" ? null
-      : s.importer === me.org.id ? tx("Approve the payment request and pay on the customs eServices", "اعتمد طلب الدفع وادفع في الخدمات الإلكترونية للجمارك")
-      : tx(`Waiting for ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} to approve and pay on the customs eServices`, `بانتظار اعتماد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} والدفع في الخدمات الإلكترونية للجمارك`);
-    if (st.key === "release") return d.state === "released" ? tx(`Released ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها ${fmtDate(d.releasedAt!, "ar")}`) : d.state === "audited" ? tx(`Checked by customs · ${d.finalNo}`, `فحصته الجمارك · ${d.finalNo}`) : null;
+    if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : isDeclared(s) ? tx("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير من ورقة البيان") : null;
     return null;
   };
   return (
@@ -72,7 +65,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                       </button>
                     )}
                   </div>
-                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L((shared && STEP[st.key].shared?.detail) || (STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail))}</p>}
+                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">

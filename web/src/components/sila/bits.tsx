@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, leavesFrom, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
+import { DAY, gateOf, hasArrived, isDeclared, isOverdue, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
@@ -40,16 +40,10 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     const n = pre.label[lang];
     return tx(`${short ? "after" : "After"} ${owns(who.en)} ${lowerFirst(n)}`, `بعد ${n} من ${who.ar}`);
   }
-  // an agency's release: given on the declaration, once the agency has checked the goods (procedure.ts)
-  if (gateOf(it) === "release" && !isFiled(s)) {
-    const ag = st.orgs[RELEASED_BY[it.type] ?? ""]?.short ?? { en: "the agency", ar: "الجهة" };
-    return short ? tx("after the declaration", "بعد البيان الجمركي") : tx(`After the declaration is filed in MicroClear, once ${ag.en} has checked the goods`, `بعد تقديم البيان في مايكروكلير وفحص ${ag.ar} للبضاعة`);
-  }
+  // an agency's release: given on the declaration, in the agency's own system
+  if (gateOf(it) === "release") return short ? tx("after the declaration", "بعد البيان الجمركي") : tx("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");
   if (it.type === "DO") return short || !s.eta ? tx(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
-  // the arrival notice: as the goods near Kuwait, from the day the agent can send it (as its own link says)
-  const from = availableFrom(it, s);
-  if (it.type === "ARRIVAL" && from) return short ? tx("as the goods near Kuwait", "مع اقتراب البضاعة من الكويت") : tx(`As the goods near Kuwait, from ${fmtDate(from, "en")}`, `مع اقتراب البضاعة من الكويت، من ${fmtDate(from, "ar")}`);
-  // the arrival notice before the arrival date is known: it comes after loading too
+  // the transport document: once the goods are loaded
   return short || !s.etd ? tx(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
 
@@ -104,7 +98,7 @@ export function Journey({ s }: { s: Shipment }) {
   const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
   const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  const declared = d.state === "filed" || d.state === "audited" || d.state === "released";
+  const declared = isDeclared(s);
   const shipped = declared || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
   // declared isn't arrived: a declaration can go in before the ship does
   const arrived = hasArrived(s, now);
@@ -114,13 +108,11 @@ export function Journey({ s }: { s: Shipment }) {
     { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd) },
     // here before the arrival date: the day the delivery order came in, which says so
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]?.at ?? s.eta : s.eta), done: arrived },
-    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.filedAt) : "", done: declared },
-    { label: t("Released", "أُفرج عنها"), when: d.state === "released" ? day(d.releasedAt) : "", done: d.state === "released" },
-    { label: t("Collected", "استُلمت"), when: s.port?.collectedAt ? day(s.port.collectedAt) : d.state === "released" && s.port?.freeUntil ? t(`by ${day(s.port.freeUntil)}`, `قبل ${day(s.port.freeUntil)}`) : "", done: !!s.port?.collectedAt },
+    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
   ];
   const cur = steps.findIndex((x) => !x.done);
   return (
-    <ol className="grid grid-cols-6 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
+    <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
       {steps.map((x, i) => (
         <li key={i} className="min-w-0">
           <div className={cx("h-1 rounded-full", x.done ? "bg-sea-500" : i === cur ? (x.late ? "bg-warn" : "bg-sea-300") : "bg-line-strong")} />
@@ -165,11 +157,11 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   const tx = useTx();
   const now = useNow();
   if (isOverdue(it, now) && it.state === "to_submit") return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
-  // customs (given the arrival date): a document not in yet is missing, except the arrival notice and delivery order,
-  // which the shipping agent only issues once the goods land, and an agency's release, given on the filed declaration
+  // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
+  // agent only issues once the goods land, and an agency's release, given on the declaration
   if (arrives && it.state === "to_submit") return gateOf(it) === "release"
     ? <Badge tone="neutral">{tx("After the declaration", "بعد البيان")}</Badge>
-    : (it.type === "ARRIVAL" || it.type === "DO") && new Date(arrives).getTime() > now
+    : it.type === "DO" && new Date(arrives).getTime() > now
       ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
       : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
 import { DOC_TYPES, type Ws } from "@core/types";
+import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
@@ -104,12 +105,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   updateDates: spec(t(id, iso.optional(), iso.optional()), onFile, { link: true }),
   trackApproval: spec(t(id, id, z.union([z.object({ ref: text(80).optional() }).strict(), z.object({ inspectionOn: iso }).strict()])), onFile, { ws: ["trade", "broker"] }),
-  recordPort: spec(t(id, z.enum(["duty", "received", "paid", "original", "collected", "returned"])), onFile, { ws: ["trade", "broker"] }),
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   replyQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker", "customs", "agency"] }),
   // the workflow simulation: Sila's admin moves a shipped file to its arrival (sent by the sandbox, not the command endpoint)
   simulateArrival: spec(t(id), onFile, { system: true }),
-  askRelease: spec(t(id, id, text(200), text(80)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   confirmCodes: spec(t(id), onFile, { ws: ["broker"] }),
 
   // ---- documents into the file
@@ -155,9 +154,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   returnItem: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
-  recordFiled: spec(t(id, text(60), money.optional()), onFile, { ws: ["broker"] }),
-  recordAudited: spec(t(id, text(60), bi, iso.optional()), onFile, { ws: ["broker"] }),
-  recordReleased: spec(t(id), onFile, { ws: ["broker"] }),
 
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
@@ -172,7 +168,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
   planAgency: spec(t(id, z.enum(["documents", "inspection", "sample"]), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
-  recordReleaseDecision: spec(t(id, z.boolean(), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
   recordOutcome: spec(t(id, z.enum(["released", "reexport", "destroy", "retest"]), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
   addMeasure: spec(t(z.object({ ref: text(80), hs: z.string().regex(/^\d{4,6}$/), product: bi, country: z.string().length(2).optional(), exporter: id.optional(), action: z.enum(["ban", "test"]), hazard: bi }).strict()),
     (_a, actor) => ({ filesWhere: [{ where: "$1 = any(agency_orgs) and shared and not cancelled", params: [actor.org] }] }), { ws: ["agency"] }),
@@ -194,7 +189,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
-  papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ('filed', 'audited', 'released') and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
+  papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),
@@ -285,7 +280,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => ({}), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
-  remindDue: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }], kybOrgs: true }), { system: true }),
+  remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }], kybOrgs: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

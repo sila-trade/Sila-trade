@@ -9,8 +9,7 @@ import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, INCOTERMS, incotermOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
-import { appointBroker, cancelShipment, correctDetails, inviteBroker, recordPort, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
-import { portBlockers, refusals } from "@/lib/sila/procedure";
+import { appointBroker, cancelShipment, correctDetails, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
@@ -21,7 +20,7 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
-import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
+import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker } from "./tariff-codes";
@@ -33,7 +32,7 @@ import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
 import { Guide } from "./guide";
-import { NextStep, planFor } from "./next-step";
+import { NextStep } from "./next-step";
 import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
@@ -181,7 +180,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
 }
 
 export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const d = s.declaration;
   return (
@@ -190,12 +189,6 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
       <dl className="divide-y divide-line text-[12.5px]">
         {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
         {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
-        {d.tempNo && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Temporary no.", "الرقم المؤقت")}</dt><dd className="ltr font-mono">{d.tempNo}</dd></div>}
-        {d.finalNo && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Declaration no.", "رقم البيان")}</dt><dd className="ltr font-mono">{d.finalNo}</dd></div>}
-        {d.outcome && <div className="px-5 py-2.5 text-muted">{L(d.outcome)}</div>}
-        {d.releasedAt && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Released", "الإفراج")}</dt><dd>{fmtDate(d.releasedAt, lang)}</dd></div>}
-        {d.duty && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Duty", "الرسوم")}</dt><dd>{d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : <>{fmtFils(d.duty.amount, lang)} · {d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}</>}</dd></div>}
-        {d.inspection && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Inspection", "المعاينة")}</dt><dd>{fmtDate(d.inspection, lang)}</dd></div>}
         {d.state === "not_ready" && <div className="px-5 py-3 text-muted">{tx("Starts when every checklist item is checked.", "يبدأ عند التحقق من جميع بنود القائمة.")}</div>}
       </dl>
     </Card>
@@ -262,7 +255,6 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = PAYMENTS.find((p) => p.k === s.payment);
-  const port = s.port ?? {}, d = s.declaration;
   const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
@@ -284,12 +276,6 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(s, me.actor);
-  // paper originals the importer hasn't received yet, and the procedure lets it record them now
-  // (once on the screen: not here when the file's next step already asks for it)
-  const now = useNow();
-  const next = planFor(s, me, now, { L, lang, tx }).primary;
-  const originalsDue = me.org.id === s.importer && !!s.originals && s.originals.how !== "telex" && !s.originals.receivedAt && !refusals(portBlockers(me.st, s, me.actor, "received")).length
-    && !(next?.kind === "port" && next.step === "received");
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), s.etd ? fmtDate(s.etd, lang) : tx("With the booking", "مع الحجز")],
@@ -304,21 +290,13 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
     [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "الإفراج البرقي (تلكس): لا حاجة إليه") : <>
-      {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`}
-      {/* the importer records them whenever they arrive, whatever else the file asks of it first */}
-      {originalsDue && <button onClick={() => recordPort(me.actor, s.id, "received")} className="ms-2 font-medium text-accent-text hover:underline">{tx("Mark received", "سجّل الاستلام")}</button>}
+      {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""}`}
     </>)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
-    [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
-    [<>{tx("Free at the port until", "مجاني في الميناء حتى")}<TermHelp term="freeTime" className="ms-1" /></>, port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
-    [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
-    [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
-    [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],
-    [tx("Container returned", "أُعيدت الحاوية"), port.returnedAt && fmtDate(port.returnedAt, lang)],
+    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -527,7 +505,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   // by sea, the agent at the port of discharge who issues the delivery order, until it has sent something
   const [agent, setAgent] = useState<string | NewParty | undefined>(s.agent);
-  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && (i.type === "ARRIVAL" || i.type === "DO") && !!i.doc);
+  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && i.type === "DO" && !!i.doc);
   const agentChanged = s.mode === "sea" && !agentFixed && !!agent && agent !== s.agent;
   // the delivery terms, if the deal changed: the rule, and its place where the contract names one (E and F terms in the
   // country the goods leave, C and D terms in Kuwait)

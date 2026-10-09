@@ -468,11 +468,6 @@ export type AgencySide = {
   plan?: { path: AgencyPath; by: string; at: string };
   /** the day and place the agency expects to sample or inspect: a heads-up; the appointment is made in its own system */
   booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string };
-  /**
-   * The importer asks to move the goods to its own licensed warehouse while the agency's tests run, undertaking not to
-   * sell or move any of them until released (PAFN Resolution 6/2023 Art. 46, 56; KUCAS temporary clearance).
-   */
-  release?: { asked: { by: string; at: string; warehouse: string; licence: string }; answer?: { by: string; at: string; agreed: boolean; ref: string; note?: string } };
   /** the outcome on the goods, as decided in the agency's own system */
   outcome?: { kind: Outcome; ref: string; by: string; at: string; note?: string };
 };
@@ -604,8 +599,8 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
  */
 export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string; auto?: true };
 
-/** Where a file stands; "closed" once the goods are released, collected and any empty containers are back: archived. */
-export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "closed" | "cancelled";
+/** Where a file stands; "declared" once the licensed broker approved the declaration, Sila's last step: archived. */
+export type Stage = "collecting" | "problems" | "ready" | "declared" | "cancelled";
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
 

@@ -92,7 +92,7 @@ export default function AdminHome() {
   const st = me.st;
   const docs = Object.values(st.docs).filter((d) => d.source !== "papers");
   const direct = docs.filter((d) => st.orgs[d.submittedBy]?.profile === "exporter" || st.orgs[d.submittedBy]?.profile === "forwarder").length;
-  const live = st.shipments.filter((s) => stage(s) !== "released" && stage(s) !== "cancelled");
+  const live = st.shipments.filter((s) => stage(s) !== "declared" && stage(s) !== "cancelled");
   const shared = live.filter((s) => s.customs.shared).length;
   // documents signed into files, per day for the last two weeks, counted from the files themselves
   const today = new Date(); today.setHours(0, 0, 0, 0);

@@ -18,12 +18,11 @@ import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { isOpen, progress, stage } from "@/lib/sila/engine";
+import { isDeclared, isOpen, progress, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { assignFile, markReviewed, viewPack } from "@/lib/sila/store";
 import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import { teamOf } from "@/lib/sila/roles";
-import { fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
@@ -227,25 +226,20 @@ function Assign({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** What happened in MicroClear, as the broker recorded it: no retyping by officers. */
+/** The declaration as the broker's office prepared and approved it in Sila; it is filed in MicroClear from there. */
 function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const d = s.declaration;
+  const person = (id?: string) => (id ? L(me.st.people[id]?.name ?? { en: "", ar: "" }) : "");
   const rows: [string, string | undefined][] = [
-    [tx("Temporary number", "الرقم المؤقت"), d.tempNo],
-    [tx("Filed", "قُدّم"), d.filedAt && fmtDate(d.filedAt, lang, true)],
-    [tx("Duty", "الرسوم"), d.duty && `${fmtFils(d.duty.amount, lang)}${d.duty.paidAt ? tx(" · paid", " · مدفوعة") : tx(" · not paid yet", " · لم تُدفع")}`],
-    [tx("Declaration number", "رقم البيان"), d.finalNo],
-    [tx("Customs check", "الفحص الجمركي"), d.outcome && L(d.outcome)],
-    [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
-    [tx("Released", "الإفراج"), d.releasedAt && fmtDate(d.releasedAt, lang, true)],
-    [tx("Collected", "الاستلام"), s.port?.collectedAt && fmtDate(s.port.collectedAt, lang)],
+    [tx("Prepared", "أُعدّ"), d.preparedAt && `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`],
+    [tx("Approved", "اعتُمد"), isDeclared(s) ? `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}` : undefined],
   ];
   const shown = rows.filter(([, v]) => v);
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان")} sub={tx("Recorded by the broker", "سجّله المخلّص")} />
+      <CardHeader title={tx("Declaration", "البيان")} sub={tx("Filed in MicroClear by the broker", "يقدّمه المخلّص في مايكروكلير")} />
       {shown.length ? (
         <dl className="divide-y divide-line text-[12.5px]">{shown.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}</dl>
       ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx(`Not declared yet · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`, `لم يُقدَّم بعد · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`)}</p>}

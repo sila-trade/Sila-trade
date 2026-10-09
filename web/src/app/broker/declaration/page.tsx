@@ -1,27 +1,25 @@
 "use client";
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
-import { dutySettled } from "@/lib/sila/policy";
-import { agencyBlockers, flags, prepareBlockers, refusals, releaseBlockers } from "@/lib/sila/procedure";
+import { flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { OrgLine, RouteLine, useNow, useTx } from "@/components/sila/bits";
+import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
+import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
 import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
-import { fmtDate, fmtFils, fmtFilsNum, fmtNum, kwDay } from "@/lib/format";
+import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
-import { docOf, hash, hasArrived } from "@/lib/sila/engine";
-import { fabricating } from "@/lib/sila/env";
+import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { unitIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -38,12 +36,10 @@ function CopyBtn({ value }: { value: string }) {
   );
 }
 
-/** each post's prefix on the final declaration number */
-const POST_CODE: Record<string, string> = { shuwaikh: "SHU", shuaiba: "SHB", airport: "KWI", nuwaiseeb: "NUW" };
-
 /**
  * The declaration sheet: the data for MicroClear, built from the checked documents, with the maker/checker steps. Sila
- * isn't connected to MicroClear: the broker keys the values there, attaches the filing package, and records the number.
+ * isn't connected to MicroClear: the licensed broker's approval is Sila's last step, and the broker keys the values
+ * there and attaches the filing package. What MicroClear gives back stays in MicroClear.
  */
 
 function Inner() {
@@ -54,12 +50,7 @@ function Inner() {
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
-  const [temp, setTemp] = useState<string | null>(null);
-  const [final, setFinal] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState(0);
-  const [duty, setDuty] = useState<string | null>(null);
-  const [inspect, setInspect] = useState<string | null>(null);
-  const now = useNow();
+
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
@@ -73,46 +64,25 @@ function Inner() {
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const attached = filingDocs(st, s);
-  const OUTCOMES = [
-    { en: "Papers only: cleared after the document check", ar: "المستندات فقط: أُجيز بعد فحص المستندات" },
-    { en: "Inspection: customs examines the goods", ar: "المعاينة: تعاين الجمارك البضاعة" },
-    { en: "Returned by customs for correction", ar: "أعادته الجمارك للتصحيح" },
-  ];
-  // the numbers MicroClear gives back: the broker types them as MicroClear shows them (the demo fills in made-up ones so
-  // each step takes one press)
-  const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
-  const tempNo = temp ?? (fabricating() ? `TD-26-${digits("temp")}` : "");
-  // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
   const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
-  const dutyKwd = duty ?? "";
-  const inspectOn = inspect ?? kwDay(Math.max(now, s.eta ? new Date(s.eta).getTime() : now) + 86_400_000);
-  const finalNo = final ?? (fabricating() ? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}` : "");
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const when = (iso?: string) => (iso ? fmtDate(iso, lang, true) : "");
-  const importer = L(imp.short);
-  const arrived = hasArrived(s, now);
-  const settled = dutySettled(s);
-  // what the procedure still has open (procedure.ts): before preparing, and before the release (the agencies' part).
-  // The broker may go ahead past it; the file records what was open
+  // what the procedure still has open before preparing (procedure.ts): the broker may go ahead past it, and the file
+  // records what was open
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
-  const agencies = agencyBlockers(st, s);
-  const toRelease = d.state === "audited" ? releaseBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
-  const dutyLine = d.duty && (d.duty.amount <= 0 ? tx("No duty to pay", "لا رسوم مستحقة") : d.duty.paidAt ? tx(`Duty ${fmtFils(d.duty.amount, "en")}, paid`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، مدفوعة`) : tx(`Duty ${fmtFils(d.duty.amount, "en")}, not paid yet`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، لم تُدفع بعد`));
 
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
-    : d.state === "approved" ? tx("Approved. Ready to file in MicroClear", "معتمد وجاهز للتقديم في مايكروكلير")
-    : d.state === "filed" ? (d.duty && !settled ? tx(`Waiting for MicroClear's result; ${importer} pays the duty`, `بانتظار نتيجة مايكروكلير؛ وتدفع ${importer} الرسوم`) : tx("Waiting for MicroClear's result", "بانتظار نتيجة مايكروكلير"))
-    : d.state === "audited" ? (!arrived ? tx(`Waiting for the goods to arrive on ${fmtDate(s.eta, "en")}`, `بانتظار وصول البضاعة في ${fmtDate(s.eta, "ar")}`) : !settled ? tx(`Waiting for ${importer} to pay the duty`, `بانتظار دفع ${importer} للرسوم`) : agencies[0] ? L(agencies[0].reason) : tx("Ready to record the release", "جاهز لتسجيل الإفراج"))
-    : tx(`Released on ${fmtDate(d.releasedAt ?? "", "en")}`, `أُفرج عنها في ${fmtDate(d.releasedAt ?? "", "ar")}`);
+    : tx("Approved. File it in MicroClear", "معتمد. قدّمه في مايكروكلير");
 
-  // the five steps: what each one is, who did it, and the action for the one in hand
-  const order = ["not_ready", "draft", "approved", "filed", "audited", "released"] as const;
-  const at = order.indexOf(d.state);
+  // the three steps: prepare, approve (Sila's last), and filing in MicroClear from this sheet, the broker's own
+  const order = ["not_ready", "draft", "approved"] as const;
+  // a file recorded further along before Sila stopped at the approval: every step done
+  const at = order.indexOf(d.state as (typeof order)[number]) < 0 ? order.length : order.indexOf(d.state as (typeof order)[number]);
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
     {
       now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
@@ -133,42 +103,11 @@ function Inner() {
     },
     {
       now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values into MicroClear, attach the filing package, then record the number and the duty it gives.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم، ثم سجّل الرقم والرسوم التي يعطيها."),
-      meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{dutyLine ? <> · {dutyLine}</> : null}</>,
+      hint: tx("Key the values below into MicroClear and attach the filing package. Sila's part ends with the approval.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم. ينتهي دور صلة بالاعتماد."),
+      meta: d.tempNo && <span className="ltr font-mono">{d.tempNo}</span>,
       body: <>
-        <p className="text-muted">{tx("In MicroClear, key the values below in the same order and attach the filing package.", "في مايكروكلير، أدخل القيم أدناه بالترتيب نفسه وأرفق ملف التقديم.")}</p>
+        <p className="text-muted">{tx(`In MicroClear, key the values below in the same order and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه بالترتيب نفسه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
-        <p className="pt-1 font-medium text-fg">{tx("Then record what MicroClear gives back", "ثم سجّل ما يعطيه مايكروكلير")}</p>
-        <div><label className={label} htmlFor="d-temp">{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input id="d-temp" value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-        <div><label className={label} htmlFor="d-duty">{tx("Duty MicroClear calculated (KWD)", "الرسوم التي حسبها مايكروكلير (د.ك)")}</label><input id="d-duty" inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} className={cx(field, "ltr tabular-nums")} />
-          {/* duty-free goods: nothing to pay, so no one is told to pay it */}
-          <p className="mt-1 text-faint">{est.rated && est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("Sila's estimate: none, as the goods are duty-free.", "تقدير صلة: لا رسوم، فالبضاعة معفاة.") : tx(`${est.rated ? `Sila's estimate: ${fmtFils(est.kwd, "en")}. ` : ""}${importer} pays it on the customs eServices.`, `${est.rated ? `تقدير صلة: ${fmtFils(est.kwd, "ar")}. ` : ""}تدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
-        <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
-      </>,
-    },
-    {
-      now: tx("Customs check", "الفحص الجمركي"), done: tx("Checked by customs", "فحصته الجمارك"),
-      hint: tx("Record MicroClear's result: papers only, an inspection, or returned for correction.", "سجّل نتيجة مايكروكلير: المستندات فقط، أو المعاينة، أو الإعادة للتصحيح."),
-      meta: d.finalNo && <><span className="ltr font-mono">{d.finalNo}</span> · {L(d.outcome ?? { en: "", ar: "" }).split(":")[0]}{d.inspection ? tx(` on ${fmtDate(d.inspection, "en")}`, ` في ${fmtDate(d.inspection, "ar")}`) : ""}</>,
-      body: <>
-        <p className="text-muted">{tx("When MicroClear shows the result, record it here so the importer and customs see it.", "عند ظهور النتيجة في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
-        <div><label className={label} htmlFor="d-final">{tx("Declaration number", "رقم البيان")}</label><input id="d-final" value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-        <div><label className={label} htmlFor="d-out">{tx("Result", "النتيجة")}</label><select id="d-out" value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
-        {outcome === 1 && <div><label className={label} htmlFor="d-insp">{tx("Inspection on", "موعد المعاينة")}</label><input id="d-insp" type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
-        <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
-      </>,
-    },
-    {
-      now: tx("Release", "الإفراج"), done: tx("Released", "أُفرج عنها"),
-      hint: tx("Once the goods are here and the duty is paid, record the release.", "بعد وصول البضاعة ودفع الرسوم، سجّل الإفراج."),
-      meta: d.releasedAt && when(d.releasedAt),
-      body: <>
-        {arrived && settled && agencies.length ? <ul className="space-y-1 rounded-xl bg-warn-soft px-3 py-2 text-warn">{agencies.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
-          : !arrived ? <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>
-          : !settled ? <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${importer} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${importer} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>
-          : <p className="text-muted">{tx("When customs releases the goods in MicroClear, record it so everyone on the file sees it.", "عند إفراج الجمارك عن البضاعة في مايكروكلير، سجّله ليراه كل أطراف الملف.")}</p>}
-        {refusals(toRelease).length ? <p className="text-muted">{L(refusals(toRelease)[0].reason)}</p>
-          : <GoAhead open={flags(toRelease)} anyway={tx("Record it anyway", "سجّله على أي حال")} onGo={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</GoAhead>}
       </>,
     },
   ];

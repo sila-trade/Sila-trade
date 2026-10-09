@@ -10,7 +10,7 @@ import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
 import { latestRates } from "../reference/fx";
-import { COLL, emptyState } from "./rows";
+import { COLL, DECLARED, emptyState } from "./rows";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
 // scoped in SQL by the viewer's company, workspace and post; what is left is trimmed of what other companies keep to
@@ -43,11 +43,11 @@ async function worldOf(q: Q, v: Viewer): Promise<boolean | null> {
 const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
 
 /**
- * The files a viewer's state carries: the ones still moving, and the ones finished (released or cancelled) within the
+ * The files a viewer's state carries: the ones still moving, and the ones finished (declared or cancelled) within the
  * last 90 days. Older ones come when asked for: a file opened by its address, or the whole history. So a company's,
  * a post's or Sila's years of files never load at once.
  */
-const CURRENT = "((not cancelled and decl_state <> 'released') or updated_at > now() - interval '90 days')";
+const CURRENT = `((not cancelled and decl_state not in ${DECLARED}) or updated_at > now() - interval '90 days')`;
 export type Reach = { files?: string[]; history?: boolean };
 
 /** One viewer's state, read in one snapshot so that no command shows half done (`q` for a caller already in one). */
@@ -164,7 +164,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(files.map((s) => s.importer))];
     const r = await q.query<{ importer: string; hs: string[] }>(
-      "select importer, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l where decl_state = 'released' and importer = any($1) group by importer", [imps]);
+      `select importer, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l where decl_state in ${DECLARED} and importer = any($1) group by importer`, [imps]);
     for (const x of r.rows) if (st.orgs[x.importer]) st.orgs[x.importer] = { ...st.orgs[x.importer], imported: [...new Set([...(st.orgs[x.importer].imported ?? []), ...x.hs])] };
   }
 

@@ -30,6 +30,9 @@ export const fileParties = (s: Shipment) => [...new Set([...partiesOf(s), ...(s.
 const c = <T>(key: keyof State, table: string, shape: Coll["shape"], id: (row: T) => string, cols: (row: T, ctx: Ctx) => Cols, appendOnly?: boolean): Coll =>
   ({ key, table, shape, id: id as Coll["id"], cols: cols as Coll["cols"], appendOnly });
 
+/** Declared, as a query reads it: approved by the licensed broker (or recorded further along before Sila stopped there). */
+export const DECLARED = "('approved', 'filed', 'audited', 'released')";
+
 export const COLLS: Coll[] = [
   c<Org>("orgs", "orgs", "record", (o) => o.id, (o) => ({ kind: o.kind, country: o.country ?? null, member: !!o.member, verified: o.verified, email: o.email || null })),
   c<State["people"][string]>("people", "people", "record", (p) => p.id, (p) => ({ org: p.org, email: p.email || null, left: !!p.left })),

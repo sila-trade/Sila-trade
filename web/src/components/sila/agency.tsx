@@ -2,7 +2,7 @@
 import { lowerFirst, arDocsOf, arN, arProblems } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
+import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
@@ -12,14 +12,14 @@ import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
-import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
+import { askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal, More } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
 import { ItemBadge, OrgLine, useNow, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 
@@ -59,7 +59,6 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const marks: React.ReactNode[] = [
     open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
     status !== "verified" && <Badge key="e" tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>,
-    side?.release && !side.release.answer && <span key="w" className="font-medium text-mark">{tx("Warehouse request", "طلب انتظار في المستودع")}</span>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
       : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
       : open && suggestPath(st, s, me.org) ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
@@ -189,15 +188,14 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const sum = checkSummary(checks);
   const released = releaseOf(s, me.org);
   const before = isOpenForAgency(s, me.org.id) && !released;
-  // what the agency's outcome usually waits for (procedure.ts): the declaration filed, the goods here. The decision is the
-  // agency's: it may record it before, and the file records what was open
+  // what the agency's outcome usually waits for (procedure.ts): the goods here. The decision is the agency's: it may
+  // record it before, and the file records what was open
   const toDecide = outcomeBlockers(st, s, me.org.id, "-");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const day = (iso: string) => fmtDate(iso, lang);
   const problems = checks.filter((c) => c.state === "fail" || c.state === "warn"), fine = checks.filter((c) => c.state === "pass");
   // checks still waiting, one line per document they wait for
   const waits = [...checks.filter((c) => c.state === "pending").reduce((m, c) => m.set(c.detail.en, [c.detail, (m.get(c.detail.en)?.[1] ?? 0) + 1] as [Bi, number]), new Map<string, [Bi, number]>()).values()];
-  const r = side?.release;
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && o.kind !== "retest" ? o : undefined;
@@ -205,8 +203,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
-    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Declared and arrived. Record the outcome your system decides", "قُدّم البيان ووصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
-    : r && !r.answer ? tx("The importer asks to keep the goods in its warehouse", "يطلب المستورد إبقاء البضاعة في مستودعه")
+    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
     : before && !side?.plan ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`)
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
@@ -244,10 +241,6 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
       body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
     } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped", meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") },
-    ...(r ? [r.answer ? {
-      name: tx("Warehouse request", "طلب الانتظار في المستودع"), done: r.answer.agreed ? tx("Warehouse request agreed", "وافقتم على الانتظار في المستودع") : tx("Warehouse request declined", "رفضتم الانتظار في المستودع"), state: "done",
-      meta: <>{r.asked.warehouse} · {tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{r.answer.ref}</span> · {day(r.answer.at)}{r.answer.note ? ` · ${r.answer.note}` : ""}</>,
-    } as Step : { name: tx("Warehouse request", "طلب الانتظار في المستودع"), state: "current", body: <ReleaseDecision s={s} me={me} /> } as Step] : []),
     final ? {
       name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org.id, final.kind)), state: "done",
       meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{final.ref}</span> · {who(final.by)} · {day(final.at)}{final.note ? ` · ${final.note}` : ""}{relDoc && relDoc.number !== final.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
@@ -306,39 +299,6 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         <button disabled={booking && !day} onClick={save} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
         {onCancel && <button onClick={onCancel} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
       </div>
-    </div>
-  );
-}
-
-/**
- * The importer's request to let the goods wait for the lab in its own licensed warehouse. The agency decides it in its
- * own system; here it records that decision with its reference, for the importer and the broker to see.
- */
-function ReleaseDecision({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const [agreed, setAgreed] = useState<boolean | null>(null);
-  const [ref, setRef] = useState("");
-  const [note, setNote] = useState("");
-  const r = s.agencies?.[me.org.id]?.release;
-  if (!r) return null;
-  const ready = agreed !== null && !!ref.trim() && (agreed || !!note.trim());
-  return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-2.5"><Warehouse className="mt-0.5 size-4 shrink-0 text-sea-600" />
-        <div><div className="font-medium text-fg">{r.asked.warehouse}</div><div className="text-muted">{tx("Warehouse licence", "ترخيص المستودع")} <span className="ltr font-mono">{r.asked.licence}</span> · {L(me.st.people[r.asked.by]?.name ?? { en: "", ar: "" })}, {L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · {fmtDate(r.asked.at, lang)}</div>
-          <div className="mt-1 text-muted">{tx("Undertakes not to sell or move any of the goods until you release them.", "يتعهد بعدم بيع أي من البضاعة أو نقلها حتى تفرجوا عنها.")}</div></div></div>
-      <div className="text-[13px] font-medium text-fg">{tx("Record the decision made in your system", "سجّل القرار الصادر في نظامكم")}</div>
-      <div className="flex flex-wrap gap-2">
-        {([true, false] as const).map((v) => (
-          <label key={String(v)} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border bg-surface-solid px-3 py-1.5", agreed === v ? "border-sea-400 bg-accent-soft" : "border-line")}>
-            <input type="radio" name="rel-decision" checked={agreed === v} onChange={() => setAgreed(v)} className="size-4" />{v ? tx("Agreed", "موافقة") : tx("Declined", "رفض")}
-          </label>
-        ))}
-      </div>
-      <div><label htmlFor="rel-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-      {agreed === false && <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label={tx("Reason", "السبب")} className={field} placeholder={tx("Reason the importer will see", "السبب الذي سيراه المستورد")} />}
-      <button disabled={!ready} onClick={() => recordReleaseDecision(me.actor, s.id, !!agreed, ref, note.trim())} className={btn.primary}>{tx("Record the decision", "سجّل القرار")}</button>
     </div>
   );
 }
@@ -511,23 +471,15 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
   );
 }
 
-/**
- * For the importer and the broker: each agency on the file, what it plans for the goods and when, and, when the goods
- * will wait for the lab, the importer's request to let them wait in its own licensed warehouse.
- */
+/** For the importer and the broker: each agency on the file, and what it plans for the goods and when. */
 export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [asking, setAsking] = useState<string | null>(null);
-  const [warehouse, setWarehouse] = useState("");
-  const [licence, setLicence] = useState("");
-  const [pledge, setPledge] = useState(false);
   const measures = measuresFor(me.st, s);
   const ids = [...new Set([...Object.keys(s.agencies ?? {}), ...measures.map((m) => m.org)])];
   const sides = ids.map((id) => ({ o: me.st.orgs[id], side: s.agencies?.[id] ?? { views: [] }, ms: measures.filter((m) => m.org === id) }))
-    .filter((x) => x.o && (x.side.plan || x.side.checked || x.side.release || x.side.outcome || x.ms.length));
+    .filter((x) => x.o && (x.side.plan || x.side.checked || x.side.outcome || x.ms.length));
   if (!s.customs.shared || !sides.length) return null;
-  const importer = me.org.id === s.importer;
   return (
     <Card>
       <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length} />
@@ -539,25 +491,9 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
             {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o.id, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
             {side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
             {side.plan && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
-            {side.release ? (
-              <p className={side.release.answer ? (side.release.answer.agreed ? "text-ok" : "text-bad") : "text-muted"}>
-                {side.release.answer ? (side.release.answer.agreed ? tx(`${o.short.en} agreed (ref ${side.release.answer.ref}): the goods wait in ${side.release.asked.warehouse}`, `وافقت ${o.short.ar} (المرجع ${side.release.answer.ref}): تنتظر البضاعة في ${side.release.asked.warehouse}`) : tx(`${o.short.en} declined the warehouse request (ref ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`, `رفضت ${o.short.ar} طلب المستودع (المرجع ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`))
-                  : tx(`Request sent for ${side.release.asked.warehouse}; waiting for ${o.short.en}'s decision`, `أُرسل طلب الانتظار في ${side.release.asked.warehouse}؛ بانتظار قرار ${o.short.ar}`)}
-              </p>
-            ) : importer && side.plan?.path === "sample" && isOpenForAgency(s, o.id) && (
-              <button onClick={() => setAsking(o.id)} className={cx(btn.secondary, "mt-1 px-2.5 py-1.5 text-[12.5px]")}><Warehouse className="size-4" />{tx("Request to wait in your warehouse", "اطلب الانتظار في مستودعك")}</button>
-            )}
           </li>
         ))}
       </ul>
-      <Modal open={!!asking} onClose={() => setAsking(null)} title={tx("Wait for the lab in your warehouse", "انتظار نتائج المختبر في مستودعك")}
-        footer={<><button onClick={() => setAsking(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!warehouse.trim() || !licence.trim() || !pledge} onClick={() => { if (asking) askRelease(me.actor, s.id, asking, warehouse.trim(), licence.trim()); setAsking(null); }} className={btn.primary}>{tx("Send the request", "أرسل الطلب")}</button></>}>
-        <div className="space-y-3 text-[12.5px]">
-          <div><label htmlFor="rel-wh" className={label}>{tx("Licensed warehouse", "المستودع المرخّص")}</label><input id="rel-wh" value={warehouse} onChange={(e) => setWarehouse(e.target.value)} className={field} placeholder={tx("e.g. Al-Rai, block 1, plot 48", "مثال: الري، قطعة 1، قسيمة 48")} /></div>
-          <div><label htmlFor="rel-lic" className={label}>{tx("Warehouse licence", "ترخيص المستودع")}</label><input id="rel-lic" value={licence} onChange={(e) => setLicence(e.target.value)} className={cx(field, "ltr")} /></div>
-          <label className="flex items-start gap-2"><input type="checkbox" checked={pledge} onChange={(e) => setPledge(e.target.checked)} className="mt-0.5 size-4" /><span>{tx("We won't sell, move or open any of the goods until the agency releases them.", "نتعهد بعدم بيع أي من البضاعة أو نقلها أو فتحها حتى تفرج عنها الجهة.")}</span></label>
-        </div>
-      </Modal>
     </Card>
   );
 }
@@ -566,7 +502,7 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
  * The outcome on the goods, decided in the agency's own system and recorded here with its reference: release, re-test,
  * re-export or destruction. A refusal goes on the supplier's record.
  */
-/** The agency's outcome before the procedure expects it (the declaration not filed, the goods not here): its own call. */
+/** The agency's outcome before the procedure expects it (the goods not here yet): its own call. */
 function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] }) {
   const { L } = useT();
   const tx = useTx();

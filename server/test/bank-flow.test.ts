@@ -3,7 +3,7 @@ import { applyCredit, COMMANDS } from "@core/actions";
 import { presentBy } from "@core/bank";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
-import { flags, portBlockers, submitBlockers } from "@core/procedure";
+import { flags, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { usersOf } from "@core/view";
@@ -71,11 +71,10 @@ describe("goods consigned to the bank", () => {
     COMMANDS.submitDocument(st, seller, FILE, itemOf("BL").key, pdf("BL"), "link", undefined, { number: "BL-0415-2", consignee: "qibla" });
   };
 
-  it("wait for the bank's release before the delivery order and the collection", () => {
+  it("wait for the bank's release before the delivery order", () => {
     consignToBank();
     expect(file().bankHold?.bank).toBe("qibla");
     expect(flags(submitBlockers(st, file(), broker, itemOf("DO"))).map((f) => f.code)).toContain("bank_release");
-    expect(flags(portBlockers(st, file(), broker, "collected")).map((f) => f.code)).toContain("bank_release");
     expect(() => COMMANDS.releaseGoods(st, imp, FILE, "REL-1")).toThrow(/Only the bank/);
     COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-77");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-77");

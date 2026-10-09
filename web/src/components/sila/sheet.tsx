@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { originGroup } from "@/lib/sila/catalog";
-import { availableFrom, gateOf, hasArrived, isDueSoon, isFiled, isLater, isOpen, isOverdue, RELEASED_BY, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { trackApproval } from "@/lib/sila/store";
 import { sheetFor } from "@/lib/sila/guide";
@@ -65,7 +65,6 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     EBL: v("pass the eBL on in Sila", "انقل البوليصة الإلكترونية في صلة", "passes the eBL on in Sila", "ينقل البوليصة الإلكترونية في صلة"),
     AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
     CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
-    ARRIVAL: v("send it when the ship is due", "أرسله عند اقتراب السفينة", "sends it when the ship is due", "يرسله عند اقتراب السفينة"),
     DO: v("issue it once the bill of lading is surrendered and the charges are paid", "أصدره بعد تسليم البوليصة ودفع الرسوم", "issues it once the bill of lading is surrendered and the charges are paid", "يصدره بعد تسليم البوليصة ودفع الرسوم"),
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v("book the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "احجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)", "books the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "يحجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)"),
@@ -79,39 +78,15 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const uses: Partial<Record<string, string>> = {
     BL: brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
-    ARRIVAL: tx("The importer pays the agent's charges, then the delivery order follows", "يدفع المستورد رسوم الوكيل، ثم يصدر إذن التسليم"),
-    DO: tx("The goods are collected from the port with it", "تُستلم البضاعة من الميناء بموجبه"),
+    DO: brokerIsMe ? tx("You declare with it in MicroClear; the goods are collected from the port with it", "تقدّم البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in MicroClear; the goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه`),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
-    KTIR: s.importer === me.org.id ? tx("You apply to PAI with it for the certificate of conformity", "تتقدّم به إلى هيئة الصناعة لشهادة المطابقة") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to PAI with it for the certificate of conformity`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "المستورد", ar: "المستورد" })} إلى هيئة الصناعة لشهادة المطابقة`),
+    KTIR: brokerIsMe ? tx("You declare with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS", "تقدّم البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
 
-  // an agency's release (procedure.ts): applied for before the declaration, decided by the agency on the filed
-  // declaration once the goods are here, and recorded with its reference; customs releases the goods after it
-  const byAgency = gateOf(it) === "release";
-  const agency = L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" });
-  // named in full in the first step, then by its short name ("PAFN"), so no sentence starts with a lowercase "the"
-  const releaser = RELEASED_BY[it.type] ? me.st.orgs[RELEASED_BY[it.type]!] : undefined;
-  const agencyShort = releaser ? L(releaser.short) : agency.charAt(0).toUpperCase() + agency.slice(1);
-  const filed = isFiled(s);
-  const pre = waitsFor(it, s);
-  const agencySteps: { text: string; when?: string; state: StepState }[] = [
-    { text: mine ? tx(`You ${how.you}`, how.you) : tx(`${ownerName} ${how.they}`, `${ownerName} ${how.they}`),
-      when: it.progress ? day(it.progress.appliedAt) : pre && after ? after : undefined,
-      state: it.progress || !open ? "done" : pre ? "next" : "now" },
-    { text: brokerIsMe ? tx(`You file the declaration in MicroClear, which sends it to ${agencyShort}`, `تقدّم البيان في مايكروكلير فيصل إلى ${agencyShort}`) : tx(`${brokerName} files the declaration in MicroClear, which sends it to ${agencyShort}`, `يقدّم ${brokerName} البيان في مايكروكلير فيصل إلى ${agencyShort}`),
-      when: s.declaration.filedAt ? day(s.declaration.filedAt) : undefined, state: filed ? "done" : "next" },
-    { text: tx(`${agencyShort} checks the goods and records its decision here, with its reference`, `تفحص ${agencyShort} البضاعة وتسجّل قرارها هنا بمرجعه`),
-      when: doc ? day(doc.at) : undefined, state: !open ? "done" : filed && hasArrived(s, now) ? "now" : "next" },
-    { text: tx(`Customs releases the goods once ${agencyShort} has`, `تفرج الجمارك عن البضاعة بعد إفراج ${agencyShort}`), state: s.declaration.state === "released" ? "done" : "next" },
-  ];
-  const agencyNow = !filed
-    ? tx(`${agencyShort} decides after the declaration is filed and the goods arrive; its decision fills this in.`, `تقرر ${agencyShort} بعد تقديم البيان ووصول البضاعة، ويُسجَّل قرارها هنا.`)
-    : tx(`Declared. ${agencyShort} records its decision here once it has checked the goods.`, `قُدّم البيان، وتسجّل ${agencyShort} قرارها هنا بعد فحص البضاعة.`);
-
-  const steps: { text: string; when?: string; state: StepState }[] = byAgency ? agencySteps : [
+  const steps: { text: string; when?: string; state: StepState }[] = [
     {
       text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you} and submit it here`, `${how.you} ثم قدّم المستند هنا`) : tx(`${ownerName} ${how.they} and submits it here`, `${ownerName} ${how.they} ثم يقدّم المستند هنا`),
       when: doc ? day(doc.at) : later && after ? after : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : it.dueAt ? tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`) : undefined,
@@ -121,17 +96,13 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
       text: it.state === "needs_correction" ? tx(`Returned to ${mine ? "you" : ownerName} for correction`, `أُعيد ${mine ? "إليك" : `إلى ${ownerName}`} للتصحيح`) : tx("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
       state: it.state === "checked" ? "done" : it.state === "in_review" ? "now" : it.state === "needs_correction" ? "problem" : "next",
     },
-    { text: use, state: s.declaration.state === "released" || (s.declaration.tempNo && it.type !== "DO") ? "done" : "next" },
+    { text: use, state: isDeclared(s) ? "done" : "next" },
   ];
 
   // the deadline, once the file's dates give it one
   const by = it.dueAt ? { en: ` by ${day(it.dueAt)}`, ar: ` بحلول ${day(it.dueAt)}` } : { en: "", ar: "" };
   // what happens now, for the person reading
-  const nowText = byAgency && open && it.state !== "needs_correction"
-    ? mine && !it.progress
-      ? `${pre && after ? tx(`Your step, ${after}: ${how.you}.`, `خطوتك، ${after}: ${how.you}.`) : tx(`Your step: ${how.you}.`, `خطوتك: ${how.you}.`)} ${agencyNow}`
-      : `${tx("Nothing for you to do.", "لا شيء مطلوب منك.")} ${agencyNow}`
-    : !open
+  const nowText = !open
     ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
@@ -148,12 +119,12 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
       <div className="space-y-5">
         <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
-          <div className="flex flex-wrap items-center gap-2"><ItemBadge it={it} /><span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{mine && byAgency && it.progress ? tx(`With ${agencyShort}`, `لدى ${agencyShort}`) : mine ? tx("Yours to provide", "عليك تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
+          <div className="flex flex-wrap items-center gap-2"><ItemBadge it={it} /><span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{mine ? tx("Yours to provide", "عليك تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            {mine && open && (why ?? still?.reason) && !byAgency && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
-            {mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || (byAgency && it.progress) ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+            {mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
+            {mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتح")}</button>}
@@ -224,8 +195,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
               <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: new Date(`${on}T09:00:00+03:00`).toISOString() })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
             </div>
           )}
-          {/* an agency's release fills the item in itself, after the declaration (the sheet says so above) */}
-          {gateOf(it) !== "release" && <p>{mine ? tx("When it's approved, submit the certificate.", "عند الموافقة قدّم الشهادة.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>}
+          <p>{mine ? tx("When it's approved, submit the certificate.", "عند الموافقة قدّم الشهادة.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>
         </div>
       ) : mine ? (
         <div className="mt-1 space-y-2">

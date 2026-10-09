@@ -158,16 +158,17 @@ describe("the importer's release", () => {
 });
 
 describe("an agency's question", () => {
-  it("its answer reaches the agency that asked, even after the declaration is filed", () => {
+  it("its answer reaches the agency that asked; once the file is declared, it asks in its own system", () => {
     const id = open("FOB Mundra", "INMUN", { share: true });
-    const f = file(id);
-    f.declaration.state = "filed";
     const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && o.short.en === "PAFN")!.id;
-    COMMANDS.askQuestion(st, { org: pafn, person: Object.values(st.people).find((p) => p.org === pafn)!.id }, id, { en: "Send the health certificate", ar: "أرسلوا الشهادة الصحية" }, "HEALTH");
+    const officer = { org: pafn, person: Object.values(st.people).find((p) => p.org === pafn)!.id };
+    COMMANDS.askQuestion(st, officer, id, { en: "Send the health certificate", ar: "أرسلوا الشهادة الصحية" }, "HEALTH");
     const q = file(id).checklist.find((i) => i.question)!;
     COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1" });
     const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
     expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);
+    file(id).declaration.state = "approved";
+    expect(() => COMMANDS.askQuestion(st, officer, id, { en: "Send the halal certificate", ar: "أرسلوا شهادة الحلال" }, "HALAL")).toThrow(/closed/);
   });
 });
 
@@ -193,14 +194,13 @@ describe("sharing a file with customs", () => {
 });
 
 describe("the declaration's notices", () => {
-  it("go to the importer and its broker only: the forwarder isn't told of the filing or customs' check", () => {
+  it("go to the importer and customs the file is shared with: the forwarder isn't told of the approval", () => {
     const id = "SF-26-0398", broker = { org: "mirqab", person: "p-khalid" };
     expect(file(id).forwarder).toBe("wafra");
     COMMANDS.approveDeclaration(st, broker, id);
-    COMMANDS.recordFiled(st, broker, id, "TMP-26-118822", 120);
-    COMMANDS.recordAudited(st, broker, id, "KWI-26-118822", { en: "Documents only", ar: "مستندات فقط" });
-    const told = st.notices.filter((n) => n.href.includes(id) && /^(Declared|Checked by customs) ·/.test(n.title.en));
+    const told = st.notices.filter((n) => n.href.includes(id) && /^Declaration approved ·/.test(n.title.en));
     expect(told.length).toBeGreaterThan(0);
-    expect([...new Set(told.map((n) => n.org))]).toEqual([file(id).importer]);
+    expect([...new Set(told.map((n) => n.org))].sort()).toEqual([file(id).importer, ...(file(id).customs.shared ? ["kgac"] : [])].sort());
+    expect(told.map((n) => n.org)).not.toContain("wafra");
   });
 });

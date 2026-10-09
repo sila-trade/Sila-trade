@@ -45,8 +45,12 @@ export const gateOf = (it: Pick<ChecklistItem, "type">): Gate => (RELEASED_BY[it
  * (Customs Instruction 24/2026), and its number is the pre-clearance reference the land post looks up.
  */
 export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE";
-/** The declaration is in MicroClear: filed, checked by customs, or released. */
-export const isFiled = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
+/**
+ * Declared: the licensed broker approved the declaration, Sila's last step on the file. The broker files it in
+ * MicroClear from the declaration sheet; what follows (customs' result, the duty, the release, the port) happens in the
+ * systems that own it. Files recorded further along before Sila stopped there count as declared too.
+ */
+export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.agencies || r.when.hs || r.when.conformity);
@@ -84,15 +88,11 @@ export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "ex
   return s.broker ?? s.importer;
 }
 
-/**
- * Finished: released, collected and, by sea in containers, the empty container back (or cancelled). A finished file is
- * closed and archived: kept as it is, with nothing more added to it.
- */
-export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs" | "cancelled">) =>
-  !!s.cancelled || (s.declaration.state === "released" && !!s.port?.collectedAt && (!!s.port.returnedAt || !(s.mode === "sea" && s.refs.container)));
-/** When a finished file closed: its last step, the container back or the goods collected. */
-export const closedAt = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs" | "cancelled">) =>
-  !s.cancelled && isClosed(s) ? s.port?.returnedAt ?? s.port?.collectedAt : undefined;
+/** Finished: declared (or cancelled). A finished file is closed and archived: kept as it is, with nothing more added to it. */
+export const isClosed = (s: Pick<Shipment, "declaration" | "cancelled">) => !!s.cancelled || isDeclared(s);
+/** When a declared file closed: the licensed broker's approval. */
+export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
+  !s.cancelled && isDeclared(s) ? s.declaration.approvedAt ?? s.declaration.filedAt : undefined;
 
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
@@ -165,7 +165,7 @@ export function invoiceGoods(lines: Line[]): Bi {
 
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
-  if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
+  if (isClosed(s)) return out;
   const inv = docOf(st, s, "INV");
   // the delivery terms' named place, when the importer didn't name one, is the invoice's (a corrected invoice updates it)
   if (inv?.incoterm) {
@@ -206,7 +206,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
  */
 export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
-  if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
+  if (isClosed(s)) return out;
   const want = rules.filter((r) => r.layer === "terms" && ruleApplies(r, s));
   for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
   const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "terms" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
@@ -230,7 +230,6 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
   const day = (iso: string) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso))}T00:00:00+03:00`).toISOString();
   // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
   if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -1)) : undefined;
-  if (it.type === "ARRIVAL") return s.eta ? day(addDays(s.eta, -5)) : undefined;
   if (it.type === "DO") return s.eta ? day(addDays(s.eta, s.mode === "air" ? -1 : -3)) : undefined;
   return undefined;
 }
@@ -251,10 +250,10 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
-  // the arrival notice and the delivery order come with the goods: until the arrival date is known, once they're loaded
-  if ((it.type === "ARRIVAL" || it.type === "DO") && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
-  // an agency's release comes once the declaration is in MicroClear
-  if ((gateOf(it) === "release" || fromFiling(it)) && s.declaration && !isFiled({ declaration: s.declaration })) return false;
+  // the delivery order comes with the goods: until the arrival date is known, once they're loaded
+  if (it.type === "DO" && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
+  // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
+  if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);
   return !from || new Date(from).getTime() <= now;
 };
@@ -267,11 +266,8 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
 
 export function stage(s: Shipment): Stage {
-  const d = s.declaration.state;
   if (s.cancelled) return "cancelled";
-  if (isClosed(s)) return "closed";
-  if (d === "released") return "released";
-  if (d === "filed" || d === "audited") return "declared";
+  if (isDeclared(s)) return "declared";
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
   // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014)
   if (s.checklist.some((i) => i.held)) return "collecting";
@@ -746,7 +742,7 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   // a party's view without every document keeps the checks the server ran on all of them (docs/adr/0014)
   if (s.checklist.some((i) => i.held)) return;
   s.checks = runChecks(st, s);
-  if (["filed", "audited", "released"].includes(s.declaration.state)) return; // the file's history stays as it was
+  if (isDeclared(s)) return; // the file's history stays as it was
   const reasons = new Map<DocType, Bi>();
   for (const c of s.checks) for (const t of blame(st, s, c)) if (!reasons.has(t)) reasons.set(t, c.detail);
   for (const it of s.checklist) {
@@ -796,17 +792,6 @@ export function readContainers(s: Shipment) {
 export const bankReleasedAt = (s: Shipment): string | undefined =>
   s.bankHold?.released?.at ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
 export const heldByBank = (s: Shipment) => !!s.bankHold && !bankReleasedAt(s);
-
-export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "bill" | undefined {
-  if (s.mode !== "sea") return undefined;
-  if (!s.port?.paidAt) return "charges";
-  const bl = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
-  const doc = bl?.doc ? st.docs[bl.doc] : undefined;
-  // a sea waybill needs no original: as the document says, or as the file issued it (a party that doesn't see the
-  // document itself, like the agent on its link, still knows)
-  const waybill = doc?.type === "SWB" || (s.bl?.state === "issued" && s.bl.kind === "swb");
-  return waybill || doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
-}
 
 /**
  * How the bill of lading should be issued, from how the goods are paid: paid in advance, nobody needs to hold title
@@ -866,10 +851,10 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
     return now - at < 864e5 && at - new Date(s.createdAt).getTime() > 60_000;
   });
 
-/** The goods are in: the delivery order is out, the arrival date has passed, or customs already released them. */
+/** The goods are in: the delivery order is out, or the arrival date has passed. */
 export function hasArrived(s: Shipment, now = clock()) {
   const order = s.checklist.find((i) => i.type === "DO");
-  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && new Date(s.eta).getTime() <= now) || s.declaration.state === "released";
+  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && new Date(s.eta).getTime() <= now);
 }
 
 export const uid = (p: string) => newId(p);

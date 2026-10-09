@@ -40,6 +40,7 @@ the goods collected.
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
 | Scans through Sila's OCR; Autofill on the sender's request, filled fields tinted, the document beside the form | `infra/ocr`, `server/src/reader/ocr.ts`, `web/src/components/sila/autofill.tsx` (ADR 0023) | `reader-rules.test.ts`; `reader.cjs` |
+| Sila stops at the declaration: approval by the licensed broker is the last step; no filing, release, duty or port steps copied in; no arrival notice | `web/src/lib/sila/engine.ts` (`isDeclared`), `procedure.ts`, `components/sila/next-step.tsx` (ADR 0024) | `procedure.test.ts`, `closed.test.ts`; `decl.cjs`, `p4.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
 | The registry watch: a verified company's LEI record read again daily at GLEIF, a change raised to Sila's reviewers and holding the registry check | `server/src/registries/watch.ts`, `registryChanged` (ADR 0013) | `registry-watch.test.ts` |
 | A file's history checked in the browser: the steps recomputed, the ledger's events linked, each batch's proof, the newest anchor asked of the chain | `web/src/lib/live/ledger.ts`, `components/ledger.tsx` (ADR 0009) | A–Z stage 7 |

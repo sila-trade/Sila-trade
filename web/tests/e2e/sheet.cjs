@@ -33,23 +33,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       ok(E ? /About this document/.test(r.t) && !/What it is|Who provides it/.test(r.t) : /عن هذا المستند/.test(r.t), `${lang} the reference is folded away`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     } else ok(false, `${lang} B/L on SF-26-0412`);
-    // the importer's own approval
-    r = await sheet("SF-26-0412", "COC", "coc-mine");
-    if (r) {
-      ok(E ? /Yours to provide.*Your step, after Ningbo Everbright Lighting's technical inspection report.*: apply to .*inspection report\..*decides after the declaration is filed/.test(r.t) : /عليك تقديمه.*خطوتك، بعد تقرير الفحص الفني/.test(r.t), `${lang} own approval: yours, apply after the exporter's report; PAI decides after the declaration`);
-      ok(E ? /PAI|Public Authority for Industry/.test(r.t) && /decides after the declaration is filed/.test(r.t) : /مايكروكلير|البيان/.test(r.t), `${lang} PAI's decision fills it in, after the declaration (sending one early is the importer's call)`);
-      ok(E ? /files the declaration in MicroClear, which sends it to .*checks the goods and records its decision here.*Customs releases the goods once/.test(r.t) : /مايكروكلير/.test(r.t), `${lang} the steps: apply, declaration, the agency's decision, customs' release`);
-      ok(E ? /Mark applied/.test(r.t) : /سجّل التقديم/.test(r.t), `${lang} the application can be noted`);
-      await p.keyboard.press("Escape"); await p.waitForTimeout(200);
-    } else ok(false, `${lang} COC on SF-26-0412`);
-    // the conformity certificate's steps: the exporter's inspection report first
+    // the KUCAS inspection report: the exporter books it; PAI's certificate follows in KUCAS
     r = await sheet("SF-26-0412", "KTIR", "ktir");
     if (r) {
-      ok(E ? /Nothing for you to do yet|Waiting on Ningbo/.test(r.t) && /Ningbo Everbright Lighting books the inspection with a PAI-approved body/.test(r.t) && /You apply to PAI with it for the certificate of conformity/.test(r.t) : /يحجز الفحص/.test(r.t), `${lang} inspection report: Ningbo books the inspection, you apply to PAI with it`);
+      ok(E ? /Nothing for you to do yet|Waiting on Ningbo/.test(r.t) && /Ningbo Everbright Lighting books the inspection with a PAI-approved body/.test(r.t) && /PAI's certificate of conformity is applied for with it in KUCAS/.test(r.t) : /يحجز الفحص/.test(r.t), `${lang} inspection report: Ningbo books the inspection; PAI's certificate follows in KUCAS`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     } else ok(false, `${lang} KTIR on SF-26-0412`);
-    r = await sheet("SF-26-0412", "COC", "coc-steps");
-    if (r) { ok(E ? /Your step, after .*: apply to the Public Authority for Industry with the exporter's inspection report/.test(r.t) : /بتقرير الفحص من المصدّر/.test(r.t), `${lang} certificate: you apply with the exporter's report`); await p.keyboard.press("Escape"); await p.waitForTimeout(200); }
     // a checked document
     // (the broker's appointment: the company's own papers are its account's, not the file's)
     r = await sheet("SF-26-0412", "MANDATE", "mandate-done");
@@ -66,13 +55,6 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       ok(states[0] === "done" && states[1] === "problem", `${lang} returned: sent is done, the check is the problem (${states.join(",")})`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     } else ok(false, `${lang} INV on SF-26-0416`);
-    // the broker's own item on a road file
-    await as(BRK, "/broker/file/?id=SF-26-0389#documents");
-    r = await sheet("SF-26-0389", "FOOD", "food-broker");
-    if (r) {
-      ok(E ? /Your step: apply to .*decides after the declaration is filed/.test(r.t) && /You file the declaration in MicroClear, which sends it to/.test(r.t) && !/declare with it/.test(r.t) : /خطوتك:/.test(r.t) && /تقدّم البيان في مايكروكلير/.test(r.t), `${lang} broker's own approval: apply now; the declaration goes to PAFN, which decides on it`);
-      await p.keyboard.press("Escape");
-    } else ok(false, `${lang} FOOD on SF-26-0389`);
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${lang} nothing sideways`);
     await p.context().close();
   }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
-import { fmtNum, kwDay, kwDayOf } from "@/lib/format";
+import { fmtNum, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -11,7 +11,7 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { submitOpen, useTx } from "./bits";
-import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
+import { onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import { docOf, partiesOf } from "@/lib/sila/engine";
@@ -40,7 +40,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sail, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
-  const [notice, setNotice] = useState<Partial<NoticeValue>>({});
   const [originals, setOriginals] = useState<OriginalsValue>({ how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier", ref: "" });
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
@@ -60,23 +59,16 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   if (!it || !preview) return null;
   const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
   const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd && partyOk(sail.agent));
-  // the arrival notice: the agent confirms the charges and free days Sila read
-  const arrival = it.type === "ARRIVAL";
-  const noticeValue: NoticeValue = { charges: notice.charges ?? String(preview.charges ?? ""), freeUntil: notice.freeUntil ?? (preview.freeUntil ? kwDay(preview.freeUntil) : ""), returnBy: notice.returnBy ?? (preview.returnBy ? kwDay(preview.returnBy) : "") };
-  const noticeOk = !arrival || (Number(noticeValue.charges) >= 0 && !!noticeValue.freeUntil);
   const paperBl = it.type === "BL";
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
   // the dates only once both are given (the form can't be signed before): an empty one isn't a date yet
   const confirmed = transport ? { ...(sail.etd && sail.eta ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
-    // the free days as the agent confirms them (what Sila read, or what the agent typed where nothing was read)
-    : arrival && noticeValue.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil ?? s.eta, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil ?? s.eta, noticeValue.returnBy || noticeValue.freeUntil) } }
-      : undefined;
+    : undefined;
   const n = (x: number) => fmtNum(x, lang);
-  // why it can't be signed yet, in a word: the document's fields, then the sailing, then the arrival notice's terms
+  // why it can't be signed yet, in a word: the document's fields, then the sailing
   const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
-    ?? (sailOk ? null : !sail.etd || !sail.eta ? tx("Give the sailing and arrival dates.", "أدخل تاريخي الإبحار والوصول.") : sail.eta < sail.etd ? tx("The arrival can't be before the sailing.", "لا يمكن أن يسبق الوصولُ الإبحار.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."))
-    ?? (noticeOk ? null : !noticeValue.freeUntil ? tx("Give the date the goods are free at the port until.", "أدخل تاريخ انتهاء المدة المجانية في الميناء.") : tx("Give the charges (0 if there are none).", "أدخل الرسوم (0 إن لم توجد)."));
+    ?? (sailOk ? null : !sail.etd || !sail.eta ? tx("Give the sailing and arrival dates.", "أدخل تاريخي الإبحار والوصول.") : sail.eta < sail.etd ? tx("The arrival can't be before the sailing.", "لا يمكن أن يسبق الوصولُ الإبحار.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -92,7 +84,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!sailOk || !noticeOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
+          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -156,12 +148,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   </div>
                 ))}
               </dl></>}
-              {arrival && (
-                <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{tx("Charges and free days", "الرسوم والأيام المجانية")}</div>
-                  <NoticeFields s={s} value={noticeValue} onChange={setNotice} />
-                </div>
-              )}
               {transport && (
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx("The sailing it shows", "بيانات الرحلة كما تظهر فيه")}</div>

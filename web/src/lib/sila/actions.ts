@@ -1,7 +1,7 @@
 import { fmtDate, kwDay } from "../format";
-import { type Bi, owns, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arN } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arN } from "../i18n";
 import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, containerList, isClosed, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -14,7 +14,7 @@ import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, ne
 import { kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
-import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
+import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, isLive, canAddOrg, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
@@ -282,7 +282,7 @@ function notProhibited(kw?: KwLine[]) {
 export function papersToAccounts(st: State, _a: Actor): number {
   let n = 0;
   for (const s of st.shipments) {
-    if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) continue;
+    if (s.cancelled || isDeclared(s)) continue;
     const off = s.checklist.filter((i) => PAPER_TYPES.includes(i.type));
     if (!off.length) continue;
     const ids = new Set(off.map((i) => i.doc).filter((x): x is string => !!x));
@@ -1826,7 +1826,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
 function intoOpenFiles(st: State, org: string) {
   // the company's open files read its papers from its account: their checks are read again with the new one
   for (const s of st.shipments) {
-    if (s.importer !== org || s.cancelled || stage(s) === "released" || s.declaration.state !== "not_ready") continue;
+    if (s.importer !== org || s.cancelled || s.declaration.state !== "not_ready") continue;
     recheck(st, s);
   }
 }
@@ -2234,66 +2234,12 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   needNone(approveBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
   addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a));
+  // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
+  const broker = orgName(st, a.org);
+  tellDeclarant(st, s, a.org, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`),
+    b(`${broker.en} files it in MicroClear. Nothing more is needed from you on Sila for this shipment.`, `يقدّمه ${broker.ar} في مايكروكلير. لا يلزمك شيء آخر في صلة لهذه الشحنة.`), "update");
+  if (s.customs.shared) notify(st, "customs", "kgac", b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in MicroClear`, `يقدّمه ${broker.ar} في مايكروكلير`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
   audit(st, a, "broker", b(`Approved the declaration for ${s.id}`, `اعتمد البيان للملف ${s.id}`));
-}
-
-export function recordFiled(st: State, a: Actor, shipId: string, tempNo: string, duty?: number) {
-  const s = ship(st, shipId);
-  needNone(fileBlockers(st, s, a, tempNo));
-  need(duty === undefined || duty >= 0, "bad_duty", "The duty is an amount of zero or more", "الرسوم مبلغ صفر أو أكثر");
-  // no duty (GCC origin, or exempt goods): nothing for the importer to pay
-  s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty !== undefined ? { duty: duty > 0 ? { amount: duty } : { amount: 0, paidAt: now() } } : {}) };
-  // by land, the declaration filed before the truck reaches the border is its pre-clearance: its number fills that item
-  for (const it of s.checklist) {
-    if (!fromFiling(it) || !isOpen(it)) continue;
-    const id = uid("DOC"), t = now();
-    st.docs[id] = { id, type: it.type, number: tempNo, shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${tempNo}`), source: "member", date: t };
-    it.doc = id; it.state = "checked"; it.returnedBy = undefined;
-    if (!s.docs.includes(id)) s.docs.push(id);
-  }
-  addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
-  tellDeclarant(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), duty === 0 ? b(`Temporary declaration ${tempNo}. No duty to pay.`, `البيان المؤقت ${tempNo}. لا رسوم مستحقة.`) : b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`), "update");
-  if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان في مايكروكلير · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
-  audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل تقديم البيان ${tempNo} في مايكروكلير للملف ${s.id}`));
-}
-
-export function recordAudited(st: State, a: Actor, shipId: string, finalNo: string, outcome: Bi, inspection?: string) {
-  const s = ship(st, shipId);
-  needNone(auditBlockers(st, s, a, finalNo));
-  s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now(), inspection };
-  addEvent(s, now(), b(`Checked by customs · declaration ${finalNo}`, `فحصته الجمارك · البيان ${finalNo}`), nameOf(st, a));
-  tellDeclarant(st, s, a.org, b(`Checked by customs · ${s.id}`, `فحصته الجمارك · ${s.id}`), outcome, "update");
-  audit(st, a, "broker", b(`Recorded the audit of ${finalNo} on ${s.id}`, `سجّل تدقيق ${finalNo} على ${s.id}`));
-}
-
-/**
- * The steps at the port that happen outside Sila, recorded by whoever did them: the duty paid on the customs
- * eServices, the agent's charges paid, an original bill of lading handed in, the goods collected, the empty container
- * returned. Each is told to the file, and the agent gets its link as soon as it can issue the delivery order.
- */
-export type { PortStep } from "./procedure";
-export function recordPort(st: State, a: Actor, shipId: string, step: PortStep) {
-  const s = ship(st, shipId);
-  // in the order they happen (procedure.ts); recorded again, nothing changes
-  const open = needNone(portBlockers(st, s, a, step));
-  if (portDone(s, step)) return;
-  const t = now();
-  const what: Record<PortStep, Bi> = {
-    duty: b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"),
-    received: b("Original bills of lading received", "استُلمت أصول بوليصة الشحن"),
-    paid: b(`${owns(orgName(st, s.agent ?? "").en || "Shipping agent")} charges paid`, `دُفعت رسوم ${orgName(st, s.agent ?? "").ar || "الوكيل الملاحي"}`),
-    original: b("Original bill of lading handed in to the shipping agent", "سُلّم أصل بوليصة الشحن إلى الوكيل الملاحي"),
-    collected: b("Goods collected from the port", "استُلمت البضاعة من الميناء"),
-    returned: b("Empty container returned", "أُعيدت الحاوية فارغة"),
-  };
-  if (step === "duty") s.declaration.duty!.paidAt = t;
-  else if (step === "received") s.originals!.receivedAt = t;
-  else s.port = { ...s.port, [step === "paid" ? "paidAt" : step === "original" ? "originalAt" : step === "collected" ? "collectedAt" : "returnedAt"]: t };
-  addEvent(s, t, what[step], nameOf(st, a));
-  goneAhead(st, s, a, `port:${step}`, open);
-  tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), undefined, true);
-  if (step === "paid" || step === "original") askAgent(st, s, a.org);
-  audit(st, a, wsOf(st, a.org), b(`${what[step].en} (${s.id})`, `${what[step].ar} (${s.id})`));
 }
 
 /**
@@ -2369,18 +2315,6 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   return id;
 }
 
-
-export function recordReleased(st: State, a: Actor, shipId: string) {
-  const s = ship(st, shipId);
-  // customs releases goods that are here, checked, their duty paid and every agency's release given (procedure.ts);
-  // customs decides in MicroClear, so its release is recorded even where Sila's record still has something open
-  const open = needNone(releaseBlockers(st, s, a));
-  s.declaration = { ...s.declaration, state: "released", releasedAt: now() };
-  addEvent(s, now(), b("Released by customs (recorded from MicroClear)", "أفرجت الجمارك عن البضاعة (مسجّل من مايكروكلير)"), nameOf(st, a));
-  goneAhead(st, s, a, "release", open);
-  tellParties(st, s, a.org, b(`Released · ${s.id}`, `أُفرج عن البضاعة · ${s.id}`), b("The goods can be collected", "يمكن استلام البضائع"), "update", true);
-  audit(st, a, "broker", b(`Recorded the release of ${s.id}`, `سجّل الإفراج عن ${s.id}`));
-}
 
 export function answerQuestion(st: State, a: Actor, shipId: string, qid: string, text: Bi) {
   const s = ship(st, shipId);
@@ -2477,7 +2411,7 @@ export function remindDue(st: State, _a: Actor) {
   kybRound(st);
   const at = clock(), soon = 2 * DAY, again = 20 * 3_600_000;
   for (const s of st.shipments) {
-    if (s.cancelled || s.declaration.state === "released") continue;
+    if (isClosed(s)) continue;
     const owed = new Map<string, ChecklistItem[]>();
     for (const it of s.checklist) {
       if (!isOpen(it) || !it.owner || !st.orgs[it.owner] || !it.dueAt || Date.parse(it.dueAt) - at > soon) continue;
@@ -2663,38 +2597,6 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
  * The importer's request to the agency to let the goods wait for the lab in its own licensed warehouse, undertaking not
  * to sell or move any of them until released. Sila carries it to the agency; the agency decides in its own system.
  */
-export function askRelease(st: State, a: Actor, shipId: string, agency: string, warehouse: string, licence: string) {
-  const s = ship(st, shipId), o = st.orgs[agency];
-  stillOpen(s);
-  need(o?.kind === "agency", "not_agency", "Pick the agency", "اختر الجهة");
-  need(a.org === s.importer, "not_importer", "Only the importer asks an agency to let the goods wait in its warehouse", "لا يطلب انتظار البضاعة في مستودعه إلا المستورد");
-  need(forAgency(st, s, o), "not_this_agency", "That agency doesn't release these goods", "هذه الجهة لا تفرج عن هذه البضاعة");
-  need(!s.agencies?.[agency]?.release?.answer, "already_answered", "The agency already answered the request", "ردّت الجهة على الطلب بالفعل");
-  need(warehouse.trim() && licence.trim(), "no_warehouse", "Give the warehouse and its licence", "أدخل المستودع ورخصته");
-  sideOf(s, agency).release = { asked: { by: a.person, at: now(), warehouse, licence } };
-  addEvent(s, now(), b(`Sent ${o.short.en} a request to let the goods wait in its warehouse (${warehouse}, licence ${licence}), undertaking not to sell or move them until released`, `أرسل إلى ${o.short.ar} طلب انتظار البضاعة في مستودعه (${warehouse}، ترخيص ${licence}) مع التعهد بعدم بيعها أو نقلها حتى الإفراج`), nameOf(st, a));
-  notify(st, "agency", agency, b(`Warehouse request · ${s.id}`, `طلب انتظار في المستودع · ${s.id}`), b(`${orgName(st, s.importer).en}: ${warehouse}`, `${orgName(st, s.importer).ar}: ${warehouse}`), `/agency/file/?id=${s.id}`, { mail: "agency_file" });
-  audit(st, a, "trade", b(`Asked ${o.short.en} for release to its warehouse on ${s.id}`, `طلب من ${o.short.ar} الانتظار في المستودع للملف ${s.id}`));
-}
-
-/**
- * The agency's decision on the warehouse request, made in its own system and recorded here with its reference, so the
- * importer and the broker see it on the file.
- */
-export function recordReleaseDecision(st: State, a: Actor, shipId: string, agreed: boolean, ref: string, note = "") {
-  const s = ship(st, shipId), o = st.orgs[a.org];
-  const r = s.agencies?.[a.org]?.release;
-  need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
-  need(r, "no_request", "The importer hasn't asked to let the goods wait in its warehouse", "لم يطلب المستورد انتظار البضاعة في مستودعه");
-  need(!r.answer, "already_answered", "The request is already answered", "رُدّ على الطلب بالفعل");
-  need(ref.trim(), "no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة");
-  r.answer = { by: a.person, at: now(), agreed, ref: ref.trim(), note: note || undefined };
-  const what = agreed ? b(`${o.short.en} agreed the goods can wait for the lab in ${r.asked.warehouse} (ref ${r.answer.ref})`, `وافقت ${o.short.ar} على انتظار البضاعة نتائج المختبر في ${r.asked.warehouse} (المرجع ${r.answer.ref})`) : b(`${o.short.en} declined the warehouse request (ref ${r.answer.ref})${note ? `: ${note}` : ""}`, `رفضت ${o.short.ar} طلب المستودع (المرجع ${r.answer.ref})${note ? `: ${note}` : ""}`);
-  addEvent(s, now(), what, o.short);
-  tellImporter(st, s, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse request · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what, "update");
-  audit(st, a, "agency", what);
-}
-
 /**
  * The outcome on the goods, decided in the agency's own system (release, re-test, re-export or destruction) and recorded
  * here with its reference. A refusal goes on the supplier's record: its next food consignments are high risk for a year.
@@ -3322,6 +3224,11 @@ export function publishRules(st: State, a: Actor) {
     if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
   }
   for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
+  // a retired rule asks nothing more: its documents not sent yet leave the files still open
+  if (retired.length) for (const s of st.shipments) {
+    if (isClosed(s)) continue;
+    s.checklist = s.checklist.filter((i) => !(i.rule && retired.includes(i.rule) && i.addedBy === "rules" && i.state === "to_submit" && !i.doc && !i.progress));
+  }
   // a new rule waits at a post whose head signed before it: the post hears it has rules to sign
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
   for (const [p, c] of Object.entries(st.posts)) {
@@ -3399,8 +3306,8 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   need(text.en.trim(), "no_text", "Write the message", "اكتب الرسالة");
   need(a.org !== to, "to_self", "A message goes to another company", "الرسالة لشركة أخرى");
   need(related, "not_related", "Messages go between companies that work together on a file, or a broker and its client", "تُرسل الرسائل بين الشركات التي تعمل معاً على ملف، أو بين المخلّص وعميله");
-  // a closed file's conversations are kept as they are, with it
-  need(!s || s.cancelled || !isClosed(s), "closed", "The file is closed and archived", "الملف مغلق ومؤرشف");
+  // a cancelled file's conversations are kept as they are, with it (a declared file's go on: the broker files it after)
+  need(!s?.cancelled, "closed", "The file is cancelled", "أُلغي الملف");
   const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && !m.read);
   st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, read: false });
   const subject = b(`Message from ${orgName(st, a.org).en}`, `رسالة من ${orgName(st, a.org).ar}`);
@@ -3466,10 +3373,10 @@ const RAW = {
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
-  prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
-  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
-  approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
-  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
+  prepareDeclaration, approveDeclaration,
+  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
+  approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
+  recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,
 } as const;

@@ -78,8 +78,8 @@ export const isLive = (s: Shipment) => !s.cancelled && !isClosed(s);
 
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
-/** Moving the dates: anyone on the file, until the goods are released. */
-export const canDate = (s: Shipment, a: Actor) => isParty(s, a.org) && s.declaration.state !== "released" && !s.cancelled;
+/** Moving the dates: anyone on the file, until it is declared. */
+export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 export const canAmend = (s: Shipment, a: Actor) =>
   (a.org === s.importer || a.org === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
@@ -131,8 +131,6 @@ export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to 
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
-/** Customs releases goods that are here and whose duty is paid (or none is due). */
-export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** Sila keeps the directory of shipping lines and agents that files name. */

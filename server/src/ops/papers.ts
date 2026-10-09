@@ -5,6 +5,7 @@ import { DOC, papersFor } from "@core/catalog";
 import type { DocType, Org, Person } from "@core/types";
 import { storeBlob } from "../core/blobs";
 import { execute, type Caller } from "../core/execute";
+import { DECLARED } from "../core/rows";
 import { REAL_ORG } from "../core/world";
 import { COMPANIES } from "./simulation-companies";
 
@@ -18,7 +19,7 @@ const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
 
 /** Files still being prepared that list company papers as shipment documents: they come off (papersToAccounts). */
 export async function movePapersToAccounts(pool: Pool): Promise<number> {
-  const waiting = await pool.query(`select 1 from shipments where decl_state not in ('filed', 'audited', 'released') and not cancelled and data->'checklist' @> '[{"fromPapers": true}]' limit 1`);
+  const waiting = await pool.query(`select 1 from shipments where decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]' limit 1`);
   if (!waiting.rowCount) return 0;
   const out = await execute(pool, SYSTEM, "papersToAccounts", [], `papers-to-accounts:${new Date().toISOString()}`);
   return Number(out.result ?? 0);

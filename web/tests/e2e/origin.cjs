@@ -77,7 +77,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: /Show all \d+ checks/ }).click(); await p.waitForTimeout(300);
   t = await text();
   ok(/Goods not under a precautionary measure/.test(t) && /Every consignment of dried chillies and peppers from India is sampled for aflatoxins \(PAFN-PM-26-014\)/.test(t), "turmeric file: the aflatoxin measure on the chillies");
-  ok(/filed in MicroClear first/.test(t) && !/Released\s+decided in your system/.test(t), "turmeric file: PAFN's outcome waits for the declaration");
+  ok(/Record the outcome decided in your system/.test(t) && !/Released\s+decided in your system/.test(t), "turmeric file: the goods are here; PAFN's outcome is its own to record");
   ok(/Refused by you once in the last 12 months/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
   await p.goto(B + "/agency/file/?id=SF-26-0398#goods"); await p.waitForTimeout(700);
   ok(/Mumbai Spice Exports had a consignment refused on/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: high risk from the refusal and the first import");

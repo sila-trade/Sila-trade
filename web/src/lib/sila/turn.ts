@@ -47,15 +47,11 @@ export function whoseTurn(st: Pick<State, "docs" | "orgs" | "mandates" | "bankSe
     if (!set.to && s.bank && set.org === s.exporter) add(s.exporter, b("Present the documents to the bank", "تقديم المستندات إلى البنك"));
     if (set.to && nextActs(s, set, st.bankSets).length) add(set.to, s.payment === "lc" ? b("Examine the documents presented", "فحص المستندات المقدّمة") : b("Record the collection", "تسجيل التحصيل"));
   }
-  // the declaration, then customs' check and the release, then the goods out of the port
+  // the declaration: prepared, then approved by the licensed broker, Sila's last step (the broker files it in MicroClear
+  // from the declaration sheet; what follows is in the systems that own it)
   if (s.broker) {
     if (d.state === "not_ready" && stage(s) === "ready") add(s.broker, b("Prepare the declaration", "إعداد البيان"));
     if (d.state === "draft") add(s.broker, b("Approve the declaration", "اعتماد البيان"));
-    if (d.state === "approved") add(s.broker, b("File it in MicroClear", "تقديمه في مايكروكلير"));
-    if ((d.state === "filed" || d.state === "audited") && d.duty && d.duty.amount > 0 && !d.duty.paidAt) add(s.importer, b("Pay the duty", "دفع الرسوم"));
-    if (d.state === "filed" && (!d.duty || d.duty.amount <= 0 || d.duty.paidAt)) add(s.broker, b("Record the customs check", "تسجيل الفحص الجمركي"));
-    if (d.state === "audited" && s.eta && Date.parse(s.eta) <= now) add(s.broker, b("Record the release", "تسجيل الإفراج"));
   }
-  if (d.state === "released" && !s.port?.collectedAt) add(side, b("Collect the goods", "استلام البضاعة"));
   return [...out].map(([org, what]) => ({ org, what }));
 }

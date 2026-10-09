@@ -15,7 +15,7 @@ import { setEnv } from "./env";
 // then on the server, whose answer replaces this copy. The actions themselves are in actions.ts.
 
 export type { Actor } from "./policy";
-export type { Confirmed, Correction, NewMember, NewShipment, OrgDetails, PortStep, Registration } from "./actions";
+export type { Confirmed, Correction, NewMember, NewShipment, OrgDetails, Registration } from "./actions";
 export { AGENT, byLink, eblReady, messagesBetween, onBoardYet, noticesFor, unreadFor, untouched } from "./actions";
 
 // the live product never makes anything up (docs/adr/0007): the same rule the server runs with
@@ -254,10 +254,6 @@ export const removeMember = (a: Actor, ...args: Args<"removeMember">) => { comma
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => { command("returnItem", a, ...args); };
 export const prepareDeclaration = (a: Actor, ...args: Args<"prepareDeclaration">) => { command("prepareDeclaration", a, ...args); };
 export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">) => { command("approveDeclaration", a, ...args); };
-export const recordFiled = (a: Actor, ...args: Args<"recordFiled">) => { command("recordFiled", a, ...args); };
-export const recordAudited = (a: Actor, ...args: Args<"recordAudited">) => { command("recordAudited", a, ...args); };
-export const recordPort = (a: Actor, ...args: Args<"recordPort">) => { command("recordPort", a, ...args); };
-export const recordReleased = (a: Actor, ...args: Args<"recordReleased">) => { command("recordReleased", a, ...args); };
 export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { command("answerQuestion", a, ...args); };
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => { command("viewPack", a, ...args); };
 export const assignFile = (a: Actor, ...args: Args<"assignFile">) => { command("assignFile", a, ...args); };
@@ -269,8 +265,6 @@ export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => { command
 export const viewAgencyFile = (a: Actor, ...args: Args<"viewAgencyFile">) => { command("viewAgencyFile", a, ...args); };
 export const markAgencyChecked = (a: Actor, ...args: Args<"markAgencyChecked">) => { command("markAgencyChecked", a, ...args); };
 export const planAgency = (a: Actor, ...args: Args<"planAgency">) => { command("planAgency", a, ...args); };
-export const askRelease = (a: Actor, ...args: Args<"askRelease">) => { command("askRelease", a, ...args); };
-export const recordReleaseDecision = (a: Actor, ...args: Args<"recordReleaseDecision">) => { command("recordReleaseDecision", a, ...args); };
 export const recordOutcome = (a: Actor, ...args: Args<"recordOutcome">) => { command("recordOutcome", a, ...args); };
 export const addMeasure = (a: Actor, ...args: Args<"addMeasure">) => { command("addMeasure", a, ...args); };
 export const liftMeasure = (a: Actor, ...args: Args<"liftMeasure">) => { command("liftMeasure", a, ...args); };

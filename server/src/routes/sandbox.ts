@@ -9,6 +9,7 @@ import type { Config } from "../config";
 import { execute, HttpError } from "../core/execute";
 import { projection } from "../core/projection";
 import type { Bus } from "../http/bus";
+import { isDeclared } from "@core/engine";
 import { whoseTurn } from "@core/turn";
 import { sendError, wsOfKind } from "../http/caller";
 import { furnishSimulation } from "../ops/papers";
@@ -59,7 +60,7 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
 
   /**
    * The simulation's open files, each with whose turn it is: the parties with something to do now, what, and the seat
-   * or the link to act from. A finished file (goods collected) or a cancelled one is left out.
+   * or the link to act from. A declared file (Sila's part done) or a cancelled one is left out.
    */
   route("GET", "/api/sandbox/files", async (req) => {
     await adminOf(req);
@@ -68,7 +69,7 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
     if (!ids.length) return { files: [] };
     const st = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: ids });
     const people = (await pool.query<{ data: Person }>(`select p.data from people p where not p."left" and not ${REAL_GOV_PERSON("p.")} order by p.id`)).rows.map((r) => r.data);
-    const files = st.shipments.filter((s) => ids.includes(s.id) && !s.port?.collectedAt).map((s) => ({
+    const files = st.shipments.filter((s) => ids.includes(s.id) && !isDeclared(s)).map((s) => ({
       id: s.id, goods: s.goods, mode: s.mode, eta: s.eta ?? null, state: s.declaration.state,
       // shipped and not yet arrived: the simulation can move it to its arrival
       arrive: s.checklist.some((i) => ["BL", "EBL", "HBL", "SWB", "AWB", "HAWB", "CMR", "CIM"].includes(i.type) && !!i.doc) && (!s.eta || Date.parse(s.eta) > Date.now()),

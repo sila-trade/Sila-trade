@@ -1,7 +1,7 @@
 // Every kind of party, one import by road from a GCC country, from an empty database: steel office furniture from
 // Saudi Arabia by truck through the Nuwaiseeb border, paid in advance. The supplier's GCC certificate of origin makes
-// it duty-free; the forwarder sends the CMR consignment note; the broker files, customs at the border is told, the
-// truck is released and delivers. BASE=http://localhost:8080 node tests/e2e-live/everyone-road.cjs
+// it duty-free; the forwarder sends the CMR consignment note; the licensed broker approves the declaration, Sila's last
+// step, and customs at the border sees it. BASE=http://localhost:8080 node tests/e2e-live/everyone-road.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -97,7 +97,7 @@ let t;
   await release(col, PW.colleague, fileId, [/^Customs/]);
   const rel = await until(brk, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
   ok(!rel.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held), "the importer's colleague releases the documents to the broker and customs, signed");
-  // declared with no duty (GCC origin), checked, released at the border, delivered
+  // declared, with no duty (GCC origin)
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
   ok(rs?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${rs?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
@@ -112,35 +112,12 @@ let t;
   ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est})`);
   const sheet = await main(brk);
   ok(/SAR 38,400|Value \(SAR\)[\s\S]*38,400/.test(sheet), "the declaration sheet totals the invoice in its own currency, riyals");
-  await brk.fill("#d-temp", "TD-26-0940881"); await brk.fill("#d-duty", "0");
-  await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
+  // approved: Sila's last step; the broker files it in MicroClear before the truck reaches the border
   await desk.goto(`${B}/customs/pack/?id=${fileId}`); await desk.waitForTimeout(2000);
-  ok(/Desks/.test(await main(desk)), "customs' pre-arrival desk sees the file for the Nuwaiseeb border");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.fill("#d-final", "KW-26-0940881");
-  await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  // the release opens once the page has the audited result: on a busy machine that is a moment after it loads
-  let relBtn;
-  for (let i = 0; i < 3; i++) {
-    await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`);
-    relBtn = brk.getByRole("button", { name: "Record the release" });
-    if (await relBtn.waitFor({ timeout: 10000 }).then(() => relBtn.isEnabled(), () => false)) break;
-    await brk.waitForTimeout(2000);
-  }
-  if (await relBtn.isEnabled()) { await relBtn.click(); await brk.waitForTimeout(1500); }
-  else ok(false, `the broker can't record the release: ${(await main(brk)).split("\n").slice(-12).join(" / ")}`);
-  const relSt = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "released");
-  ok(relSt.shipments.find((x) => x.id === fileId)?.declaration.state === "released", "released at the border (recorded from MicroClear)");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const collect = brk.getByRole("button", { name: /^Mark collected/ });
-  await collect.first().waitFor({ timeout: 10000 }).catch(() => {});
-  if (await collect.count()) { await collect.first().click(); await brk.waitForTimeout(1500); }
-  const done = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.port?.collectedAt);
-  ok(!!done.shipments.find((x) => x.id === fileId)?.port?.collectedAt, "the truck leaves the border post and delivers: done");
+  ok(/Desks/.test(await main(desk)) && /Approved/.test(await main(desk)), "customs' pre-arrival desk sees the declared file for the Nuwaiseeb border");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/road-2-done.png`, fullPage: true });
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "by road: declared, nothing more asked");
 
   await col.screenshot({ path: `${t.OUT}/road-1-file.png`, fullPage: true });
 

@@ -3,9 +3,8 @@
 // Sila. The supplier sends its documents; the forwarder drafts the house bill in Sila, the supplier approves it, and it
 // is issued on paper (a credit's bill travels through the banks); the importer asks its bank for the credit through a
 // link, the bank uploads it there, and the importer shares the shipping documents with it; PAI checks and plans before
-// arrival; the forwarder, as the agent at Shuwaikh, sends its
-// arrival notice and the delivery order; the clerk prepares and the licensed broker approves and files the
-// declaration; customs sees it; the duty is paid, the goods released and collected. Each party works on its own screens.
+// arrival; the forwarder, as the agent at Shuwaikh, sends the delivery order; the clerk prepares and the licensed broker
+// approves the declaration, Sila's last step; customs sees it. Each party works on its own screens.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -137,16 +136,6 @@ let t;
   const bkText = await main(bk);
   ok(/Shared with you by/.test(bkText) && /BW-INV-26-0117/.test(bkText) && /OLKNB2604417/.test(bkText), "the bank sees the documents the importer shared, on its link");
   await bk.screenshot({ path: `${t.OUT}/everyone-5-bank.png`, fullPage: true });
-  // the importer pays its bank under the credit outside Sila and collects the paper originals; it records them received
-  await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  const received = col.getByRole("button", { name: /^Mark received$/ });
-  if (await received.count()) { await received.first().click(); await col.waitForTimeout(1500); }
-  else {
-    await col.screenshot({ path: `${t.OUT}/everyone-originals.png`, fullPage: true });
-    ok(false, `the importer can't record the originals: ${(await col.getByRole("region", { name: "Next step" }).innerText().catch(() => "")).replace(/\n+/g, " / ").slice(0, 300)}`);
-  }
-  const s3 = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.originals?.receivedAt)).shipments.find((x) => x.id === fileId);
-  ok(!!s3.originals?.receivedAt, "paid under the credit at its bank: the importer has the originals");
 
   // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk
   {
@@ -204,31 +193,17 @@ let t;
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
-  await fwdDoc("Arrival notice", "OLK-AN-26-0417", async () => { await fw.fill("#n-charges", "142.75"); await fw.fill("#n-free", day(5)); if (await fw.locator("#n-return").count()) await fw.fill("#n-return", day(10)); });
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
-  // the broker's next step: pay the agent's charges, then hand in the original bill the importer collected
-  await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const brkNext = await main(brk);
-  ok(/Pay Ocean Link Kuwait Shipping Agencies.{0,3}charges: KWD.142\.750/.test(brkNext), "the broker's next step: pay the agent's charges from its arrival notice");
-  const pay = brk.getByRole("button", { name: /Mark as paid/ });
-  if (await pay.count()) { await pay.first().click(); await brk.waitForTimeout(1500); }
-  await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  await brk.screenshot({ path: `${t.OUT}/everyone-6-broker-port.png`, fullPage: true });
-  const handIn = brk.getByRole("button", { name: /^Mark handed in/ });
-  ok(await handIn.count() > 0, "then hand in the original bill of lading the importer collected, to the agent");
-  if (await handIn.count()) { await handIn.first().click(); await brk.waitForTimeout(1500); }
-  const port = await until(brk, (st) => { const x = st.shipments.find((y) => y.id === fileId); return !!x?.port?.paidAt && !!x?.port?.originalAt; });
-  ok(!!port.shipments.find((x) => x.id === fileId)?.port?.originalAt, "the charges are paid and the original handed in");
+  // nothing at the port is copied into Sila: the agent issues the delivery order once its charges are settled
   await fwdDoc("Delivery order", "OLK-DO-26-0417");
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in");
-  // the importer's next step names what came in; it releases the arrival notice and the delivery order
+  // the importer's next step names what came in; it sends the delivery order on
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Send 2 documents on/.test(await main(col)), `the importer's next step: send what came in on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  ok(/Send the delivery order on/.test(await main(col)), `the importer's next step: send what came in on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
-  // ================================================================ Part 7: the clerk prepares, the licensed broker approves and files
-  // everything the declaration is made from; PAI's clearance follows it
+  // ================================================================ Part 7: the clerk prepares, the licensed broker approves
+  // everything the declaration is made from; PAI's clearance follows it, in PAI's own system
   const before = (i) => i.type !== "COC";
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
@@ -245,61 +220,22 @@ let t;
   const appr = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   const d1 = appr.shipments.find((x) => x.id === fileId)?.declaration;
   ok(d1?.state === "approved" && d1.preparedBy !== d1.approvedBy, `the licensed broker approves it, signed (prepared by ${appr.people[d1?.preparedBy]?.name.en}, approved by ${appr.people[d1?.approvedBy]?.name.en})`);
-  // filed in MicroClear: the temporary number and the duty MicroClear calculated
+  // Sila's part ends with the approval: the broker files it in MicroClear from the sheet; nothing is copied back
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.fill("#d-temp", "TD-26-0904417"); await brk.fill("#d-duty", "361.032");
-  await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
-  const filed = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
-  ok(filed.shipments.find((x) => x.id === fileId)?.declaration.tempNo === "TD-26-0904417", "the broker files it in MicroClear and records the temporary number and the duty");
+  ok(/Approved\. File it in MicroClear/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear from the sheet, nothing to copy back");
   await brk.screenshot({ path: `${t.OUT}/everyone-8-declaration.png`, fullPage: true });
 
-  // ================================================================ Part 8: customs at the post, the duty, the release, collection
+  // ================================================================ Part 8: customs sees the declared file; the importer is done
   for (const [who, label] of [[officer, "the officer at the post"], [desk, "the pre-arrival desk"], [head, "the head of the post"]]) {
     await who.goto(`${B}/customs/pack/?id=${fileId}`); await who.waitForTimeout(2200);
     const pack = await main(who);
-    ok(/LED panel lights|Luminaires/.test(pack) && /TD-26-0904417/.test(pack), `customs sees the declared file: ${label}`);
+    ok(/LED panel lights|Luminaires/.test(pack) && /Approved/.test(pack), `customs sees the declared file: ${label}`);
   }
   await officer.screenshot({ path: `${t.OUT}/everyone-9-customs.png`, fullPage: true });
-  // the importer pays the duty on the customs eServices and marks it here
-  await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(1800);
-  ok(/Pay the duty: KWD.361\.032/.test(await main(imp)), "the importer's next step: pay the duty MicroClear calculated");
-  await imp.getByRole("button", { name: /^Mark as paid/ }).first().click(); await imp.waitForTimeout(1500);
-  const paid = await until(imp, (st) => !!st.shipments.find((x) => x.id === fileId)?.declaration.duty?.paidAt);
-  ok(!!paid.shipments.find((x) => x.id === fileId)?.declaration.duty?.paidAt, "the duty is paid");
-  // MicroClear's result, then the release, recorded by the broker
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  await brk.fill("#d-final", "KW-26-0904417");
-  await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
-  await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  // PAI records its outcome from its own system once the goods are here
-  await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).first();
-  if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0417"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
-  else ok(false, `PAI can't record its outcome: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
-  const outcome = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome);
-  ok(!!outcome.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome, `PAI records the outcome from its system (${outcome.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome?.kind})`);
-  // PAI's own record is the conformity clearance on the file, with its reference
-  const coc = outcome.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC");
-  ok(coc?.state === "checked" && outcome.docs[coc.doc]?.number === "KUCAS-REL-26-0417", `PAI's release is the certificate on the file (${coc?.state}, ${outcome.docs[coc?.doc]?.number})`);
-  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const rel = brk.getByRole("button", { name: "Record the release" });
-  if (await rel.isEnabled()) { await rel.click(); await brk.waitForTimeout(1500); }
-  else ok(false, `the broker can't record the release: ${(await main(brk)).split("\n").slice(-12).join(" / ")}`);
-  const relSt = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "released");
-  ok(relSt.shipments.find((x) => x.id === fileId)?.declaration.state === "released", "customs releases the goods (recorded from MicroClear)");
-  // the goods collected from the freight station (a shared container: none to return)
-  await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Al-Waha Customs Clearance collects the goods/.test(await main(col)), "the importer sees that its broker collects the goods");
-  await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const collect = brk.getByRole("button", { name: /^Mark collected/ });
-  ok(await collect.count() > 0, "the broker's next step: collect the goods, before the free days run out");
-  if (await collect.count()) { await collect.first().click(); await brk.waitForTimeout(1500); }
-  const done = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.port?.collectedAt);
-  ok(!!done.shipments.find((x) => x.id === fileId)?.port?.collectedAt, "the goods are collected");
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/everyone-10-done.png`, fullPage: true });
   const fin = await main(col);
-  ok(/Collected on/.test(fin) && !/empty container/i.test(fin), "collected; a shared container, so nothing to return");
+  ok(/Declared/.test(fin) && /Nothing more is needed from you on Sila/.test(fin), "declared: nothing more is asked of the importer");
 
   module.exports.ctx = { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
   await t.finish();

@@ -19,8 +19,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const steps = await p.locator("ol").filter({ hasText: "Company papers" }).locator(":scope > li h3").allInnerTexts().catch(() => []);
     const titles = steps.length ? steps : await p.locator("text=/^(Company papers|The supplier|Approvals from|Loading|Arrival and|The customs declaration|Duty payment|Customs check|Collection)/").allInnerTexts();
     console.log("ORDER:", titles.join(" > "));
-    const ia = titles.findIndex((x) => /Arrival and/.test(x)), ip = titles.findIndex((x) => /Approvals from/.test(x)), il = titles.findIndex((x) => /Loading/.test(x));
-    ok(il < ia && ia < ip, "loading, then arrival, then the approvals due before the declaration");
+    const ia = titles.findIndex((x) => /Arrival and/.test(x)), id = titles.findIndex((x) => /The customs declaration/.test(x)), il = titles.findIndex((x) => /Loading/.test(x));
+    ok(il >= 0 && il < ia && ia < id && id === titles.length - 1 && !titles.some((x) => /Duty payment|Customs check|Collection/.test(x)), "loading, then arrival, then the declaration, the last step");
 
     // the supplier's page: message the buyer, move the ship date
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });

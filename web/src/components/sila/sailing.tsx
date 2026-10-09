@@ -1,5 +1,5 @@
 "use client";
-import { kwDay, kwDayOf, kwStart } from "@/lib/format";
+import { kwDay, kwStart } from "@/lib/format";
 import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
 import type { NewParty } from "@/lib/sila/actions";
@@ -72,20 +72,6 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
           <AgentPicker id="sail-agent" value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
         </div>
       )}
-    </div>
-  );
-}
-
-export type NoticeValue = { charges: string; freeUntil: string; returnBy: string };
-
-/** The arrival notice as read, confirmed by the agent: its charges, and the free days at the port and for the container. */
-export function NoticeFields({ s, value, onChange }: { s: Shipment; value: NoticeValue; onChange: (v: NoticeValue) => void }) {
-  const tx = useTx();
-  return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <div><label className={label} htmlFor="n-charges">{tx("Charges (KWD)", "الرسوم (د.ك)")}</label><input id="n-charges" inputMode="decimal" value={value.charges} onChange={(e) => onChange({ ...value, charges: e.target.value })} className={cx(field, "ltr tabular-nums")} /></div>
-      <div><label className={label} htmlFor="n-free">{tx("Free at the port until", "مجاني في الميناء حتى")}</label><input id="n-free" type="date" min={kwDayOf(s.eta)} value={value.freeUntil} onChange={(e) => onChange({ ...value, freeUntil: e.target.value })} className={field} /></div>
-      {s.refs.container && <div><label className={label} htmlFor="n-return">{tx("Container back by", "إعادة الحاوية قبل")}</label><input id="n-return" type="date" min={kwDayOf(s.eta)} value={value.returnBy} onChange={(e) => onChange({ ...value, returnBy: e.target.value })} className={field} /></div>}
     </div>
   );
 }
