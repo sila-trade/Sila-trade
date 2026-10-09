@@ -281,8 +281,28 @@ html[lang="ar"] main p {
 .rise {
   animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* A panel leaving, once its work is done: the way it came in, reversed, and the dimmed page behind it clearing */
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes clear {
+  to {
+    opacity: 0;
+  }
+}
+.sink {
+  animation: sink 0.32s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+.clear {
+  animation: clear 0.32s ease-in both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .sink,
+  .clear {
     animation: none;
   }
 }

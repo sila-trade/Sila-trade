@@ -57,6 +57,13 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [error, setError] = useState("");
   const [agree, setAgree] = useState(false);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
+  // signed: "Signed" shows a moment, then the panel eases out before the act goes on
+  const [leaving, setLeaving] = useState(false);
+  // the act goes on (the form behind stays hidden until it has), then the panel is gone
+  const finish = (hold: number) => setTimeout(() => {
+    setLeaving(true);
+    setTimeout(() => { Promise.resolve(onSigned() as unknown).finally(onClose); }, 320);
+  }, hold);
   const [signedAt, setSignedAt] = useState("");
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, true);
@@ -116,7 +123,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
         // the signature goes with the act the signer confirms, and with nothing else
         holdSignature(r.signature);
         setSignedAt(new Date().toISOString()); setPhase("done");
-        setTimeout(() => { onSigned(); onClose(); }, 900);
+        finish(1100);
       } catch (e) { setPhase("idle"); setError(message(e)); }
       return;
     }
@@ -125,7 +132,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     setTimeout(() => {
       setSignedAt(new Date().toISOString());
       setPhase("done");
-      setTimeout(() => { onSigned(); onClose(); }, 1300);
+      finish(1300);
     }, method === "mobileid" ? 2600 : 1500);
   };
 
@@ -139,9 +146,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]" onClick={phase === "idle" ? onClose : undefined} />
+      <div className={cx("absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]", leaving && "clear")} onClick={phase === "idle" ? onClose : undefined} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-label={t("signTitle")}
-        className="rise relative outline-none flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]">
+        className={cx(leaving ? "sink" : "rise", "relative outline-none flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]")}>
         {/* header */}
         <div className="border-b border-line px-6 py-5">
           <div className="flex items-start gap-3">
