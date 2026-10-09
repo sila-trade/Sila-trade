@@ -211,7 +211,7 @@ let t;
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in");
   // the importer's next step names what came in; it sends the delivery order on
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Send the delivery order on/.test(await main(col)), `the importer's next step: send what came in on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  ok(/Send the delivery order on|Ready to declare/.test(await main(col)), `the importer's next step: send what came in on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
   // ================================================================ Part 7: the clerk prepares, the licensed broker approves
@@ -223,6 +223,8 @@ let t;
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1800);
   const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
   if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
+  // a flag on the file (a sender not yet verified, say) is shown first; the broker goes ahead past it
+  { const anyway = clerk.getByRole("button", { name: /Prepare it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1500);
   const clerkView = await main(clerk);
   ok(/Only a licensed broker can approve it/.test(clerkView) && !(await clerk.getByRole("button", { name: /Approve and sign/ }).count()), "the clerk prepares the declaration; only a licensed broker can approve it");

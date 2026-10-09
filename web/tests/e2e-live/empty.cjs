@@ -251,8 +251,13 @@ const out = [];
   // ---- what came in reaches the importer first: it sends each document on to the parties that use it (docs/adr/0014)
   const release = async () => {
     await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
-    await imp.getByRole("button", { name: /^Send documents$/ }).first().click(); await imp.waitForTimeout(500);
-    await imp.getByRole("dialog").getByRole("button", { name: /^Send$/ }).click(); await imp.waitForTimeout(1500);
+    const open = imp.getByRole("button", { name: /^Send documents$/ }).first();
+    if (!(await open.count())) return;
+    await open.click(); await imp.waitForTimeout(500);
+    // nothing left to send (sharing with customs sent what it uses): the dialog says so and closes
+    const next = imp.getByRole("dialog").getByRole("button", { name: /^Send$/ });
+    if (await next.isDisabled()) { await imp.getByRole("dialog").getByRole("button", { name: /^Cancel$/ }).click(); return; }
+    await next.click(); await imp.waitForTimeout(1500);
   };
   const held = (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length ?? 0;
   ok(held(await until(brk, (st) => held(st) > 0)) > 0, "the supplier's documents are with the importer: the broker doesn't see them yet");
@@ -283,6 +288,8 @@ const out = [];
   ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
   await brk.getByRole("button", { name: /Prepare the declaration/ }).click(); await brk.waitForTimeout(1500);
+  // a flag on the file (a sender not yet verified, say) is shown first; the broker goes ahead past it
+  { const anyway = brk.getByRole("button", { name: /Prepare it anyway/ }); if (await anyway.count()) { await anyway.click(); await brk.waitForTimeout(1500); } }
   await brk.getByRole("button", { name: /Approve and sign/ }).click();
   await signHere(brk, BRK, /Approve declaration/); await brk.waitForTimeout(1500);
   const approved = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
