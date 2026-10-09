@@ -78,7 +78,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await limited(LIMITS.register(ipOf(req)));
     const b = body(z.object({
       kind: z.enum(["trading", "broker"]),
-      company: z.object({ name: z.string().trim().min(2).max(200), cr: z.string().trim().min(1).max(60), city: z.string().trim().max(80), email, licence: z.string().trim().max(60) }),
+      company: z.object({ name: z.string().trim().min(2).max(200), cr: z.string().trim().min(1).max(60), city: z.string().trim().min(2).max(200), email, licence: z.string().trim().max(60) }),
       person: z.object({ name: z.string().trim().min(2).max(200), role: z.string().trim().max(120), email }),
       password, invite: z.string().max(100).optional(), lang,
     }), req);

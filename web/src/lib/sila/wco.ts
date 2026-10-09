@@ -25,7 +25,7 @@ export function wcoDataset(st: State, s: Shipment) {
   const lines = inv?.lines ?? linesOf(s);
   const party = (id?: string) => {
     const o = id ? st.orgs[id] : undefined;
-    return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { CityName: o.city.en, CountryCode: o.country } } : undefined;
+    return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
   };
   const docs = [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)
     .filter((d) => !Object.values(st.docs).some((x) => x.supersedes === d.id));

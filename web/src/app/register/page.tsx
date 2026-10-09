@@ -76,6 +76,7 @@ function Inner() {
     !kind && tx("the kind of company", "نوع الشركة"),
     !f.name.trim() && tx("the company's legal name", "الاسم القانوني للشركة"),
     !f.cr.trim() && tx("the commercial registration number", "رقم السجل التجاري"),
+    f.city.trim().length < 2 && tx("the registered address", "العنوان المسجّل"),
     kind === "broker" && !f.licence.trim() && tx("the customs broker licence number", "رقم رخصة التخليص الجمركي"),
     kind === "trading" && !f.licence.trim() && tx("the import licence number", "رقم رخصة الاستيراد"),
     !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
@@ -136,7 +137,8 @@ function Inner() {
           ? tx(`${L(liveInv.by)} invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعت ${L(liveInv.by)} ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
           : tx(`A client invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.`, `دعا أحد العملاء ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.`)}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلب ممن دعاك إرساله مجدداً، أو سجّل أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and sign in; then add your company's papers to finish registering.`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان وتسجيل الدخول، ثم أضف أوراق شركتك لإكمال التسجيل.`)}</p></Done></Card> :
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان وتسجيل الدخول، ثم أضف هذه الأوراق لإكمال التسجيل:`)}</p>
+          <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (
             <section>
@@ -155,8 +157,8 @@ function Inner() {
                 <div className="sm:col-span-2">{input("name", tx("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"))}</div>
                 {input("cr", tx("Commercial registration number", "رقم السجل التجاري"), { ltr: true, placeholder: "CR 000000" })}
                 {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number", "رقم رخصة الاستيراد"), { ltr: true })}
-                {input("city", tx("Area", "المنطقة"), { placeholder: tx("e.g. Shuwaikh Industrial", "مثال: الشويخ الصناعية") })}
                 {input("email", tx("Company e-mail", "بريد الشركة"), { ltr: true })}
+                <div className="sm:col-span-2">{input("city", tx("Registered address, as on the commercial registration", "العنوان المسجّل كما في السجل التجاري"), { placeholder: tx("Block 2, Street 21, Building 14, Shuwaikh Industrial", "قطعة 2، شارع 21، مبنى 14، الشويخ الصناعية") })}</div>
               </div>
             </section>
             <section>
