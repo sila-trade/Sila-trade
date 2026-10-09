@@ -309,13 +309,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
         </div>
       )}
-      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"} />}
+      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
+        foodGoods={!!s?.lines.some((l) => (lineOf(l.hs)?.agencies ?? []).includes(2))} />}
     </div>
   );
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; foodGoods: boolean }) {
   const tx = useTx();
   const doubt = useContext(Doubt), filled = useContext(Filled);
   const mark = (k: string) => (doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -331,7 +332,8 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
       <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
   );
-  const food = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
+  // a food line asks its batch and dates: by its code, or, where a packing list gives none, by the shipment's goods
+  const food = (hs: string) => (hs ? (lineOf(hs)?.agencies ?? []).includes(2) : foodGoods);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
   return (
     <div>
