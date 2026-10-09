@@ -161,9 +161,10 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 | Live, in the browser | `node tests/e2e-live/<run>.cjs` in `web/` | A server set up as CI's `live` job sets it up (stand-ins for the other platform, the model, the lists and the sources) |
 | The A–Z scenario | `SCENARIO_PW=… SCENARIO_DB=… tests/e2e-live/scenario/run.sh --fresh` in `web/` | A server set up as `.github/workflows/scenario.yml` sets it up: the sandbox, the real outside feeds, eBL interop, a local chain, Keycloak, the sources mirror on 8097. About an hour. |
 
-CI runs `.github/workflows/ci.yml` on every push (server, contracts, demo, live, images) and
-`.github/workflows/scenario.yml` (the A–Z scenario) every Sunday, on demand (Actions, "A–Z scenario", "Run workflow")
-and when the scenario changes, keeping each run's screenshots, documents and logs as its artifact. GitHub runs a
+CI runs `.github/workflows/ci.yml` once per commit that reaches `platform-frontend` or `main`, docs and notes aside
+(server, contracts, demo, live, images), and `.github/workflows/scenario.yml` (the A–Z scenario) every Sunday and on
+demand (Actions, "A–Z scenario", "Run workflow"), keeping each run's screenshots, documents and logs as its artifact.
+Work in progress is pushed with `[skip ci]` and checked locally; the push that is deployed runs CI. GitHub runs a
 schedule, and offers the button, from the default branch's copy of a workflow.
 
 ## What waits on the owner

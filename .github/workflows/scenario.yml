@@ -7,13 +7,10 @@ name: A–Z scenario
 # mirror); everything else made for the run (keys, passwords, the chain). Screenshots, documents and logs are kept as
 # the run's artifact.
 
-# Weekly, on demand (Actions → A–Z scenario → Run workflow), and when the scenario itself changes: a run takes over an
-# hour of Actions time, so every night ("17 1 * * *") would use about 3,000 minutes a month. GitHub runs the schedule and
+# Weekly and on demand (Actions → A–Z scenario → Run workflow): a run takes over an hour of Actions time, so it doesn't
+# run on pushes, and every night ("17 1 * * *") would use about 3,000 minutes a month. GitHub runs the schedule and
 # offers the button from the default branch's copy of this file.
 on:
-  push:
-    branches: [sila-redesign, main]
-    paths: [".github/workflows/scenario.yml", "web/tests/e2e-live/scenario/**"]
   schedule:
     # Sundays, 04:17 in Kuwait, before the working week
     - cron: "17 1 * * 0"

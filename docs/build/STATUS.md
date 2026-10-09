@@ -67,7 +67,7 @@ head) sees it.
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL and Keycloak, the contracts' tests, the demo's
 browser suite, the app's and Keycloak's Docker image builds, and every live run above against a real server, Keycloak,
 a local chain and stand-ins for the other platform, the model and the sanctions lists. `.github/workflows/scenario.yml`
-runs the A–Z scenario below every Sunday, on demand and when the scenario changes, on the real outside feeds, and keeps
+runs the A–Z scenario below every Sunday and on demand, on the real outside feeds, and keeps
 its screenshots, documents and logs (the schedule and the button work from the default branch, `main`).
 
 ## The A–Z scenario (5 Oct 2026)
