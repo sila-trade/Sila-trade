@@ -52,8 +52,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: [] } });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
-  // a letter of credit states its own terms; a bank uploading it is its issuer
-  if (type === "LC") Object.assign(e, { issuingBody: org && st.orgs[org]?.kind === "bank" ? st.orgs[org].name.en : "", currency: "", latestShipment: "", validUntil: "", calls: [] });
+  // a letter of credit states its own terms, its issuing bank among them
+  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", calls: [] });
   return e;
 }
 

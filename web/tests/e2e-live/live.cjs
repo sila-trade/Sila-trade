@@ -144,7 +144,8 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(/Finish registering/.test(await main(reg)), "the workspace asks for the company's papers before anything else");
   await reg.locator("main li").filter({ hasText: "Commercial registration" }).getByRole("button", { name: /^Add$/ }).click(); await reg.waitForTimeout(400);
   await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, "cr.pdf")); await reg.waitForTimeout(1500);
-  ok(await reg.locator("#e-number").inputValue() === "CR 412233", "the form starts from the number it registered");
+  ok(await reg.locator("#e-number").inputValue() === "" && await reg.locator("#e-issuingBody").inputValue() === "", "the paper's form starts empty: only what the paper states goes in");
+  await reg.fill("#e-number", "CR 412233");
   await reg.fill("#e-validUntil", "2027-06-30");
   await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
   await signHere(reg, "harbour-lights-2026-x", /^Sign/);
@@ -160,7 +161,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
     await add.first().click(); await reg.waitForTimeout(400);
     fs.writeFileSync(path.join(OUT, `paper-${i}.pdf`), Buffer.concat([PDF, Buffer.from(`% paper ${i}\n`)]));
     await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, `paper-${i}.pdf`)); await reg.waitForTimeout(1500);
-    if (await reg.locator("#e-number").inputValue() === "") await reg.fill("#e-number", `P-${i}-412233`);
+    await reg.fill("#e-number", i === 0 ? "IL-2026-120044" : `P-${i}-412233`);
     if (await reg.locator("#e-validUntil").count()) await reg.fill("#e-validUntil", "2027-06-30");
     await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
     await signHere(reg, "harbour-lights-2026-x", /^Sign/); await reg.waitForTimeout(1200);

@@ -170,7 +170,7 @@ async function start() {
     return p;
   };
   /** registering's second step: every paper the workspace asks for, each uploaded and signed */
-  const papers = async (p, pw, base) => {
+  const papers = async (p, pw, base, nums = {}) => {
     await p.goto(`${B}${base}/`); await p.waitForTimeout(1500);
     let n = 0;
     for (let i = 0; i < 5; i++) {
@@ -178,7 +178,8 @@ async function start() {
       if (!(await up.count())) break;
       await up.first().click(); await p.waitForTimeout(400);
       await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`)); await p.waitForTimeout(1500);
-      if (await p.locator("#e-number").inputValue() === "") await p.fill("#e-number", `P-${base.slice(1)}-${i}`);
+      // the form starts empty: the paper's own number, the registration's and the licence's as the company registered them
+      await p.fill("#e-number", [nums.cr, nums.licence][i] ?? `P-${base.slice(1)}-${i}`);
       if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
       await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
       await signHere(p, pw); await p.waitForTimeout(1500); n++;

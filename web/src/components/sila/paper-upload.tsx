@@ -59,7 +59,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
         footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
-        <p className="text-[13px] text-muted">{isNew ? tx("Sila checks it with the issuer. It stays on your company's account, and every shipment uses it from there.", "تتحقق منها صلة لدى الجهة المصدرة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
+        <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered ? (
           <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={setEntered} st={st} parties={[]} /></div>
         ) : file ? (
@@ -77,10 +77,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
               setFailed("");
               try {
                 const { file: f, up } = await uploadChosen(fs);
-                const was = cur ? st.docs[cur.doc] : undefined;
-                // the number it registered with (its registration, import licence or broker licence), or a paper's own
-                const registered = type === "CR" ? me.org.ids.cr : type === "IL" ? me.org.ids.importLicence : type === "CBL" ? me.org.ids.brokerLicence : undefined;
-                const start: Entered = { number: was && !was.file ? was.number : isNew ? registered ?? "" : "", date: kwDay(Date.now()), holder: me.org.id, validUntil: "", issuingBody: was?.issuingBody?.en ?? ISSUER[type]?.en ?? "" };
+                // the paper's fields start empty: only what the paper states goes in, typed or read by Autofill (what the
+                // company registered is compared with it afterwards, never put in its place)
+                const start: Entered = { number: "", date: "", holder: me.org.id, validUntil: "", issuingBody: "" };
                 auto.begin(f, up.sha256, type);
                 setEntered(start); setFile(up);
               } catch { setFailed(uploadTrouble(fs, tx)); }

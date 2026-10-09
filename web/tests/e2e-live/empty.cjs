@@ -71,7 +71,7 @@ const out = [];
   ok(/\/trade\//.test(imp.url()) && /Bayan Foods/.test(await imp.locator("body").innerText()), "it confirms and lands in its workspace");
 
   // registering's second step: each uploads its papers
-  const papers = async (p, pw, base) => {
+  const papers = async (p, pw, base, nums = {}) => {
     await p.goto(`${B}${base}/`); await p.waitForTimeout(1500);
     let n = 0;
     for (let i = 0; i < 4; i++) {
@@ -79,15 +79,15 @@ const out = [];
       if (!(await up.count())) break;
       await up.first().click(); await p.waitForTimeout(400);
       await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`, `${base} paper ${i}`)); await p.waitForTimeout(1500);
-      if (await p.locator("#e-number").inputValue() === "") await p.fill("#e-number", `P-${base.slice(1)}-${i}`);
+      await p.fill("#e-number", [nums.cr, nums.licence][i] ?? `P-${base.slice(1)}-${i}`);
       if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
       await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
       await signHere(p, pw); await p.waitForTimeout(1500); n++;
     }
     return n;
   };
-  ok(await papers(imp, IMP, "/trade") === 4, "the importer finishes registering with its four papers");
-  ok(await papers(brk, BRK, "/broker") === 4, "the brokerage finishes registering with its four papers");
+  ok(await papers(imp, IMP, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 4, "the importer finishes registering with its four papers");
+  ok(await papers(brk, BRK, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }) === 4, "the brokerage finishes registering with its four papers");
   await imp.screenshot({ path: `${OUT}/empty-1-papers.png`, fullPage: true });
 
   // ---- Sila's reviewer verifies both, signed

@@ -68,7 +68,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
     await add.first().click(); await own.waitForTimeout(400);
     const f = path.join(OUT, `rasheed-paper-${i}.pdf`); fs.writeFileSync(f, `%PDF-1.4\n% Al Rasheed paper ${i}\n%%EOF\n`);
     await own.locator("input[type=file]").first().setInputFiles(f); await own.waitForTimeout(1500);
-    if (await own.locator("#e-number").inputValue() === "") await own.fill("#e-number", `RT-${i}-901177`);
+    await own.fill("#e-number", ["CR-901177", "IL-2026-09"][i] ?? `RT-${i}-901177`);
     if (await own.locator("#e-validUntil").count()) await own.fill("#e-validUntil", "2027-06-30");
     await own.getByRole("button", { name: /^Sign and add$/ }).click(); await own.waitForTimeout(400);
     await kc.signHere(own, RPW); await own.waitForTimeout(1500); given++;
