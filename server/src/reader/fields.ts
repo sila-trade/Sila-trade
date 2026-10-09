@@ -8,7 +8,7 @@ import type { DocType, Line } from "@core/types";
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
-export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "origin" | "batch", ReadValue>>;
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "origin" | "batch" | "produced" | "expires", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
@@ -53,7 +53,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 };
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
-  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch"],
+  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
 const LINE_SPEC: Record<keyof ReadLine, Spec> = {
@@ -61,6 +61,7 @@ const LINE_SPEC: Record<keyof ReadLine, Spec> = {
   unit: { type: "string", about: "the unit of quantity" }, unitPrice: { type: "number", about: "the price per unit" }, value: { type: "number", about: "the line's amount" },
   netKg: { type: "number", about: "net weight, kg" }, grossKg: { type: "number", about: "gross weight, kg" }, packages: { type: "number", about: "packages" },
   origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
+  produced: { type: "string", format: "date", about: "the date the line's goods were produced (YYYY-MM-DD)" }, expires: { type: "string", format: "date", about: "the line's expiry or best-before date (YYYY-MM-DD)" },
 };
 
 const read = (s: Spec) => ({
@@ -162,6 +163,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? "pcs"),
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
+    for (const k of ["produced", "expires"] as const) if (l[k]?.value) line[k] = String(l[k]!.value).slice(0, 10);
     for (const [k, v] of Object.entries(l)) if (v && v.confidence < threshold) doubt.push(`lines.${i}.${k}`);
     return line;
   });

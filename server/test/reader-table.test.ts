@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { prefill } from "../src/reader/fields";
+import { readRows } from "../src/reader/rules";
+import type { TextLine } from "../src/reader/text";
+
+// A packing list's goods table set tight, as many are printed: narrow columns of figures a few points apart, a heading
+// over two lines ("Gross" over "kg"), a batch and dates that wrap onto the line under them. Each figure is its own
+// column's, and the wrapped cells run on.
+
+const line = (y: number, h: number, words: [string, number, number][]): TextLine =>
+  ({ page: 1, y, text: words.map((w) => w[0]).join(" "), words: words.map(([s, x0, x1]) => ({ s, x: x0, y, w: x1 - x0, h })) });
+
+const PACKING: TextLine[] = [
+  line(710.1, 7.5, [["Packing list no.", 46, 97], ["Date", 174, 190], ["Invoice", 303, 329]]),
+  line(699.0, 9.1, [["FWZ-PL-26-0412", 46, 122], ["2026-10-08", 174, 228], ["FWZ-INV-26-0412", 303, 384]]),
+  line(609.0, 7.5, [["Gross", 346, 368]]),
+  line(604.5, 7.5, [["Description", 45, 87], ["Packages", 256, 292], ["Net kg", 303, 328], ["Batch", 378, 400], ["Produced", 450, 485], ["Best before", 507, 550]]),
+  line(600.1, 7.5, [["kg", 360, 369]]),
+  line(581.7, 9.1, [["Frozen bovine carcasses (half carcasses), halal", 45, 245], ["16", 280, 292], ["1,920", 302, 328], ["2,010", 343, 369], ["FWZ-SL-", 378, 417], ["2026-10-", 450, 491], ["2027-10-", 507, 547]]),
+  line(570.6, 9.1, [["slaughtered", 45, 95], ["2610-07", 378, 414], ["02", 450, 462], ["01", 507, 517]]),
+  line(551.4, 9.1, [["Total", 45, 66], ["16", 280, 292], ["1,920", 302, 328], ["2,010", 343, 369]]),
+];
+
+describe("a tight goods table", () => {
+  it("reads each figure under its own heading, and the batch and dates the cells wrap", () => {
+    const r = readRows("packing", PACKING);
+    expect(r.number?.value).toBe("FWZ-PL-26-0412");
+    const l = r.lines![0];
+    expect(l.desc?.value).toBe("Frozen bovine carcasses (half carcasses), halal slaughtered");
+    expect([l.packages?.value, l.netKg?.value, l.grossKg?.value]).toEqual([16, 1920, 2010]);
+    expect([l.batch?.value, l.produced?.value, l.expires?.value]).toEqual(["FWZ-SL-2610-07", "2026-10-02", "2027-10-01"]);
+    expect([r.packages?.value, r.netKg?.value, r.grossKg?.value]).toEqual([16, 1920, 2010]);
+    // onto the form as the sender's own fields: the line's dates as the date fields take them
+    expect(prefill(r, 0.8).entered.lines![0]).toMatchObject({ packages: 16, netKg: 1920, grossKg: 2010, batch: "FWZ-SL-2610-07", produced: "2026-10-02", expires: "2027-10-01" });
+  });
+
+  it("keeps a document number that only starts with the letters of \"No\" or \"Nr\"", () => {
+    const cmr = [line(710.1, 7.5, [["CMR no.", 46, 75], ["Date", 174, 190]]), line(699.0, 9.1, [["NRT-CMR-26-55120", 46, 135], ["2026-10-09", 174, 228]])];
+    expect(readRows("transport", cmr).number?.value).toBe("NRT-CMR-26-55120");
+    const inv = [line(710.1, 7.5, [["Invoice no.", 46, 90]]), line(699.0, 9.1, [["No. 4471", 46, 90]])];
+    expect(readRows("invoice", inv).number?.value).toBe("4471");
+  });
+});

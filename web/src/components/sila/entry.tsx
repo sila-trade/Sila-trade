@@ -116,6 +116,28 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
 }
 export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
 
+/** The fields the sender still has to fill before signing, as `entryProblem` asks them (a goods line's as
+ * `lines.<i>.<field>`): marked red on the form until they're filled. */
+export function entryMissing(type: DocType, e: Entered): string[] {
+  const out: string[] = [];
+  if (!e.number?.trim()) out.push("number");
+  const k = kindOf(type);
+  if (k) (e.lines ?? []).forEach((l, i) => {
+    if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
+    if (k === "packing" ? !!l.hs && !/^\d{6,12}$/.test(l.hs) : !/^\d{6,12}$/.test(l.hs)) out.push(`lines.${i}.hs`);
+    if (k !== "packing" && !l.origin) out.push(`lines.${i}.origin`);
+    if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
+    if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
+  });
+  if ((k === "invoice" || type === "LC" || type === "FREIGHT") && !e.currency) out.push("currency");
+  if ((type === "LC" || type === "FREIGHT") && !(Number(e.total) > 0)) out.push("total");
+  if (type === "LC" && !e.validUntil) out.push("validUntil");
+  if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
+  if (type === "KTIR" && !e.body?.trim()) out.push("body");
+  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  return out;
+}
+
 /** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums. */
 export function entryOut(e: Entered): Entered {
   const out: Entered = {};
@@ -146,13 +168,23 @@ const doubtful = "border-warn ring-2 ring-warn/20";
 /** The fields Autofill filled from the document and the sender hasn't changed: tinted until they do. */
 const Filled = createContext<string[]>([]);
 const autofilled = "bg-info-soft! border-info/40";
-function Check({ k }: { k: string }) {
+/** The fields still to fill before the sender can sign: red, with a word under each, until they're filled. */
+const Missing = createContext<string[]>([]);
+export const required = "border-bad! ring-2 ring-bad/15";
+export function RequiredNote() {
   const tx = useTx();
-  return useContext(Doubt).includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
+  return <p className="mt-1 text-[12px] text-bad">{tx("Required", "مطلوب")}</p>;
+}
+function Check({ k }: { k: string }) {
+  const tx = useTx(), missing = useContext(Missing), doubt = useContext(Doubt);
+  if (missing.includes(k)) return <RequiredNote />;
+  return doubt.includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[] }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} /></Filled.Provider></Doubt.Provider>;
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Missing.Provider value={entryMissing(type, value)}>
+    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} />
+  </Missing.Provider></Filled.Provider></Doubt.Provider>;
 }
 
 /** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
@@ -170,7 +202,8 @@ export function changedFields(a: Entered, b: Entered): string[] {
 
 function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[] }) {
   const tx = useTx();
-  const d = (k: string) => (doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
+  const missing = useContext(Missing);
+  const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}{opts.required && <span className="text-bad"> *</span>}</label>
@@ -262,14 +295,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         </>}
         {CERTIFICATE.includes(type) && <>{type === "KTIR"
           ? <div><label htmlFor="e-body" className={label}>{tx("Inspection body", "جهة الفحص")}<span className="text-bad"> *</span></label>
-              <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={field} />
+              <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={cx(field, d("body"))} /><Check k="body" />
               <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
           : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "سارية حتى"))}</>}
         {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم GCTS (أسفل رمز QR)"), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
           <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
-          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}
+          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={cx(field, d("ter.tested"))} /><Check k="ter.tested" /></div>}
           {!value.ter?.number?.trim() && text("gcc", tx("Or the GCC conformity certificate it rests on", "أو شهادة المطابقة الخليجية التي يستند إليها"), { ltr: true })}</>}
         {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "سارية حتى"))}</>}
         {CHARGES.includes(type) && <>
@@ -318,8 +351,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; foodGoods: boolean }) {
   const tx = useTx();
-  const doubt = useContext(Doubt), filled = useContext(Filled);
-  const mark = (k: string) => (doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
+  const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing);
+  const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const { L } = useT();
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
     if (j !== i) return l;
@@ -356,10 +389,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
                 <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{tx("HS code", "رمز النظام المنسق")}<TermHelp term="hs" /></label>
                   <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
-                  <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
+                  <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
                     {!l.origin && <option value="">—</option>}
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-                  </select></div>
+                  </select><Check k={`lines.${i}.origin`} /></div>
               </div>
               {l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">

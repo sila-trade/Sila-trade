@@ -66,7 +66,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
-    ?? (sailOk ? null : !sail.etd || !sail.eta ? tx("Give the sailing and arrival dates.", "أدخل تاريخي الإبحار والوصول.") : sail.eta < sail.etd ? tx("The arrival can't be before the sailing.", "لا يمكن أن يسبق الوصولُ الإبحار.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
+    ?? (sailOk ? null : !sail.etd || !sail.eta ? (s.mode === "sea" ? tx("Give the sailing and arrival dates.", "أدخل تاريخي الإبحار والوصول.") : s.mode === "air" ? tx("Give the flight and arrival dates.", "أدخل تاريخي الرحلة والوصول.") : tx("Give the departure and arrival dates.", "أدخل تاريخي المغادرة والوصول."))
+      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -149,7 +150,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </dl></>}
               {transport && (
                 <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{tx("The sailing it shows", "بيانات الرحلة كما تظهر فيه")}</div>
+                  <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing it shows", "بيانات الإبحار كما تظهر فيه") : s.mode === "air" ? tx("The flight it shows", "بيانات الرحلة الجوية كما تظهر فيه") : tx("The journey it shows", "بيانات الرحلة البرية كما تظهر فيه")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                 </div>
               )}

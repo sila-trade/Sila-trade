@@ -8,6 +8,7 @@ import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
+import { RequiredNote, required } from "./entry";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -58,8 +59,8 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
   const tx = useTx();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={field} /></div>
-      <div><label className={label} htmlFor="sail-eta">{tx("Arrives", "تصل")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={field} /></div>
+      <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-eta">{tx("Arrives", "تصل")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{tx("Container numbers, as on the bill of lading", "أرقام الحاويات كما في البوليصة")}</label>

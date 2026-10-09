@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r2";
+export const RULES_VERSION = "r3";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -28,7 +28,11 @@ function cellsOf(l: TextLine): Cell[] {
     // an OCR already joins the words of a phrase into one box: boxes standing apart are cells (a PDF's text comes in
     // runs of any length, joined here unless the gap is a column's)
     const prev = l.words[i - 1], gap = prev ? w.x - (prev.x + prev.w) : Infinity, cellGap = w.c !== undefined ? Math.max(3, w.h * 0.45) : Math.max(6, w.h * 1.2);
-    if (!prev || gap > cellGap) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 });
+    // a figure set apart from its neighbour by more than a space is a column of its own, however narrow the table
+    // ("16   1,920   2,010": packages, net and gross kg)
+    const figure = (s?: string) => !!s && /^[(-]?\d[\d.,/-]*%?\)?$/.test(s);
+    const apart = gap > Math.max(3, w.h * 0.6) && (figure(out[out.length - 1]?.s.split(" ").pop()) || figure(w.s.trim().split(" ")[0]));
+    if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 });
     else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); }
   });
   // "Facture n°562044387", "Invoice #INV-1": the sign apart from the number it heads
@@ -269,6 +273,8 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["grossKg", /^(gross|gross kg|gross weight|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)( \(kgs?\)| kgs?)?$/],
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
+  ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
+  ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
   ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
@@ -345,6 +351,8 @@ const rv = <T>(value: T, confidence: number): ReadValue<T> => ({ value, confiden
 /** The table's rows as goods lines; a row with only a description runs the line above on. */
 function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): ReadLine[] {
   const out: ReadLine[] = [];
+  // a line's batch and dates as printed, which a wrapped cell continues on the row under it, read once the rows are in
+  const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
   for (const row of t.body) {
     const by = new Map<keyof ReadLine, string>(), sure = new Map<keyof ReadLine, number>();
     for (const c of row.cells) { const col = colOf(t.cols, c); if (col) { by.set(col.k, by.has(col.k) ? `${by.get(col.k)} ${c.s}` : c.s); sure.set(col.k, Math.min(sure.get(col.k) ?? 1, c.c)); } }
@@ -359,6 +367,11 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       const code = by.get("desc")?.trim().match(/^(?:hs(?: code)?[:\s]*)?(\d{4}\.?\d{2}(?:\.?\d{2,4}){0,2}(?:\.\d)?)$/i)?.[1];
       if (code && !prev.hs) { const d = code.replace(/\D/g, ""); if (d.length >= 6 && d.length <= 12) prev.hs = rv(d, Math.min(0.85, sure.get("desc") ?? 1)); }
       else if (by.has("desc") && prev.desc) prev.desc.value = String(prev.desc.value).endsWith("-") ? `${prev.desc.value}${by.get("desc")}` : `${prev.desc.value} ${by.get("desc")}`;
+      // a batch or a date the cell wrapped ("FWZ-SL-" over "2610-07", "2026-10-" over "02") runs on under it
+      for (const k of ["batch", "produced", "expires"] as const) {
+        const more = by.get(k), was = raw.get(prev)?.[k];
+        if (more && was !== undefined) raw.get(prev)![k] = /[-/.]$/.test(was) ? `${was}${more}` : `${was} ${more}`;
+      }
       const u = by.get("unit") ?? by.get("qty");
       if (u && /^[A-Za-z]{1,8}$/.test(u) && prev.qty && !prev.unit) prev.unit = rv(u.toLowerCase(), 0.9);
       continue;
@@ -387,15 +400,23 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     }
     if (by.has("origin")) { const c = countryIn(by.get("origin")!); if (c) l.origin = rvc("origin", c, 0.95); }
     else if (origin) l.origin = rv(origin, 0.9);
-    if (by.has("batch")) l.batch = rvc("batch", by.get("batch")!, 0.9);
+    raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires") });
+    for (const k of ["batch", "produced", "expires"] as const) if (by.has(k)) sure.set(k, sure.get(k) ?? 1);
+    conf.set(l, (k) => Math.min(0.9, sure.get(k) ?? 1));
     // the line's own sum checks its quantity, price and amount: sure when they agree, to check when they don't
     if (l.qty && l.unitPrice && l.value) {
       const agree = Math.abs(Number(l.qty.value) * Number(l.unitPrice.value) - Number(l.value.value)) <= Math.max(0.01, Number(l.value.value) * 0.001);
       for (const v of [l.qty, l.unitPrice, l.value]) v.confidence = agree ? 1 : Math.min(v.confidence, 0.6);
     }
-    if (Object.keys(l).length >= 2) out.push(l);
+    if (Object.keys(l).length >= 1) out.push(l);
   }
-  return out;
+  for (const l of out) {
+    const r = raw.get(l), c = conf.get(l);
+    if (!r || !c) continue;
+    if (r.batch) l.batch = rv(r.batch.trim(), c("batch"));
+    for (const k of ["produced", "expires"] as const) { const d = r[k] && dateIn(r[k]!); if (d) l[k] = rv(d.s, Math.min(c(k), d.conf)); }
+  }
+  return out.filter((l) => Object.keys(l).length >= 2);
 }
 
 // ---------------------------------------------------------------- the document
@@ -440,7 +461,8 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     if (on?.s.startsWith(no.s)) no = { ...no, s: no.s + on.s.slice(no.s.length).split(/\s+/)[0] };
   }
   // "# BLR-0982590", "No. 30136": the reference without the sign printed before it
-  if (no) put("number", no.s.split(/\s{2,}|\t/)[0].replace(/^(#|no\.?|n[°º]|nr\.?)\s*[:.]?\s*/i, "").trim(), no.conf);
+  // "No. 123", "Nr: 5", "#123" lose their sign; a number that only starts with those letters ("NRT-CMR-26-55120") keeps them
+  if (no) put("number", no.s.split(/\s{2,}|\t/)[0].replace(/^(?:#|n[°º]|(?:no|nr)\.|(?:no|nr)(?=[\s:]))\s*[:.]?\s*/i, "").trim(), no.conf);
   const date = labeled(rows, LABEL.date!, false, (x) => !!dateIn(x));
   const d = date && dateIn(date.s);
   if (d) put("date", d.s, Math.min(d.conf, date!.conf));
@@ -610,6 +632,6 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
-  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch"],
+  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
