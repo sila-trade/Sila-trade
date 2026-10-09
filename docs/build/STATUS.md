@@ -30,6 +30,7 @@ head) sees it.
 | Area | Where | Verified by |
 |---|---|---|
 | Rules core shared by browser and server | `web/src/lib/sila` (ADR 0001, 0003) | server `commands.test.ts`; the demo suite |
+| Dates are Kuwait's days: every rule on a date (due and overdue, arrived, a licence valid on arrival, shipped and presented under a credit, shelf life, a paper expired, a document dated ahead) counts whole days in Kuwait, so it answers the same at any hour | `web/src/lib/format.ts` (`kwDay`, `kwDays`) | `days.test.ts` (each rule at 00:30 and 23:30 Kuwait), `checks.test.ts` |
 | Sign-in through Keycloak: its pages in Sila's look, sessions tied to Keycloak's (refresh checks, back-channel logout), the second factor required of customs and Sila's staff, accounts made by Sila through the admin API, old accounts moved with their passwords and authenticators | `server/src/auth`, `routes/oidc.ts`, `routes/auth.ts`, `infra/keycloak` (ADR 0015) | `api.test.ts`; `live.cjs` |
 | Invitations, links, registration, confirming an address, a new password | `routes/auth.ts` (ADR 0015) | `api.test.ts`; `live.cjs`, `empty.cjs` |
 | State projection, commands, live updates, uploads | `server/src/core`, `routes/api.ts` | `api.test.ts`; `live.cjs` |

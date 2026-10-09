@@ -4,14 +4,14 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { DAY, gateOf, hasArrived, isDeclared, isOverdue, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isDeclared, isOverdue, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import type { Actor } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate, kwDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 
@@ -65,7 +65,7 @@ export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land
 export function rel(iso: string | undefined, lang: Lang, now = nowCache) {
   if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
   // calendar days in Kuwait, as dates are shown: a date due this morning is "today" all day, not "yesterday" by noon
-  const d = Math.round((Date.parse(kwDay(iso)) - Date.parse(kwDay(now))) / DAY);
+  const d = kwDays(iso, now);
   if (lang === "ar") {
     const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
     return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;

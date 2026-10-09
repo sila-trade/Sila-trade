@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
 import { Card, CardHeader, PageHeader, Stat } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDays } from "@/lib/format";
 import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
@@ -95,11 +95,7 @@ export default function AdminHome() {
   const live = st.shipments.filter((s) => stage(s) !== "declared" && stage(s) !== "cancelled");
   const shared = live.filter((s) => s.customs.shared).length;
   // documents signed into files, per day for the last two weeks, counted from the files themselves
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const perDay = Array.from({ length: 14 }, (_, i) => {
-    const from = today.getTime() - (13 - i) * 864e5;
-    return docs.filter((d) => { const t = new Date(d.at).getTime(); return t >= from && t < from + 864e5; }).length;
-  });
+  const perDay = Array.from({ length: 14 }, (_, i) => docs.filter((d) => kwDays(Date.now(), d.at) === 13 - i).length);
   const orgs = Object.values(st.orgs).filter((o) => !o.removed);
   const byKind = [
     { key: "trading", label: tx("Trading companies", "شركات تجارية"), n: orgs.filter((o) => o.kind === "trading").length },

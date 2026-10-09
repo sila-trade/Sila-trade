@@ -1,4 +1,4 @@
-import { fmtDate, kwDay } from "../format";
+import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN } from "../i18n";
 import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
@@ -185,7 +185,6 @@ export const CLASS: Record<"process" | "non_process", Bi> = { process: b("Proces
 export type AgencyCheck = { key: string; label: Bi; state: "pass" | "warn" | "fail" | "pending"; detail: Bi; rule: Bi; doc?: DocType; fixed?: false };
 
 const de = (iso?: string) => (iso ? fmtDate(iso, "en") : ""), da = (iso?: string) => (iso ? fmtDate(iso, "ar") : "");
-const days = (a: string, c: string) => Math.round((new Date(a).getTime() - new Date(c).getTime()) / DAY);
 const res = (art: string) => b(`Resolution 6/2023, Art. ${art}`, `القرار 6/2023، المادة ${art}`);
 const kucas = (sec: string) => b(`KUCAS guidelines, ${sec}`, `دليل KUCAS، ${sec}`);
 const waiting = (d: Bi): Bi => b(`Waiting for the ${d.en.toLowerCase()}`, `بانتظار ${d.ar}`);
@@ -219,7 +218,7 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
         : { state: "fail" as const, detail: b("No reference number or QR code to check it", "لا رقم مرجعي ولا رمز QR للتحقق منها") }) });
   // issued after the goods were made and before they shipped
   const made = hc?.produced ?? food.map((l) => l.produced).filter(Boolean).sort().pop();
-  const early = hc && made && hc.date < made, late = hc && !!s.etd && kwDay(hc.date) > kwDay(s.etd);
+  const early = hc && made && kwDay(hc.date) < kwDay(made), late = hc && !!s.etd && kwDay(hc.date) > kwDay(s.etd);
   out.push({ key: "hc-dates", doc: "HEALTH", rule: res("19.3, 54.4–5"), label: b("Health certificate issued after production and before shipping", "الشهادة الصحية صادرة بعد الإنتاج وقبل الشحن"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       : early ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, before production on ${de(made)}`, `صدرت ${da(hc.date)} قبل الإنتاج في ${da(made)}`) }
@@ -235,7 +234,7 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   const dated = food.filter((l) => l.expires);
   if (pl && dated.length) {
     // on arrival, or from today while the arrival date isn't known
-    const short = dated.map((l) => ({ l, left: days(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
+    const short = dated.map((l) => ({ l, left: kwDays(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
     out.push({ key: "shelf", doc: "PL", fixed: false, rule: res("16, 31.8"), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : short.left < 30 ? "warn" : "pass",
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
@@ -272,7 +271,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: b(`Covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")} والفاتورة ${qty.toLocaleString("en")}`) }
             : { state: "pass" as const, detail: b(`${models.length ? models.join(", ") : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? models.join("، ") : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });
   // the technical evaluation behind it, or an exemption
-  const valid = r?.ter ? days(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
+  const valid = r?.ter ? kwDays(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
   out.push({ key: "ter", doc: "KTIR", rule: kucas(r?.gcc ? "§D" : "§2a"), label: b("Technical evaluation valid on arrival", "التقييم الفني ساري عند الوصول"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : r.gcc ? { state: "pass" as const, detail: b(`GCC conformity certificate ${r.gcc}: no technical evaluation needed`, `شهادة مطابقة خليجية ${r.gcc}: لا يلزم تقييم فني`) }

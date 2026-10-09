@@ -1,4 +1,4 @@
-import { fmtDate } from "../format";
+import { fmtDate, kwDay } from "../format";
 import { type Bi, lowerFirst } from "../i18n";
 import { DOC } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
@@ -24,7 +24,6 @@ export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity
 /** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case. */
 const norm = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
 const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
-const dayOf = (iso: string) => iso.slice(0, 10);
 const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
@@ -66,14 +65,13 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
     const found = paper(type), name = DOC[type].name;
     const p = found && st.docs[found.doc]?.file ? found : undefined;
     if (!p) return out.push(waiting(key, name, registered ? b(`${registered} registered; the paper isn't uploaded yet`, `${registered} مسجّل؛ لم تُرفع الورقة بعد`) : b("Not uploaded yet", "لم تُرفع بعد")));
-    const d = st.docs[p.doc];
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
     const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
     if (file?.finding) return out.push(issue(key, name, "high", paperNote(file.finding), p.doc));
     if (registered && !sameNumber(p.number, registered))
       return out.push(issue(key, name, "high", b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`), p.doc));
-    if (p.validUntil && dayOf(p.validUntil) < dayOf(today))
+    if (p.validUntil && kwDay(p.validUntil) < kwDay(today))
       return out.push(issue(key, name, "high", b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`), p.doc));
     // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
     if (papers && scans.has(p.doc)) return out.push(issue(key, name, "medium", b(`A scan or a photo: Sila couldn't read ${p.number} on it. Compare it by eye`, `صورة أو مسح ضوئي: تعذّر على صلة قراءة ${p.number} فيها. قارنوه بالنظر`), p.doc));

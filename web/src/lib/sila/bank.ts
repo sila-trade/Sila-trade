@@ -2,6 +2,7 @@ import { type Bi, arDaysOf } from "../i18n";
 import { DOC } from "./catalog";
 import { addDays, bankDocsFor, creditBank, docOf } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
+import { kwDay, kwDays } from "../format";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
@@ -59,10 +60,10 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
 export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
   const k = creditOf(st, s);
   if (!k) return undefined;
-  const planned = s.etd && (!k.latestShipment || s.etd <= k.latestShipment) ? s.etd : undefined;
+  const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
   const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
   const by = shipped ? addDays(shipped, 21) : undefined;
-  return by && k.expiry ? (by < k.expiry ? by : k.expiry) : by ?? k.expiry;
+  return by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
 }
 
 /** What a set for the bank calls for: the credit's list, or what a credit or a collection usually lists. */
@@ -120,14 +121,14 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
       ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
       : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= k.amount + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}`), docs: [inv.id, k.doc] });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
   if (lc && k?.expiry) rows.push(presented
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: presented <= k.expiry, detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
+    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
-    const days = Math.floor((new Date(presented).getTime() - new Date(tr.date).getTime()) / 864e5);
+    const days = kwDays(presented, tr.date);
     rows.push({ label: b("Within 21 days of shipment", "خلال 21 يوماً من الشحن"), ok: days <= 21,
       detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${days} days later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
   }

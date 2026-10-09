@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { CircleAlert, FileUp, ShieldCheck, Sparkles } from "lucide-react";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
@@ -77,7 +77,7 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
             ) : (
               <div className="mb-3 flex flex-wrap gap-2">
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{ta("Choose the file", "اختاروا الملف", "اختر الملف")}</button>
-                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: new Date().toISOString().slice(0, 10) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta("Use an example document", "استخدموا مستنداً مثالاً", "استخدم مستنداً مثالاً")}</button>}
+                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: kwDay(Date.now()) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta("Use an example document", "استخدموا مستنداً مثالاً", "استخدم مستنداً مثالاً")}</button>}
               </div>
             )}
             {failed && <p role="alert" className="mb-2 text-[12.5px] text-bad">{ta("That couldn't be uploaded. Use one PDF, or photos of its pages, under 25 MB.", "تعذّر الرفع. استخدموا ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.", "تعذّر الرفع. استخدم ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.")}</p>}

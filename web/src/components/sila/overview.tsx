@@ -3,7 +3,7 @@ import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { DAY, isActionable, isClosed, isOverdue, partiesOf, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -80,11 +80,11 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
 /** Where the goods are: the journey step a file is at, in a word or two. */
 function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => string) {
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  const shipped = transport ? !!transport.doc : !!s.etd && new Date(s.etd).getTime() <= now;
-  if (s.eta && new Date(s.eta).getTime() <= now) return tx("Arrived", "وصلت");
+  const shipped = transport ? !!transport.doc : !!s.etd && kwDay(s.etd) <= kwDay(now);
+  if (s.eta && kwDay(s.eta) <= kwDay(now)) return tx("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? tx("At sea", "في البحر") : s.mode === "air" ? tx("In the air", "في الجو") : tx("On the road", "على الطريق");
   if (!s.etd) return tx("Not booked yet", "لم تُحجز بعد");
-  return new Date(s.etd).getTime() < now ? tx("Due to have shipped", "كان يُفترض أن تُشحن") : tx(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
+  return kwDay(s.etd) < kwDay(now) ? tx("Due to have shipped", "كان يُفترض أن تُشحن") : tx(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
 }
 
 /** Every live file by arrival date: where the goods are, and who the file is waiting on. */

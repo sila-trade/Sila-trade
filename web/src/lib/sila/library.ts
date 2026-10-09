@@ -1,5 +1,6 @@
 import type { Bi } from "../i18n";
 import type { DocType, Goods, Mode, Shipment } from "./types";
+import { kwDay, kwDays } from "../format";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -328,7 +329,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   const d = s.declaration;
   if (t === "DECL" || t === "DUTY") return !!d.tempNo;
   if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
-  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return !!s.eta && new Date(s.eta).getTime() <= now;
+  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return !!s.eta && kwDay(s.eta) <= kwDay(now);
   // who insures: the buyer, unless the seller does under CIF or CIP
   const sellerInsures = /^(CIF|CIP)/.test(s.incoterm);
   if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;
@@ -336,7 +337,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   if (t === "FREIGHT") return /^(EXW|FCA|FAS|FOB)/.test(s.incoterm);
   if (t === "REMIT") return s.payment === "advance";
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
-  if (t === "LOI") return !!s.eta && new Date(s.eta).getTime() - now <= 7 * 86_400_000;
+  if (t === "LOI") return !!s.eta && kwDays(s.eta, now) <= 7;
   if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
   return true;
 }

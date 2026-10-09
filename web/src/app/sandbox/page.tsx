@@ -9,7 +9,7 @@ import { Logo } from "@/components/logo";
 import { Badge, btn, Card, CardHeader, cx, Tabs } from "@/components/ui";
 import { useNow } from "@/components/sila/bits";
 import { HOME, logout } from "@/lib/auth";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
@@ -177,7 +177,7 @@ function Files({ files, busy, me, onOpen, onArrive }: { files: SandboxFile[] | n
       {files.map((f) => (
         <Card key={f.id}>
           <CardHeader title={<><span className="ltr font-mono text-[13px]">{f.id}</span> · {L(f.goods)}</>}
-            sub={!f.eta ? tx("Not booked yet", "لم تُحجز بعد") : Date.parse(f.eta) <= now ? tx(`Arrived ${fmtDate(f.eta, "en")}`, `وصلت ${fmtDate(f.eta, "ar")}`) : tx(`Arrives ${fmtDate(f.eta, "en")}`, `تصل ${fmtDate(f.eta, "ar")}`)}
+            sub={!f.eta ? tx("Not booked yet", "لم تُحجز بعد") : kwDay(f.eta) <= kwDay(now) ? tx(`Arrived ${fmtDate(f.eta, "en")}`, `وصلت ${fmtDate(f.eta, "ar")}`) : tx(`Arrives ${fmtDate(f.eta, "en")}`, `تصل ${fmtDate(f.eta, "ar")}`)}
             action={f.arrive ? <button disabled={!!busy} onClick={() => onArrive(f.id)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><CalendarCheck className="size-4" />{busy === `arrive:${f.id}` ? tx("Moving…", "جارٍ النقل…") : tx("Goods arrive today", "تصل البضاعة اليوم")}</button> : undefined} />
           <ul className="divide-y divide-line">
             {f.turns.map((t) => (

@@ -4,6 +4,7 @@ import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES }
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
+import { kwDay, kwDays } from "../format";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -24,7 +25,7 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): 
   // counting from the arrival, which isn't known yet
   if (!s.eta) return undefined;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
-  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return s.etd && new Date(t) < new Date(s.etd) ? s.etd : t; }
+  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
   // an agency's release follows its check of the goods, after they arrive
   if (m === "before_release") return addDays(s.eta, 3);
   return addDays(s.eta, 1);
@@ -217,7 +218,8 @@ export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: 
 
 /** Dates in order, earliest first; one not known yet (a file not booked yet) last. */
 export const cmpDate = (a?: string, b?: string) => (a ?? "~").localeCompare(b ?? "~");
-export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && new Date(it.dueAt).getTime() < now;
+/** Overdue from the day after it was due, in Kuwait: due today is due all day. */
+export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
@@ -260,7 +262,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
 /** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival, a certificate before the report it is made from). */
 export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
-export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && new Date(it.dueAt).getTime() - now < 7 * DAY;
+export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < 7;
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
@@ -409,8 +411,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const bank = creditBank(st, s);
       const toBank = !!bank && tr.consignee === bank;
       const named = (tr.consignee === s.importer || toBank) && il.holder === s.importer;
-      // valid on arrival, or today while the arrival isn't known
-      const valid = !il.validUntil || new Date(il.validUntil).getTime() > (s.eta ? new Date(s.eta).getTime() : clock());
+      // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
+      const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `مستند النقل يذكر مرسلاً إليه غير ${imp?.ar}`)
@@ -567,7 +569,7 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else good.push(b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`));
   }
   if (tr && lc.latestShipment) {
-    if (tr.date.slice(0, 10) > lc.latestShipment.slice(0, 10)) bad.push({ m: b(`the ${DOC[tr.type].short.en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
+    if (kwDay(tr.date) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${DOC[tr.type].short.en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
     else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
   }
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -856,10 +858,10 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
     return now - at < 864e5 && at - new Date(s.createdAt).getTime() > 60_000;
   });
 
-/** The goods are in: the delivery order is out, or the arrival date has passed. */
+/** The goods are in: the delivery order is out, or their arrival day has come in Kuwait. */
 export function hasArrived(s: Shipment, now = clock()) {
   const order = s.checklist.find((i) => i.type === "DO");
-  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && new Date(s.eta).getTime() <= now);
+  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && kwDay(s.eta) <= kwDay(now));
 }
 
 export const uid = (p: string) => newId(p);

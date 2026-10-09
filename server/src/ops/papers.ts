@@ -25,7 +25,7 @@ export async function movePapersToAccounts(pool: Pool): Promise<number> {
   return Number(out.result ?? 0);
 }
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(d);
 const plus = (days: number) => new Date(Date.now() + days * 864e5);
 /** a number of the paper's own form, the same for the same company every time */
 const serial = (org: string, type: string, len = 5) => String(parseInt(createHash("sha256").update(`${org}:${type}`).digest("hex").slice(0, 8), 16) % 10 ** len).padStart(len, "0");

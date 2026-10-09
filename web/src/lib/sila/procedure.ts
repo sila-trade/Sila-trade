@@ -4,6 +4,7 @@ import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, wai
 import { isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { kwDay } from "../format";
 import { seesDoc } from "./view";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -142,9 +143,9 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     /** the goods were here at `when`: their delivery order was in, or their arrival date had come */
     const hereAt = (when: string) => {
       const w = Date.parse(when), o = t(docAt(order));
-      return (o !== undefined && o <= w) || (!!s.eta && Date.parse(s.eta) <= w);
+      return (o !== undefined && o <= w) || (!!s.eta && kwDay(s.eta) <= kwDay(when));
     };
-    if (s.etd && s.eta && Date.parse(s.etd) > Date.parse(s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
+    if (s.etd && s.eta && kwDay(s.etd) > kwDay(s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (d.state === "draft" || d.state === "approved")

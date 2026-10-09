@@ -35,6 +35,10 @@ export function fmtTime(iso: string, lang: Lang) {
 
 /** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
 export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(t));
+/** Whole Kuwait days from `from` to `to`: 0 on the same day whatever the hours, 1 the day after. Dates on Sila are
+ * Kuwait's days, so every rule on dates (due, overdue, valid on arrival, shipped by, expired) counts with this or
+ * compares `kwDay`s, never timestamps or UTC days. */
+export const kwDays = (to: string | number, from: string | number) => Math.round((Date.parse(kwDay(to)) - Date.parse(kwDay(from))) / 86_400_000);
 /** The Kuwait day of a date that may not be known yet: "" when it isn't (an empty date field). */
 export const kwDayOf = (t?: string) => (t ? kwDay(t) : "");
 /** A day picked in a date field (YYYY-MM-DD), as the moment it starts in Kuwait: dates on Sila are Kuwait's. */

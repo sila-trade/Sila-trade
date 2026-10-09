@@ -9,7 +9,7 @@ import { useNow, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
 import { agencyChecks, agencyFiles, BOOKING, checkSummary, MEASURES } from "@/lib/sila/agency";
 import { DAY, cmpDate } from "@/lib/sila/engine";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
 import { ToDo, type ToDoRow } from "@/components/sila/to-do";
 
@@ -55,7 +55,7 @@ export default function AgencyHome() {
     const base = { key: s.id, href: `/agency/file/?id=${s.id}`, sub: <>{L(s.goods)} · {L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono text-[12px]">{s.id}</span></> };
     const fails = checkSummary(agencyChecks(st, s, me.org)).fail;
     if (toPlan.includes(s)) return [{ ...base, title: !s.eta ? tx("Plan the release before arrival", "خطّط للإفراج قبل الوصول")
-      : Date.parse(s.eta) <= now ? tx(`Plan the release: arrived ${fmtDate(s.eta, "en")}`, `خطّط للإفراج: وصلت في ${fmtDate(s.eta, "ar")}`)
+      : kwDay(s.eta) <= kwDay(now) ? tx(`Plan the release: arrived ${fmtDate(s.eta, "en")}`, `خطّط للإفراج: وصلت في ${fmtDate(s.eta, "ar")}`)
       : tx(`Plan the release before it arrives on ${fmtDate(s.eta, "en")}`, `خطّط للإفراج قبل وصولها في ${fmtDate(s.eta, "ar")}`) }];
     if (fails) return [{ ...base, title: tx(`Documents to correct: ${fails} problem${fails === 1 ? "" : "s"}`, `مستندات للتصحيح: ${fails} ${fails === 1 ? "مشكلة" : "مشكلات"}`) }];
     return [];
