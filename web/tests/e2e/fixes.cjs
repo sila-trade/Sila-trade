@@ -49,6 +49,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: "Invite a client" }).click();
   await p.fill("#inv-name", "Burgan Home Supplies"); await p.fill("#inv-email", "ops@burganhome.com.kw");
   await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+  await p.getByRole("dialog").getByRole("button", { name: "Done" }).click(); await p.waitForTimeout(300);
   ok(await p.getByText(/waiting for them to register and appoint you/).isVisible(), "the invited client waits on the desk");
   s = await st();
   ok(s.mails.some((m) => m.email === "ops@burganhome.com.kw" && /invites you to Sila/.test(m.subject.en)), "Sila e-mailed the invitation");

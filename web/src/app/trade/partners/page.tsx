@@ -6,6 +6,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
+import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -26,6 +27,8 @@ export default function Partners() {
   const [sign, setSign] = useState(false);
   // a broker not on Sila yet: invited by e-mail to register
   const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
+  // the brokerage just invited: its link, to send as well as Sila's e-mail
+  const [sent, setSent] = useState("");
   // a new shipment started and left here (to invite or appoint the broker): back to it, where it was
   const [draft] = useState(() => !!me && hasDraft(me.org.id));
   if (!me) return null;
@@ -75,18 +78,23 @@ export default function Partners() {
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
-                          : <span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>)}
+                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
                       </li>
                     );
                   })}
                 </ul>
               )}
               <div className="border-t border-line px-5 py-4">
-                {invite ? (
+                {sent ? (
+                  <div className="space-y-2.5">
+                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+                    <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
+                  </div>
+                ) : invite ? (
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={() => { inviteBroker(me.actor, invite.name, invite.email); setInvite(null); }} className={btn.primary}><Send className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
+                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                   </div>
                 ) : (

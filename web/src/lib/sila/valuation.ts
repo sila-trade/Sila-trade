@@ -41,18 +41,21 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
 
 /**
  * A goods line's value against Kuwait's imports of the same product from the same country, measured per kilo and, where
- * both sides count it, per item or square metre; the measure kinder to the trader is the one used. The duty at stake is
- * what the gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
+ * both sides count it, per item or square metre; the measure kinder to the trader is the one used. Like for like: the
+ * benchmark is CIF, so the line counts at its share of the file's CIF value (`uplift`: the customs value over the
+ * invoice's price, which adds the freight and insurance an FOB or EXW price leaves out). The duty at stake is what the
+ * gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
  */
-export function valuationOf(l: Line, s: Pick<Shipment, "currency">, table?: Benchmarks) {
+export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number }, table?: Benchmarks) {
   // the real product compares only with what the server fetched; the demo with its own table
   const bm = (table ?? (fabricating() ? BENCHMARK : {}))[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
   if (!bm || !l.netKg || !l.value || !hasRate(s.currency)) return undefined;
   const kwd = (usd: number) => toKwd(usd, "USD");
+  const cif = toKwd(l.value, s.currency) * (s.uplift ?? 1);
   const measures: { per: "kg" | "item" | "m2"; declared: number; benchmark: number; qty: number }[] = [
-    { per: "kg", declared: toKwd(l.value, s.currency) / l.netKg, benchmark: kwd(bm.usdKg), qty: l.netKg },
+    { per: "kg", declared: cif / l.netKg, benchmark: kwd(bm.usdKg), qty: l.netKg },
   ];
-  if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: toKwd(l.value, s.currency) / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
+  if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: cif / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
   const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));
   const rate = dutyLine(l, s).rate;
   const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;

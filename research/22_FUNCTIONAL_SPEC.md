@@ -200,7 +200,7 @@ Built per file from the post's approved rules, in layers: baseline (invoice, pac
 
 ### 6.3 Customs signals (customs only, advisory)
 
-Failed checks; the supplier's verification (suspended, on hold, pending); value under Kuwait's imports of the same product from the same country (UN Comtrade benchmark); value per kilo far under other files at the same post; the invoice under the export declaration; a duty-free origin not backed; an approval missing near arrival; notice shorter than the post asks; an agency's suspension. Each carries the duty at stake where there is one (18 §7–9).
+Failed checks; the supplier's verification (suspended, on hold, pending); value under Kuwait's imports of the same product from the same country (UN Comtrade benchmark, CIF; the line counts at its share of the file's CIF value, so an FOB or EXW price is compared once its freight invoice is in); value per kilo far under other files at the same post; the invoice under the export declaration; a duty-free origin not backed; an approval missing near arrival; notice shorter than the post asks; an agency's suspension. Each carries the duty at stake where there is one (18 §7–9).
 
 ### 6.4 Agency rules
 

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { CircleAlert, FileUp, ShieldCheck, Sparkles } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
-import { uploadFile } from "@/lib/live/state";
+import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { KYB_KEYS, kybStatus } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
@@ -80,13 +80,14 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
                 {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: new Date().toISOString().slice(0, 10) }); }} className={btn.secondary}><Sparkles className="size-4" />{ta("Use an example document", "استخدموا مستنداً مثالاً", "استخدم مستنداً مثالاً")}</button>}
               </div>
             )}
-            {failed && <p role="alert" className="mb-2 text-[12.5px] text-bad">{ta("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدموا PDF أو صورة أقل من 25 ميغابايت.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</p>}
-            <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
-              const x = e.target.files?.[0];
-              if (!x) return;
-              if (!LIVE) { setFile({ name: x.name }); return; }
+            {failed && <p role="alert" className="mb-2 text-[12.5px] text-bad">{ta("That couldn't be uploaded. Use one PDF, or photos of its pages, under 25 MB.", "تعذّر الرفع. استخدموا ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.", "تعذّر الرفع. استخدم ملف PDF واحداً أو صور صفحاته، بحجم أقل من 25 ميغابايت.")}</p>}
+            <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const xs = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!xs.length) return;
+              if (!LIVE) { setFile({ name: xs.length > 1 ? tx(`${xs.length} pages`, `${xs.length} صفحات`) : xs[0].name }); return; }
               setFailed(false);
-              try { setFile(await uploadFile(x)); } catch { setFailed(true); }
+              try { setFile((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
             <div className="grid gap-3 sm:grid-cols-3">
               <div><label htmlFor="vc-no" className={label}>{tx("Registration number", "رقم التسجيل")}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
@@ -112,12 +113,13 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
                 {!letter && !given?.letter && <span className="block text-[12px] text-muted">{tx("Confirming the account is in the company's name", "يؤكد أن الحساب باسم الشركة")}</span>}</span>
               <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter || given?.letter ? tx("Another file", "ملف آخر") : ta("Choose the file", "اختاروا الملف", "اختر الملف")}</button>
             </div>
-            <input ref={letterInput} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
-              const x = e.target.files?.[0];
-              if (!x) return;
-              if (!LIVE) { setLetter({ name: x.name }); return; }
+            <input ref={letterInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const xs = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!xs.length) return;
+              if (!LIVE) { setLetter({ name: xs.length > 1 ? tx(`${xs.length} pages`, `${xs.length} صفحات`) : xs[0].name }); return; }
               setFailed(false);
-              try { setLetter(await uploadFile(x)); } catch { setFailed(true); }
+              try { setLetter((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
           </fieldset>
         </div>

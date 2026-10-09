@@ -13,7 +13,7 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { ItemBadge, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { LIVE } from "@/lib/mode";
-import { uploadFile } from "@/lib/live/state";
+import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
@@ -50,6 +50,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
   const [entered, setEntered] = useState<Entered | null>(null);
   const auto = useAutofill();
   const [uploading, setUploading] = useState<"no" | "yes" | "failed">("no");
+  const [trouble, setTrouble] = useState("");
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const entry = LIBRARY.find((e) => e.type === type);
@@ -142,18 +143,19 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
                 {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
                 {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{tx("Uploading…", "جارٍ الرفع…")}</span>}
-                {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</span>}
-                <input ref={input} type="file" className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  if (!LIVE) { setFile({ name: f.name, size: f.size }); setReady(true); return; }
-                  setUploading("yes");
+                {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{trouble}</span>}
+                <input ref={input} type="file" multiple className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
+                  const fs = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (!fs.length) return;
+                  if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setReady(true); return; }
+                  setUploading("yes"); setTrouble("");
                   try {
-                    const up = await uploadFile(f), start = startEntry(entry.type, s, me.st, me.org.id);
+                    const { file: f, up } = await uploadChosen(fs), start = startEntry(entry.type, s, me.st, me.org.id);
                     auto.begin(f, up.sha256, entry.type);
                     setFile(up); setEntered(start);
                     setReady(true); setUploading("no");
-                  } catch { setUploading("failed"); }
+                  } catch { setTrouble(uploadTrouble(fs, tx)); setUploading("failed"); }
                 }} />
               </div>
             )}

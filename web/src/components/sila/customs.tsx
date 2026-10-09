@@ -7,7 +7,7 @@ import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, invoiceCurrency, land, landIn, leavesFrom, originClaim, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
-import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
+import { ATTENTION_RANK, attentionOf, cifUplift, signalsOf } from "@/lib/sila/signals";
 import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useMe } from "@/lib/sila/me";
@@ -105,7 +105,11 @@ function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean })
   const { L, lang } = useT();
   const tx = useTx();
   const me = useMe();
-  const v = valuationOf(l, { currency: me ? invoiceCurrency(me.st, s) : s.currency }, me?.st.benchmarks);
+  const uplift = me ? cifUplift(me.st, s) : undefined;
+  // compared at the line's share of the CIF value, as the benchmark is: an FOB or EXW price waits for its freight
+  if (me && uplift === undefined && valuationOf(l, { currency: invoiceCurrency(me.st, s) }, me.st.benchmarks))
+    return <span className="block text-[12px] text-muted">{tx("Compared with Kuwait's imports once the freight invoice is in", "يُقارن بواردات الكويت حين تصل فاتورة الشحن")}</span>;
+  const v = valuationOf(l, { currency: me ? invoiceCurrency(me.st, s) : s.currency, uplift }, me?.st.benchmarks);
   if (!v) return null;
   const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
   const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);

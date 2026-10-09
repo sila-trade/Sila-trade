@@ -415,20 +415,6 @@ export type Declaration = {
  */
 export type Originals = { how: "courier" | "bank" | "telex"; ref?: string; receivedAt?: string };
 
-/**
- * The port side of an import, from the shipping agent's arrival notice to the empty container going back: what the
- * agent charges and until when the goods and the container are free, and when each step was done.
- */
-export type Port = {
-  charges?: number; // KWD, from the arrival notice
-  freeUntil?: string; // last free day at the port; storage charges start after
-  returnBy?: string; // return the empty container by this day; detention charges start after
-  paidAt?: string; // the agent's charges paid
-  originalAt?: string; // an original bill of lading handed in to the agent (paper)
-  collectedAt?: string;
-  returnedAt?: string;
-};
-
 export type Question = {
   id: string;
   by: string; // person id (officer)
@@ -543,7 +529,6 @@ export type Shipment = {
   payment?: Payment;
   originals?: Originals;
   codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
-  port?: Port;
   checklist: ChecklistItem[];
   docs: string[];
   checks: Check[];

@@ -42,3 +42,44 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   ].join("\n");
   return { subject, body, email: to?.email ?? "" };
 }
+
+/**
+ * The request as a short chat message (WhatsApp, or wherever the parties already talk): who asks, for what shipment,
+ * how many documents and by when, and the link. The documents still come back only through the link.
+ */
+export function requestChat(st: State, s: Shipment, r: Request, url: string) {
+  const to = st.orgs[r.to], from = st.orgs[r.from];
+  const lang = ARABIC.includes(to?.country ?? "") ? "ar" : "en";
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
+  const due = items.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
+  const what = items.length === 1 ? items[0].label[lang] : tx(`${items.length} documents`, `${items.length} مستندات`);
+  // nothing asked of it (a bank the importer shares documents with): the link is to see them
+  if (!items.length) return [
+    tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} shared the documents for ${s.goods.en.toLowerCase()} (shipment ${s.id}) with you:`,
+      `مرحباً ${to?.short.ar ?? ""}، شاركت ${from?.short.ar ?? ""} معكم مستندات شحنة ${s.goods.ar} (${s.id}):`),
+    url,
+  ].join("\n");
+  return [
+    tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} needs the ${items.length === 1 ? what.charAt(0).toLowerCase() + what.slice(1) : what} for ${s.goods.en.toLowerCase()} (shipment ${s.id})${due ? `, by ${fmtDate(due, "en")}` : ""}.`,
+      `مرحباً ${to?.short.ar ?? ""}، تحتاج ${from?.short.ar ?? ""} ${what} لشحنة ${s.goods.ar} (${s.id})${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
+    items.length === 1 ? tx("Upload it here, no account needed:", "ارفعوه هنا دون الحاجة إلى حساب:") : tx("Upload them here, no account needed:", "ارفعوها هنا دون الحاجة إلى حساب:"),
+    url,
+  ].join("\n");
+}
+
+/**
+ * An invitation to register, as the inviter sends it themselves in a chat: who invites them, as what, and the link.
+ * The same one-time link Sila e-mails them.
+ */
+export function inviteChat(st: State, from: string, to: string, url: string) {
+  const o = st.orgs[to], by = st.orgs[from];
+  const lang = ARABIC.includes(o?.country ?? "") ? "ar" : "en";
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  return [
+    o?.kind === "broker"
+      ? tx(`Hello ${o.short.en}, ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `مرحباً ${o.short.ar}، تدعوكم ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً لها. سجّلوا من هنا:`)
+      : tx(`Hello ${o?.short.en ?? ""}, ${by?.short.en ?? ""} invites you to Sila, to appoint them as your customs broker. Register here:`, `مرحباً ${o?.short.ar ?? ""}، يدعوكم ${by?.short.ar ?? ""} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هنا:`),
+    url,
+  ].join("\n");
+}

@@ -49,6 +49,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await modal.getByRole("button", { name: /^Invite my broker/ }).click();
     await p.fill("#bm-name", "Ahmadi Clearing"); await p.fill("#bm-email", "desk@ahmadi-clearing.example");
     await modal.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+    ok((await modal.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).includes("register%2F%3Finvite%3D") && await modal.getByRole("button", { name: "Copy link" }).isVisible(), "invited from the shipment: its link to send as well");
     await modal.getByRole("button", { name: "Done" }).click(); await p.waitForTimeout(300);
     s = await st();
     const broker2 = Object.values(s.orgs).find((o) => o.name.en === "Ahmadi Clearing");

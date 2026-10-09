@@ -14,7 +14,7 @@ Every Kuwaiti import becomes a **shipment file** in Sila. The file opens with **
 
 CargoX works like **an email system only verified companies can use**:
 - **Envelopes:** a company puts typed files into an envelope, seals it, signs it and delivers it to another company's inbox (01 §6.2).
-- **Notifications:** e-mail carries notifications only, never documents. There is no WhatsApp (02 §5).
+- **Notifications:** e-mail carries notifications only, never documents. Sila sends nothing over WhatsApp (02 §5); a sender may pass a request or invitation link on themselves, copied or in a WhatsApp message from their own phone, and the documents still come back only through the link.
 - **Customs flows** are the same envelope sent to a locked government inbox (Egypt ACI, 01 §9.1), or a filing object with named parties (Abu Dhabi, 01 §9.2).
 
 | CargoX has | Sila keeps it | Sila adds, for Kuwait |

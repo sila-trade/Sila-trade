@@ -12,6 +12,7 @@ import { DAY, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf } from "@/components/sila/appoint";
+import { InvitationLink } from "@/components/sila/share-link";
 import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
 
 /**
@@ -27,6 +28,8 @@ export default function Desk() {
   // on a phone the three lists take turns; on a wide screen they sit side by side
   const [view, setView] = useState<"clients" | "arriving" | "due">("clients");
   const [inv, setInv] = useState({ name: "", email: "" });
+  const [sent, setSent] = useState<{ org: string; name: string } | null>(null);
+  const close = () => { setInviting(false); setSent(null); setInv({ name: "", email: "" }); };
   if (!me) return null;
   const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s));
   const clients = clientsOf(me);
@@ -85,14 +88,21 @@ export default function Desk() {
           <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} files={live} /></div>
         </div>
       </div>
-      <Modal open={inviting} onClose={() => setInviting(false)} title={tx("Invite a client", "ادعُ عميلاً")}
-        footer={<><button onClick={() => setInviting(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={() => { inviteClient(me.actor, inv.name, inv.email); setInv({ name: "", email: "" }); setInviting(false); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button></>}>
+      <Modal open={inviting} onClose={close} title={tx("Invite a client", "ادعُ عميلاً")}
+        footer={sent ? <button onClick={close} className={btn.primary}>{tx("Done", "تم")}</button> : <><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button></>}>
+        {sent ? (
+          <div className="space-y-3">
+            <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${sent.name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${sent.name} بالبريد. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+            <InvitationLink st={me.st} from={me.org.id} org={sent.org} />
+          </div>
+        ) : <>
         <p className="mb-3 text-[13px] text-muted">{tx("They get a link to register their company and appoint you.", "يصلهم رابط لتسجيل شركتهم وتفويضك.")}</p>
         <div className="space-y-3">
           <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="inv-email">{tx("Their e-mail", "بريدهم")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
+        </>}
       </Modal>
     </>
   );

@@ -29,8 +29,8 @@ export function useNow() {
 export const nowMinute = () => nowCache;
 
 /**
- * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, as they near
- * Kuwait (the arrival notice), or once they are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
+ * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once they
+ * are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
  */
 export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs">, lang: Lang, short = false) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);

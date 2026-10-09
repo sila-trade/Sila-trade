@@ -53,7 +53,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
       b("The number of originals and the on-board date", "عدد النسخ الأصلية وتاريخ الشحن على متن السفينة"),
     ],
-    who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival sends the arrival notice and the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويرسل عند الوصول إشعار الوصول وإذن التسليم."),
+    who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival issues the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
     tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فالبوليصة البحرية غير القابلة للتداول لا تحتاج أصولاً أصلاً."),
   },

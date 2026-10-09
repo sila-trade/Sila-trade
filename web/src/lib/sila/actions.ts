@@ -384,10 +384,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
  */
 /**
  * What the sender confirms as the document is read: on a transport document the sailing dates and the agent at the
- * arrival port; on the arrival notice the charges and the free days.
+ * arrival port.
  */
 export type Confirmed = {
-  dates?: { etd: string; eta: string }; agent?: string | NewParty; port?: { charges: number; freeUntil: string; returnBy: string };
+  dates?: { etd: string; eta: string }; agent?: string | NewParty;
   /** by sea: the container numbers on the bill of lading (none for a shared container) */
   containers?: string;
   originals?: { how: "courier" | "bank" | "telex"; ref?: string };
@@ -435,7 +435,7 @@ function applyEntered(doc: Doc, e?: Entered) {
   }
 }
 
-/** The shipping agent's one request: whatever it still owes on the file (the arrival notice, the delivery order). */
+/** The shipping agent's one request: whatever it still owes on the file (the delivery order). */
 function askAgent(st: State, s: Shipment, from: string) {
   if (!s.agent || !st.orgs[s.agent]) return;
   const keys = s.checklist.filter((i) => i.owner === s.agent && isOpen(i)).map((i) => i.key);
@@ -515,10 +515,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"].includes(type)) holdFor(st, s, doc.consignee);
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
-  // a paper bill of lading: how its originals travel to the buyer
-  if (confirmed?.originals && (type === "BL" || type === "CMR")) s.originals = { ...confirmed.originals };
-  // the arrival notice sets what the agent charges and how long the goods and the container stay free
-  if (type === "ARRIVAL") s.port = { ...s.port, charges: confirmed?.port?.charges ?? doc.charges, freeUntil: confirmed?.port?.freeUntil ?? doc.freeUntil, returnBy: confirmed?.port?.returnBy ?? doc.returnBy };
+  // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier
+  // (as for one issued in Sila); a sender may still say otherwise
+  if (type === "BL") s.originals = confirmed?.originals ? { ...confirmed.originals } : { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a));
   goneAhead(st, s, a, `submit:${type}`, open);
@@ -1163,7 +1162,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
 
 /**
  * The workflow simulation moves a shipped file to its arrival: the goods are here today, so a walk-through follows the
- * real order of dates (the arrival notice, the delivery order, the release). Sila's admin, on a simulation's file only.
+ * real order of dates (the delivery order the agent issues on arrival). Sila's admin, on a simulation's file only.
  */
 export function simulateArrival(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);

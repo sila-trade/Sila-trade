@@ -9,7 +9,7 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem } from "./entry";
 import { LIVE } from "@/lib/mode";
 import { kwDay } from "@/lib/format";
-import { uploadFile } from "@/lib/live/state";
+import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -46,7 +46,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
   const auto = useAutofill();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const cur = st.papers.find((p) => p.org === me.org.id && p.type === type);
@@ -68,21 +68,22 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
             {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
-            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</span>}
-            <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              if (!LIVE) { setFile({ name: f.name }); setEntered(example(me, type)); return; }
-              setFailed(false);
+            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{failed}</span>}
+            <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const fs = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!fs.length) return;
+              if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name }); setEntered(example(me, type)); return; }
+              setFailed("");
               try {
-                const up = await uploadFile(f);
+                const { file: f, up } = await uploadChosen(fs);
                 const was = cur ? st.docs[cur.doc] : undefined;
                 // the number it registered with (its registration, import licence or broker licence), or a paper's own
                 const registered = type === "CR" ? me.org.ids.cr : type === "IL" ? me.org.ids.importLicence : type === "CBL" ? me.org.ids.brokerLicence : undefined;
                 const start: Entered = { number: was && !was.file ? was.number : isNew ? registered ?? "" : "", date: kwDay(Date.now()), holder: me.org.id, validUntil: "", issuingBody: was?.issuingBody?.en ?? ISSUER[type]?.en ?? "" };
                 auto.begin(f, up.sha256, type);
                 setEntered(start); setFile(up);
-              } catch { setFailed(true); }
+              } catch { setFailed(uploadTrouble(fs, tx)); }
             }} />
           </div>
         )}

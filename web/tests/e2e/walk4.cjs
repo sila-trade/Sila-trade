@@ -25,13 +25,18 @@ let n = 0;
     await p.getByRole("button", { name: "Invite a client" }).click();
     await p.fill("#inv-name", "Salmiya Home Furnishings"); await p.fill("#inv-email", "info@salmiyahome.com.kw");
     await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(400);
+    // the broker can send the same link themselves, over WhatsApp or pasted anywhere
+    { const wa = await p.getByRole("dialog").getByRole("link", { name: "WhatsApp" }).getAttribute("href").catch(() => "");
+      ok(/register%2F%3Finvite%3D/.test(wa) && /Salmiya%20Home%20Furnishings/.test(wa) && await p.getByRole("dialog").getByRole("button", { name: "Copy link" }).isVisible(), "after inviting: the link to send on WhatsApp or copy");
+      await p.getByRole("dialog").getByRole("button", { name: "Done" }).click(); }
     let s = await st(); const org = Object.values(s.orgs).find((o) => o.email === "info@salmiyahome.com.kw");
     const mail = s.mails.find((m) => m.to === org.id);
     ok(org && !org.member && mail && mail.href === `/register/?invite=${org.id}`, "invitation e-mailed with a sign-up link");
     await go(`/broker/clients/?id=${org.id}`); await shot("brk-client-invited");
-    ok(await p.getByText("Invited", { exact: true }).isVisible() && await p.getByRole("link", { name: /See their invitation/ }).isVisible(), "client profile: invited, link to their invitation");
+    const wa = await p.getByRole("link", { name: "WhatsApp" }).getAttribute("href").catch(() => "");
+    ok(await p.getByText("Invited", { exact: true }).isVisible() && wa.includes(encodeURIComponent(`/register/?invite=${org.id}`)), "client profile: invited, their invitation link to send");
     // 2. the client opens the invitation and registers
-    await p.getByRole("link", { name: /See their invitation/ }).click(); await p.waitForURL(/register/); await p.waitForTimeout(700);
+    await go(`/register/?invite=${org.id}`); await p.waitForTimeout(700);
     await shot("client-register");
     ok(await p.getByText(/Al-Mirqab Customs Brokerage invited you to Sila/).isVisible(), "registration explains the invitation");
     ok(await p.locator("#r-name").inputValue() === "Salmiya Home Furnishings" && await p.locator("#r-email").inputValue() === "info@salmiyahome.com.kw", "company name and e-mail pre-filled");

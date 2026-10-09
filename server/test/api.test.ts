@@ -215,6 +215,17 @@ describe("invitations", () => {
     const broker = (await imp.cmd("inviteBroker", ["Fahaheel Clearing", "ops@fahaheel-clearing.example"])).json().result as string;
     const href = (await pool.query<{ href: string }>("select data->>'href' as href from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].href;
     const token = decodeURIComponent(href.replace("/register/?invite=", ""));
+    // the importer can send the invitation's link itself (copied, over WhatsApp): a one-time link of its own, for this
+    // brokerage only; nobody else gets one
+    const shared = await imp.call("POST", `/api/invitations/${broker}/link`);
+    expect(shared.statusCode, shared.body).toBe(200);
+    const sharedToken = decodeURIComponent(new URL(shared.json().url).searchParams.get("invite") ?? "");
+    expect(sharedToken).not.toBe(token);
+    expect((await new Browser().call("GET", `/api/auth/invite?token=${encodeURIComponent(sharedToken)}`)).json()).toMatchObject({ kind: "broker", email: "ops@fahaheel-clearing.example" });
+    const other = new Browser();
+    await other.login("khalid@almirqab.com.kw");
+    expect((await other.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
+    expect((await imp.call("POST", "/api/invitations/mirqab/link")).statusCode).toBe(404);
     const b = new Browser();
     const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
     expect(inv.kind).toBe("broker");
@@ -225,6 +236,8 @@ describe("invitations", () => {
     expect(ok.statusCode, ok.body).toBe(201);
     const o = (await pool.query<{ data: { member: boolean; kind: string } }>("select data from orgs where id = $1", [broker])).rows[0].data;
     expect(o).toMatchObject({ member: true, kind: "broker" });
+    // registered: there is no invitation left to send
+    expect((await imp.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
   });
   it("an admin adds a colleague, who sets a password from the e-mail and works in the same company", async () => {
     const admin = new Browser();
@@ -400,6 +413,30 @@ describe("uploads", () => {
     const up = (await other.call("POST", "/api/blobs", Buffer.concat([pdf, Buffer.from("x")]), { "content-type": "application/pdf" })).json();
     const r = await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 10, sha256: up.sha256 }, null, null, { number: "PL-1" }]);
     expect(r.json().error, r.body).toBe("unknown_file");
+  });
+  it("joins a paper document's photos, page by page, into one PDF the sender then names", async () => {
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    const s = new Browser();
+    s.link = "t-0412";
+    const a = (await s.call("POST", "/api/blobs", png, { "content-type": "image/png" })).json();
+    expect(a.mime).toBe("image/png");
+    const joined = await s.call("POST", "/api/blobs/pages", { pages: [a.sha256, a.sha256, a.sha256] });
+    expect(joined.statusCode, joined.body).toBe(201);
+    const { sha256, mime } = joined.json();
+    expect(mime).toBe("application/pdf");
+    const file = await s.call("GET", `/api/blobs/${sha256}`);
+    expect(file.statusCode).toBe(200);
+    const { PDFDocument } = await import("pdf-lib");
+    expect((await PDFDocument.load(file.rawPayload)).getPageCount()).toBe(3);
+    // the sender names it like any upload
+    expect((await s.cmd("addDocument", ["SF-26-0412", "NOTE", { name: "3 pages.pdf", size: file.rawPayload.length, sha256 }, { number: "NB-NOTE-PAGES" }])).json().changed).toBe(true);
+    // only photos, only the sender's own
+    const p = (await s.call("POST", "/api/blobs", Buffer.concat([pdf, Buffer.from("% pages\n")]), { "content-type": "application/pdf" })).json();
+    expect((await s.call("POST", "/api/blobs/pages", { pages: [a.sha256, p.sha256] })).statusCode).toBe(415);
+    const other = new Browser();
+    await other.login("fatima@gulfhorizon.com.kw");
+    expect((await other.call("POST", "/api/blobs/pages", { pages: [a.sha256, a.sha256] })).json().error).toBe("unknown_file");
+    expect((await s.call("POST", "/api/blobs/pages", { pages: [a.sha256] })).statusCode).toBe(422);
   });
 });
 

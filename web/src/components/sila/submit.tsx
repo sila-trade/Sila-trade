@@ -11,9 +11,9 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { submitOpen, useTx } from "./bits";
-import { onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
+import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
-import { uploadFile } from "@/lib/live/state";
+import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { docOf, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
@@ -40,7 +40,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sail, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
-  const [originals, setOriginals] = useState<OriginalsValue>({ how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier", ref: "" });
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
 
@@ -59,11 +58,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   if (!it || !preview) return null;
   const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
   const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd && partyOk(sail.agent));
-  const paperBl = it.type === "BL";
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
   // the dates only once both are given (the form can't be signed before): an empty one isn't a date yet
-  const confirmed = transport ? { ...(sail.etd && sail.eta ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
+  const confirmed = transport ? { ...(sail.etd && sail.eta ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}) }
     : undefined;
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
@@ -101,21 +99,22 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
-                <span className="text-[12px] text-muted">{tx("PDF or photo. Sila fingerprints it and checks it against the rest of the file.", "PDF أو صورة. تأخذ صلة بصمته وتطابقه مع بقية الملف.")}</span>
+                <span className="text-[12px] text-muted">{tx("A PDF, or photos of its pages. Sila fingerprints it and checks it against the rest of the file.", "ملف PDF، أو صور صفحاته. تأخذ صلة بصمته وتطابقه مع بقية الملف.")}</span>
               </button>
-              <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (!LIVE) { setFile({ name: f.name, size: f.size }); setPhase("reading"); return; }
+              <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+                const fs = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                if (!fs.length) return;
+                if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setPhase("reading"); return; }
                 setUploadProblem(null); setPhase("reading");
                 try {
                   // a correction starts from the version it replaces; so does a document asked for again in a question
                   const was = it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
-                  const up = await uploadFile(f), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id), was) : startEntry(it.type, s, me.st, me.org.id);
+                  const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id), was) : startEntry(it.type, s, me.st, me.org.id);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
                 }
-                catch { setUploadProblem(tx("That file couldn't be uploaded. Use a PDF or a photo (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.")); setPhase("choose"); }
+                catch { setUploadProblem(uploadTrouble(fs, tx)); setPhase("choose"); }
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
@@ -152,12 +151,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx("The sailing it shows", "بيانات الرحلة كما تظهر فيه")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
-                </div>
-              )}
-              {paperBl && (
-                <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{tx("How the originals travel", "كيف تُرسل الأصول")}</div>
-                  <OriginalsFields value={originals} onChange={setOriginals} />
                 </div>
               )}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>

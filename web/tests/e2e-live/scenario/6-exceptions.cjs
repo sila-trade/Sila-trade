@@ -329,6 +329,8 @@ stage("exceptions", async (k) => {
     await san.getByRole("button", { name: "Send the invitation" }).click(); await san.waitForTimeout(1200);
     const inv = await mail("ops@alrayan-brokers.example");
     ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /waiting for them to register/.test(await main(san)), `Al-Sanabel invites a brokerage not on Sila: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for it to register`);
+    const wa = await san.getByRole("link", { name: "WhatsApp" }).first().getAttribute("href").catch(() => "");
+    ok(/register%2F%3Finvite%3D[^&]{20,}/.test(wa ?? ""), "and has the invitation's link to send itself, on WhatsApp or copied");
   } else ok(false, `Al-Sanabel can't invite a broker: ${await seen(san, 30)}`);
   void B;
 });

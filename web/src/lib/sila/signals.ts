@@ -7,6 +7,7 @@ import type { Shipment, State } from "./types";
 import { KYB_NAME, kybStatus } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
+import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -25,10 +26,21 @@ const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
 const count = (n: number) => b(`${n} day${n === 1 ? "" : "s"}`, n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`);
 
 /** Value per kilo of each invoice line, in dinars, keyed by the 6-digit HS code. */
+/**
+ * What a line's value is compared at: its share of the file's CIF value, as customs values it and as the benchmarks
+ * are; none until that value is complete (an FOB or EXW price waits for its freight invoice).
+ */
+export function cifUplift(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): number | undefined {
+  const v = customsValue(st, s);
+  return v.complete && v.rated ? valueUplift(v) : undefined;
+}
+
 function perKg(st: Pick<State, "docs">, s: Shipment) {
   const inv = docOf(st, s, "INV");
+  const uplift = cifUplift(st, s);
+  if (uplift === undefined) return [];
   const lines = inv?.lines ?? s.lines;
-  return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: toKwd(l.value, inv?.currency ?? s.currency) / l.grossKg })).filter((x) => Number.isFinite(x.kwd));
+  return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: (toKwd(l.value, inv?.currency ?? s.currency) * uplift) / l.grossKg })).filter((x) => Number.isFinite(x.kwd));
 }
 
 export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
@@ -68,9 +80,10 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // (not for a product the export declaration already prices: that is the stronger evidence)
   const valued = new Set<string>();
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  for (const l of docOf(st, s, "INV")?.lines ?? []) {
+  const uplift = cifUplift(st, s);
+  for (const l of uplift === undefined ? [] : docOf(st, s, "INV")?.lines ?? []) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) { valued.add(l.hs); continue; }
-    const v = valuationOf(l, { currency: invoiceCurrency(st, s) }, st.benchmarks);
+    const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift }, st.benchmarks);
     if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
     valued.add(l.hs);
     out.push({ key: `valuation-${l.hs}`, level: v.ratio < LOOK_CLOSELY ? "high" : "medium", text: valuationText(l, v), stake: v.stake });

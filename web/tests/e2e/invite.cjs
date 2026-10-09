@@ -26,6 +26,13 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     ok(s.mandates.some((m) => m.importer === "gulf" && m.broker === org?.id && m.state === "pending"), `${w}: its appointment waits`);
     const mail = s.mails.find((m) => m.to === org?.id);
     ok(mail?.kind === "invite_broker" && mail.href === `/register/?invite=${org?.id}` && /invites you to Sila as its customs broker/.test(mail.subject.en), `${w}: Sila e-mails it the invitation (${mail?.kind})`);
+    // the importer can send the same invitation itself: copied, or over WhatsApp
+    { const wa = await p.getByRole("link", { name: "WhatsApp" }).first().getAttribute("href");
+      ok(wa.includes(encodeURIComponent(`/register/?invite=${org?.id}`)) && /invites%20you%20to%20Sila%20as%20its%20customs%20broker|%D8%AA%D8%AF%D8%B9%D9%88%D9%83%D9%85/.test(wa) && await p.getByRole("button", { name: "Copy link" }).first().isVisible(), `${w}: after inviting, its link to send on WhatsApp or copy`);
+      await p.getByRole("button", { name: "Done" }).click(); await p.waitForTimeout(200);
+      ok(await p.getByRole("button", { name: "Send the link yourself" }).isVisible() && !(await p.getByRole("link", { name: "WhatsApp" }).count()), `${w}: then one button on the waiting brokerage`);
+      await p.getByRole("button", { name: "Send the link yourself" }).click(); await p.waitForTimeout(200);
+      ok(await p.getByRole("link", { name: "WhatsApp" }).count() === 1, `${w}: which opens the same three ways to send it`); }
     ok(await p.getByText(/waiting for them to register/).isVisible(), `${w}: the importer sees it waiting to register`);
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${w}: no sideways scroll`);
     await p.screenshot({ path: path.join(__dirname, "out", `invite-${w}-partners.png`), fullPage: true });

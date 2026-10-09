@@ -6,6 +6,7 @@ import { blComplete, originClaim, ruleApplies, itemFor } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
+import { cifUplift, signalsOf } from "@core/signals";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
 
@@ -73,6 +74,33 @@ describe("amounts in dinars", () => {
     // the pickers offer them, the usual ones first
     expect(currencies().slice(0, 3)).toEqual(["USD", "EUR", "KWD"]);
     expect(currencies()).toContain("JPY");
+  });
+});
+
+describe("a value against Kuwait's imports of the same product", () => {
+  it("is compared like for like: at its share of the CIF value, once the freight an FOB price leaves out is in", () => {
+    setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
+    const line = { hs: "940542000000", desc: { en: "LED panels", ar: "" }, qty: 100, unit: "pcs", value: 800, netKg: 200, grossKg: 220, origin: "CN" } as never;
+    const table = { "940542-CN": { usdKg: 6.25, years: "2023–2025" } };
+    // USD 4 a kilo FOB is 64% of a CIF benchmark; with the freight a quarter on top, USD 5 is 80%
+    expect(valuationOf(line, { currency: "USD" }, table)!.ratio).toBeCloseTo(0.64, 2);
+    expect(valuationOf(line, { currency: "USD", uplift: 1.25 }, table)!.ratio).toBeCloseTo(0.8, 2);
+    // a file's invoice on FOB terms: nothing to compare until its freight invoice is in, then the freight counts
+    const st = scenarioState("demo");
+    const s = st.shipments.find((x) => x.id === "SF-26-0377")!;
+    const inv = st.docs[s.checklist.find((i) => i.type === "INV")!.doc!];
+    // on CFR terms the price carries the freight already
+    expect(cifUplift(st, s)).toBeCloseTo(1, 2);
+    inv.incoterm = "FOB Ningbo";
+    for (const id of s.docs) if (st.docs[id]?.type === "FREIGHT") delete st.docs[id];
+    s.docs = s.docs.filter((id) => st.docs[id]);
+    for (const i of s.checklist) if (i.type === "FREIGHT") delete i.doc;
+    expect(cifUplift(st, s)).toBeUndefined();
+    expect(signalsOf(st, s).some((x) => x.key.startsWith("valuation-"))).toBe(false);
+    const amount = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + l.value, 0);
+    st.docs["D-FREIGHT-T"] = { ...inv, id: "D-FREIGHT-T", type: "FREIGHT", total: amount / 4, lines: undefined, incoterm: undefined } as never;
+    s.docs.push("D-FREIGHT-T");
+    expect(cifUplift(st, s)).toBeCloseTo(1.25, 2);
   });
 });
 

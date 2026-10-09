@@ -7,6 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
 import { Thread } from "@/components/sila/messages";
+import { InvitationLink } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -64,8 +65,13 @@ function Profile() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}
-          {m?.state === "pending" && !org.member && <Link href={`/register/?invite=${org.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text">{tx("See their invitation", "اطّلع على دعوتهم")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
         </div>
+        {m?.state === "pending" && !org.member && (
+          <div className="mt-3">
+            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send them their invitation link:", "لم يسجّلوا بعد. أرسل لهم رابط دعوتهم:")}</p>
+            <InvitationLink st={st} from={me.org.id} org={org.id} />
+          </div>
+        )}
         <div className="mt-1.5 text-[13px] text-muted">
           {[org.ids.cr, org.ids.importLicence && `${tx("Import licence", "رخصة الاستيراد")} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>

@@ -244,7 +244,7 @@ export const askSurrender = (a: Actor, ...args: Args<"askSurrender">) => { comma
 export const addOrg = (a: Actor, ...args: Args<"addOrg">) => { command("addOrg", a, ...args); };
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => { command("addPersonAt", a, ...args); };
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => { command("endMandate", a, ...args); };
-export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => { command("inviteClient", a, ...args); };
+export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => command("inviteClient", a, ...args);
 export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => command("inviteBroker", a, ...args);
 export const changeEmail = (a: Actor, ...args: Args<"changeEmail">) => command("changeEmail", a, ...args);
 export const setContact = (a: Actor, ...args: Args<"setContact">) => command("setContact", a, ...args);

@@ -4,11 +4,12 @@ import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, INCOTERMS, incotermOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { requestMessage } from "@/lib/sila/request-message";
+import { requestChat, requestMessage } from "@/lib/sila/request-message";
+import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -17,7 +18,7 @@ import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { termsIn, arN } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, Switch, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
@@ -198,7 +199,6 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
 export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const [copied, setCopied] = useState("");
   // requests for documents
   const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
   if (!reqs.length) return null;
@@ -221,16 +221,12 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
               <span>{r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
               <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `اعرض ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
-            <More show={tx("Send it yourself", "أرسله بنفسك")} hide={tx("Hide", "إخفاء")}>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1">
-                <button onClick={() => { const m = requestMessage(me.st, s, r, `${location.origin}/request/?t=${r.token}`); navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
-                  className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text">
-                  {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}{copied === r.id ? tx("Copied", "نُسخ") : tx("Copy the request", "انسخ الطلب")}
-                </button>
-                <a href={(() => { const m = requestMessage(me.st, s, r, `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`); return `mailto:${m.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; })()}
-                  className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it yourself", "أرسله من بريدك")}</a>
-              </div>
-            </More>
+            {/* the same link, sent however the party already talks */}
+            {(() => {
+              const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`;
+              const m = requestMessage(me.st, s, r, url);
+              return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
+            })()}
           </li>
         ))}
       </ul>
@@ -320,7 +316,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
                 : awaited.member
                   ? tx(`${awaited.short.en}, registered: sign their appointment`, `${awaited.short.ar}، سجّل: وقّع تفويضه`)
                   : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
-              : tx("Not chosen yet", "لم يُختر بعد")}</span></span>
+              : tx("Not chosen yet", "لم يُختر بعد")}</span>
+              {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             <button onClick={() => setFix("broker")} className={cx(askedNow ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّر المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّد المخلّص") : tx("Choose the broker", "اختر المخلّص")}</button>
           </div>
         )}
@@ -404,6 +401,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState({ name: "", email: "" });
   const [invited_, setInvited] = useState("");
+  const [invitedOrg, setInvitedOrg] = useState("");
   const on = (p: Pick) => !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
   const choice = (sel: boolean) => cx("flex w-full flex-col items-start rounded-xl border px-4 py-3 text-start text-[13.5px]", sel ? "border-sea-400 bg-white ring-2 ring-sea-400/20" : "border-line bg-white hover:border-line-strong");
   const card = (p: Pick & { id: string }, note: string) => (
@@ -419,7 +417,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     if (pick.how === "give") { correctDetails(me.actor, s.id, { broker: pick.id }); onClose(); }
     else if (pick.how === "sign" || pick.how === "sila") setSign(true);
     else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
-    else { inviteBroker(me.actor, invite.name, invite.email, s.id); setInvited(invite.name.trim()); }
+    else void inviteBroker(me.actor, invite.name, invite.email, s.id).then((org) => { if (org) { setInvited(invite.name.trim()); setInvitedOrg(org); } });
   };
   const action = !pick ? "" : pick.how === "give" ? tx("Give them this shipment", "سلّمهم هذه الشحنة") : pick.how === "sign" || pick.how === "sila" ? tx("Sign the appointment", "وقّع التفويض")
     : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Send the invitation", "أرسل الدعوة");
@@ -430,7 +428,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
         {!invited_ && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "sila" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
       </>}>
-      {invited_ ? <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation. This shipment waits for them.`, `أرسلت صلة دعوة إلى ${invited_}، وتنتظرهم هذه الشحنة.`)}</p> : (
+      {invited_ ? (
+        <div className="space-y-3">
+          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation, and this shipment waits for them. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وتنتظرهم هذه الشحنة. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+          <InvitationLink st={st} from={me.org.id} org={invitedOrg} />
+        </div>
+      ) : (
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[

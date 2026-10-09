@@ -162,3 +162,40 @@ export async function uploadFile(f: File): Promise<{ name: string; size: number;
   const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs", undefined, { raw: f, type: f.type || "application/octet-stream" });
   return { name: f.name, size: r.size, sha256: r.sha256, mime: r.mime };
 }
+
+/**
+ * A photo as Sila keeps a page: turned the way the phone held it, at most 2400 pixels on its longer side, as a JPEG
+ * (phones send 4000-pixel photos with the turn in a tag a PDF ignores). The photo as chosen where the browser can't draw it.
+ */
+async function asPage(f: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
+    return out ? new File([out], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
+  } catch { return f; }
+}
+
+/**
+ * What the sender chose for a document: one file as it is, or a paper document's pages photographed one by one, joined
+ * by Sila into one PDF in the order chosen. Gives the file to show beside the form, and how Sila keeps it.
+ */
+export async function uploadChosen(files: File[]): Promise<{ file: File; up: { name: string; size: number; sha256: string; mime: string } }> {
+  if (files.length === 1) return { file: files[0], up: await uploadFile(files[0]) };
+  if (!files.every((f) => f.type.startsWith("image/"))) throw new Error("pages_are_photos");
+  const pages = await Promise.all(files.map(async (f) => (await uploadFile(await asPage(f))).sha256));
+  const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs/pages", { pages });
+  const name = `${files.length} pages.pdf`;
+  const bytes = await fetch(`/api/blobs/${r.sha256}`, { credentials: "same-origin", headers: linkToken() ? { "x-sila-link": linkToken() } : {} }).then((x) => x.blob());
+  return { file: new File([bytes], name, { type: "application/pdf" }), up: { name, size: r.size, sha256: r.sha256, mime: r.mime } };
+}
+
+/** Why what was chosen couldn't be uploaded, said to the sender. */
+export function uploadTrouble(files: File[], tx: (en: string, ar: string) => string) {
+  if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return tx("Choose one PDF, or several photos of the pages (one photo a page).", "اختر ملف PDF واحداً، أو عدة صور للصفحات (صورة لكل صفحة).");
+  return tx("That couldn't be uploaded. Use a PDF or photos (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر الرفع. استخدم ملف PDF أو صوراً (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.");
+}

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
+import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Share2, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
@@ -11,6 +11,8 @@ import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
 import { byLink, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
+import { ShareLink } from "./share-link";
+import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { partyLabel, ReleaseModal } from "./release";
 import { autoRoute, CUSTOMS, hadEarlier, needsDoc, releasePlan, usersOf } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
@@ -40,6 +42,8 @@ type Action =
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   | { kind: "bank"; label: string }
+  /** the request link of a party that works from one: copied, in WhatsApp, or by e-mail */
+  | { kind: "share"; request: string; label: string }
 
 /**
  * `help`: a term the step turns on, explained on demand beside its title. `auto`: the importer's choice, under the step,
@@ -69,6 +73,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const [surrender, setSurrender] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const supplier = me.st.orgs[s.exporter];
   const unverified = supplier?.kyb?.refused && me.org.id !== s.exporter ? supplier : undefined;
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
@@ -83,10 +88,11 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "bank") setNaming(true);
+    else if (a.kind === "share") setSharing(!sharing);
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
     // hashchange the file's tabs follow
     if (a.kind === "link") return a.external
@@ -124,6 +130,12 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
           {plan.primary && button(plan.primary, true)}
         </div>
       )}
+      {sharing && (() => {
+        const r = me.st.requests.find((x) => x.id === (plan.secondary?.kind === "share" ? plan.secondary.request : ""));
+        if (!r) return null;
+        const url = `${location.origin}/request/?t=${r.token}`, m = requestMessage(me.st, s, r, url);
+        return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;
+      })()}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
@@ -444,8 +456,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
       body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => !!i.dueAt && new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
-      // while waiting, the one thing worth doing: let customs review the file before the goods arrive
-      secondary: shareNow ? { kind: "link", href: "#customs", label: tx("Send to customs", "أرسل إلى الجمارك") } : undefined,
+      // while waiting: the party's link, to send however it already talks; else let customs review the file before the
+      // goods arrive
+      secondary: viaLink && req?.token && (isBroker || isImporter) ? { kind: "share", request: req.id, label: tx("Share the link", "شارك الرابط") }
+        : shareNow ? { kind: "link", href: "#customs", label: tx("Send to customs", "أرسل إلى الجمارك") } : undefined,
       // and whether what comes in goes on by itself, and to whom
       ...(isImporter ? { auto: true as const } : {}),
     };

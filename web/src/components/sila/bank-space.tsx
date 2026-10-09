@@ -1,4 +1,6 @@
 "use client";
+import { ShareLink } from "./share-link";
+import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
@@ -66,6 +68,11 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرض ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {(space || owed.length > 0) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
                 </div>
+                {/* the bank's link, sent however the bank already talks */}
+                {space && last && (() => {
+                  const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
+                  return <ShareLink url={url} chat={requestChat(st, s, last, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
+                })()}
                 {!space && last?.until && <div className="text-faint">{tx(`Closed ${fmtDate(last.until, lang)}`, `أُغلقت ${fmtDate(last.until, lang)}`)}</div>}
               </li>
             );

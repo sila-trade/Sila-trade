@@ -10,9 +10,9 @@ the agencies, the posts, the document rules) and one Sila staff account. `web/te
 import through the screens: a brokerage and an importer register, confirm their e-mail, upload their papers and are
 verified by Sila; the importer appoints the broker and opens a file with a supplier abroad; the supplier sends its
 invoice, packing list, certificate of origin, inspection report and bill of lading from its link, which reach the
-importer first and the broker once the importer releases them (ADR 0014); the agent the bill names sends its arrival notice and, once the broker marks its charges paid, the delivery order; every document is in
-and checked; the licensed broker prepares and approves the declaration sheet; customs at the post sees the file. Every
-consequential act is signed, every document carries its uploaded file, and nothing is made up.
+importer first and the broker once the importer releases them (ADR 0014); every document is in and checked; the
+licensed broker prepares and approves the declaration sheet, Sila's last step (ADR 0024); customs at the post sees the
+file. Every consequential act is signed, every document carries its uploaded file, and nothing is made up.
 
 `web/tests/e2e-live/everyone.cjs` runs one import with every kind of party, each on its own screens: Sila brings in
 the head of a customs post (who adds an officer), the pre-arrival desk, PAI and PAFN; a brokerage (licensed broker and
@@ -22,10 +22,10 @@ supplier sends its documents; the forwarder drafts the house bill in Sila, the s
 on paper (an eBL is offered only between verified companies); the importer asks Burgan Bank for the credit through a
 link, the bank uploads it there, and the importer shares the shipping documents with it (the bank decides in its own
 systems); PAI checks the documents and plans its check
-before arrival and records its outcome after; the forwarder moves the arrival date, and the agent it named at Shuwaikh
-on the bill sends its arrival notice and, once its charges are paid and the original handed in, the delivery order; the clerk prepares the declaration and the
-licensed broker approves and files it; customs (officer, desk, head) sees it; the duty is paid, the release recorded,
-the goods collected.
+before arrival; the forwarder moves the arrival date, and the agent it named at Shuwaikh on the bill sends the
+delivery order once its charges are paid and the original handed in; the clerk prepares the declaration and the
+licensed broker approves it, which closes the file on Sila (the broker files it in MicroClear); customs (officer, desk,
+head) sees it.
 
 | Area | Where | Verified by |
 |---|---|---|
@@ -40,6 +40,9 @@ the goods collected.
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
 | Scans through Sila's OCR; Autofill on the sender's request, filled fields tinted, the document beside the form | `infra/ocr`, `server/src/reader/ocr.ts`, `web/src/components/sila/autofill.tsx` (ADR 0023) | `reader-rules.test.ts`; `reader.cjs` |
+| Every link goes out the way the sender talks to the party: copied, in a WhatsApp message, or in an e-mail from their own mailbox, beside Sila's e-mail (requests, the bank's link, a broker's client and an importer's broker invited to register: a one-time link of the inviter's own) | `components/sila/share-link.tsx`, `lib/sila/request-message.ts`, `POST /api/invitations/:org/link` (`server/src/routes/api.ts`) | `api.test.ts` (invitations); `p1.cjs`, `walk4.cjs`, `invite.cjs`, `appoint.cjs` |
+| A paper document photographed page by page on a phone goes in as one PDF: each photo turned upright and shrunk in the browser, joined in order on the server | `lib/live/state.ts` (`uploadChosen`), `POST /api/blobs/pages` | `api.test.ts` (uploads) |
+| A line's value is compared with Kuwait's imports like for like: at its share of the file's CIF value, once an FOB or EXW price has its freight invoice | `lib/sila/signals.ts` (`cifUplift`), `valuation.ts` | `rules.test.ts` |
 | Sila stops at the declaration: approval by the licensed broker is the last step; no filing, release, duty or port steps copied in; no arrival notice | `web/src/lib/sila/engine.ts` (`isDeclared`), `procedure.ts`, `components/sila/next-step.tsx` (ADR 0024) | `procedure.test.ts`, `closed.test.ts`; `decl.cjs`, `p4.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
 | The registry watch: a verified company's LEI record read again daily at GLEIF, a change raised to Sila's reviewers and holding the registry check | `server/src/registries/watch.ts`, `registryChanged` (ADR 0013) | `registry-watch.test.ts` |

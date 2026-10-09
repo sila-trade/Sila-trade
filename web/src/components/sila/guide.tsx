@@ -71,17 +71,18 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {
                         const wait = isLater(it, s, now), from = availableFrom(it, s);
+                        // the step names who sends: a row says it only when it is someone else; the step's date is the
+                        // row's unless it has its own
+                        const who = st.who.length === 1 && st.who[0] === it.owner ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
+                        const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
                         return (
                           <li key={it.key} className="border-b border-line last:border-b-0">
                             <button onClick={() => onOpen(it.key)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-start hover:bg-surface-2">
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
-                                <span className="block truncate text-[12px] text-muted">
-                                  {it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })}
-                                  {isOpen(it) && (wait || it.dueAt) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}
-                                </span>
+                                {(who || when) && <span className="block truncate text-[12px] text-muted">{[who, when].filter(Boolean).join(" · ")}</span>}
                               </span>
-                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : <ItemBadge it={it} />}
+                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : <ItemBadge it={it} quiet />}
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
                           </li>

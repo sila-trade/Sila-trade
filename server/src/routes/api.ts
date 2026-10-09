@@ -19,6 +19,8 @@ import { sniff } from "../lib/sniff";
 import { activePdf, clamScan } from "../lib/scan";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
+import { createAuthToken } from "../auth/tokens";
+import { PDFDocument } from "pdf-lib";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -92,6 +94,22 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { result: out.result, changed: out.changed, replay: !!out.replay };
   });
 
+  // a company invited to register, its link for the inviter to pass on themselves (copied, or sent over WhatsApp):
+  // the same one-time invitation Sila e-mails, while it waits; whoever registers from it still confirms their own e-mail
+  route("POST", "/api/invitations/:org/link", async (req) => {
+    const w = await who(pool, config, req, { write: true, link: false });
+    if (w.kind !== "seat") throw new HttpError(403, "not_from_a_link");
+    if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    const org = (req.params as { org: string }).org;
+    const { rows } = await pool.query<{ email: string }>(
+      `select o.email from orgs o join mandates m on m.data->>'state' = 'pending'
+         and ((m.importer = o.id and m.broker = $2 and m.data->>'invitedBy' = $2) or (m.broker = o.id and m.importer = $2))
+       where o.id = $1 and not o.member and o.email is not null limit 1`, [org, w.org.id]);
+    if (!rows[0]) throw new HttpError(404, "not_found");
+    const token = await createAuthToken(pool, "client-invite", { email: rows[0].email, data: { org } });
+    return { url: `${config.PUBLIC_URL}/register/?invite=${encodeURIComponent(token)}` };
+  });
+
   // live notice of changes: the screen refetches its state when something it shows changed
   route("GET", "/api/events", async (req, reply) => {
     const w = await who(pool, config, req);
@@ -145,6 +163,30 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     reply.code(201);
     return { sha256: sha, size: buf.length, mime };
   }, { bodyLimit: MAX_UPLOAD });
+
+  // a paper document photographed page by page (on a phone): its photos, uploaded each as above, joined into one PDF in
+  // the order given, a page each at A4 width, kept as the document's file
+  route("POST", "/api/blobs/pages", async (req, reply) => {
+    const w = await who(pool, config, req, { write: true });
+    if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    const b = z.object({ pages: z.array(z.string().regex(/^[0-9a-f]{64}$/)).min(2).max(30) }).safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid", "body is { pages: [sha256, ...] }, 2 to 30 photos");
+    const pdf = await PDFDocument.create();
+    for (const sha of b.data.pages) {
+      if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2", [sha, uploader(w)])).rowCount) throw new HttpError(422, "unknown_file");
+      const f = await readBlob(pool, sha);
+      if (!f || (f.mime !== "image/jpeg" && f.mime !== "image/png")) throw new HttpError(415, "unsupported_file", "Photos as JPEG or PNG");
+      const img = f.mime === "image/png" ? await pdf.embedPng(f.bytes) : await pdf.embedJpg(f.bytes);
+      const h = (img.height * 595) / img.width;
+      pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
+    }
+    const bytes = Buffer.from(await pdf.save());
+    if (bytes.length > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    await storeBlob(pool, sha, bytes, "application/pdf", uploader(w));
+    reply.code(201);
+    return { sha256: sha, size: bytes.length, mime: "application/pdf" };
+  });
 
   route("GET", "/api/blobs/:sha", async (req, reply) => {
     const w = await who(pool, config, req);
