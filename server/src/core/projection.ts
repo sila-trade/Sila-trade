@@ -121,7 +121,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
 
   if (v.kind === "seat") {
     st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
-    st.verifications = admin ? await rows(q, "verifications", "true", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
+    st.verifications = admin ? await rows(q, "verifications", "org not in (select id from orgs where data->'removed' is not null)", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
       ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
     }));
     st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
@@ -149,7 +149,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // eBLs received from other platforms that their holder hasn't attached to a file yet
   if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) for (const d of await rows<State["docs"][string]>(q, "docs", "shipment is null and type = 'EBL' and data->'ebl'->>'holder' = $1", [v.org])) st.docs[d.id] = d;
 
-  // the companies: the directory (everyone who isn't a trader or a bank), and every trader and bank the viewer deals with
+  // the companies: the directory (everyone who isn't a trader or a bank, nor removed), and every trader and bank the viewer deals with
   // (a bank is named by the importer that shared a file with it, its contact with it). A brokerage someone invited that
   // hasn't registered is that someone's contact, not the directory's: only those who deal with it see it.
   const traders = new Set<string>([
@@ -158,7 +158,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
     ...st.verifications.map((x) => x.org), ...(st.asked ?? []).map((x) => x.exporter), v.org,
   ]);
-  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false)) or id = any($1)", [[...traders]]);
+  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or id = any($1)", [[...traders]]);
   // the directory of the viewer's own world (a government body is in both); those it deals with are its world's anyway
   for (const o of orgs) if (admin || sim === null || traders.has(o.id) || shared(o) || !!o.sim === sim) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files

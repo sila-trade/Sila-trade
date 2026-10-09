@@ -391,7 +391,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || m.state === "ended") && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
   const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
-  const onSila = changing ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !known.has(o.id) && o.id !== s.broker);
+  const onSila = changing ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !known.has(o.id) && o.id !== s.broker);
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "sila" } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : "wait", id: s.awaitingBroker }
@@ -502,8 +502,8 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const fromInvoice = !!docOf(st, s, "INV")?.lines?.length;
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   const goodsOk = fromInvoice || (!!kw && !kw.some((l) => l.prohibited.length));
-  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter");
-  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
+  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed);
+  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   // by sea, the agent at the port of discharge who issues the delivery order, until it has sent something

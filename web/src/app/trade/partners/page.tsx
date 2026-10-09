@@ -36,9 +36,9 @@ export default function Partners() {
   const importer = me.org.profile === "importer";
   const mandates = st.mandates.filter((m) => m.importer === me.org.id);
   // brokerages on Sila, verified or with their papers being checked (their documents show them as pending meanwhile)
-  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !mandates.some((m) => m.broker === o.id && m.state === "active"));
+  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !mandates.some((m) => m.broker === o.id && m.state === "active"));
   const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
-  const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter(Boolean);
+  const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter((o) => o && !o.removed);
 
   return (
     <>

@@ -130,10 +130,10 @@ function Wizard() {
   const last = keys.length - 1;
 
   // what the company already has on Sila
-  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter");
+  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed);
   const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
   const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
-  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
+  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
   const fwdOk = f.forwarder !== "__new" || (!!f.fwdName.trim() && isEmail(f.fwdEmail) && !!f.fwdCountry);
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
@@ -142,7 +142,7 @@ function Wizard() {
   const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && (m.state === "pending" || m.state === "ended") && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
     .sort((x, y) => (x.state === y.state ? 0 : x.state === "pending" ? 1 : -1)).map((m) => [m.broker, m])).values()];
   // any other brokerage registered on Sila, picked from the list only when asked for (the shortlist is the importer's own)
-  const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !brokers.some((m) => m.broker === o.id) && !ownBrokers.some((m) => m.broker === o.id));
+  const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !brokers.some((m) => m.broker === o.id) && !ownBrokers.some((m) => m.broker === o.id));
   // brokerages the importer invited that haven't registered yet, or asked and that haven't answered: a file can wait
   // for one, and goes to it once it has registered, the importer signed and it accepted
   const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && st.orgs[m.broker] && ((m.state === "pending" && !st.orgs[m.broker].member) || m.state === "requested"));

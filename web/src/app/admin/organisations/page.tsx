@@ -4,7 +4,8 @@ import { Badge, btn, Card, cx, field, label, Modal, PageHeader, Tabs, Td, Th } f
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { addOrg, addPersonAt, editOrg, suspendOrg } from "@/lib/sila/store";
+import { addOrg, addPersonAt, editOrg, removeOrg, suspendOrg } from "@/lib/sila/store";
+import { canRemoveOrg } from "@/lib/sila/policy";
 import type { Org, OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
@@ -18,6 +19,7 @@ export default function Organisations() {
   const [tab, setTab] = useState<OrgKind | "all">("all");
   const [edit, setEdit] = useState<Org | null>(null);
   const [suspend, setSuspend] = useState<Org | null>(null);
+  const [remove, setRemove] = useState<Org | null>(null);
   const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "" });
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
@@ -27,7 +29,8 @@ export default function Organisations() {
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   if (!me) return null;
   const st = me.st;
-  const orgs = Object.values(st.orgs);
+  // a company Sila removed is gone from the list (its record stays in the audit log)
+  const orgs = Object.values(st.orgs).filter((o) => !o.removed);
   const list = orgs.filter((o) => tab === "all" || o.kind === tab);
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
@@ -65,6 +68,7 @@ export default function Organisations() {
                 {o.suspended
                   ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
                   : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{tx("Suspend", "تعليق")}</button>}
+                {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className="font-medium text-muted hover:text-bad">{tx("Remove", "إزالة")}</button>}
               </div>}
             </li>
           ))}
@@ -86,6 +90,7 @@ export default function Organisations() {
                     {o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
                       : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{tx("Suspend", "تعليق")}</button>}
+                    {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className="font-medium text-muted hover:text-bad">{tx("Remove", "إزالة")}</button>}
                   </div>}</Td>
                 </tr>
               ))}
@@ -142,6 +147,12 @@ export default function Organisations() {
         <p className="mb-3 text-[13px] text-muted">{tx("Its people can't act in Sila until you reinstate it. The company sees the reason.", "لا يستطيع موظفوها العمل في صلة حتى تعيد تفعيلها، وترى الشركة السبب.")}</p>
         <label className={label} htmlFor="o-why">{tx("Reason", "السبب")}</label>
         <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Commercial registration expired", "مثال: انتهى السجل التجاري")} />
+      </Modal>
+      <Modal open={!!remove} onClose={() => setRemove(null)} title={tx(`Remove ${remove ? L(remove.short) : ""} from Sila?`, `إزالة ${remove ? L(remove.short) : ""} من صلة؟`)}
+        footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (remove) removeOrg(me.actor, remove.id, why); setRemove(null); }} className={btn.danger}>{tx("Remove", "إزالة")}</button></>}>
+        <p className="mb-3 text-[13px] text-muted">{tx("It goes from every list. Its people's access and its links end, and its own files are cancelled; everyone on them is told. Its e-mail can register again.", "تختفي من كل القوائم، وتنتهي صلاحيات موظفيها وروابطها، وتُلغى ملفاتها ويُبلَّغ كل من عليها. ويمكن لبريدها التسجيل من جديد.")}</p>
+        <label className={label} htmlFor="o-rm">{tx("Reason", "السبب")}</label>
+        <input id="o-rm" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Registered by mistake", "مثال: سُجّلت بالخطأ")} />
       </Modal>
     </>
   );

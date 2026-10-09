@@ -1,7 +1,10 @@
 import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
+import { keycloakOn } from "../auth/accounts";
+import { deleteKcUser } from "../auth/kc-admin";
 import { createAuthToken } from "../auth/tokens";
+import type { Config } from "../config";
 import { queueJob, queueTransfer } from "../dcsa/queue";
 import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
@@ -11,7 +14,8 @@ import { HttpError, type Caller } from "./execute";
 // links by e-mail, a client's invitation to register carries a token instead of the company's id, and an eBL sent to
 // another platform is queued for the transfer worker.
 
-export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string };
+/** `config`: where Keycloak is, for a hook that changes sign-ins (the API passes it; a system round needs none) */
+export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string; config?: Config };
 type Hook = (c: HookCtx) => Promise<void>;
 
 /**
@@ -64,6 +68,28 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by });
 }
 
+/**
+ * A company Sila removed: its people's sign-ins go (one who still works for another company keeps theirs), with their
+ * sessions and the links Sila e-mailed them; nothing still waiting to go out leaves for it. Its address can register
+ * again; Keycloak's sign-in goes too, so the same address starts afresh.
+ */
+async function removed({ q, args, config: kc }: HookCtx) {
+  const org = args[0] as string;
+  await q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1)", [org]);
+  await q.query("update auth_tokens set used_at = now() where used_at is null and (data->>'org' = $1 or data->>'person' in (select id from people where org = $1))", [org]);
+  const gone = (await q.query<{ id: string; kc_id: string | null }>(
+    `select u.id, u.kc_id from users u where u.id in (select user_id from people where org = $1 and user_id is not null)
+       and not exists (select 1 from people p where p.user_id = u.id and not p."left")`, [org])).rows;
+  if (!gone.length) return;
+  const ids = gone.map((u) => u.id);
+  await q.query("delete from sessions where user_id = any($1)", [ids]);
+  await q.query("update auth_tokens set used_at = now() where used_at is null and user_id = any($1)", [ids]);
+  await q.query("update people set user_id = null where user_id = any($1)", [ids]);
+  await q.query("delete from passkeys where user_id = any($1)", [ids]);
+  await q.query("delete from users where id = any($1)", [ids]);
+  if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await deleteKcUser(kc, u.kc_id).catch(() => undefined);
+}
+
 async function transfer({ q, st, args }: HookCtx) {
   const doc = st.docs[args[1] as string];
   if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
@@ -81,6 +107,7 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   addMember: invitePerson,
   addPersonAt: invitePerson,
   changeEmail: emailChanged,
+  removeOrg: removed,
 };
 
 /** What the server adds to a command's result before it is written: one-time links in the e-mails it sends. */

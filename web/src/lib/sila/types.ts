@@ -27,6 +27,9 @@ export type Org = {
   eblTerms?: string;
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
   suspended?: { at: string; reason: string };
+  /** Removed from Sila by its staff (registered by mistake, a duplicate, a test): out of every list, its people's access
+   * ended; the record stays for the audit. */
+  removed?: { at: string; reason: string };
   /** A government agency: the agencies it answers for, by KGAC's numbers in Kuwait's tariff (PAFN 2; PAI 5, 51–53). */
   agencies?: number[];
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */

@@ -139,6 +139,9 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+/** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */
+export const canRemoveOrg = (st: St, a: Actor, org: string) =>
+  isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
 export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */

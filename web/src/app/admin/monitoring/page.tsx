@@ -39,11 +39,11 @@ export default function MonitoringPage() {
   const st = me.st;
   // every party Sila checks, the riskiest first
   const rank = { high: 0, medium: 1, low: 2 } as const;
-  const orgs = Object.values(st.orgs).filter(ddChecked).sort((a, b) => rank[riskOf(a)!.risk] - rank[riskOf(b)!.risk] || L(a.short).localeCompare(L(b.short)));
+  const orgs = Object.values(st.orgs).filter((o) => !o.removed && ddChecked(o)).sort((a, b) => rank[riskOf(a)!.risk] - rank[riskOf(b)!.risk] || L(a.short).localeCompare(L(b.short)));
   // due diligence's findings waiting for a reviewer
   const findings = orgs.flatMap((o) => openFindings(o).map((c) => ({ o, c })));
   // what monitoring found on any company: on a foreign company's checks, or (sanctions screening) on the company itself
-  const alerts = Object.values(st.orgs).flatMap((o) => alertsOf(o).map((a) => ({ o, a }))).sort((x, y) => Number(y.a.state === "open") - Number(x.a.state === "open") || y.a.at.localeCompare(x.a.at));
+  const alerts = Object.values(st.orgs).filter((o) => !o.removed).flatMap((o) => alertsOf(o).map((a) => ({ o, a }))).sort((x, y) => Number(y.a.state === "open") - Number(x.a.state === "open") || y.a.at.localeCompare(x.a.at));
   // the last screening: when the server last checked the lists (the real product), or this morning's run (the demo)
   const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
   const open = alerts.filter((x) => x.a.state === "open").length + findings.length;

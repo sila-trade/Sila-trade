@@ -404,7 +404,7 @@ function BlAction({ s, token }: { s: Shipment; token: string }) {
 function AskLine({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && o.country !== "KW");
+  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && o.country !== "KW");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ line: lines[0]?.id ?? "__new", name: "", email: "", country: s.origin.country });
   const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));

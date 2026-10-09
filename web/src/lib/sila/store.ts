@@ -274,6 +274,7 @@ export const changeAccount = (a: Actor, ...args: Args<"changeAccount">) => { com
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => { command("decideVerification", a, ...args); };
 export const resolveReview = (a: Actor, ...args: Args<"resolveReview">) => { command("resolveReview", a, ...args); };
 export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => { command("suspendOrg", a, ...args); };
+export const removeOrg = (a: Actor, ...args: Args<"removeOrg">) => { command("removeOrg", a, ...args); };
 export const editOrg = (a: Actor, ...args: Args<"editOrg">) => { command("editOrg", a, ...args); };
 export const addRule = (a: Actor, ...args: Args<"addRule">) => { command("addRule", a, ...args); };
 export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => { command("toggleRule", a, ...args); };

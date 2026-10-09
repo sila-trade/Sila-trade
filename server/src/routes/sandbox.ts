@@ -46,7 +46,7 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
   route("GET", "/api/sandbox/parties", async (req) => {
     const { admin } = await adminOf(req);
     // the simulation's parties only (core/world.ts): a real company's people, and real officers, sign in themselves
-    const orgs = (await pool.query<{ data: Org }>(`select o.data from orgs o where not ${REAL_ORG("o.")} order by o.id`)).rows.map((r) => r.data);
+    const orgs = (await pool.query<{ data: Org }>(`select o.data from orgs o where not ${REAL_ORG("o.")} and o.data->'removed' is null order by o.id`)).rows.map((r) => r.data);
     // Sila's own people are real too: an admin sees only their own seat among them
     const people = (await pool.query<{ data: Person; user_id: string | null }>(`select p.data, p.user_id from people p where not p."left" and (not ${REAL_OFFICER("p.")} or p.id = $1) order by p.id`, [admin.person.id])).rows;
     const links = (await pool.query<{ data: { token: string; shipment: string; to: string; state: string } }>("select data from requests where state <> 'closed' order by id")).rows.map((r) => r.data);

@@ -126,7 +126,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     }
     // a consequential act goes only with the signature made for it
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
-    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined });
+    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
     // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
     if (name === "giveKyb" && w.caller.kind === "link" && out.changed && !out.replay) {

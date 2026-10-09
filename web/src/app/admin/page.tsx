@@ -100,7 +100,7 @@ export default function AdminHome() {
     const from = today.getTime() - (13 - i) * 864e5;
     return docs.filter((d) => { const t = new Date(d.at).getTime(); return t >= from && t < from + 864e5; }).length;
   });
-  const orgs = Object.values(st.orgs);
+  const orgs = Object.values(st.orgs).filter((o) => !o.removed);
   const byKind = [
     { key: "trading", label: tx("Trading companies", "شركات تجارية"), n: orgs.filter((o) => o.kind === "trading").length },
     { key: "broker", label: tx("Brokerages", "مكاتب تخليص"), n: orgs.filter((o) => o.kind === "broker").length },

@@ -14,6 +14,7 @@ import { appendEvents } from "../ledger/events";
 import { queueWorkflowMails } from "../mail/burst";
 import { queueMeasure } from "../reader/queue";
 import { HOOKS, PREPARE } from "./hooks";
+import type { Config } from "../config";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
 import { checkWorlds } from "./world";
@@ -86,7 +87,7 @@ function checkLinkScope(slice: Slice, caller: Caller) {
   }
 }
 
-export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string } = {}): Promise<Outcome> {
+export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
   const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
@@ -147,7 +148,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
         if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind !== "system" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}) }, changes });
-        await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
+        await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "", config: opts.config });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
         // its e-mails, without bursts (mail/burst.ts)

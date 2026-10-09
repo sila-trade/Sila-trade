@@ -16,7 +16,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canAddOrg, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canAddOrg, canRemoveOrg, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -156,6 +156,8 @@ const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined
  * link to their request for that file, and keeps a record of the e-mail on the file.
  */
 function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
+  // a company Sila removed hears nothing more
+  if (st.orgs[org]?.removed) return;
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
   const id = href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
@@ -940,7 +942,7 @@ function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carri
   const o = st.orgs[id];
   // a browser holds only the companies its viewer sees (one just invited isn't among them yet): the server judges
   if (!o) return partialState();
-  if (!inWorld(o, sim)) return false;
+  if (o.removed || !inWorld(o, sim)) return false;
   if (role === "bank") return o.kind === "bank";
   // a shipping line or agent, or a forwarder that issues its own bill and acts as the agent here
   if (role === "carrier") return o.kind === "carrier" || (o.kind === "trading" && o.profile === "forwarder");
@@ -956,7 +958,7 @@ function named(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: b
 function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: boolean): string | undefined {
   if (typeof x === "string") return nameable(st, x, kind, sim) ? x : undefined;
   const email = x.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).find((o) => o.kind === kind && o.email.trim().toLowerCase() === email && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.kind === kind && !o.removed && o.email.trim().toLowerCase() === email && inWorld(o, sim));
   if (known) return known.id;
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
@@ -1563,7 +1565,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
 function licensedBank(st: State, a: Actor, bank: string | NewParty) {
   if (typeof bank === "string" || simOf(st, a) || fabricating()) return;
   const email = bank.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).some((o) => o.kind === "bank" && o.email.trim().toLowerCase() === email && !o.sim);
+  const known = Object.values(st.orgs).some((o) => o.kind === "bank" && !o.removed && o.email.trim().toLowerCase() === email && !o.sim);
   if (known) return;
   const licensed = kwBank(bank.name);
   need(!!licensed, "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
@@ -1938,7 +1940,7 @@ export function endMandate(st: State, a: Actor, id: string) {
 export function inviteOrg(st: State, a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" = "exporter"): string {
   // the same company, by its e-mail, is invited once: its later files go to the same record
   const sim = simOf(st, a);
-  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile && !o.removed && inWorld(o, sim));
   if (known) return known.id;
   const id = newOrgId();
   {
@@ -1981,7 +1983,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   need(!s || (s.importer === a.org && !s.broker && !s.cancelled), "has_broker", "Only your own file with no broker yet waits for a broker you invite", "لا ينتظر المخلّصَ المدعو إلا ملفك الذي لا مخلّص له بعد");
   // the same brokerage, by its e-mail, is one record; one on Sila already is appointed, not invited
   const sim = simOf(st, a);
-  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && o.email.trim().toLowerCase() === email.trim().toLowerCase() && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && o.email.trim().toLowerCase() === email.trim().toLowerCase() && inWorld(o, sim));
   need(!known?.member, "on_sila", "This brokerage is on Sila already: appoint it", "مكتب التخليص هذا في صلة بالفعل: فوّضه");
   const id = known?.id ?? newOrgId();
   const n = { en: name.trim(), ar: name.trim() };
@@ -2091,7 +2093,7 @@ export type Registration = {
  */
 export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string, sim?: boolean): { org: string; person: string } {
   // invited: a broker's client company, or an importer's broker, waiting to be completed
-  const invited = invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
+  const invited = invite && st.orgs[invite] && !st.orgs[invite].member && !st.orgs[invite].removed && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
   const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
   const inSim = invited ? !!st.orgs[invited].sim : !!sim;
   {
@@ -2198,7 +2200,7 @@ export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email:
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   const email = d.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).find((o) => o.kind === d.kind && o.email.trim().toLowerCase() === email && !o.sim);
+  const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email && !o.sim);
   if (known) return known.id;
   const id = newOrgId();
   const name = { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
@@ -3260,6 +3262,42 @@ export function suspendOrg(st: State, a: Actor, id: string, reason: string | nul
   audit(st, a, "admin", b(`${reason ? "Suspended" : "Reinstated"} ${o.short.en}${reason ? `: ${reason.trim()}` : ""}`, `${reason ? "علّق" : "أعاد تفعيل"} ${o.short.ar}${reason ? `: ${reason.trim()}` : ""}`));
 }
 
+/**
+ * Sila removes a company from the platform: one registered by mistake, a duplicate, a test. It goes from every list and
+ * picker; its people's access ends, its links stop, its appointments end and its own files are cancelled, everyone on
+ * them told. Its record stays for the audit, and its address can register or be invited again as a new company.
+ */
+export function removeOrg(st: State, a: Actor, id: string, reason: string) {
+  need(canRemoveOrg(st, a, id), "not_removable", "Sila removes companies on the platform, not customs, the agencies or Sila itself", "تزيل صلة الشركات على المنصة، لا الجمارك ولا الجهات ولا صلة نفسها");
+  const why = reason.trim();
+  need(why, "no_reason", "Say why the company is removed", "اذكر سبب إزالة الشركة");
+  const o = st.orgs[id], at = now(), note = { en: why, ar: why };
+  // its people are told, while they still work there (a company on links only has nothing to open)
+  if (!byLink(st, id)) notify(st, wsOf(st, id), id, b("Your company was removed from Sila", "أُزيلت شركتكم من صلة"), note, "/", { mail: "account" });
+  o.removed = { at, reason: why };
+  o.suspended = { at, reason: why };
+  for (const p of Object.values(st.people)) if (p.org === id && !p.left) { p.left = at; dropCheck(st, p); }
+  for (const m of st.mandates) if ((m.importer === id || m.broker === id) && m.state !== "ended") {
+    if (m.state === "requested") for (const s of askedFiles(st, m.importer, m.broker)) delete s.awaitingBroker;
+    m.state = "ended";
+  }
+  for (const r of st.requests) if ((r.to === id || r.from === id) && r.state !== "done") r.state = "done";
+  for (const s of st.shipments) {
+    if (s.cancelled || !(partiesOf(s).includes(id) || s.line === id || s.awaitingBroker === id)) continue;
+    if (s.awaitingBroker === id) delete s.awaitingBroker;
+    if (s.importer === id) {
+      s.cancelled = { at, by: a.person, reason: note };
+      for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
+      addEvent(s, at, b(`File cancelled: ${o.short.en} was removed from Sila`, `أُلغي الملف: أُزيلت ${o.short.ar} من صلة`), nameOf(st, a));
+      tellParties(st, s, id, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), b(`${o.short.en} was removed from Sila.`, `أُزيلت ${o.short.ar} من صلة.`), "update");
+    } else {
+      recheck(st, s);
+      tellParties(st, s, id, b(`${o.short.en} was removed from Sila · ${s.id}`, `أُزيلت ${o.short.ar} من صلة · ${s.id}`), b("Name another company in its place.", "سمِّ شركة أخرى مكانها."), "update");
+    }
+  }
+  audit(st, a, "admin", b(`Removed ${o.short.en}: ${why}`, `أزال ${o.short.ar}: ${why}`));
+}
+
 export type OrgDetails = {
   name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string;
   street?: string; postCode?: string; carrierCode?: string; carrierProvider?: "SMDG" | "NMFTA"; terms?: string;
@@ -3468,7 +3506,7 @@ const RAW = {
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
-  decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
+  decideVerification, resolveReview, suspendOrg, removeOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,
 } as const;
 
