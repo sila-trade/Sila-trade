@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 6 Oct 2026, night. How to run, deploy, watch and test
+The single resume point for the build (research/23). Updated 9 Oct 2026. How to run, deploy, watch and test
 Sila: `README.md`. What runs on its own, how much it holds and what waits on a decision: `READINESS.md`.
 
 ## Where it stands
@@ -285,6 +285,23 @@ warehouse); the port's steps out of turn. A step past a flag is fine when the fi
   in Sila's e-mail (`server/test/sign.test.ts`). Database edits left in the server tests prove the database refuses or
   detects them (append-only tables, the ledger), stand in for the passing of time, or rebuild what an older release
   left behind.
+
+## Security review (8–9 October 2026)
+
+A review of the whole app traced 120 findings through the code. Fixed on 9 October, each with its test: script
+injection on the signing window's last page; account takeover from a request link; an unconfirmed account catching an
+invitation; links and e-mails between two parties seen by everyone on the file; the importer recording a bank's
+decisions (a bank is named by an address at its own domain and signs on its link with a code e-mailed there); a PDF
+that froze the active-content check; the reader's quadratic grouping and endless retries; the client choosing its own
+IP address (`TRUST_PROXY=2` on the hosted app); every command loading every non-trading company; e-mail bursts. What is
+still open, worst first, with the fix proposed for each: `docs/compliance/SECURITY_BACKLOG.md`.
+
+The live suites run locally on 9 October: the bank signs the credit with the e-mailed code through the screens
+(`everyone.cjs`), and a supplier and a forwarder get their accounts from the e-mailed link (`everyone-ebl.cjs`). Some of
+their later steps were already failing on 8 October and still expect what the product no longer does since the
+declaration became Sila's last step: `live.cjs` and `everyone.cjs` look for the certificate of conformity on the file,
+`everyone.cjs` for the forwarder's freight invoice before the declaration, and `everyone-ebl.cjs` for a supplier
+verification Sila's reviewer no longer has. They need updating to the product.
 
 ## Next
 

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import net from "node:net";
+import path from "node:path";
+import zlib from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { activePdf, clamScan } from "../src/lib/scan";
@@ -43,6 +46,35 @@ describe("active content in PDFs", () => {
   it("judges a PDF it can't parse on its raw bytes", async () => {
     expect(await activePdf(Buffer.from("%PDF-1.7\n garbage /Launch /F (cmd) ", "latin1"))).toContain("a launch action");
     expect(await activePdf(Buffer.from("%PDF-1.7\n garbage only", "latin1"))).toEqual([]);
+  });
+});
+
+describe("the check's own cost and blind spots", () => {
+  it("refuses a file of stream starts with no ends, in linear time", async () => {
+    // once quadratic: about 3 minutes at 2 MB, hours at the 25 MB upload limit, the whole server stalled meanwhile; and
+    // kept, it would stall the PDF builds that read it later
+    const bomb = Buffer.from("%PDF-1.4\n" + "stream\n".repeat(400_000), "latin1");
+    const t = Date.now();
+    expect(await activePdf(bomb)).toEqual(["an incomplete part (the file may be damaged)"]);
+    expect(Date.now() - t).toBeLessThan(3000);
+  });
+
+  it("refuses an object stream that decompresses past the cap, without decompressing it all", async () => {
+    const data = zlib.deflateSync(Buffer.alloc(80 * 1024 * 1024));
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.5\n4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length " + data.length + " >>\nstream\n", "latin1"), data, Buffer.from("\nendstream\nendobj\n%%EOF\n", "latin1")]);
+    expect(await activePdf(pdf)).toEqual(["compressed contents too large to check"]);
+  });
+
+  it("finds a script kept in an object stream even where the PDF can't be parsed whole", async () => {
+    const inner = zlib.deflateSync(Buffer.from("5 0 << /S /JavaScript /JS (app.alert(1)) >>", "latin1"));
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.5\n4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode >>\nstream\n", "latin1"), inner, Buffer.from("\nendstream\nendobj\ntrailer garbage", "latin1")]);
+    expect(await activePdf(pdf)).toContain("JavaScript");
+  });
+
+  it("refuses a PDF whose object streams are encrypted: what they hold can't be checked", async () => {
+    // AES-128, its JavaScript inside the encrypted object streams: passed before
+    const pdf = readFileSync(path.join(import.meta.dirname, "fixtures/pdf/secured-aes128-script.pdf"));
+    expect(await activePdf(pdf)).toEqual(["protected (encrypted) contents"]);
   });
 });
 

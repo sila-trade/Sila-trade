@@ -3,8 +3,9 @@ import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { createAuthToken } from "../auth/tokens";
 import { queueJob, queueTransfer } from "../dcsa/queue";
+import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
-import type { Caller } from "./execute";
+import { HttpError, type Caller } from "./execute";
 
 // What the server does beside the rules when a command lands, in the same transaction: invitations become one-time
 // links by e-mail, a client's invitation to register carries a token instead of the company's id, and an eBL sent to
@@ -43,6 +44,13 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
   if (!p?.email) return;
+  // a company's invitations, a day: fewer before Sila has verified it (Sila's own staff add the first person at
+  // customs and the agencies, and aren't counted)
+  if (caller.kind === "seat" && caller.ws !== "admin") {
+    const org = st.orgs[p.org];
+    const max = org?.verified === "verified" || org?.kind === "customs" || org?.kind === "agency" ? INVITES_DAILY.verified : INVITES_DAILY.unverified;
+    if ((await bump(q, `invite:${p.org}`, 86_400)) > max) throw new HttpError(429, "too_many_invitations", "the company's invitations for today are used up; try again tomorrow");
+  }
   const token = await createAuthToken(q, "invite", { email: p.email, person: p.id });
   const by = st.people[caller.actor.person]?.name ?? st.orgs[caller.actor.org]?.short ?? { en: "Sila", ar: "صلة" };
   await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by });

@@ -70,7 +70,8 @@ const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spe
 export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
-  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { link: true }),
+  // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
+  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
@@ -183,7 +184,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addPaper: spec(t(docType, file, stated), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
-  inviteBroker: spec(t(text(200), email, id.optional()), (a) => (a[2] ? { files: [a[2] as string] } : {}), { ws: ["trade"] }),
+  // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments
+  inviteBroker: spec(t(text(200), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] }), { ws: ["trade"] }),
   acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
@@ -200,9 +202,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
 
   // ---- messages and notices
+  // with the sender's messages to that company still unread: one e-mail until the conversation is read
   sendMessage: spec(t(id, bi, id.optional(), docType.optional()), (a, actor) => a[2]
-    ? { files: [a[2] as string], orgs: [a[0] as string] }
-    : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }] }, { link: true }),
+    ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org } }
+    : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }], messagesTo: { to: a[0] as string, from: actor.org } }, { link: true }),
   readMessages: spec(t(id, id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
   markRead: spec(t(z.enum(["trade", "broker", "customs", "agency", "admin"])), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 

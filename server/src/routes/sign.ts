@@ -3,11 +3,13 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import { beginSigning, finishSigning, type Proof } from "../auth/signing";
 import type { Config } from "../config";
+import type { Bus } from "../http/bus";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
 
-// Signing over HTTP: begin (the statement the screen shows, fixed and hashed) and finish (a typed name on a link, or
-// the re-authentication at Keycloak routes/oidc.ts took). A signature is then sent with its command (routes/api.ts).
+// Signing over HTTP: begin (the statement the screen shows, fixed and hashed) and finish (a typed name on a link, with
+// the e-mailed code on a bank's, or the re-authentication at Keycloak routes/oidc.ts took). A signature is then sent
+// with its command (routes/api.ts).
 
 const statement = z.object({
   title: z.string().trim().min(1).max(300),
@@ -16,9 +18,10 @@ const statement = z.object({
 const proof = z.discriminatedUnion("method", [
   z.object({ method: z.literal("idp") }),
   z.object({ method: z.literal("name"), name: z.string().max(200) }),
+  z.object({ method: z.literal("code"), name: z.string().max(200), code: z.string().max(12) }),
 ]);
 
-export function signRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus?: Bus) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const parse = <T>(schema: z.ZodType<T>, req: FastifyRequest) => {
@@ -28,7 +31,10 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   };
   route("POST", "/api/sign/begin", async (req) => {
     const w = await who(pool, config, req, { write: true });
-    return beginSigning(pool, config, w, parse(statement, req), { ip: req.ip, userAgent: req.headers["user-agent"] });
+    const begun = await beginSigning(pool, config, w, parse(statement, req), { ip: req.ip, userAgent: req.headers["user-agent"] });
+    // a bank's code goes out now, not with the mailer's next round
+    if (begun.methods.includes("code")) bus?.wakeMailer();
+    return begun;
   });
 
   route("POST", "/api/sign/finish", async (req) => {

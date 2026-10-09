@@ -73,3 +73,20 @@ describe("the state a viewer reads", () => {
     if (other) expect((await projection(pool, gulf, { files: [other] })).shipments.some((s) => s.id === other)).toBe(false);
   });
 });
+
+describe("what one company sends another", () => {
+  it("stays between the two: a request's link and Sila's e-mail to a supplier reach neither the broker nor customs", async () => {
+    const imp = await projection(pool, { kind: "seat", ws: "trade", org: "gulf", person: "p-fatima" });
+    const req = imp.requests.find((r) => r.shipment === "SF-26-0412" && r.from === "gulf" && r.to === "ningbo")!;
+    expect(req.token).toBeTruthy();
+    // the broker on the same file, and customs at its post: the request shows, its link doesn't
+    const broker = await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" });
+    expect(broker.requests.find((r) => r.id === req.id)?.token ?? "").toBe("");
+    // e-mails: each company has only those Sila sent it
+    const mailed = (await pool.query<{ to_org: string }>("select to_org from mails where data->>'person' is null and shipment = 'SF-26-0412'")).rows;
+    expect(mailed.length).toBeGreaterThan(0);
+    const customs = await projection(pool, { kind: "seat", ws: "customs", org: "kgac", person: "p-fahad" });
+    for (const [v, org] of [[imp, "gulf"], [broker, "mirqab"], [customs, "kgac"]] as const) expect(v.mails.every((m) => m.to === org), org).toBe(true);
+    expect(customs.mails.some((m) => m.shipment === "SF-26-0412" && m.to === "ningbo")).toBe(false);
+  });
+});

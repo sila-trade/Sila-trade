@@ -239,6 +239,26 @@ describe("invitations", () => {
     // registered: there is no invitation left to send
     expect((await imp.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
   });
+  it("an account someone made with an address but never confirmed doesn't catch that address's invitation", async () => {
+    // someone registers with an address Sila will later invite, and never confirms it
+    const squat = new Browser();
+    const reg = await squat.call("POST", "/api/auth/register", { kind: "trading", company: { name: "Squat Trading", cr: "CR-990011", city: "Kuwait City", email: "info@squat.example", licence: "IL-2026-99" }, person: { name: "Not Hessa", role: "Owner", email: "hessa@gulfhorizon.com.kw" }, password: "squatters-password-2026" });
+    expect(reg.statusCode, reg.body).toBe(201);
+    // the company then invites its real colleague at that address
+    const admin = new Browser();
+    await admin.login("fatima@gulfhorizon.com.kw");
+    expect((await admin.cmd("addMember", [{ name: "Hessa Al-Mutairi", email: "hessa@gulfhorizon.com.kw", title: "Imports" }])).json().changed).toBe(true);
+    const token = tokenIn(await lastLink("hessa@gulfhorizon.com.kw"));
+    const hessa = new Browser();
+    // the invitation asks for a password of her own, as for anyone new
+    expect((await hessa.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json().existing).toBe(false);
+    expect((await hessa.call("POST", "/api/auth/invite/accept", { token })).json().error).toBe("password_needed");
+    expect((await hessa.call("POST", "/api/auth/invite/accept", { token, password: "orchard-lamp-river-2026" })).statusCode).toBe(200);
+    // the squatter's password no longer opens anything; hers does
+    expect((await new Browser().login("hessa@gulfhorizon.com.kw", "squatters-password-2026")).ok).toBe(false);
+    expect((await hessa.login("hessa@gulfhorizon.com.kw", "orchard-lamp-river-2026")).ok).toBe(true);
+    expect((await hessa.call("GET", "/api/state")).json().me.org).toBe("gulf");
+  });
   it("an admin adds a colleague, who sets a password from the e-mail and works in the same company", async () => {
     const admin = new Browser();
     await admin.login("fatima@gulfhorizon.com.kw");
@@ -309,15 +329,23 @@ describe("request links", () => {
     expect(file).toMatch(/^SF-\d{2}-\d{5}$/);
     const link = ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
     expect(link.length).toBeGreaterThanOrEqual(20);
+    // holding the link is not holding the mailbox: asking for the account only sends the company's contact a link
     const s = new Browser();
     const r = await s.call("POST", "/api/auth/claim", { link, name: "Somsak Chai", password: "rubber-trade-pass-2026" });
     expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toEqual({ sent: true });
+    expect((await pool.query("select 1 from users where lower(email) = 'sales@bkkrubber.example'")).rowCount).toBe(0);
+    const mailed = await lastLink("sales@bkkrubber.example");
+    expect(mailed).toMatch(/\/accept\/\?token=/);
+    // from the e-mail, the contact sets the password; the company joins Sila
+    const ok = await s.call("POST", "/api/auth/invite/accept", { token: tokenIn(mailed), password: "rubber-trade-pass-2026" });
+    expect(ok.statusCode, ok.body).toBe(200);
     expect((await s.login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
     const st = (await s.call("GET", "/api/state")).json();
     expect(st.me.org).toBe(org);
     expect(st.state.orgs[org].member).toBe(true);
     expect(st.state.shipments.map((x: { id: string }) => x.id)).toContain(file);
-    expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else", password: "another-strong-pass-1" })).json().error).toBe("already_claimed");
+    expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else" })).json().error).toBe("already_claimed");
     expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
   });
 });

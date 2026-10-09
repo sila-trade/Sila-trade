@@ -128,4 +128,41 @@ describe("signing a consequential act", () => {
     expect(named.name.en).toBe("Chen Wei");
     expect(named.unnamed).toBeUndefined();
   });
+
+  it("on a bank's link, the bank signs with the code Sila e-mails to the bank: holding the link isn't enough", async () => {
+    // a document on the file to send the bank
+    expect((await fatima.cmd("addDocument", ADD("N-BANK"))).json().changed).toBe(true);
+    const docs = (await pool.query<{ id: string }>("select id from docs where data::text like '%N-BANK%'")).rows.map((r) => r.id);
+    expect(docs).toHaveLength(1);
+    // the bank is named by an address at the bank, not one the importer picks
+    const away = await fatima.cmd("shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "burgan.tf@gmail.com", country: "KW" }, [docs[0]], []]);
+    expect(away.json().refused).toBe("not_the_banks_email");
+    const token = (await fatima.cmd("shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "tradefinance@burgan.com", country: "KW" }, [docs[0]], []])).json().result as string;
+    // the importer sent the link and can open it, as the bank can
+    const holder = new Browser(); holder.link = token;
+    const codeOf = async () => (await pool.query<{ payload: { to: string; data: { code: string } } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0].payload;
+    const begun = await holder.begin("Record: the documents comply", [{ label: "Set", value: "BS-1" }]) as { id: string; methods: string[]; to?: string };
+    expect(begun.methods).toEqual(["code"]);
+    expect(begun.to).toBe("tr•••@burgan.com");
+    const sent = await codeOf();
+    expect(sent.to).toBe("tradefinance@burgan.com");
+    expect(sent.data.code).toMatch(/^\d{6}$/);
+    // a typed name alone signs nothing for a bank, nor does a guess at the code
+    expect((await holder.finish(begun.id, { method: "name", name: "Fatima Al-Rashed" })).json().error).toBe("code_needed");
+    const wrong = String((Number(sent.data.code) + 1) % 1_000_000).padStart(6, "0");
+    expect((await holder.finish(begun.id, { method: "code", name: "Fatima Al-Rashed", code: wrong })).json().error).toBe("wrong_code");
+    // whoever reads the bank's mailbox signs, and the evidence says where the code went
+    expect((await holder.finish(begun.id, { method: "code", name: "Yousef Al-Mutawa", code: sent.data.code })).json()).toEqual({ signature: begun.id, method: "code" });
+    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Yousef Al-Mutawa", mailbox: "tradefinance@burgan.com" });
+    // the code isn't in the bank's e-mails on the file, where the link shows them
+    const mails = (await pool.query<{ data: unknown }>("select m.data from mails m join orgs o on o.id = m.to_org where o.email = 'tradefinance@burgan.com'")).rows;
+    expect(JSON.stringify(mails)).not.toContain(sent.data.code);
+
+    // five wrong codes and that signing is over: a new one starts with a new code
+    const again = await holder.begin("Record: the documents comply", [{ label: "Set", value: "BS-1" }]) as { id: string };
+    const fresh = (await codeOf()).data.code;
+    const off = (n: number) => String((Number(fresh) + n) % 1_000_000).padStart(6, "0");
+    for (let i = 1; i <= 5; i++) expect((await holder.finish(again.id, { method: "code", name: "Yousef Al-Mutawa", code: off(i) })).json().error).toBe("wrong_code");
+    expect((await holder.finish(again.id, { method: "code", name: "Yousef Al-Mutawa", code: fresh })).statusCode).toBe(429);
+  });
 });

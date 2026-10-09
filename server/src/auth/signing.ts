@@ -1,20 +1,25 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
+import type { Org } from "@core/types";
 import { canonical } from "@ledger/index";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Who } from "../http/caller";
+import { queueMail } from "../mail/outbox";
+import { safeEqual } from "./crypto";
 import { hit, LIMITS } from "./ratelimit";
 
 // Signatures on consequential acts (docs/adr/0011, 0015). The signer signs the statement the screen showed (its title
 // and fields), hashed with who signs and when. A person in a seat signs by signing in again at Keycloak, for that
 // statement (routes/oidc.ts: the nonce is made from its digest, and the ID token Keycloak returns is the evidence);
-// someone on a request link types their name. The signature is used once, by the next command from the same signer,
-// inside that command's transaction, and the ledger event of the command names it.
+// someone on a request link types their name. A bank on its link also types the code Sila e-mails to the bank's own
+// address, so that holding the link (as the importer who sent it does) is not enough to sign for the bank. The
+// signature is used once, by the next command from the same signer, inside that command's transaction, and the ledger
+// event of the command names it.
 
 export type Statement = { title: string; fields: { label: string; value: string }[] };
-export type Method = "idp" | "name";
+export type Method = "idp" | "name" | "code";
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 const TAG = "sila/sign/v1\n";
 
@@ -22,32 +27,55 @@ const TAG = "sila/sign/v1\n";
 export const statementDigest = (s: Statement, signer: { org: string; person: string | null }, at: string) =>
   createHash("sha256").update(TAG + canonical({ title: s.title, fields: s.fields, org: signer.org, person: signer.person, at })).digest("hex");
 
-type Row = { id: string; user_id: string | null; session_id: string | null; request: string | null; person: string | null; org: string; digest: string; nonce: string; state: string; method: string | null; created_at: string };
+type Row = { id: string; user_id: string | null; session_id: string | null; request: string | null; person: string | null; org: string; digest: string; nonce: string; state: string; method: string | null; evidence: Pending | null; created_at: string };
+/** a signature waiting for the code Sila e-mailed: the code's keyed hash, where it went, and the tries at it */
+type Pending = { code?: string; to?: string; tries?: number };
+const TRIES = 5;
 const signerOf = (w: Who) => w.kind === "seat"
   ? { userId: w.session.userId, sessionId: w.session.id, request: null, person: w.person.id, org: w.org.id }
   : { userId: null, sessionId: null, request: w.requestId, person: w.caller.actor.person || null, org: w.caller.actor.org };
 
+/** The bank a link was sent to, with the address on record its link went to; null for any other party. */
+async function bankOn(pool: Pool, org: string) {
+  const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
+  return o?.kind === "bank" && o.email ? o : null;
+}
+const codeHash = (config: Config, id: string, code: string) => createHmac("sha256", config.APP_SECRET).update(`sila/sign-code/v1\n${id}\n${code}`).digest("hex");
+/** "tr•••@bank.com": enough for the signer to know which mailbox to look in */
+export const masked = (email: string) => { const [local, host] = email.split("@"); return `${local.slice(0, 2)}•••@${host}`; };
+
 /** Start a signature: the statement is fixed and hashed now; the answer says how this signer signs it. */
-export async function beginSigning(pool: Pool, _config: Config, w: Who, s: Statement, meta: { ip: string; userAgent?: string }) {
+export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statement, meta: { ip: string; userAgent?: string }) {
   const signer = signerOf(w);
   const id = randomUUID(), nonce = b64u(randomBytes(16)), at = new Date().toISOString();
   const digest = statementDigest(s, signer, at);
-  await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, ip, user_agent, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13)",
-    [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at]);
+  const bank = signer.userId ? null : await bankOn(pool, signer.org);
+  // a code to the bank's mailbox, at most a few an hour for each link
+  if (bank && !(await hit(pool, LIMITS.signCode(signer.request!)))) throw new HttpError(429, "too_many_attempts");
+  const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
+  await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14)",
+    [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
+      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at]);
+  if (bank && code) {
+    // an account e-mail, not one of the bank's workflow e-mails: those show on the link, and so would the code
+    await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, bank.country === "KW" ? "ar" : "en");
+    return { id, digest, methods: ["code"] as Method[], to: masked(bank.email) };
+  }
   if (!signer.userId) return { id, digest, methods: ["name"] as Method[] };
   // a person in a seat signs in again at Keycloak, in a window of its own
   return { id, digest, methods: ["idp"] as Method[], idp: `/api/sign/idp/start?id=${id}` };
 }
 
-export type Proof = { method: "idp" } | { method: "name"; name: string };
+export type Proof = { method: "idp" } | { method: "name"; name: string } | { method: "code"; name: string; code: string };
 
 /**
- * Sign: a typed name on a request link is kept as it was typed; for a person in a seat, Keycloak's re-authentication
- * has already signed it (routes/oidc.ts), and this confirms it is theirs and signed.
+ * Sign: a typed name on a request link is kept as it was typed, with the code Sila e-mailed when the link is a bank's;
+ * for a person in a seat, Keycloak's re-authentication has already signed it (routes/oidc.ts), and this confirms it is
+ * theirs and signed.
  */
-export async function finishSigning(pool: Pool, _config: Config, w: Who, id: string, proof: Proof) {
+export async function finishSigning(pool: Pool, config: Config, w: Who, id: string, proof: Proof) {
   const signer = signerOf(w);
-  const row = (await pool.query<Row>("select id, user_id, session_id, request, person, org, digest, nonce, state, method, created_at from signatures where id = $1", [id])).rows[0];
+  const row = (await pool.query<Row>("select id, user_id, session_id, request, person, org, digest, nonce, state, method, evidence, created_at from signatures where id = $1", [id])).rows[0];
   const mine = row && (signer.userId ? row.user_id === signer.userId && row.session_id === signer.sessionId : row.request === signer.request);
   if (!row || !mine || Date.now() - Date.parse(row.created_at) > 10 * 60_000) throw new HttpError(404, "no_signature", "start signing again");
   if (proof.method === "idp") {
@@ -60,9 +88,24 @@ export async function finishSigning(pool: Pool, _config: Config, w: Who, id: str
   if (signer.userId) throw new HttpError(422, "use_your_account");
   const name = proof.name.trim();
   if (name.length < 3 || name.length > 120) throw new HttpError(422, "type_your_full_name");
-  const done = await pool.query("update signatures set state = 'signed', method = 'name', evidence = $2, signed_at = now() where id = $1 and state = 'pending'", [id, { name }]);
+  // a bank signs with the code from its mailbox, never with a name alone
+  const pending = row.evidence ?? {};
+  if (proof.method === "name") {
+    if (pending.code || (await bankOn(pool, signer.org))) throw new HttpError(422, "code_needed", "type the code Sila e-mailed to the bank");
+    const done = await pool.query("update signatures set state = 'signed', method = 'name', evidence = $2, signed_at = now() where id = $1 and state = 'pending'", [id, { name }]);
+    if (!done.rowCount) throw new HttpError(409, "already_signed");
+    return { signature: id, method: "name" as const };
+  }
+  if (!pending.code || !pending.to) throw new HttpError(422, "type_your_name");
+  if ((pending.tries ?? 0) >= TRIES) throw new HttpError(429, "too_many_attempts", "start signing again for a new code");
+  if (!safeEqual(codeHash(config, id, proof.code.trim()), pending.code)) {
+    await pool.query("update signatures set evidence = jsonb_set(evidence, '{tries}', to_jsonb(coalesce((evidence->>'tries')::int, 0) + 1)) where id = $1 and state = 'pending'", [id]);
+    throw new HttpError(422, "wrong_code", "type the latest code Sila e-mailed");
+  }
+  // the evidence: the name typed, and the mailbox the code reached
+  const done = await pool.query("update signatures set state = 'signed', method = 'code', evidence = $2, signed_at = now() where id = $1 and state = 'pending'", [id, { name, mailbox: pending.to }]);
   if (!done.rowCount) throw new HttpError(409, "already_signed");
-  return { signature: id, method: "name" as const };
+  return { signature: id, method: "code" as const };
 }
 
 /** Use a signature for the command it was made for (in the command's transaction): once, by its signer, while fresh. */

@@ -12,6 +12,9 @@ export type PdfText = { pages: number; lines: TextLine[]; text: string };
 
 const MAX_PAGES = 12;
 const TIMEOUT_MS = 20_000;
+/** text runs read, a page and a document: a trade document has a few hundred a page; tens of thousands is a file made
+ * to tie the reader up, and it is unreadable */
+export const MAX_RUNS_PAGE = 5_000, MAX_RUNS = 20_000;
 
 /** Words on one line: the same baseline within half a word's height, or (an OCR's boxes, whose bottoms wander) boxes
  * that mostly overlap in height; then left to right. */
@@ -21,7 +24,12 @@ export function linesOf(page: number, words: Word[]): TextLine[] {
   const shared = (l: TextLine, w: Word) => { const f = l.words[0]; return (Math.min(f.y + f.h, w.y + w.h) - Math.max(f.y, w.y)) / Math.min(f.h, w.h); };
   for (const w of sorted) {
     const tol = Math.max(2, w.h * 0.5);
-    const line = out.find((l) => l.page === page && (Math.abs(l.y - w.y) <= tol || (w.c !== undefined && shared(l, w) >= 0.5)));
+    // the lines go down the page as the words do: only the last ones are near enough to share this word's baseline or
+    // box (a line's y is its first word's, above or level with this word), so the search starts where they begin
+    let k = out.length;
+    while (k > 0 && out[k - 1].y - w.y <= Math.max(tol, w.h)) k--;
+    let line: TextLine | undefined;
+    for (let i = k; i < out.length && !line; i++) if (Math.abs(out[i].y - w.y) <= tol || (w.c !== undefined && shared(out[i], w) >= 0.5)) line = out[i];
     if (line) line.words.push(w);
     else out.push({ page, y: w.y, words: [w], text: "" });
   }
@@ -46,9 +54,12 @@ export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
   try {
     const doc = await task.promise;
     const lines: TextLine[] = [];
+    let runs = 0;
     for (let p = 1; p <= Math.min(doc.numPages, MAX_PAGES); p++) {
       const page = await doc.getPage(p);
       const tc = await page.getTextContent();
+      runs += tc.items.length;
+      if (tc.items.length > MAX_RUNS_PAGE || runs > MAX_RUNS) return null;
       const words: Word[] = [];
       for (const it of tc.items) {
         if (!("str" in it) || !it.str.trim()) continue;

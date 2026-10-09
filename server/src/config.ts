@@ -13,6 +13,10 @@ const Schema = z.object({
   DB_POOL: z.coerce.number().int().default(10),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
+  // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
+  // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client
+  // can then name its own address, so only where the last proxy overwrites the header)
+  TRUST_PROXY: z.string().default("true"),
   WEB_ROOT: z.string().optional(),
   MAIL_TRANSPORT: z.enum(["log", "smtp", "brevo", "gmail"]).default("log"),
   MAIL_FROM: z.string().default("Sila <no-reply@sila.example>"),

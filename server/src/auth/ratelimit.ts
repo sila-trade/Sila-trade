@@ -18,6 +18,10 @@ export const LIMITS = {
   // signing in and the second factor are held off by Keycloak's brute-force protection (docs/adr/0015)
   register: (ip: string): Limit => ({ key: `register:${ip}`, max: 10, windowSeconds: 3600 }),
   mail: (email: string): Limit => ({ key: `mail:${email}`, max: 5, windowSeconds: 3600 }),
+  /** account e-mails one person (`user:<id>`) or one address (`ip:<ip>`) has Sila send, whatever the addresses */
+  mailBy: (who: string): Limit => ({ key: `mailby:${who}`, max: who.startsWith("user:") ? 5 : 20, windowSeconds: 3600 }),
+  /** an account asked for from a request link: the e-mail to the company's contact, a few times an hour at most */
+  claim: (request: string): Limit => ({ key: `claim:${request}`, max: 3, windowSeconds: 3600 }),
   /** links that don't exist, per address */
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 30, windowSeconds: 900 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
@@ -26,6 +30,8 @@ export const LIMITS = {
   read: (who: string): Limit => ({ key: `read:${who}`, max: 60, windowSeconds: 3600 }),
   /** attempts to sign with a typed name, per request link */
   sign: (who: string): Limit => ({ key: `sign:${who}`, max: 20, windowSeconds: 900 }),
+  /** the codes Sila e-mails a bank to sign with, for each link */
+  signCode: (request: string): Limit => ({ key: `signcode:${request}`, max: 10, windowSeconds: 3600 }),
   /** other eBL platforms calling Sila (DCSA PINT), per address */
   dcsa: (ip: string): Limit => ({ key: `dcsa:${ip}`, max: 600, windowSeconds: 300 }),
   /** the public verifier's look-ups, per address */

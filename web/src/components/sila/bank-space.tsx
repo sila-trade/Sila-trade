@@ -94,14 +94,16 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [bank, setBank] = useState(given || known[0] || "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !(bank !== "__new" && released(s, bank, d.id))).sort((a, b) => b.at.localeCompare(a.at));
+  // a bank named a moment ago is this screen's own record of it until the server's arrives: then it is the file's bank
+  const target = bank !== "__new" && !st.orgs[bank] && given && st.orgs[given] ? given : bank;
+  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !(target !== "__new" && released(s, target, d.id))).sort((a, b) => b.at.localeCompare(a.at));
   // only what a bank issues: the credit, a guarantee, its advices
   const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
-  const send = () => { shareWithBank(me.actor, s.id, bank === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : bank, picked, ask); onClose(); };
+  const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : target, picked, ask); onClose(); };
   return (
     <Modal open wide onClose={onClose} title={tx("Send to your bank", "أرسل إلى بنكك")}
       footer={<>

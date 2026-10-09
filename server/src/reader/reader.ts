@@ -113,9 +113,11 @@ export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?:
 /** Measure the documents that are due, one at a time, each leased while it runs. Off: they are set aside as skipped. */
 export async function drainReads(pool: Pool, r: ReaderCtx | null, log: Log, max = 5): Promise<number> {
   let n = 0;
+  // a read leased six times that never came back (it stopped the process each time) is set aside, not tried forever
+  await pool.query("update outbox set status = 'failed', last_error = 'the read stopped before it finished, six times' where kind = 'reader' and status = 'working' and attempts >= 6 and next_at <= now()");
   for (; n < max; n++) {
     const row = (await pool.query<{ id: number; ref: string; attempts: number }>(
-      "update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes' where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts")).rows[0];
+      "update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes' where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6 and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts")).rows[0];
     if (!row) break;
     try {
       const code = await measure(pool, r, row.ref);

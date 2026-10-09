@@ -96,6 +96,9 @@ services:
       # mail Sila sent. Off wherever real companies work.
       - key: SANDBOX
         value: "on"
+      # the client's address: two proxies in front (Cloudflare, then Render's balancer)
+      - key: TRUST_PROXY
+        value: "2"
       # the database (Neon) sleeps when idle: the background work rests after 10 minutes without a request
       - key: IDLE_AFTER_MINUTES
         value: "10"

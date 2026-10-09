@@ -10,6 +10,7 @@ import { diff, write, type Written } from "./persist";
 import { openedBy } from "../auth/sandbox";
 import { useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
+import { queueWorkflowMails } from "../mail/burst";
 import { queueMeasure } from "../reader/queue";
 import { HOOKS, PREPARE } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
@@ -106,7 +107,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011): before the act,
         // so the act's own history names them
         const typed = caller.kind === "link" && opts.signature
-          ? (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method = 'name'", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim()
+          ? (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method in ('name', 'code')", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim()
           : undefined;
         let pristine = structuredClone(slice.st), work: State, result: unknown;
         for (let pass = 0; ; pass++) {
@@ -139,7 +140,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
-        for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
+        // its e-mails, without bursts (mail/burst.ts)
+        await queueWorkflowMails(q, written.mails, caller.kind === "seat" ? `org:${caller.actor.org}` : caller.kind === "link" ? `link:${caller.requestId}` : null);
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
           [cmdId, name, caller.kind === "seat" ? caller.userId : null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,

@@ -43,7 +43,10 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       // Keycloak still waking up (or down): a page that says so and tries again by itself, not an error
       if (!(e instanceof IdpUnavailable)) throw e;
       reply.log.warn({ err: e.message }, "sign-in waiting for Keycloak");
-      return reply.code(503).header("retry-after", "5").header("cache-control", "no-store").type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again, wakeUrlOf(config)));
+      const wake = wakeUrlOf(config);
+      return reply.code(503).header("retry-after", "5").header("cache-control", "no-store")
+        .header("content-security-policy", `default-src 'none'; style-src 'unsafe-inline'; img-src ${wake ? new URL(wake).origin : "'none'"}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
+        .type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again, wake));
     }
     const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
     await pool.query("delete from oidc_flows where expires_at < now()");
@@ -100,7 +103,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     reply.clearCookie(`${FLOW}_${flow.purpose}`, { path: "/api/" });
     const done = (path: string, extra: string) => `${path}${path.includes("?") ? "&" : "?"}${extra}`;
     if (q.error || !q.code) {
-      if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${encodeURIComponent(q.error ?? "cancelled")}`);
+      if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${SIGN_ERRORS.has(q.error ?? "") ? q.error : "cancelled"}`);
       if (flow.purpose === "action") return reply.redirect(flow.return_to ?? "/account/");
       return reply.redirect(`/login/?error=${encodeURIComponent(q.error ?? "cancelled")}`);
     }
@@ -174,20 +177,30 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return start(reply, { purpose: "sign", returnTo: "/", signature: sig.id, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", nonce: signingNonce(sig.digest, sig.nonce), again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
-  /** The signing window's last page: it tells the page that opened it, and closes. */
+  /**
+   * The signing window's last page: it tells the page that opened it, and closes. It carries only a signature's id or
+   * one of the codes Sila's own redirects use, never text from the address, and its one script is fixed and pinned by
+   * its hash: the message goes in an attribute, escaped.
+   */
   route("GET", "/api/sign/idp/done", async (req, reply) => {
     const q = req.query as { signed?: string; error?: string };
-    const msg = JSON.stringify({ sila: "signature", ...(q.signed ? { id: q.signed.slice(0, 64) } : { error: (q.error ?? "cancelled").slice(0, 40) }) });
+    const id = typeof q.signed === "string" && UUID.test(q.signed) ? q.signed : null;
+    const msg = JSON.stringify({ sila: "signature", ...(id ? { id } : { error: SIGN_ERRORS.has(q.error ?? "") ? q.error : "cancelled" }), origin: new URL(config.PUBLIC_URL).origin });
     // it comes back from Keycloak's origin to tell the page that opened it: an opener policy here would cut it off
-    reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none");
-    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>
-      try { if (window.opener) window.opener.postMessage(${msg}, ${JSON.stringify(new URL(config.PUBLIC_URL).origin)}); } catch (e) {}
-      window.close();
-    </script><p style="margin:40px;text-align:center">${q.signed ? "Signed. You can close this window." : "Not signed. You can close this window."}</p></body>`;
+    reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none")
+      .header("content-security-policy", `default-src 'none'; script-src '${DONE_HASH}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body data-msg="${esc(msg)}" style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>${DONE_SCRIPT}</script><p style="margin:40px;text-align:center">${id ? "Signed. You can close this window." : "Not signed. You can close this window."}</p></body>`;
   });
 }
 
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** What the signing window may report besides a signature: the codes Sila's own redirects use (web: sign-drawer.tsx). */
+const SIGN_ERRORS = new Set(["cancelled", "not_this_person", "already_used", "signed_out", "no_signature"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The signing window's one script, the same on every page, so its hash pins it */
+const DONE_SCRIPT = "try{var m=JSON.parse(document.body.getAttribute('data-msg'));var o=m.origin;delete m.origin;if(window.opener)window.opener.postMessage(m,o)}catch(e){}window.close();";
+const DONE_HASH = `sha256-${createHash("sha256").update(DONE_SCRIPT).digest("base64")}`;
 
 /**
  * While Keycloak starts: a plain page in Sila's light look that says so and loads the same sign-in address again every

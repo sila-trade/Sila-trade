@@ -4,11 +4,12 @@ import { api, ApiError } from "./api";
 
 // Signing in the live product (server: auth/signing.ts, routes/oidc.ts). The screen's statement is fixed and hashed on
 // the server when signing starts; a person in a seat proves it is them by signing in again at Keycloak, in a window of
-// its own, for that statement; someone on a request link types their name. The signature then goes with the next
-// command this page sends, and with nothing else.
+// its own, for that statement; someone on a request link types their name, and on a bank's link also the code Sila
+// e-mailed to the bank. The signature then goes with the next command this page sends, and with nothing else.
 
-export type Method = "idp" | "name";
-export type Begun = { id: string; digest: string; methods: Method[]; idp?: string };
+export type Method = "idp" | "name" | "code";
+/** `to`: the mailbox a code went to, masked */
+export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string };
 export type Statement = { title: string; fields: { label: string; value: string }[] };
 
 export const beginSigning = (s: Statement) => api<Begun>("POST", "/api/sign/begin", s);
@@ -34,8 +35,8 @@ function signInAgain(url: string): Promise<"signed" | "closed"> {
   });
 }
 
-/** Sign with the chosen method: signing in again at Keycloak, or the typed name on a request link. */
-export async function finishSigning(b: Begun, method: Method, name: string, lang?: string) {
+/** Sign with the chosen method: signing in again at Keycloak, or the typed name on a request link (and the code). */
+export async function finishSigning(b: Begun, method: Method, name: string, lang?: string, code = "") {
   if (method === "idp") {
     const how = await signInAgain(`${b.idp ?? `/api/sign/idp/start?id=${b.id}`}${lang ? `&lang=${lang}` : ""}`);
     try {
@@ -46,7 +47,7 @@ export async function finishSigning(b: Begun, method: Method, name: string, lang
       throw e;
     }
   }
-  return api<{ signature: string; method: Method }>("POST", "/api/sign/finish", { id: b.id, proof: { method, name: name.trim() } });
+  return api<{ signature: string; method: Method }>("POST", "/api/sign/finish", { id: b.id, proof: method === "code" ? { method, name: name.trim(), code: code.trim() } : { method, name: name.trim() } });
 }
 
 let pending: string | null = null;

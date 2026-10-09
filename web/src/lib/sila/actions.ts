@@ -11,7 +11,7 @@ import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } 
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { reviewOf, reviewSummary } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
-import { kwBank } from "./banks";
+import { atBank, kwBank, reservedEmail } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
@@ -1525,14 +1525,19 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
 }
 
 /**
- * A bank named for the first time is one Kuwait's central bank licenses (banks.ts); the same e-mail is the same bank. In
- * the workflow simulation any name will do: its banks are made up.
+ * A bank named for the first time is one Kuwait's central bank licenses (banks.ts), by an e-mail address at that bank;
+ * the same e-mail is the same bank. In the workflow simulation any name will do: its banks are made up.
  */
 function licensedBank(st: State, a: Actor, bank: string | NewParty) {
   if (typeof bank === "string" || simOf(st, a) || fabricating()) return;
   const email = bank.email.trim().toLowerCase();
   const known = Object.values(st.orgs).some((o) => o.kind === "bank" && o.email.trim().toLowerCase() === email && !o.sim);
-  need(known || !!kwBank(bank.name), "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
+  if (known) return;
+  const licensed = kwBank(bank.name);
+  need(!!licensed, "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
+  // the bank's own mailbox: its link, and the code it signs with, go there and nowhere the importer chose (an address no
+  // mailbox can have, as tests use, receives neither)
+  need(atBank(licensed!, email) || reservedEmail(email), "not_the_banks_email", `Use an e-mail address at the bank (${licensed!.domains[0]})`, `استخدم بريداً إلكترونياً لدى البنك (${licensed!.domains[0]})`);
 }
 
 /** The bank's exchange space on the file: the open one, or a new one open for SPACE_DAYS. */
@@ -2109,6 +2114,8 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     const by = st.people[a.person];
     const ws = wsOf(st, a.org);
     need(isAdmin(by) && by.org === a.org, "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
+    const email = m.email.trim().toLowerCase();
+    need(!Object.values(st.people).some((x) => x.org === a.org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone on the team already has this e-mail", "لدى أحد أعضاء الفريق هذا البريد بالفعل");
     const name = { en: m.name.trim(), ar: m.name.trim() };
     const licence = ws === "broker" ? m.licence?.trim() || undefined : undefined;
     const title = m.title?.trim();
@@ -3310,10 +3317,11 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && !m.read);
   st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, read: false });
   const subject = b(`Message from ${orgName(st, a.org).en}`, `رسالة من ${orgName(st, a.org).ar}`);
-  // someone without an inbox hears about it by e-mail, with their link; someone in Sila by e-mail too, once until they
-  // read the conversation
+  // someone without an inbox hears about it by e-mail, with their link; someone in Sila by e-mail too; either once
+  // until they read the conversation
+  if (waiting) return;
   if (shipment && byLink(st, to)) notify(st, "trade", to, subject, text, `/trade/shipment/?id=${shipment}`, { mail: "message" });
-  else if (!byLink(st, to) && !waiting) {
+  else if (!byLink(st, to)) {
     const ws = wsOf(st, to);
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? b(`${subject.en} · ${shipment}`, `${subject.ar} · ${shipment}`) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote

@@ -56,12 +56,17 @@ function flows(k) {
   async function claim(token, who, extract) {
     const p = await k.page(who.email); p.link = token;
     await go(p, `/request/?t=${token}`);
-    await p.getByLabel("Your name").fill(who.contact); await p.fill("#claim-pw", PW);
+    await p.getByLabel("Your name").fill(who.contact);
     await shot(p, `claim-${who.name.split(" ")[0]}`);
     await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
-    ok(/Your Sila account is set up/.test(await main(p)), `${who.name} finishes sign-up from its link`);
-    await p.getByRole("link", { name: "Sign in to your workspace" }).click();
-    await k.keycloak(p, null, PW); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
+    ok(/Check your e-mail/.test(await main(p)), `${who.name} asks for its account from its link; Sila e-mails its contact`);
+    // the account is set up from the e-mail, which proves the mailbox: holding the link doesn't
+    const m = await k.mail(who.email, /account/i);
+    ok(!!m?.link, `Sila e-mails ${who.name}'s contact the link that sets up its account (${m?.subject ?? "none"})`);
+    await k.go(p, m.link, 1500);
+    await p.fill("#password", PW); await p.fill("#again", PW);
+    await p.getByRole("button", { name: /^Accept$/ }).click();
+    await k.keycloak(p, who.email, PW); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     await go(p, "/trade/papers/", 1500);
     await p.locator("main li").filter({ hasText: "Trade-registry extract" }).getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
     const spec = C.certificate(null, { title: extract.title, number: extract.number, date: extract.date, issuer: extract.issuer, issuerColor: "#334155",

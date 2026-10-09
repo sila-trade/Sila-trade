@@ -7,9 +7,9 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Loading, useLinkState } from "@/components/live";
-import { PasswordField, Problem, problemText } from "@/components/live/auth";
+import { Problem, problemText } from "@/components/live/auth";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
@@ -55,9 +55,7 @@ function Inner() {
   const now = useNow();
   const [name, setName] = useState("");
   const [claimed, setClaimed] = useState(false);
-  const [workspace, setWorkspace] = useState("/trade/");
   const link = useLinkState(token);
-  const [password, setPassword] = useState("");
   const [claimProblem, setClaimProblem] = useState<string | null>(null);
   const req0 = all.requests.find((r) => r.token === token);
   // what the party the link is for may see (docs/adr/0014): the same the server sends it
@@ -228,8 +226,11 @@ function Inner() {
       {org.member && <OwnChecks me={me} onLink />}
 
       {!org.member && !bank && <Card className="mt-6 p-6">
-        {claimed ? (
-          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتكم قيد الإجراء.")}{LIVE && <> <a href={workspace} className="font-medium text-accent-text">{tx("Sign in to your workspace", "ادخلوا إلى مساحة عملكم")}</a></>}</p></div></div>
+        {claimed && LIVE ? (
+          // the account is made from the e-mail, which proves the company's mailbox; holding this link doesn't
+          <div className="flex items-start gap-3"><Mail className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted">{tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)}</p></div></div>
+        ) : claimed ? (
+          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتكم قيد الإجراء.")}</p></div></div>
         ) : (
           <>
             <h2 className="text-[15px] font-semibold">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</h2>
@@ -238,14 +239,13 @@ function Inner() {
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
               <div><label className={label}>{tx("Your name", "اسمكم")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمكم")} className={field} /></div>
-              {LIVE && <div className="sm:col-span-3"><label className={label} htmlFor="claim-pw">{tx("Choose a password (12 characters or more)", "اختاروا كلمة مرور (12 حرفاً أو أكثر)")}</label><PasswordField id="claim-pw" auto="new-password" value={password} onChange={setPassword} /></div>}
             </div>
             {LIVE && <div className="mt-3"><Problem text={claimProblem} /></div>}
-            <button disabled={!name.trim() || (LIVE && password.length < 12)} onClick={async () => {
+            <button disabled={!name.trim()} onClick={async () => {
               if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
               setClaimProblem(null);
-              // the account is made at Keycloak; signing in to it is Keycloak's page, the address filled in
-              try { setWorkspace((await api<{ signIn: string }>("POST", "/api/auth/claim", { link: token, name, password })).signIn); setClaimed(true); }
+              // Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim)
+              try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); }
               catch (e) { setClaimProblem(problemText(e, tx)); }
             }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
           </>

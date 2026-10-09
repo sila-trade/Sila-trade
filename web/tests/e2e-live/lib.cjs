@@ -19,13 +19,16 @@ async function keycloakImpl(p, user, pw) {
 }
 /**
  * sign in the signing drawer: the statement confirmed, then its confirm button (the last one), and the proof. A
- * person in a seat signs in again at Keycloak in the window that opens; someone on a request link types their name.
+ * person in a seat signs in again at Keycloak in the window that opens; someone on a request link types their name,
+ * and a bank on its link also the code Sila e-mailed to the bank's address (read from the test mailbox).
  */
 async function signHereImpl(p, secret, button) {
   const sd = p.getByLabel("Review and sign");
-  await sd.getByText(/^(Sign in again|Your full name)$/).first().waitFor({ timeout: 10000 });
+  await sd.getByText(/^(Sign in again|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
   const name = sd.locator("#sign-name");
   if (await name.count()) await name.fill(secret);
+  const code = sd.locator("#sign-code");
+  if (await code.count()) await code.fill(await mailedCode(p));
   await sd.locator("input[type=checkbox]").check();
   const confirm = button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last();
   if (await name.count()) await confirm.click();
@@ -38,6 +41,18 @@ async function signHereImpl(p, secret, button) {
   await sd.waitFor({ state: "detached", timeout: 20000 }).catch(() => {});
   if (await sd.count()) throw new Error(`signing didn't finish: ${(await sd.innerText()).split("\n").slice(-6).join(" / ")}`);
   await p.waitForTimeout(600);
+}
+
+/** the code Sila e-mailed to the bank whose link this page is on: its address from the link's state, the code from the mailbox */
+async function mailedCode(p) {
+  const r = await (await p.request.get(`${B}/api/state`, { headers: { "x-sila-link": p.link } })).json();
+  const to = r.state.orgs[r.me.org]?.email;
+  for (let i = 0; i < 20; i++) {
+    const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload;
+    if (m?.template === "signCode") return m.data.code;
+    await p.waitForTimeout(300);
+  }
+  throw new Error(`no signing code e-mailed to the bank (${to})`);
 }
 
 /** an authenticator app: the code now for the secret Keycloak's set-up page carries (RFC 6238: SHA-1, 30 s, 6 digits) */
@@ -162,7 +177,7 @@ async function start() {
   };
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
   const openOnLink = async (p, token, name) => {
-    await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
     if (!(await row.count())) return false;
     await row.first().click(); await p.waitForTimeout(500);

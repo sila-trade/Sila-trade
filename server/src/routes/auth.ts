@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Org, Person } from "@core/types";
-import { confirmEmail, createAccount, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
+import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open, sha256hex } from "../auth/crypto";
 import { kcCredentialList } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
@@ -25,6 +25,10 @@ import { queueMail } from "../mail/outbox";
 type User = { id: string; email: string; username: string | null; name: string; kc_id: string | null; email_verified_at: string | null; mfa_on: boolean; disabled_at: string | null; lang: string };
 
 const email = z.string().trim().toLowerCase().email().max(254);
+/** the kinds of company that work from request links, and so may ask for an account from one */
+const CLAIMABLE = new Set(["trading", "carrier", "bank"]);
+/** where the contact writes Arabic: Sila's e-mail to them leads with it */
+const ARABIC = new Set(["KW", "SA", "AE", "QA", "BH", "OM", "EG", "JO", "LB", "IQ", "SY", "YE", "MA", "TN", "DZ", "LY", "SD"]);
 const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
 
@@ -109,6 +113,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   route("POST", "/api/auth/verify/resend", async (req) => {
     const b = body(z.object({ email }), req);
+    await limited(LIMITS.mailBy(`ip:${ipOf(req)}`));
     await limited(LIMITS.mail(b.email));
     const u = await userByEmail(b.email);
     if (u && !u.email_verified_at) {
@@ -206,6 +211,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/auth/email", async (req) => {
     const s = await sessionFor(req);
     const b = body(z.object({ email }), req);
+    await limited(LIMITS.mailBy(`user:${s.userId}`));
     await limited(LIMITS.mail(b.email));
     const u = await userById(s.userId);
     if (u.email.toLowerCase() === b.email) throw new HttpError(422, "same_email");
@@ -238,6 +244,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   route("POST", "/api/auth/password/forgot", async (req) => {
     const b = body(z.object({ email }), req);
+    await limited(LIMITS.mailBy(`ip:${ipOf(req)}`));
     await limited(LIMITS.mail(b.email));
     const u = await userByEmail(b.email);
     if (u && !u.disabled_at) {
@@ -278,7 +285,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
     const p = await pool.query<{ data: Person }>("select data from people where id = $1", [t.person]);
     const o = p.rows[0] ? await pool.query<{ data: Org }>("select data from orgs where id = $1", [p.rows[0].data.org]) : null;
-    return { kind: "colleague", email: t.email, name: p.rows[0]?.data.name ?? null, org: o?.rows[0]?.data.short ?? null, existing: !!(t.email && (await userByEmail(t.email))) };
+    return { kind: "colleague", email: t.email, name: p.rows[0]?.data.name ?? null, org: o?.rows[0]?.data.short ?? null, existing: !!(t.email && (await userByEmail(t.email))?.email_verified_at) };
   });
 
   route("POST", "/api/auth/invite/accept", async (req, reply) => {
@@ -289,48 +296,65 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const person = p.rows[0]?.data;
     if (!person || person.left) throw new HttpError(410, "invitation_expired");
     let u = await userByEmail(t.email);
-    if (!u) {
+    const fresh = () => {
       if (!b.password) throw new HttpError(422, "password_needed");
-      const problem = passwordProblem(b.password, t.email);
+      const problem = passwordProblem(b.password, t.email!);
       if (problem) throw new HttpError(422, "weak_password", problem);
+      return b.password;
+    };
+    if (!u) {
       // the invitation came to this address: it is confirmed
-      const made = await createAccount(pool as never, config, { email: t.email, name: person.name.en, password: b.password, emailVerified: true });
+      const made = await createAccount(pool as never, config, { email: t.email, name: person.name.en, password: fresh(), emailVerified: true });
       u = await userById(made.id);
     } else if (!u.email_verified_at) {
+      // an account made with this address but never confirmed: whoever made it chose its password, and this invitation
+      // is the first proof of the mailbox. Its sign-in is replaced by one the invitee sets, then the address confirmed
+      await giveSignIn(pool as never, config, u.id, { email: t.email, name: person.name.en, password: fresh(), emailVerified: true });
+      // nothing it set up unconfirmed comes with it: its sessions, its links, the seats it registered
+      await pool.query("delete from sessions where user_id = $1", [u.id]);
+      await pool.query("update auth_tokens set used_at = now() where user_id = $1 and used_at is null", [u.id]);
+      await pool.query("update people set user_id = null where user_id = $1", [u.id]);
       await confirmEmail(pool as never, config, u.id);
     }
     await tx(pool, async (q) => {
       if (!(await useAuthToken(q, "invite", b.token))) throw new HttpError(410, "invitation_expired");
       await q.query("update people set user_id = $1 where id = $2", [u!.id, person.id]);
     });
+    const claim = t.data?.claim as string | undefined;
+    if (claim) {
+      // a party's account asked for from its request link: its company joins Sila, its verification starts
+      await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "claimAccount", [person.org, String(t.data?.name ?? "")], `claim:${claim}`, { publicUrl: config.PUBLIC_URL });
+      return { ok: true, ...signInNext(u, "/trade/") };
+    }
     // in from the invitation: the team no longer shows them as invited
     await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL });
     return { ok: true, ...signInNext(u) };
   });
 
-  /** A supplier, forwarder, carrier or bank finishing sign-up from its request link: the link proves the mailbox. */
-  route("POST", "/api/auth/claim", async (req, reply) => {
-    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200), password }), req);
+  /**
+   * A supplier, forwarder, carrier or bank asking for an account from its request link. Holding the link proves nothing
+   * about the mailbox: whoever asked for the documents holds it too, and links get passed on. So Sila e-mails the
+   * company's contact on record a one-time link, and the account is made only from that (invite/accept, with the
+   * claim it carries).
+   */
+  route("POST", "/api/auth/claim", async (req) => {
+    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200) }), req);
     await limited(LIMITS.register(ipOf(req)));
     const r = await pool.query<{ id: string; data: { to: string; shipment: string } }>("select id, data from requests where token_hash = $1", [sha256hex(b.link)]);
     const request = r.rows[0];
     if (!request) throw new HttpError(404, "link_not_found");
+    await limited(LIMITS.claim(request.id));
+    const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [request.data.to])).rows[0]?.data;
+    // only a company that works from links can ask: never customs, an agency, Sila or a brokerage (they register)
+    if (!org || !CLAIMABLE.has(org.kind)) throw new HttpError(409, "not_claimable");
+    if (org.member) throw new HttpError(409, "already_claimed");
     const people = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [request.data.to]);
     const contact = people.rows[0];
     if (!contact?.data.email) throw new HttpError(409, "no_contact");
     if (contact.user_id) throw new HttpError(409, "already_claimed");
-    const problem = passwordProblem(b.password, contact.data.email);
-    if (problem) throw new HttpError(422, "weak_password", problem);
-    let u = await userByEmail(contact.data.email);
-    if (!u) {
-      // the request link came to this address: it is confirmed
-      const made = await createAccount(pool as never, config, { email: contact.data.email, name: b.name, password: b.password, emailVerified: true });
-      u = await userById(made.id);
-    }
-    await pool.query("update people set user_id = $1 where id = $2", [u.id, contact.data.id]);
-    const caller: Caller = { kind: "link", requestId: request.id, shipment: request.data.shipment, actor: { org: request.data.to, person: contact.data.id } };
-    const parsed = parseArgs("claimAccount", [request.data.to, b.name], caller);
-    await execute(pool, caller, parsed.name, parsed.args, `claim:${request.id}`, { publicUrl: config.PUBLIC_URL });
-    return { ok: true, ...signInNext(u, "/trade/") };
+    const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name: b.name } });
+    await queueMail(pool, contact.data.email, "claim", { url: `${config.PUBLIC_URL}/accept/?token=${encodeURIComponent(token)}`, org: org.short }, ARABIC.has(org.country) ? "ar" : "en");
+    bus?.wakeMailer();
+    return { sent: true };
   });
 }

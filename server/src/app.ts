@@ -43,11 +43,21 @@ const csp = (rpc?: string, secure = false, idp?: string) => [
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
+/**
+ * TRUST_PROXY as Fastify takes it: every proxy, the trusted proxies' addresses, or a hop count (the nearest n hops
+ * trusted, counted from the socket; Fastify refuses a bare number, so it goes as a function)
+ */
+export function proxies(v: string): boolean | string[] | ((address: string, hop: number) => boolean) {
+  if (v === "true" || v === "false") return v === "true";
+  if (/^\d+$/.test(v)) { const n = Number(v); return (_address: string, hop: number) => hop < n; }
+  return v.split(",").map((x) => x.trim()).filter(Boolean);
+}
+
 export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null, diligence?: DiligenceCtx | null): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
     bodyLimit: 1024 * 1024,
-    trustProxy: true,
+    trustProxy: proxies(config.TRUST_PROXY),
     logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
   });
   await app.register(cookie);
@@ -72,6 +82,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
       reply.header("x-frame-options", "SAMEORIGIN");
     } else {
       reply.header("x-frame-options", "DENY");
+      // a page the API serves (the signing window's, sign-in's waiting page) sets its own policy; anything else runs nothing
+      if (!reply.hasHeader("content-security-policy")) reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
       // what the API answers is someone's trade data: never kept by a browser or a proxy, never read by another site
       if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
       if (!reply.hasHeader("cross-origin-resource-policy")) reply.header("cross-origin-resource-policy", "same-origin");
@@ -95,7 +107,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   apiRoutes(app, pool, config, bus, !!interop);
   dcsaRoutes(app, pool, config, interop);
   ledgerRoutes(app, pool, config);
-  signRoutes(app, pool, config);
+  signRoutes(app, pool, config, bus);
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);

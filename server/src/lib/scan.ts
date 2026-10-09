@@ -1,11 +1,12 @@
 import net from "node:net";
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFStream } from "pdf-lib";
+import zlib from "node:zlib";
 
 // What an upload may carry. A trade document is a page to read: a PDF that runs code (JavaScript), starts a program
 // (Launch), carries other files (embedded files), submits or imports data, or holds rich media or an XFA form is refused,
-// whatever it says it is. The objects are read as the PDF defines them, compressed object streams included, so hiding a
-// dictionary in one doesn't get it past. When an antivirus daemon (ClamAV's clamd) is configured, every upload is also
-// scanned by it before it is kept, and refused if it finds anything or can't be reached.
+// whatever it says it is. Every object is read, those kept in compressed object streams included, so hiding a dictionary
+// in one doesn't get it past; a file whose objects can't be read that way is refused, not passed. When an antivirus
+// daemon (ClamAV's clamd) is configured, every upload is also scanned by it before it is kept, and refused if it finds
+// anything or can't be reached.
 
 /** The names that make a PDF do something rather than show something. */
 const ACTIVE = new Map<string, string>([
@@ -14,34 +15,56 @@ const ACTIVE = new Map<string, string>([
   ["ImportData", "a data import"], ["GoToE", "a link into an embedded file"],
 ]);
 
+/** what a PDF's object streams may come to, decompressed, before the file is refused rather than read */
+const MAX_INFLATED = 64 * 1024 * 1024;
+
+/**
+ * The PDF's bytes outside stream data (binary there can spell anything), and the decompressed content of its object
+ * streams, where objects can be kept compressed: one pass, linear in the file's size, each stream's data skipped to the
+ * first `endstream` after it. An object stream that can't be read (encrypted, an unknown filter, or decompressing
+ * past the cap) is a reason to refuse: what it holds can't be checked.
+ */
+function readable(bytes: Buffer): { text: string; unreadable?: string } {
+  const raw = bytes.toString("latin1");
+  const re = /stream\r?\n/g;
+  let out = "", i = 0, m: RegExpExecArray | null, inflated = 0;
+  const inner: string[] = [];
+  while ((m = re.exec(raw))) {
+    const end = raw.indexOf("endstream", re.lastIndex);
+    // a stream that never ends: no PDF writer makes one, and parsers (pdf-lib's among them) take quadratic time on many
+    if (end < 0) return { text: "", unreadable: "an incomplete part (the file may be damaged)" };
+    const head = raw.slice(Math.max(i, m.index - 4096), m.index);
+    const dict = head.slice(head.lastIndexOf("obj"));
+    if (/\/Type\s*\/ObjStm\b/.test(dict)) {
+      const data = bytes.subarray(re.lastIndex, end);
+      if (/\/Encrypt\b/.test(raw)) return { text: "", unreadable: "protected (encrypted) contents" };
+      if (/\/Filter/.test(dict) && !/\/Filter\s*(\[\s*)?\/FlateDecode\s*\]?\s*[/>]/.test(dict)) return { text: "", unreadable: "compressed contents Sila can't read" };
+      let content: Buffer;
+      try {
+        const left = MAX_INFLATED - inflated;
+        content = /\/FlateDecode/.test(dict) ? zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: left }) : data;
+      } catch (e) {
+        return { text: "", unreadable: (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? "compressed contents too large to check" : "compressed contents Sila can't read" };
+      }
+      inflated += content.length;
+      inner.push(content.toString("latin1"));
+    }
+    out += raw.slice(i, m.index) + "stream endstream";
+    i = re.lastIndex = end + 9;
+  }
+  return { text: `${out}${raw.slice(i)}\n${inner.join("\n")}` };
+}
+
 /** The active content a PDF holds, by kind; empty when it only shows pages. */
 export async function activePdf(bytes: Buffer): Promise<string[]> {
   const found = new Set<string>();
   const note = (name: string) => { const k = ACTIVE.get(name); if (k) found.add(k); };
-  // the raw bytes outside stream data (binary there can spell anything), with names' #xx escapes read as what they
-  // spell: what the parser might miss or not reach
-  const raw = bytes.toString("latin1").replace(/stream\r?\n[\s\S]*?endstream/g, "stream endstream").replace(/\/((?:[A-Za-z0-9]|#[0-9A-Fa-f]{2})+)/g, (_, n: string) => `/${n.replace(/#([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)))}`);
+  // the bytes outside stream data and inside object streams, with names' #xx escapes read as what they spell: what the
+  // parser might miss or not reach
+  const r = readable(bytes);
+  if (r.unreadable) return [r.unreadable];
+  const raw = r.text.replace(/\/((?:[A-Za-z0-9]|#[0-9A-Fa-f]{2})+)/g, (_, n: string) => `/${n.replace(/#([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)))}`);
   for (const name of ACTIVE.keys()) if (new RegExp(`/${name}(?![A-Za-z0-9])`).test(raw)) note(name);
-  // and every object as the PDF defines it, compressed object streams included
-  let doc: PDFDocument;
-  try {
-    doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false });
-  } catch { return [...found]; }
-  const visit = (o: unknown, depth = 0) => {
-    if (depth > 12 || !o) return;
-    if (o instanceof PDFDict || o instanceof PDFStream) {
-      const dict = o instanceof PDFStream ? o.dict : o;
-      for (const [k, v] of dict.entries()) {
-        note(k.decodeText());
-        if (v instanceof PDFName) note(v.decodeText());
-        visit(v, depth + 1);
-      }
-    } else if (o instanceof PDFArray) {
-      for (const v of o.asArray()) { if (v instanceof PDFName) note(v.decodeText()); visit(v, depth + 1); }
-    }
-  };
-  for (const [, obj] of doc.context.enumerateIndirectObjects()) visit(obj instanceof PDFRawStream ? obj.dict : obj);
-  visit(doc.catalog);
   return [...found];
 }
 

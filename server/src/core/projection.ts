@@ -126,7 +126,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     }));
     st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
     st.messages = await rows(q, "messages", "from_org = $1 or to_org = $1", [v.org], `order by at desc limit ${RECENT.messages}`);
-    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "to_org = $2 or (shipment = any($1) and data->>'person' is null)", [ids, v.org], `order by at desc limit ${RECENT.mails}`);
+    // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
+    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "to_org = $1", [v.org], `order by at desc limit ${RECENT.mails}`);
     st.audit = admin ? await rows(q, "audit", "true", [], `order by at desc limit ${RECENT.audit}`)
       : v.ws === "customs" ? await rows(q, "audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null], `order by at desc limit ${RECENT.audit}`)
         : await rows(q, "audit", "org = $1", [v.org], "order by at desc limit 300");
@@ -179,13 +180,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 
-  // request links are shown to the company that sent them and the importer's side of the file, and a link to itself
-  st.requests = st.requests.map((r) => {
-    const s = byId.get(r.shipment);
-    const sees = admin || r.from === v.org || r.to === v.org || (s && onImporterSide(s, v.org));
-    return sees ? r : { ...r, token: "" };
-  });
-  st.mails = st.mails.map((m) => (admin || (m.shipment && byId.get(m.shipment) && onImporterSide(byId.get(m.shipment)!, v.org)) ? m : { ...m, token: undefined, href: undefined, email: "" }));
+  // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
+  st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view
   const keys = new Set<string>();
   for (const l of [...st.shipments.flatMap((s) => s.lines ?? []), ...Object.values(st.docs).flatMap((d) => d.lines ?? [])]) {

@@ -41,15 +41,17 @@ let t;
 
   // ================================================================ the supplier and the forwarder finish sign-up from their links
   const SUP_PW = "deccan-grain-2026-x", FWD_PW = "nhava-cargo-2026-y";
-  const claim = async (who, token, name, pw) => {
+  const claim = async (who, token, name, pw, email) => {
     const p = await page(who); p.link = token;
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
-    await p.getByLabel("Your name").fill(name); await p.fill("#claim-pw", pw);
+    await p.getByLabel("Your name").fill(name);
     await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
-    ok(/Your Sila account is set up/.test(await main(p)), `${who} finishes sign-up from its link`);
-    // into its own workspace through Keycloak's sign-in, the address filled in
-    await p.getByRole("link", { name: "Sign in to your workspace" }).click();
-    await t.keycloak(p, null, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
+    ok(/Check your e-mail/.test(await main(p)), `${who} asks for its account from its link; Sila e-mails its contact`);
+    // the account is set up from the e-mail, which proves the mailbox: holding the link doesn't
+    await p.goto(t.local(await t.mailTo(email))); await p.waitForTimeout(1200);
+    await p.fill("#password", pw); await p.fill("#again", pw);
+    await p.getByRole("button", { name: /^Accept$/ }).click();
+    await t.keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     // its papers: a foreign company's registry extract, from its own workspace
     await p.goto(`${B}/trade/papers/`); await p.waitForTimeout(1500);
     await p.locator("main li").filter({ hasText: "Trade-registry extract" }).getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
@@ -65,8 +67,8 @@ let t;
     p.link = viaLink;
     return p;
   };
-  const sp = await claim("the supplier", tok(sup), "Arvind Rao", SUP_PW);
-  const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW);
+  const sp = await claim("the supplier", tok(sup), "Arvind Rao", SUP_PW, sup.email);
+  const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
   for (const name of ["Deccan Grain Exports Pvt. Ltd.", "Nhava Sheva Cargo Movers"]) {
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();

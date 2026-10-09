@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
@@ -32,6 +32,7 @@ type Props = {
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
   idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or your passkey, for this statement", ar: "كلمة المرور أو مفتاح المرور، لهذا البيان" }],
   name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
+  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمك الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to the bank's address", ar: "أُرسل إلى عنوان البنك" }],
 };
 
 /**
@@ -50,6 +51,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
   const [begun, setBegun] = useState<Begun | null>(null);
   const [secret, setSecret] = useState("");
+  const [mailed, setMailed] = useState("");
   const [error, setError] = useState("");
   const [agree, setAgree] = useState(false);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
@@ -60,7 +62,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // the signatory is the signed-in person, acting for their organisation
   // someone on a request link Sila knows only by its company's e-mail signs with the name they type below
   // on a request link whoever holds the link signs, with the name they type: no name is shown for them
-  const unnamed = (signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name"));
+  const unnamed = (signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code"));
   const who = { name: unnamed ? { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" } : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
@@ -78,6 +80,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.");
       if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
       if (e.code === "type_your_full_name") return tx("Type your full name.", "اكتب اسمك الكامل.");
+      if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتب الرمز من آخر رسالة.");
+      if (e.code === "code_needed") return tx("Type the code Sila e-mailed to the bank.", "اكتب الرمز الذي أرسلته صلة إلى البنك.");
     }
     return e instanceof Error ? e.message : String(e);
   };
@@ -106,7 +110,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (!begun) return;
       setError(""); setPhase("signing");
       try {
-        const r = await finishSigning(begun, method as Method, secret, lang);
+        const r = await finishSigning(begun, method as Method, secret, lang, mailed);
         // the signature goes with the act the signer confirms, and with nothing else
         holdSignature(r.signature);
         setSignedAt(new Date().toISOString()); setPhase("done");
@@ -198,6 +202,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <div className="grid gap-2">
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
+                      : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}`, `أُرسل إلى ${begun.to}`)] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
                     return (
@@ -218,9 +223,13 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     );
                   })}
                 </div>
-                {LIVE && begun && method === "name" && (
-                  <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} value={secret} onChange={(e) => setSecret(e.target.value)}
+                {LIVE && begun && (method === "name" || method === "code") && (
+                  <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}
                     type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
+                )}
+                {LIVE && begun && method === "code" && (
+                  <input id="sign-code" aria-label={tx("The code from the e-mail", "الرمز من الرسالة")} placeholder={tx("The code from the e-mail", "الرمز من الرسالة")} value={mailed}
+                    onChange={(e) => setMailed(e.target.value.replace(/\D/g, "").slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
               </div>
@@ -279,7 +288,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (method === "name" && !secret.trim())))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || ((method === "name" || method === "code") && !secret.trim()) || (method === "code" && mailed.length !== 6)))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
               </button>
             </div>

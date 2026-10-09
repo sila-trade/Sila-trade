@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
 import type { Mail, Org, Person, Shipment } from "@core/types";
+import { reservedEmail } from "@core/banks";
 import { POSTS } from "@core/catalog";
 import { mailKind } from "@core/mail";
 import type { Config } from "../config";
@@ -77,7 +78,7 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
 }
 
 /** Domains reserved for examples and tests (RFC 2606, RFC 6761): no mailbox there can receive mail. */
-export const reserved = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
+export const reserved = reservedEmail;
 
 /**
  * How long an e-mail may wait to go out. One that couldn't leave in time (no account connected, the provider down) is

@@ -50,8 +50,8 @@ export type Need = {
   twinsOf?: string[];
   /** the foreign suppliers Sila verifies (the daily round asks them, and refuses those that gave nothing by the day) */
   kybOrgs?: boolean;
-  /** carriers or banks with these e-mail addresses (a party named by e-mail on a file is found, not made twice) */
-  partyEmails?: { email: string; kind: "carrier" | "bank" }[];
+  /** carriers, banks or brokerages with these e-mail addresses (a party named by e-mail is found, not made twice) */
+  partyEmails?: { email: string; kind: "carrier" | "bank" | "broker" }[];
 };
 
 type Row = { id: string; data: unknown; version: number; created_at?: Date };
@@ -89,15 +89,17 @@ export class Slice {
     return rows;
   }
 
-  /** The reference data every command may read: rules, posts, measures, and the companies that aren't traders. */
+  /**
+   * The reference data every command may read: rules, posts, measures, and the public bodies (customs, the agencies,
+   * Sila) with their people, whom a file shared before arrival reaches. Every other company (brokers, banks, carriers,
+   * traders) comes in only as a command needs it: on its files, named in its arguments, or found by e-mail or code.
+   */
   async base() {
     await this.rows("rules", "true", []);
     await this.rows("posts", "true", []);
     await this.rows("measures", "true", []);
-    await this.rows("orgs", "kind <> 'trading'", []);
-    // the people at every company that isn't a trader: the contacts Sila e-mails (banks, carriers), and those it e-mails
-    // when something on a file is for them (brokers, customs, agencies, Sila)
-    await this.rows("people", "org in (select id from orgs where kind <> 'trading')", []);
+    await this.rows("orgs", "kind in ('customs', 'agency', 'operator')", []);
+    await this.rows("people", "org in (select id from orgs where kind in ('customs', 'agency', 'operator'))", []);
   }
 
   async orgs(ids: string[]) {
@@ -136,13 +138,14 @@ export class Slice {
     await this.rows("mandates", "importer = any($1)", [importers]);
     await this.rows("papers", "org = any($1)", [importers]);
     const orgs = files.flatMap((s) => [
-      ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x),
+      ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank, s.bankHold?.bank, s.awaitingBroker, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x),
       ...Object.keys(s.agencies ?? {}),
     ]);
     const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x));
     const fromRequests = this.st.requests.flatMap((r) => [r.from, r.to]);
     const fromMandates = this.st.mandates.flatMap((m) => [m.importer, m.broker]);
-    await this.orgs([...orgs, ...fromDocs, ...fromRequests, ...fromMandates]);
+    const fromSets = (this.st.bankSets ?? []).flatMap((x) => [x.org, x.to].filter((o): o is string => !!o));
+    await this.orgs([...orgs, ...fromDocs, ...fromRequests, ...fromMandates, ...fromSets]);
     await this.related(files);
   }
 

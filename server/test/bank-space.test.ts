@@ -56,6 +56,17 @@ describe("the importer's exchange space with its bank", () => {
     expect(seesDoc(st, file(), bank.id, il)).toBe(true);
   });
 
+  it("names a bank by an address at that bank, so its link and its signing code reach the bank", () => {
+    const cr = onFile(0);
+    setEnv({ fabricate: false });
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, { name: "Burgan Bank", email: "burgan.tf@gmail.com", country: "KW" }, [cr], [])).toThrow(expect.objectContaining({ code: "not_the_banks_email" }));
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, { name: "Burgan Bank", email: "tf@notburgan.com", country: "KW" }, [cr], [])).toThrow(expect.objectContaining({ code: "not_the_banks_email" }));
+    COMMANDS.shareWithBank(st, imp, FILE, { name: "Burgan Bank", email: "TradeFinance@Burgan.com", country: "KW" }, [cr], []);
+    expect(Object.values(st.orgs).some((o) => o.kind === "bank" && o.email.toLowerCase() === "tradefinance@burgan.com")).toBe(true);
+    // a branch's subdomain is the bank's too
+    COMMANDS.nameBank(st, imp, FILE, { name: "Industrial and Commercial Bank of China", email: "lc@kw.icbc.com.cn", country: "KW" });
+  });
+
   it("is the importer's alone, for documents it sees and documents it owes", () => {
     const cr = onFile(0);
     expect(() => COMMANDS.shareWithBank(st, broker, FILE, BANK, [cr], [])).toThrow(expect.objectContaining({ code: "not_importer" }));

@@ -1,4 +1,4 @@
-import { linesOf, type PdfText, type Word } from "./text";
+import { linesOf, MAX_RUNS, type PdfText, type Word } from "./text";
 
 // Sila's OCR service (infra/ocr): the words of a scan or a photo where they stand, with how sure the OCR is of each, as
 // the lines Sila's rules read (reader/rules.ts). It runs on Sila's own machines; nothing goes anywhere else.
@@ -17,6 +17,8 @@ export async function ocrText(cfg: OcrConfig, bytes: Buffer, pages?: number[], f
     if (!res.ok) return null;
     const a = (await res.json()) as Answer;
     const words = (a.words ?? []).filter((w) => typeof w.s === "string" && w.s.trim() && [w.x, w.y, w.w, w.h].every(Number.isFinite));
+    // as many words as a document's own text may carry (text.ts): more is not a trade document
+    if (words.length > MAX_RUNS) return null;
     const lines = [...new Set(words.map((w) => w.page))].sort((x, y) => x - y)
       .flatMap((p) => linesOf(p, words.filter((w) => w.page === p).map(({ s, x, y, w, h, c }) => ({ s, x, y, w, h, c: Math.max(0, Math.min(1, Number(c ?? 0))) }))));
     return { pages: a.pages, lines, text: lines.map((l) => l.text).join("\n") };
