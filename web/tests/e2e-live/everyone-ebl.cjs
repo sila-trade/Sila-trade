@@ -96,22 +96,23 @@ let t;
   const asked = (await sp.locator("li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
   ok(["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate"].every((x) => asked.includes(x)), `the supplier's link asks for its invoice, packing list, certificate of origin and health certificate`);
   await docOnLink("Commercial invoice", async () => {
-    await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("IN");
   });
   await docOnLink("Packing list", async () => {
-    await sp.fill("#e-number", "DGE-PL-26-0388"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "DGE-PL-26-0388"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags");
     await sp.fill("#l0-packages", "1520"); await sp.fill("#l0-netKg", "38000"); await sp.fill("#l0-grossKg", "38456");
     for (const [id, v] of [["#l0-batch", "DGE-B-2609-14"], ["#l0-produced", day(-20)], ["#l0-expires", day(700)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
   });
   await docOnLink("Certificate of origin", async () => {
-    await sp.fill("#e-number", "EIC-COO-26-55821");
+    await sp.fill("#e-number", "EIC-COO-26-55821"); await sp.selectOption("#e-issuedIn", "IN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Export Inspection Council of India");
+    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); await sp.fill("#l0-hs", "100630"); await sp.selectOption("#l0-origin", "IN");
   });
   await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "EIC-HC-26-10944");
-    for (const [id, v] of [["#e-issuingBody", "Export Inspection Council of India"], ["#e-validUntil", day(120)], ["#e-verifyRef", "EIC-HC-26-10944"], ["#e-produced", day(-20)], ["#e-date", day(0)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
+    for (const [id, v] of [["#e-issuingBody", "Export Inspection Council of India"], ["#e-validUntil", day(120)], ["#e-verifyRef", "EIC-HC-26-10944"], ["#e-produced", day(-20)], ["#e-date", day(0)], ["#c-packages", "1520"], ["#c-net", "38000"], ["#c-batches", "DGE-B-2609-14"]]) if (await sp.locator(id).count()) await sp.fill(id, v);
   });
   // the invoice's code brings in the plant-health side too (the tariff names PAAF for rice): the phytosanitary certificate
   await docOnLink("Phytosanitary certificate", async () => {

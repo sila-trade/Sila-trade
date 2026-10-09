@@ -63,7 +63,7 @@ let t;
   // the supplier's documents, from its link, signed with its name
   const sp = await page("supplier"); sp.link = tok(sup);
   if (await openOnLink(sp, tok(sup), "Commercial invoice")) {
-    await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
     // under a credit, the invoice states it, as the bank will check
@@ -72,18 +72,19 @@ let t;
   } else ok(false, "the supplier's link has no invoice to upload");
   if (await openOnLink(sp, tok(sup), "Packing list")) {
     await sp.fill("#e-number", "BW-PL-26-0117"); await sp.fill("#e-date", day(0));
-    await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
+    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
     ok(await send(sp, "Wang Lei", "the packing list"), "the packing list");
   } else ok(false, "the supplier's link has no packing list to upload");
   if (await openOnLink(sp, tok(sup), "Certificate of origin")) {
-    await sp.fill("#e-number", "CCPIT-NB-26-77310");
+    await sp.fill("#e-number", "CCPIT-NB-26-77310"); await sp.selectOption("#e-issuedIn", "CN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Ningbo");
+    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
     ok(await send(sp, "Wang Lei", "the certificate of origin"), "the certificate of origin");
   } else ok(false, "the supplier's link has no certificate of origin to upload");
   if (await openOnLink(sp, tok(sup), "Technical inspection report")) {
     await sp.fill("#e-number", "KTIR-26-118204"); await sp.fill("#e-body", "Intertek Testing Services Shanghai"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
     if (await sp.locator("#e-inspectedAt").count()) await sp.fill("#e-inspectedAt", day(-2));
-    await sp.fill("#e-ter", "TER-ITS-SH-26-30981"); await sp.fill("#e-ter-tested", day(-120));
+    await sp.fill("#e-ter", "TER-ITS-SH-26-30981"); await sp.fill("#e-ter-tested", day(-120)); await sp.fill("#c-qty", "2400");
     ok(await send(sp, "Wang Lei", "the inspection report"), "and the KUCAS inspection report");
   } else ok(false, "the supplier's link has no inspection report to upload");
   const sent = await until(col, (st) => ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310", "KTIR-26-118204"].every((n) => Object.values(st.docs).some((d) => d.number === n)));

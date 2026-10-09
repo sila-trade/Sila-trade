@@ -192,7 +192,10 @@ const waiting = (d: Bi): Bi => b(`Waiting for the ${d.en.toLowerCase()}`, `با�
 
 function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   const pl = docOf(st, s, "PL"), hc = docOf(st, s, "HEALTH");
-  const food = (pl?.lines ?? linesOf(st, s)).filter((l) => (lineOf(l.hs)?.agencies ?? []).includes(2));
+  // food lines by their HS codes; a packing list that gives no code for a line counts it as food when the file's goods are
+  const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
+  const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
+  const food = (pl?.lines ?? linesOf(st, s)).filter((l) => (l.hs ? isFood(l.hs) : fileFood));
   const out: AgencyCheck[] = [];
   // the packing list gives each item's batch and expiry
   const missing = food.filter((l) => !l.batch || !l.expires);
@@ -205,6 +208,8 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
   out.push({ key: "hc-match", doc: "HEALTH", rule: res("19, 54"), label: b("Health certificate covers the goods and their batches", "الشهادة الصحية تشمل البضائع وتشغيلاتها"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
+      // a certificate that names no batches can't be matched to the packing list's: nothing passes on an empty field
+      : batches.length && !hc.covers?.batches?.length ? { state: "warn" as const, detail: b("It names no batches to match the packing list's", "لا تذكر تشغيلات تُطابق بها قائمة التعبئة") }
       : uncovered.length ? { state: "fail" as const, detail: b(`Batch ${uncovered.join(", ")} is not on it`, `التشغيلة ${uncovered.join("، ")} غير مذكورة فيها`) }
         : { state: "pass" as const, detail: b(`${hc.number} · ${hc.covers?.packages ?? "all"} packages`, `${hc.number} · ${hc.covers?.packages == null ? "كل الطرود" : `الطرود ${hc.covers.packages}`}`) }) });
   // it can be verified with the authority that issued it
@@ -259,7 +264,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const otherDoc = other ? docOf(st, other, "KTIR") : undefined;
   const qty = lines.reduce((n, l) => n + l.qty, 0);
   const models = lines.map((l) => l.model).filter(Boolean) as string[];
-  const notCovered = r?.covers?.models ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
+  const notCovered = r?.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
   out.push({ key: "tir-covers", doc: "KTIR", rule: kucas("§3, §4"), label: b("Report covers this consignment: its models and quantity", "التقرير يشمل هذه الشحنة: طرازاتها وكميتها"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : other ? { state: "fail" as const, detail: b(`${r.number} was already used on ${forAgency(st, other, o) ? other.id : "another consignment"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`, `${r.number} استُخدم سابقاً في ${forAgency(st, other, o) ? other.id : "شحنة أخرى"}`) }

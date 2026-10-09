@@ -1,0 +1,144 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, type Entered } from "@core/actions";
+import { runChecks } from "@core/engine";
+import { resetEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { Doc, State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The checks on a file's documents, as the real product runs them: each document holds only what its own sender
+// stated, each check passes when the documents agree and fails on the one that doesn't, and sending one document never
+// changes another.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0412";
+const supplier = { org: "ningbo", person: "p-chen" }, importer = { org: "gulf", person: "p-fatima" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
+const docOf = (type: string) => st.docs[itemOf(type).doc!] as Doc;
+const check = (key: string) => runChecks(st, file()).find((c) => c.key === key)!;
+
+// the goods as the supplier's documents state them
+const GOODS = [
+  { desc: "LED panel lights 600x600 mm, 40 W", hs: "940542000000", qty: 2400, unit: "pcs", unitPrice: 9.8, netKg: 6240, grossKg: 6860, packages: 240 },
+  { desc: "LED bulbs E27, 12 W", hs: "853952000001", qty: 18000, unit: "pcs", unitPrice: 0.92, netKg: 1980, grossKg: 2340, packages: 150 },
+  { desc: "Aluminium fittings and drivers", hs: "940599009999", qty: 3000, unit: "sets", unitPrice: 2.7, netKg: 1520, grossKg: 1700, packages: 60 },
+];
+const line = (g: (typeof GOODS)[number], over: object = {}) => ({ desc: { en: g.desc, ar: g.desc }, hs: g.hs, qty: g.qty, unit: g.unit, unitPrice: g.unitPrice,
+  value: Math.round(g.qty * g.unitPrice * 100) / 100, netKg: g.netKg, grossKg: g.grossKg, packages: g.packages, origin: "CN", ...over }) as NonNullable<Entered["lines"]>[number];
+const INV: Entered = { number: "NB-INV-26-0091", currency: "USD", incoterm: "CFR Shuwaikh", lines: GOODS.map((g) => line(g)) };
+const PL: Entered = { number: "NB-PL-26-0091", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0 })) };
+const COO: Entered = { number: "CCPIT-NB-26-44120", issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: GOODS.map((g) => line(g, { hs: g.hs.slice(0, 6), qty: 0, unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0 })) };
+const send = (type: string, e: Entered) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, structuredClone(e));
+// a correction, as in the product: the importer sends the document back and its sender sends a new version
+const resend = (type: string, e: Entered) => { COMMANDS.returnItem(st, importer, FILE, itemOf(type).key, { en: "Check it", ar: "راجعها" }); send(type, e); };
+const copy = (d: Doc) => JSON.parse(JSON.stringify(d));
+
+describe("the checks on a file's documents", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+
+  it("each document holds only what its sender stated: nothing from the file or from another document", () => {
+    send("INV", INV);
+    send("PL", { number: "NB-PL-26-0091", lines: [line(GOODS[0], { qty: 0, unitPrice: 0, value: 0, hs: "" })] });
+    const pl = docOf("PL");
+    // the packing list gave one line and no currency, incoterm or total: it holds none of the invoice's
+    expect(pl.lines).toHaveLength(1);
+    expect(pl.currency).toBeUndefined();
+    expect(pl.incoterm).toBeUndefined();
+    expect(pl.total).toBeUndefined();
+    expect(pl.packages).toBe(240);
+    expect(pl.grossKg).toBe(6860);
+  });
+
+  it("sending or correcting one document never changes another", () => {
+    send("INV", INV); send("PL", PL); send("COO", COO);
+    const before = { inv: copy(docOf("INV")), pl: copy(docOf("PL")), coo: copy(docOf("COO")) };
+    // the packing list is corrected: the invoice and the certificate stay as their senders stated them
+    resend("PL", { ...PL, number: "NB-PL-26-0091-A", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: g.grossKg + 10 })) });
+    expect(copy(st.docs[before.inv.id])).toEqual(before.inv);
+    expect(copy(st.docs[before.coo.id])).toEqual(before.coo);
+    expect(docOf("PL").version).toBe(2);
+    // a corrected invoice stating fewer fields holds only those: the earlier version's total and incoterm don't carry over
+    resend("INV", { number: "NB-INV-26-0091-A", currency: "USD", lines: [line(GOODS[0])] });
+    const v2 = docOf("INV");
+    expect(v2.total).toBe(23520);
+    expect(v2.incoterm).toBeUndefined();
+    expect(copy(st.docs[before.inv.id])).toEqual(before.inv);
+    expect(copy(st.docs[before.coo.id])).toEqual(before.coo);
+  });
+
+  it("weights and packages: pass when the invoice, packing list and transport document agree; fail on the one that doesn't", () => {
+    send("INV", INV); send("PL", PL);
+    expect(check("weights").state).toBe("pass");
+    resend("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
+    const c = check("weights");
+    expect(c.state).toBe("fail");
+    expect(c.docs).toContain(docOf("PL").id);
+  });
+
+  it("invoice arithmetic: a line or a total that doesn't add up fails", () => {
+    send("INV", INV);
+    expect(check("math").state).toBe("pass");
+    resend("INV", { ...INV, total: 99999 });
+    expect(check("math").state).toBe("fail");
+    resend("INV", { ...INV, lines: [line(GOODS[0], { value: 1 }), ...INV.lines!.slice(1)] });
+    expect(check("math").state).toBe("fail");
+  });
+
+  it("HS codes: a code that isn't a 12-digit line of Kuwait's tariff fails", () => {
+    send("INV", INV);
+    expect(check("hs").state).toBe("pass");
+    resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "9405420000" }), ...INV.lines!.slice(1)] });
+    expect(check("hs").state).toBe("fail");
+    resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "999999999999" }), ...INV.lines!.slice(1)] });
+    expect(check("hs").state).toBe("fail");
+  });
+
+  it("declared: the packing list and the certificate of origin name the codes the invoice does", () => {
+    send("INV", INV); send("PL", PL); send("COO", COO);
+    expect(check("declared").state).toBe("pass");
+    resend("COO", { ...COO, lines: [{ ...COO.lines![0], hs: "940541" }, ...COO.lines!.slice(1)] });
+    const c = check("declared");
+    expect(c.state).toBe("fail");
+    expect(c.docs).toEqual([docOf("COO").id]);
+  });
+
+  it("origin: the invoice and the certificate of origin name the same country for each line", () => {
+    send("INV", INV); send("COO", COO);
+    expect(check("origin").state).toBe("pass");
+    resend("COO", { ...COO, lines: [{ ...COO.lines![0], origin: "VN" }, ...COO.lines!.slice(1)] });
+    const c = check("origin");
+    expect(c.state).toBe("fail");
+    expect(c.docs).toEqual([docOf("COO").id]);
+  });
+
+  it("duplicate: the same supplier's invoice number on an earlier file fails the later file; another supplier's doesn't", () => {
+    send("INV", INV);
+    expect(check("duplicate").state).toBe("pass");
+    // a later file carrying the same invoice
+    const later = structuredClone(file());
+    Object.assign(later, { id: "SF-26-9999", createdAt: new Date(Date.parse(file().createdAt) + 864e5).toISOString() });
+    st.shipments.push(later);
+    const dup = () => runChecks(st, later).find((c) => c.key === "duplicate")!;
+    expect(dup().state).toBe("fail");
+    expect(dup().detail.en).toContain(FILE);
+    expect(check("duplicate").state).toBe("pass");
+    // another supplier's invoice that happens to carry the same number is no duplicate
+    later.exporter = "mumbai";
+    expect(dup().state).toBe("pass");
+  });
+
+  it("consignee: the transport document names the importer, which holds the licence; anyone else fails", () => {
+    const bl = itemOf("BL");
+    const by = { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner && !x.left)!.id };
+    COMMANDS.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "gulf" });
+    expect(check("consignee").state).toBe("pass");
+    COMMANDS.returnItem(st, importer, FILE, bl.key, { en: "Check it", ar: "راجعها" });
+    COMMANDS.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "" });
+    const c = check("consignee");
+    expect(c.state).toBe("fail");
+    expect(c.docs).toEqual([docOf("BL").id]);
+  });
+});

@@ -424,9 +424,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 5. the invoice number has not appeared on another file (only a number that is there can be compared)
   if (!inv?.number) checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   else {
-    const other = st.shipments.find((o) => o.id !== s.id && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
+    // the same supplier's invoice on an earlier file: another supplier's invoice that happens to carry the same number is
+    // no duplicate, and another importer's file is named without its number
+    const other = st.shipments.find((o) => o.id !== s.id && o.exporter === s.exporter && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
-      detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
+      detail: !other ? b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`)
+        : other.importer === s.importer ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`)
+          : b(`Invoice ${inv.number} from the same supplier is also on another importer's file`, `الفاتورة ${inv.number} من المورد نفسه موجودة أيضاً في ملف مستورد آخر`), docs: [inv.id] });
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
@@ -445,7 +449,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         s.lines.forEach((l, i) => {
           const x = d.lines![i];
           if (!x) return;
-          if (six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
+          // (a packing list that gives no code for a line has nothing to compare)
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
           if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }

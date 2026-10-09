@@ -65,7 +65,8 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const row = sup.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Upload" });
   await ((await row.count()) ? row.first() : sup.getByRole("button", { name: "Upload" }).first()).click(); await sup.waitForTimeout(500);
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
-  await sup.fill("#e-number", "CCPIT-NB-2026-44120");
+  await sup.fill("#e-number", "CCPIT-NB-2026-44120"); await sup.selectOption("#e-issuedIn", "CN");
+  await sup.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sup.fill("#l0-hs", "940542"); await sup.selectOption("#l0-origin", "CN");
   await sup.getByRole("button", { name: /Sign and send into the file/ }).click(); await sup.waitForTimeout(400);
   await signHere(sup, "Chen Wei", /Sign and send/);
   await sup.waitForTimeout(3500);
@@ -79,7 +80,8 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   fs.writeFileSync(path.join(OUT, "inv.pdf"), Buffer.concat([PDF, Buffer.from("% inv\n")]));
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "inv.pdf")); await sup.waitForTimeout(1500);
   ok(await sup.locator("#l0-hs").isVisible(), "the invoice asks for its goods lines");
-  await sup.fill("#e-number", "NB-INV-26-0091");
+  await sup.fill("#e-number", "NB-INV-26-0091"); await sup.selectOption("#e-currency", "USD");
+  await sup.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sup.fill("#l0-hs", "940542000000"); await sup.fill("#l0-qty", "2400"); await sup.fill("#l0-unitPrice", "9.80");
   const lines = await sup.locator("[id^=l][id$=-desc]").count();
   await sup.getByRole("button", { name: "Add a line" }).click();
   const signInv = sup.getByRole("button", { name: /Sign and send into the file/ });

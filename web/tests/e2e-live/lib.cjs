@@ -106,6 +106,14 @@ async function pickPlaceImpl(p, name) {
   await row.click(); await p.waitForTimeout(150);
 }
 
+/** A port a transport document names, picked from UN/LOCODE's list as a user does (the form names none until then). */
+async function pickPortImpl(p, name, id = "e-pol") {
+  await p.fill(`#${id}`, name.split(/[,(]/)[0].trim());
+  const row = p.locator("ul[aria-label] button").first();
+  await row.waitFor({ timeout: 20000 });
+  await row.click(); await p.waitForTimeout(150);
+}
+
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
 async function signInImpl(p, user, pw, home) {
   await p.goto(`${B}/login/`);
@@ -314,7 +322,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl };
 }
 
-module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, setDates: setDatesImpl, dotted };
+module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, setDates: setDatesImpl, dotted };

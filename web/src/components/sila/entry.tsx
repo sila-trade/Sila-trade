@@ -5,8 +5,8 @@ import { kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
-import { bankDocsFor, docOf } from "@/lib/sila/engine";
+import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, POSTS } from "@/lib/sila/catalog";
+import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { Doc, DocType, Line, Shipment, State } from "@/lib/sila/types";
@@ -16,9 +16,10 @@ import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
 import { TermHelp } from "./explain";
 
-// Live mode: the sender states what the document says (docs/adr/0007). The form starts from what the file already
-// states (the goods, the parties, the ports). Sila's reader fills the same form from the file's own text (by fixed
-// rules on the server), and the sender confirms every field.
+// Live mode: the sender states what the document says (docs/adr/0007). Each document's form starts empty: nothing is
+// taken from the file or from another document, so a check comparing two documents never compares one with a copy of
+// the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
+// confirms every field.
 
 const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
 const TRANSPORT = [...SEA, ...AIR, ...ROAD];
@@ -28,43 +29,30 @@ const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t ==
 const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** The form's starting point: what the file already states, and nothing for the document's own number. */
+/**
+ * The form's starting point: empty, but for who the uploader is where the document names them (its own company on its
+ * papers, the bank issuing a credit). The file's goods, parties, ports and dates, and other documents' figures, stay
+ * out: the sender types or confirms what this document says.
+ */
 export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string): Entered {
-  const day = kwDay(Date.now());
-  const e: Entered = { number: "", date: day };
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
-  const fileLines = (inv?.lines?.length ? inv.lines : s.lines).map((l) => { const c = { ...l }; delete c.estimate; return c; });
+  const e: Entered = { number: "" };
   const k = kindOf(type);
-  if (k === "invoice") Object.assign(e, { currency: s.currency, incoterm: s.incoterm, lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(s.origin.country)] });
-  if (k === "packing") {
-    const src = pl?.lines?.length ? pl.lines : fileLines;
-    Object.assign(e, { lines: src.length ? src.map((l) => ({ ...l })) : [blank(s.origin.country)] });
-  }
-  if (k === "origin") {
-    const where = fileLines[0]?.origin ?? s.origin.country, g = originGroup(where);
-    Object.assign(e, { lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(where)], issuedIn: where, form: g === "other" ? "general" : g, issuingBody: "" });
-  }
+  if (k) Object.assign(e, { lines: [blank("")] });
+  if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
+  if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "" });
   if (TRANSPORT.includes(type)) Object.assign(e, {
-    consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place?.en ?? "", pod: POSTS[s.post]?.name.en ?? "",
-    ...(s.origin.locode ? { polCode: s.origin.locode } : {}), ...(POSTS[s.post]?.locode ? { podCode: POSTS[s.post].locode } : {}),
-    packages: pl?.packages, grossKg: pl?.grossKg,
-    ...(SEA.includes(type) ? { vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "" } : {}), ...(AIR.includes(type) ? { flight: s.refs.flight ?? "" } : {}), ...(ROAD.includes(type) ? { plate: s.refs.plate ?? "" } : {}),
+    container: "", pol: "", pod: "",
+    ...(SEA.includes(type) ? { vessel: "", voyage: "" } : {}), ...(AIR.includes(type) ? { flight: "" } : {}), ...(ROAD.includes(type) ? { plate: "" } : {}),
   });
   if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
   // the freight and the insurance premium, in the currency their own invoice or policy states
-  if (CHARGES.includes(type)) Object.assign(e, { issuingBody: "", currency: s.currency });
-  if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
+  if (CHARGES.includes(type)) Object.assign(e, { issuingBody: "", currency: "" });
+  if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: {} });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
-  if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
-  if (type === "KTIR") {
-    // the report covers the lines KUCAS regulates, not the file's other goods
-    const pai = st.orgs.pai;
-    const kucas = fileLines.filter((l) => { const kw = lineOf(l.hs); return (kw?.agencies ?? []).some((x) => pai?.agencies?.includes(x)) || kw?.decree !== undefined; });
-    const under = kucas.length ? kucas : fileLines;
-    Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: under.map((l) => l.model).filter((x): x is string => !!x), qty: under.reduce((n, l) => n + l.qty, 0) || undefined } });
-  }
+  if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: [] } });
+  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
-  // a letter of credit states its own terms: nothing is taken from the file, but a bank uploading it is its issuer
+  // a letter of credit states its own terms; a bank uploading it is its issuer
   if (type === "LC") Object.assign(e, { issuingBody: org && st.orgs[org]?.kind === "bank" ? st.orgs[org].name.en : "", currency: "", latestShipment: "", validUntil: "", calls: [] });
   return e;
 }
@@ -97,12 +85,17 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (k) {
     const lines = e.lines ?? [];
     if (!lines.length) return tx("Add the goods lines the document lists.", "أضف بنود البضاعة الواردة في المستند.");
-    const bad = lines.findIndex((l) => !l.desc.en.trim() || !/^\d{6,12}$/.test(l.hs));
-    if (bad >= 0) return tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    // a packing list often gives no HS codes: one is checked only where the list gives it
+    const bad = lines.findIndex((l) => !l.desc.en.trim() || (k === "packing" ? !!l.hs && !/^\d{6,12}$/.test(l.hs) : !/^\d{6,12}$/.test(l.hs)));
+    if (bad >= 0) return k === "packing"
+      ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the list gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكرته القائمة.`)
+      : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختر عملة المستند.");
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
+  if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختر المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
@@ -241,9 +234,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           {SEA.includes(type) && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the document", "أرقام الحاويات كما في المستند"), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
           {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}
           <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{tx("Consignee named on it", "المرسل إليه المذكور فيه")}</label>
-            <select id="e-consignee" value={value.consignee ?? ""} onChange={(e) => set({ consignee: e.target.value || undefined })} className={cx(field, d("consignee"))}>
+            <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
+              <option value="">—</option>
               {parties.map((p) => <option key={p} value={p}>{tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
-              <option value="">{tx("Someone else, or to order", "طرف آخر، أو لأمر")}</option>
+              <option value="__other">{tx("Someone else, or to order", "طرف آخر، أو لأمر")}</option>
             </select><Check k="consignee" /></div>
         </>}
         {type === "COO" && <>
@@ -358,6 +352,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
                   <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
+                    {!l.origin && <option value="">—</option>}
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
                   </select></div>
               </div>

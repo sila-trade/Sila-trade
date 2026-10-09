@@ -59,12 +59,12 @@ stage("rice", async (k) => {
   await F.onLink(sp, supTok, "Commercial invoice", await k.pdf("rice-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Telegraphic transfer, 30 days from B/L" })), F.invoiceFields(f, f.invoiceNo, D.inv, "USD"), f.supplier.contact);
   await F.onLink(sp, supTok, "Packing list", await k.pdf("rice-packing.pdf", C.packing(f, { number: "SAA/PL/0418", date: D.pl })), F.packingFields(f, "SAA/PL/0418", D.pl), f.supplier.contact);
   await F.onLink(sp, supTok, "Certificate of origin", await k.pdf("rice-origin.pdf", C.origin(f, { number: "EIC/COO/KNL/26/55821", date: D.coo, chamber: "Export Inspection Council of India", issuedIn: "India" })),
-    async (p) => { await p.fill("#e-number", "EIC/COO/KNL/26/55821"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "Export Inspection Council of India"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "IN"); }, f.supplier.contact);
+    async (p) => { await p.fill("#e-number", "EIC/COO/KNL/26/55821"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "Export Inspection Council of India"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "IN"); await F.originLines(f)(p); }, f.supplier.contact);
   // the health certificate, first without the code to verify it with the issuer
   const hc = (verify) => C.certificate(f, { title: "Health certificate for export of food", number: "EIC/HC/KNL/26/10944", date: D.hc, issuer: "Export Inspection Council of India", issuerColor: "#1e5a3a",
     lines: ["Ministry of Commerce and Industry, Government of India", "Export Inspection Agency, Kochi-Karnal"],
     text: `The products described were produced, processed and stored under conditions that meet the food safety requirements of India and of the importing country, were found fit for human consumption and are free from pests.${verify ? ` Verify at eic.gov.in with code ${verify}.` : ""}`, extra: [["Latest production", f.lines[0].produced]] });
-  await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v1.pdf", hc(null)), F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc).bind(null), f.supplier.contact)
+  await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v1.pdf", hc(null)), async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#c-batches").count()) await p.fill("#c-batches", f.lines.map((l) => l.batch).join(", ")); }, f.supplier.contact)
     .then(async () => { await sp.waitForTimeout(300); });
   await F.onLink(sp, supTok, "Phytosanitary certificate", await k.pdf("rice-phyto.pdf", C.certificate(f, { title: "Phytosanitary certificate", number: "PQ/MUM/26/77412", date: D.phyto, issuer: "Plant Quarantine Station, Mumbai", issuerColor: "#335c2e",
     lines: ["Directorate of Plant Protection, Quarantine and Storage", "Government of India"], text: "This is to certify that the plants or plant products described have been inspected and found free from quarantine pests, and conform with the phytosanitary requirements of the importing country." })),
@@ -87,7 +87,7 @@ stage("rice", async (k) => {
     const m = await mail(f.supplier.email, /correct|back|Health/i);
     ok(!!m, `the supplier is e-mailed (${m?.subject ?? "no mail"})`);
     await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v2.pdf", hc("EIC-HC-KNL-10944-7Q2")),
-      async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#e-verifyRef").count()) await p.fill("#e-verifyRef", "EIC-HC-KNL-10944-7Q2"); if (await p.locator("#e-produced").count()) await p.fill("#e-produced", f.lines[0].produced); }, f.supplier.contact);
+      async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#e-verifyRef").count()) await p.fill("#e-verifyRef", "EIC-HC-KNL-10944-7Q2"); if (await p.locator("#e-produced").count()) await p.fill("#e-produced", f.lines[0].produced); if (await p.locator("#c-batches").count()) await p.fill("#c-batches", f.lines.map((l) => l.batch).join(", ")); }, f.supplier.contact);
     const fixed = await until(col, (st) => F.item(st, id, "HEALTH")?.state === "checked");
     ok(F.item(fixed, id, "HEALTH")?.state === "checked", "the supplier sends the certificate with the code; it is checked");
   } else ok(false, `the importer has no way to send the health certificate back: ${await seen(imp)}`);

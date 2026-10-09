@@ -42,18 +42,19 @@ let t;
     return ok(await send(sp, "Chen Hao", name), `the supplier sends the ${name.toLowerCase()}, signed`);
   };
   await docOnLink("Commercial invoice", async () => {
-    await sp.fill("#e-number", "LW-INV-26-2210"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "LW-INV-26-2210"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); await sp.fill("#l0-hs", "851762200004"); await sp.fill("#l0-qty", "1200"); await sp.fill("#l0-unitPrice", "38.50");
     if (await sp.locator("#l0-model").count()) await sp.fill("#l0-model", "LW-AX3000");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
   });
   await docOnLink("Packing list", async () => {
-    await sp.fill("#e-number", "LW-PL-26-2210"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "LW-PL-26-2210"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000");
     await sp.fill("#l0-packages", "100"); await sp.fill("#l0-netKg", "780"); await sp.fill("#l0-grossKg", "1040");
   });
   await docOnLink("Certificate of origin", async () => {
-    await sp.fill("#e-number", "CCPIT-SZ-26-90314");
+    await sp.fill("#e-number", "CCPIT-SZ-26-90314"); await sp.selectOption("#e-issuedIn", "CN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Shenzhen");
+    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); await sp.fill("#l0-hs", "851762"); await sp.selectOption("#l0-origin", "CN");
   });
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
@@ -63,7 +64,7 @@ let t;
   await docOnLink("Technical inspection report", async () => {
     await sp.fill("#e-number", "SGS-SZ-26-77120"); await sp.fill("#e-body", "SGS-CSTC Standards Technical Services, Shenzhen"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
     if (await sp.locator("#e-inspectedAt").count()) await sp.fill("#e-inspectedAt", day(-1));
-    await sp.fill("#e-ter", "TER-SGS-26-55180"); await sp.fill("#e-ter-tested", day(-200));
+    await sp.fill("#e-ter", "TER-SGS-26-55180"); await sp.fill("#e-ter-tested", day(-200)); await sp.fill("#c-models", "LW-AX3000"); await sp.fill("#c-qty", "1200");
   });
 
   // ================================================================ the forwarder's house air waybill, from its link
@@ -72,6 +73,7 @@ let t;
     await fw.fill("#e-number", "PRA-HAWB-260412"); if (await fw.locator("#e-flight").count()) await fw.fill("#e-flight", "EK 9845");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(1));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "100"); await fw.fill("#l0-grossKg", "1040"); }
+    await t.pickPort(fw, "Shenzhen"); await fw.selectOption("#e-pod", "airport"); await fw.selectOption("#e-consignee", s0.importer);
     ok(await send(fw, "Li Wen", "the air waybill"), "the forwarder sends the house air waybill, signed");
   } else ok(false, `the forwarder's link has no air waybill: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
   // FCA: the air freight to Kuwait is part of the customs value

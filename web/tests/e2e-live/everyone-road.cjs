@@ -57,13 +57,14 @@ let t;
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
   });
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Packing list", async () => {
-    await sp.fill("#e-number", "JSF-PL-26-0814"); await sp.fill("#e-date", day(0));
+    await sp.fill("#e-number", "JSF-PL-26-0814"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm");
     await sp.fill("#l0-packages", "60"); await sp.fill("#l0-netKg", "3300"); await sp.fill("#l0-grossKg", "3720");
   });
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Certificate of origin", async () => {
     await sp.fill("#e-number", "SCC-GCC-26-118870");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Asharqia Chamber");
     await sp.selectOption("#e-form", "gcc"); await sp.selectOption("#e-issuedIn", "SA");
+    await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "SA");
     await sp.getByText("as the producer", { exact: false }).click();
   });
   // the forwarder's CMR consignment note, with the truck
@@ -72,6 +73,7 @@ let t;
     await fw.fill("#e-number", "DOT-CMR-26-55102"); if (await fw.locator("#e-plate").count()) await fw.fill("#e-plate", "KSA 4721 RBA");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "60"); await fw.fill("#l0-grossKg", "3720"); }
+    await fw.selectOption("#e-pod", "nuwaiseeb"); await fw.selectOption("#e-consignee", s0.importer);
   });
   // terms that leave the transport to the buyer: the haulage to Kuwait is part of the customs value
   if ((await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "FREIGHT")) {

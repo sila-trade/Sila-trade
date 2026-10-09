@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
+import type { State } from "@core/types";
 import { resetEnv } from "@core/env";
+import { cifUplift, signalsOf } from "@core/signals";
+import { setRates } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
@@ -84,6 +87,31 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect(on).toBeTruthy();
     expect(valuationOf(on!.l, on!.s, st.benchmarks)).toMatchObject({ per: { en: "a kilo" }, years: expect.stringMatching(/^20\d\d/) });
     expect(Object.keys(await benchmarksFor(pool, ["940542-CN", "999999-CN"]))).toEqual(["940542-CN"]);
+  });
+
+  it("a line priced far under it raises the duty-at-stake signal on customs' screen, from the benchmark the server holds", async () => {
+    // customs' own view, as the server sends it: the benchmark from the table, the rule run in the browser on it
+    const st = await projection(pool, { kind: "seat", ws: "customs", org: "kgac", person: "p-noura" });
+    setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
+    const s = st.shipments.find((x) => x.lines.some((l) => l.hs.startsWith("940542") && l.origin === "CN"))!;
+    // the supplier's invoice on CFR terms, released to customs, as its lines state the goods
+    const lines = s.lines.map((l) => ({ ...l, estimate: undefined, unitPrice: 0, value: 0, grossKg: l.grossKg || 1000 }));
+    const inv = { id: "D-INV-VAL", type: "INV", number: "LED-26-0412", shipment: s.id, issuer: s.exporter, submittedBy: s.exporter, person: "p-chen", at: s.createdAt,
+      version: 1, fingerprint: "x", source: "link", date: s.createdAt, currency: "USD", incoterm: "CFR Shuwaikh", lines, total: 0 } as never as State["docs"][string];
+    st.docs[inv.id] = inv;
+    const item = s.checklist.find((i) => i.type === "INV")!;
+    item.doc = inv.id; item.state = "checked";
+    const line = inv.lines!.find((l) => l.hs.startsWith("940542"))!;
+    const price = (usdKg: number) => { line.value = Math.round(line.grossKg * usdKg * 100) / 100; line.unitPrice = line.value / (line.qty || 1); inv.total = inv.lines!.reduce((n, l) => n + l.value, 0); };
+    price(6.25);
+    expect(cifUplift(st, s)).toBeDefined();
+    // at the benchmark's own price nothing is raised
+    expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
+    // at a sixth of it, the duty at stake is raised, to look at closely
+    price(1.05);
+    const sig = signalsOf(st, s).find((x) => x.key === `valuation-${line.hs}`);
+    expect(sig).toMatchObject({ level: "high", stake: expect.any(Number) });
+    expect(sig!.stake!).toBeGreaterThan(0);
   });
 
   it("stops at Comtrade's rate limit and fetches the rest on the next run, without marking them failed", async () => {

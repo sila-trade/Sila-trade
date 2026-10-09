@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere: kcSign, signIn, pickGoods, setDates } = require("./lib.cjs");
+const { keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -161,7 +161,7 @@ const out = [];
     await signHere(sp, "Wang Lei", /Sign and send/); await sp.waitForTimeout(1500);
   };
   ok(await open("Commercial invoice"), "the supplier's link asks for the commercial invoice");
-  await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0));
+  await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
   if (await sp.locator("#e-incoterm").count()) { await sp.selectOption("#e-incoterm-rule", "CFR"); await sp.fill("#e-incoterm", "Shuwaikh"); }
   await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000");
   await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
@@ -169,11 +169,12 @@ const out = [];
   await send("the invoice");
   ok(await open("Packing list"), "then the packing list");
   await sp.fill("#e-number", "BW-PL-26-0117"); await sp.fill("#e-date", day(0));
-  await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
+  await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
   await send("the packing list");
   ok(await open("Certificate of origin"), "then the certificate of origin");
-  await sp.fill("#e-number", "CCPIT-NB-26-77310");
+  await sp.fill("#e-number", "CCPIT-NB-26-77310"); await sp.selectOption("#e-issuedIn", "CN");
   if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Ningbo");
+  await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
   await send("the certificate of origin");
   await sp.screenshot({ path: `${OUT}/empty-5-supplier.png`, fullPage: true });
   const sent = await until(imp, (st) => ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
@@ -201,7 +202,8 @@ const out = [];
   // ---- the bill of lading: the paper bill the line gave the supplier, naming the agent at the arrival port
   ok(await open("Bill of lading"), "the supplier uploads the bill of lading");
   await sp.fill("#e-number", "MEDUNB264417"); await sp.fill("#e-date", day(0));
-  await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W"); // the ports come from the file: Ningbo from UN/LOCODE's list, Shuwaikh Port the post
+  await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W");
+  await pickPort(sp, "Ningbo"); await sp.selectOption("#e-pod", "shuwaikh");
   await sp.fill("#e-container", "MSKU1234565"); await sp.fill("#e-packages", "240"); await sp.fill("#e-grossKg", "6860");
   await sp.locator("#e-consignee").selectOption({ label: "Bayan Foods Trading" });
   // the bill's own form asks the containers; the sailing asks them only when it doesn't
@@ -212,7 +214,7 @@ const out = [];
   ok(await open("Technical inspection report"), "and the KUCAS technical inspection report");
   await sp.fill("#e-number", "KTIR-26-118204");
   await sp.fill("#e-body", "Intertek Testing Services Shanghai"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
-  await sp.fill("#e-ter", "TER-ITS-SH-26-41077"); await sp.fill("#e-ter-tested", day(-150));
+  await sp.fill("#e-ter", "TER-ITS-SH-26-41077"); await sp.fill("#e-ter-tested", day(-150)); await sp.fill("#c-qty", "2400");
   await send("the inspection report");
   await sp.screenshot({ path: `${OUT}/empty-6-supplier-done.png`, fullPage: true });
 

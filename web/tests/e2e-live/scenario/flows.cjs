@@ -140,7 +140,7 @@ function flows(k) {
   /** an invoice's fields, line by line */
   const invoiceFields = (f, number, date, currency) => async (p) => {
     await p.fill("#e-number", number); await p.fill("#e-date", date);
-    if (currency && (await p.locator("#e-currency").count())) await p.locator("#e-currency").selectOption(currency);
+    if (await p.locator("#e-currency").count()) await p.locator("#e-currency").selectOption(currency ?? f.currency);
     if (await p.locator("#e-incoterm").count()) { const [rule, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", rule); await p.fill("#e-incoterm", at.join(" ")); }
     for (let i = 0; i < f.lines.length; i++) {
       if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
@@ -151,11 +151,21 @@ function flows(k) {
       if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin).catch(() => {});
     }
   };
+  /** the certificate of origin's goods lines, as it lists them */
+  const originLines = (f) => async (p) => {
+    for (let i = 0; i < f.lines.length; i++) {
+      const l = f.lines[i];
+      if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
+      await p.fill(`#l${i}-desc`, l.desc); await p.fill(`#l${i}-hs`, l.hs.slice(0, 6));
+      if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin);
+    }
+  };
   const packingFields = (f, number, date) => async (p) => {
     await p.fill("#e-number", number); await p.fill("#e-date", date);
     for (let i = 0; i < f.lines.length; i++) {
       const l = f.lines[i];
-      if (!(await p.locator(`#l${i}-packages`).count())) continue;
+      if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
+      await p.fill(`#l${i}-desc`, l.desc);
       await p.fill(`#l${i}-packages`, String(l.packages)); await p.fill(`#l${i}-netKg`, String(l.net)); await p.fill(`#l${i}-grossKg`, String(l.gross));
       for (const [id, v] of [[`#l${i}-batch`, l.batch], [`#l${i}-produced`, l.produced], [`#l${i}-expires`, l.expires]]) if (v && await p.locator(id).count()) await p.fill(id, v);
     }
@@ -221,7 +231,7 @@ function flows(k) {
     return true;
   }
 
-  return { fileOf, item, openFile, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, release, declare, press, message, state };
+  return { fileOf, item, openFile, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, originLines, release, declare, press, message, state };
 }
 
 module.exports = { flows };
