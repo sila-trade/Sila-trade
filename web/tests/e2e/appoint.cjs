@@ -59,7 +59,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // both brokerages register from their invitations
     const register = async (id, cr, lic, name, email) => {
       await p.goto(B + `/register/?invite=${id}`, { waitUntil: "networkidle" });
-      for (const [f, v] of [["#r-cr", cr], ["#r-licence", lic], ["#r-person", name], ["#r-personEmail", email]]) await p.fill(f, v);
+      for (const [f, v] of [["#r-cr", cr], ["#r-licence", lic], ["#r-city", "Block 4, Street 2, Fahaheel"], ["#r-person", name], ["#r-personEmail", email]]) await p.fill(f, v);
       await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(800);
       // registering's second step: the brokerage's papers
       await finishRegistering(p);

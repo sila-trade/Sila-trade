@@ -30,7 +30,7 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
   try {
     await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })); });
     // an importer: the company and its signatory
-    await register("trading", { "#r-name": "Bayan Foods Trading Co.", "#r-cr": "CR 412233", "#r-licence": "IL-2026-120044", "#r-email": "info@bayanfoods.example", "#r-person": "Reem Al-Kandari", "#r-personEmail": "reem@bayanfoods.example" });
+    await register("trading", { "#r-name": "Bayan Foods Trading Co.", "#r-cr": "CR 412233", "#r-city": "Block 2, Street 21, Shuwaikh Industrial", "#r-licence": "IL-2026-120044", "#r-email": "info@bayanfoods.example", "#r-person": "Reem Al-Kandari", "#r-personEmail": "reem@bayanfoods.example" });
     ok(/\/trade\/?$/.test(new URL(p.url()).pathname), "registered: into the workspace");
     ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible(), "the workspace asks for the company's papers first");
     const main = await p.locator("main").innerText();
@@ -72,7 +72,7 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
 
     // a brokerage: its own four
     await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));
-    await register("broker", { "#r-name": "Jahra Clearing", "#r-cr": "CR 610044", "#r-licence": "CB-2026-0711", "#r-email": "ops@jahra-clearing.example", "#r-person": "Fahad Al-Enezi", "#r-personEmail": "fahad@jahra-clearing.example" });
+    await register("broker", { "#r-name": "Jahra Clearing", "#r-cr": "CR 610044", "#r-city": "Block 3, Street 8, Jahra", "#r-licence": "CB-2026-0711", "#r-email": "ops@jahra-clearing.example", "#r-person": "Fahad Al-Enezi", "#r-personEmail": "fahad@jahra-clearing.example" });
     const bmain = await p.locator("main").innerText();
     ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible() && ["Commercial registration", "Customs broker licence", "Signature authentication", "Chamber membership"].every((n) => bmain.includes(n)), "a brokerage's four: registration, customs broker licence, signatory, chamber membership");
     await addAll();

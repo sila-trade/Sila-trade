@@ -62,7 +62,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));
     await p.goto(B + "/register/", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: /Customs brokerage/ }).click();
-    await p.locator("#r-name").fill("Al-Sour Customs Clearance"); await p.locator("#r-cr").fill("CR 488810"); await p.locator("#r-licence").fill("CB-2590");
+    await p.locator("#r-name").fill("Al-Sour Customs Clearance"); await p.locator("#r-cr").fill("CR 488810"); await p.locator("#r-city").fill("Block 1, Street 5, Shuwaikh Port"); await p.locator("#r-licence").fill("CB-2590");
     await p.locator("#r-email").fill("desk@alsour.com.kw"); await p.locator("#r-person").fill("Faisal Al-Sour"); await p.locator("#r-personEmail").fill("faisal@alsour.com.kw");
     await p.getByRole("button", { name: "Register and start" }).click();
     await p.waitForURL(/\/broker\/?$/); await p.waitForLoadState("networkidle");
