@@ -39,6 +39,7 @@ the goods collected.
 | Each delivery and each eBL's title on chain, as CargoX: a token per document per recipient, title tokens moved by the holder's signature, gasless (ADR 0022, research/24) | `contracts/contracts/SilaDocuments.sol`, `SilaTitles.sol`, `server/src/chain/`, `web/src/lib/sila/deliveries.ts` | `SilaDocuments.t.sol`, `SilaTitles.t.sol`, `documents.ts` (gas), `abi.ts`; `chain.test.ts` on a local chain |
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
+| Scans through Sila's OCR; Autofill on the sender's request, filled fields tinted, the document beside the form | `infra/ocr`, `server/src/reader/ocr.ts`, `web/src/components/sila/autofill.tsx` (ADR 0023) | `reader-rules.test.ts`; `reader.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
 | The registry watch: a verified company's LEI record read again daily at GLEIF, a change raised to Sila's reviewers and holding the registry check | `server/src/registries/watch.ts`, `registryChanged` (ADR 0013) | `registry-watch.test.ts` |
 | A file's history checked in the browser: the steps recomputed, the ledger's events linked, each batch's proof, the newest anchor asked of the chain | `web/src/lib/live/ledger.ts`, `components/ledger.tsx` (ADR 0009) | A–Z stage 7 |
@@ -101,6 +102,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | Anchoring, deliveries and eBL titles on a public chain | Which chain (Base recommended; a test network for the sandbox, free), the three contracts deployed, a funded relayer or Coinbase's gas credits, `ANCHOR_*` and `CHAIN_*`; off until set (research/24 §7) | Owner |
 | DCSA platform code | DCSA registers Sila's platform code; until then PINT runs against partners Sila registers itself | Owner, DCSA |
 | The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
+| Sila's OCR for scans | Where the OCR service runs (`infra/ocr`: about 400 MB and a few seconds a page); the server reads scans once `READER_OCR_URL` points at it | Owner |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
 | Sila's seal on the PDFs it makes (#87) | The server seals each PDF it makes once a key and certificate are set (`SEAL_KEY`, `SEAL_CERT`); which certificate (a key in an HSM, or a qualified provider's, with its timestamp service) is still to choose | Owner |
 | Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |

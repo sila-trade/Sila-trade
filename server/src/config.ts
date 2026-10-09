@@ -85,6 +85,9 @@ const Schema = z.object({
   READER_MIN: z.coerce.number().int().min(1).default(50),
   /** below this confidence, a field read onto the form is marked for the sender to check */
   READER_CHECK_BELOW: z.coerce.number().min(0).max(1).default(0.9),
+  /** Sila's OCR service (infra/ocr), for scans and photos: its text read by the same rules; unset, a scan is typed */
+  READER_OCR_URL: z.string().url().optional(),
+  READER_OCR_TOKEN: z.string().min(1).optional(),
   // sanctions screening: the UN, EU, US and UK lists fetched every SCREENING_EVERY_HOURS, from each body or a mirror
   SCREENING: z.enum(["off", "on"]).default("off"),
   SCREENING_EVERY_HOURS: z.coerce.number().min(1).max(168).default(24),

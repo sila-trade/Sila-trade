@@ -5,11 +5,11 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Modal } from "../ui";
 import { useTx } from "./bits";
-import { EntryFields, entryOut, entryProblem } from "./entry";
+import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
+import { entryOut, entryProblem } from "./entry";
 import { LIVE } from "@/lib/mode";
 import { kwDay } from "@/lib/format";
 import { uploadFile } from "@/lib/live/state";
-import { readForForm, withReading } from "@/lib/live/reader";
 import type { Entered } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -45,7 +45,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const st = me.st;
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
-  const [doubt, setDoubt] = useState<string[] | null>(null);
+  const auto = useAutofill();
   const [failed, setFailed] = useState(false);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -57,11 +57,11 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const title = isNew ? name : tx(`Renewed ${name.toLowerCase()}`, `${name} المجدّدة`);
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={!!file && LIVE} title={title}
+      <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
         footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
         <p className="text-[13px] text-muted">{isNew ? tx("Sila checks it with the issuer. It stays on your company's account, and every shipment uses it from there.", "تتحقق منها صلة لدى الجهة المصدرة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered ? (
-          <div className="mt-4 space-y-3"><div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file.name}</div><EntryFields type={type} value={entered} onChange={setEntered} st={st} doubt={doubt ?? []} /></div>
+          <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={setEntered} st={st} parties={[]} /></div>
         ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
         ) : (
@@ -80,9 +80,8 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
                 // the number it registered with (its registration, import licence or broker licence), or a paper's own
                 const registered = type === "CR" ? me.org.ids.cr : type === "IL" ? me.org.ids.importLicence : type === "CBL" ? me.org.ids.brokerLicence : undefined;
                 const start: Entered = { number: was && !was.file ? was.number : isNew ? registered ?? "" : "", date: kwDay(Date.now()), holder: me.org.id, validUntil: "", issuingBody: was?.issuingBody?.en ?? ISSUER[type]?.en ?? "" };
-                const read = up.sha256 ? withReading(start, await readForForm(up.sha256, type), []) : null;
-                setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null);
-                setFile(up);
+                auto.begin(f, up.sha256, type);
+                setEntered(start); setFile(up);
               } catch { setFailed(true); }
             }} />
           </div>

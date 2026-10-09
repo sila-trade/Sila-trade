@@ -143,18 +143,34 @@ export function entryOut(e: Entered): Entered {
 /** The fields Sila's reader read with low confidence: marked for the sender to check against the document. */
 const Doubt = createContext<string[]>([]);
 const doubtful = "border-warn ring-2 ring-warn/20";
+/** The fields Autofill filled from the document and the sender hasn't changed: tinted until they do. */
+const Filled = createContext<string[]>([]);
+const autofilled = "bg-info-soft! border-info/40";
 function Check({ k }: { k: string }) {
   const tx = useTx();
   return useContext(Doubt).includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
 }
 
-export function EntryFields({ type, value, onChange, s, st, doubt = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[] }) {
-  return <Doubt.Provider value={doubt}><Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} /></Doubt.Provider>;
+export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[] }) {
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} /></Filled.Provider></Doubt.Provider>;
 }
 
-function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[] }) {
+/** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
+export function changedFields(a: Entered, b: Entered): string[] {
+  const out: string[] = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === "lines") {
+      const la = a.lines ?? [], lb = b.lines ?? [];
+      for (let i = 0; i < Math.max(la.length, lb.length); i++) for (const f of new Set([...Object.keys(la[i] ?? {}), ...Object.keys(lb[i] ?? {})]))
+        if (JSON.stringify((la[i] as Record<string, unknown> | undefined)?.[f]) !== JSON.stringify((lb[i] as Record<string, unknown> | undefined)?.[f])) out.push(`lines.${i}.${f}`);
+    } else if (JSON.stringify((a as Record<string, unknown>)[k]) !== JSON.stringify((b as Record<string, unknown>)[k])) out.push(k);
+  }
+  return out;
+}
+
+function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[] }) {
   const tx = useTx();
-  const d = (k: string) => doubt.includes(k) && doubtful;
+  const d = (k: string) => (doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}{opts.required && <span className="text-bad"> *</span>}</label>
@@ -300,7 +316,8 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string }) {
   const tx = useTx();
-  const doubt = useContext(Doubt);
+  const doubt = useContext(Doubt), filled = useContext(Filled);
+  const mark = (k: string) => (doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const { L } = useT();
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
     if (j !== i) return l;
@@ -311,7 +328,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
   }));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
-      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", doubt.includes(`lines.${i}.${k}`) && doubtful)} /><Check k={`lines.${i}.${k}`} /></div>
+      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
   );
   const food = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
@@ -332,9 +349,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="sm:col-span-2"><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
-                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, doubt.includes(`lines.${i}.desc`) && doubtful)} /><Check k={`lines.${i}.desc`} /></div>
+                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, mark(`lines.${i}.desc`))} /><Check k={`lines.${i}.desc`} /></div>
                 <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{tx("HS code", "رمز النظام المنسق")}<TermHelp term="hs" /></label>
-                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", doubt.includes(`lines.${i}.hs`) && doubtful)} /><Check k={`lines.${i}.hs`} /></div>
+                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
@@ -343,7 +360,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
               {l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", tx("Quantity", "الكمية"))}
-                <div><label htmlFor={`l${i}-unit`} className={label}>{tx("Unit", "الوحدة")}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label htmlFor={`l${i}-unit`} className={label}>{tx("Unit", "الوحدة")}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>
                 {numIn(i, "unitPrice", tx("Unit price", "سعر الوحدة"))}
                 {numIn(i, "value", tx("Value", "القيمة"))}
               </div>}

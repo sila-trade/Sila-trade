@@ -27,3 +27,4 @@ edited away.
 | [0020](0020-pdfs-sila-makes.md) | The PDFs Sila makes are made on the server from the documents' own files, kept once with their fingerprint, and verifiable | Accepted |
 | [0021](0021-party-due-diligence.md) | Due diligence on every party, by one method | Accepted |
 | [0022](0022-deliveries-and-titles-on-chain.md) | Every delivery of a document, and every eBL's title, on a public chain as CargoX records them | Accepted |
+| [0023](0023-scans-autofill.md) | Scans are read by Sila's OCR, and a form is filled only when the sender presses Autofill | Accepted |

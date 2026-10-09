@@ -1,0 +1,95 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { FileText, LoaderCircle, ScanText } from "lucide-react";
+import { readForForm, withReading, type ReadForForm } from "@/lib/live/reader";
+import type { Entered } from "@/lib/sila/actions";
+import type { DocType, Shipment, State } from "@/lib/sila/types";
+import { btn, cx } from "../ui";
+import { useTx } from "./bits";
+import { changedFields, EntryFields } from "./entry";
+
+// Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
+// fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
+// the ones it isn't sure of are marked, and the document shows beside the form to check against. Nothing is sent until
+// the sender signs.
+
+type Fill = "idle" | "reading" | "done" | "unreadable" | "off";
+
+export function useAutofill() {
+  const reading = useRef<Promise<ReadForForm> | null>(null);
+  const [filled, setFilled] = useState<string[]>([]);
+  const [doubt, setDoubt] = useState<string[]>([]);
+  const [fill, setFill] = useState<Fill>("idle");
+  const [view, setView] = useState<{ url: string; image: boolean; name: string } | null>(null);
+  const [showDoc, setShowDoc] = useState(true);
+  useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
+  return {
+    filled, doubt, fill, view, showDoc, setShowDoc,
+    /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
+    begin(f: File, sha256: string | undefined, type: DocType) {
+      reading.current = sha256 ? readForForm(sha256, type) : null;
+      setFilled([]); setDoubt([]); setFill("idle");
+      setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name });
+      // beside the form on a wide screen; on a phone, one tap away so the form comes first
+      setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
+    },
+    /** the sender pressed Autofill: what Sila read, laid over the form */
+    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void) {
+      setFill("reading");
+      const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
+      const read = withReading(entered, r, parties);
+      if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
+      set(read.entered); setDoubt(read.doubt); setFilled(changedFields(entered, read.entered)); setFill("done");
+    },
+    /** the sender changed the form: what they changed is theirs now, no longer tinted or marked */
+    edit(prev: Entered, next: Entered) {
+      const changed = changedFields(prev, next);
+      setFilled((x) => x.filter((k) => !changed.includes(k)));
+      setDoubt((x) => x.filter((k) => !changed.includes(k)));
+    },
+  };
+}
+export type Autofill = ReturnType<typeof useAutofill>;
+
+/** The modal's width: the page's when the document shows beside the form. */
+export const autofillWidth = (a: Autofill) => (a.view && a.showDoc ? "page" as const : true);
+
+/** The form of an uploaded document, with Autofill and the document beside it. */
+export function AutofillForm({ a, type, value, onChange, s, st, parties, title }: {
+  a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; parties: { id: string; name: string }[]; title?: string;
+}) {
+  const tx = useTx();
+  const n = a.filled.length, m = a.doubt.length;
+  return (
+    <div>
+      <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
+        {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
+          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفِ المستند") : tx("Show the document", "اعرض المستند")}</button>}
+        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, parties, onChange)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
+          {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
+          {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
+      </div>
+      <p className="mb-3 text-[12px] text-muted">
+        {a.fill === "done" ? (n || m
+          ? tx(`Sila filled ${n} ${n === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
+            `ملأت صلة ${n} من الحقول من المستند. راجع كل حقل مقابله وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتب بياناته."))
+          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتب بياناته منه.")
+          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتب بياناته.")
+          : a.view?.name}
+      </p>
+      <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
+        {a.view && a.showDoc && (
+          <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">
+            {a.view.image ? <img src={a.view.url} alt={a.view.name} className="max-h-[60vh] w-full rounded-lg border border-line object-contain lg:max-h-[70vh]" />
+              : <iframe src={a.view.url} title={a.view.name} className="h-[60vh] w-full rounded-lg border border-line lg:h-[70vh]" />}
+          </div>
+        )}
+        <div className="min-w-0">
+          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} />
+        </div>
+      </div>
+    </div>
+  );
+}

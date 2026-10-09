@@ -255,7 +255,7 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
   }, [active, ref]);
 }
 
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean | "page" }) {
   const { lang } = useT();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -270,7 +270,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
           <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "إغلاق" : "Close"}><X className="size-4" /></button>

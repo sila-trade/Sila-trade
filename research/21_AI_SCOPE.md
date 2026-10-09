@@ -2,7 +2,20 @@
 
 AI has one job in Sila: reading an uploaded document into fields. Everything else stays fixed rules, so that a check gives the same answer every time and can be explained by the rule and the source it cites.
 
-**Current setting (October 2026): no AI at all.** Sila reads uploads with its own reader, by fixed rules on the PDF's own text, on its server (`server/src/reader/rules.ts`): a field is the value printed beside or under its label, a goods line is a row of the table under its headings, and a value with its own check (a container's check digit, an air waybill's, a date, a currency code, an Incoterms rule, a line's quantity times price) is sure only when it passes. A scan carries no text and is typed by the sender. The model reader below stays off unless configured; the same measurement applies to both. The supplier checks read registry extracts and bank letters the same way (`server/src/diligence/extract.ts`).
+**Current setting (October 2026): fixed rules, with an OCR model for scans.**
+- **Reader:** Sila reads uploads with its own reader, by fixed rules, on its server (`server/src/reader/rules.ts`).
+  - A field is the value printed beside or under its label.
+  - A goods line is a row of the table under its headings.
+  - A value with its own check is sure only when it passes: a container's check digit, an air waybill's, a date, a
+    currency code, an Incoterms rule, a line's quantity times price.
+- **Scans and photos:** their text comes from Sila's OCR (`infra/ocr`, RapidOCR on Sila's own machines; ADR 0023).
+  - The OCR only turns pixels into text; the same rules decide which text is which field.
+  - A value is no surer than the OCR was of its words.
+  - Without the OCR, a scan is typed by the sender.
+- **Autofill:** the sender presses it to fill the form. Every filled field stays tinted until they check it against
+  the document shown beside the form.
+- **The model reader** below stays off unless configured; the same measurement applies to both.
+- **Supplier checks** read registry extracts and bank letters the same way (`server/src/diligence/extract.ts`).
 
 ## 1. What AI does
 
@@ -12,7 +25,8 @@ AI has one job in Sila: reading an uploaded document into fields. Everything els
 |---|---|
 | **Documents** | Invoice, packing list, transport document (bill of lading, air waybill, road consignment note), certificate of origin, and the regulated-goods certificates (health certificate, inspection report, conformity certificate) |
 | **Output** | Each field with where on the page it was read, and how sure the reader is |
-| **Below the confidence threshold** | The field goes to the sender to confirm or correct, in its own file. It shows in their "Needs you" and at the top of their documents |
+| **On the form** | Filled only when the sender presses Autofill; every filled field tinted for the sender to check against the document beside it |
+| **Below the confidence threshold** | The field is marked on the form; after signing, it goes to the sender to confirm or correct, in its own file. It shows in their "Needs you" and at the top of their documents |
 | **Nobody else edits it** | What a document says is for its sender to state. Sila's staff see only how the reader performs (Admin › Uncertain reads), never a field to change |
 
 ## 2. What AI does not do

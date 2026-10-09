@@ -5,20 +5,23 @@
 // Uploaded files are untrusted: pdf.js (6, which compiles no code from a file) runs with no fonts loaded and no
 // scripts or forms, on a bounded number of pages, within a time limit.
 
-export type Word = { s: string; x: number; y: number; w: number; h: number };
+/** a word where it stands; `c` is how sure the text is when an OCR read it from an image (a PDF's own text is sure) */
+export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number };
 export type TextLine = { page: number; y: number; words: Word[]; text: string };
 export type PdfText = { pages: number; lines: TextLine[]; text: string };
 
 const MAX_PAGES = 12;
 const TIMEOUT_MS = 20_000;
 
-/** Words on one line: the same baseline within half a word's height, then left to right. */
-function linesOf(page: number, words: Word[]): TextLine[] {
+/** Words on one line: the same baseline within half a word's height, or (an OCR's boxes, whose bottoms wander) boxes
+ * that mostly overlap in height; then left to right. */
+export function linesOf(page: number, words: Word[]): TextLine[] {
   const sorted = [...words].sort((a, b) => b.y - a.y || a.x - b.x);
   const out: TextLine[] = [];
+  const shared = (l: TextLine, w: Word) => { const f = l.words[0]; return (Math.min(f.y + f.h, w.y + w.h) - Math.max(f.y, w.y)) / Math.min(f.h, w.h); };
   for (const w of sorted) {
     const tol = Math.max(2, w.h * 0.5);
-    const line = out.find((l) => l.page === page && Math.abs(l.y - w.y) <= tol);
+    const line = out.find((l) => l.page === page && (Math.abs(l.y - w.y) <= tol || (w.c !== undefined && shared(l, w) >= 0.5)));
     if (line) line.words.push(w);
     else out.push({ page, y: w.y, words: [w], text: "" });
   }

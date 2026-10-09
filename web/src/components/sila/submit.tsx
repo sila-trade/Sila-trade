@@ -14,18 +14,19 @@ import { submitOpen, useTx } from "./bits";
 import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
-import { readForForm, withReading } from "@/lib/live/reader";
 import { docOf, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
-import { EntryFields, entryProblem, entryOut, fromPrevious, startEntry } from "./entry";
+import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
+import { entryProblem, entryOut, fromPrevious, startEntry } from "./entry";
 import { sharedWith } from "./release";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
 /**
- * Submitting into a checklist slot: choose the file (or the prototype's sample), Sila reads it, the sender checks what
- * was read (and, on a transport document, confirms the sailing), then signs and sends. Everything stays inside Sila.
+ * Submitting into a checklist slot: choose the file (or the prototype's sample), state what it says (Autofill reads it
+ * onto the form when the sender asks, every filled field tinted until they have checked it against the document shown
+ * beside it), confirm the sailing on a transport document, then sign and send. Nothing is sent until the sender signs.
  */
 export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Shipment; itemKey: string | null; me: Me; onClose: () => void; via?: "member" | "link" }) {
   const { L, lang } = useT();
@@ -33,8 +34,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const it = s.checklist.find((i) => i.key === itemKey);
   const [file, setFile] = useState<DocFile | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
-  /** the fields Sila's reader read with low confidence (a type it reads onto the form) */
-  const [doubt, setDoubt] = useState<string[] | null>(null);
+  /** Autofill: Sila's reading of the file, laid over the form only when the sender asks (components/sila/autofill.tsx) */
+  const auto = useAutofill();
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
@@ -87,7 +88,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read"} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّح وأعد التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّح وأعد التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -119,8 +120,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   // a correction starts from the version it replaces; so does a document asked for again in a question
                   const was = it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
                   const up = await uploadFile(f), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id), was) : startEntry(it.type, s, me.st, me.org.id);
-                  const read = up.sha256 ? withReading(start, await readForForm(up.sha256, it.type), partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))) : null;
-                  setFile(up); setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null); setPhase("read");
+                  auto.begin(f, up.sha256, it.type);
+                  setFile(up); setEntered(start); setPhase("read");
                 }
                 catch { setUploadProblem(tx("That file couldn't be uploaded. Use a PDF or a photo (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.")); setPhase("choose"); }
               }} />
@@ -144,9 +145,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
-                <div className="mb-1 text-[13px] font-semibold">{tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</div>
-                <p className="mb-3 text-[12px] text-muted">{file?.name}{doubt && tx(" · Sila read it: check every field against the document", " · قرأته صلة: راجع كل حقل مقابل المستند")}</p>
-                <EntryFields type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} doubt={doubt ?? []} />
+                <AutofillForm a={auto} type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">

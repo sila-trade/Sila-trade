@@ -1,7 +1,7 @@
 // The reader, live (research/21): a stand-in model answers like Anthropic's Messages API. A supplier states a packing
 // list from its file; Sila reads the file in the background and measures the reading against what was signed; Sila's
-// admin sees the type clear the bar and turns it onto forms; the next supplier's form arrives filled, the uncertain
-// field marked, and the supplier confirms and signs. Needs the app server with READER_PROVIDER=claude,
+// admin sees the type clear the bar and turns it onto forms; the next supplier presses Autofill, the form fills with
+// the uncertain field marked, and the supplier confirms and signs. Needs the app server with READER_PROVIDER=claude,
 // ANTHROPIC_BASE_URL=http://127.0.0.1:8098, READER_MIN=1 and READER_BAR=0.9.
 // BASE=http://localhost:8080 node tests/e2e-live/reader.cjs
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
@@ -47,7 +47,10 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   const nb = await page();
   fs.writeFileSync(path.join(OUT, "pl-nb.pdf"), PDF("packing list NB"));
   await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"));
-  ok(await nb.locator("#e-number").inputValue() === "" && !(await nb.getByText(/Sila read it/).count()), "a type still being measured: the sender types the fields");
+  ok(await nb.locator("#e-number").inputValue() === "", "nothing is filled until the sender asks");
+  await nb.getByRole("button", { name: "Autofill from the document" }).click();
+  await nb.getByText("Sila doesn't read this kind of document. Type its details.").waitFor({ timeout: 15000 });
+  ok(await nb.locator("#e-number").inputValue() === "", "a type still being measured: Autofill fills nothing and the sender types the fields");
   await nb.fill("#e-number", "NB-PL-0091"); await nb.fill("#e-date", "2026-10-01");
   const lines = await nb.locator("[id^=l][id$=-desc]").count();
   const typed = [];
@@ -75,13 +78,16 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   ok(/On senders' forms/.test(await row.innerText()), "Sila turns it onto senders' forms");
   await adm.screenshot({ path: `${OUT}/reader-1-admin.png`, fullPage: true });
 
-  // ---- Izmir's form arrives filled; the uncertain field is marked; it confirms, corrects and signs
+  // ---- Izmir presses Autofill: the form fills, the uncertain field is marked; it confirms, corrects and signs
   const iz = await page();
   fs.writeFileSync(path.join(OUT, "pl-iz.pdf"), PDF("packing list IZ"));
   next = { number: "IZ-PL-0042", date: "2026-10-02", lines: [{ desc: "Refrigerators, double door, 450L", hs: "841821000000", packages: [64, 0.55], netKg: 3100, grossKg: 3400 }] };
   await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"));
-  ok(await iz.locator("#e-number").inputValue() === "IZ-PL-0042" && await iz.locator("#l0-grossKg").inputValue() === "3400", "the form arrives with what Sila read");
-  ok(/Sila read it: check every field/.test(await iz.locator("[role=dialog]").innerText()) && await iz.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
+  ok(await iz.locator("#e-number").inputValue() === "", "the form waits for the sender to ask");
+  await iz.getByRole("button", { name: "Autofill from the document" }).click();
+  await iz.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
+  ok(await iz.locator("#e-number").inputValue() === "IZ-PL-0042" && await iz.locator("#l0-grossKg").inputValue() === "3400", "Autofill fills the form with what Sila read");
+  ok(/1 is marked where Sila isn't sure/.test(await iz.locator("[role=dialog]").innerText()) && await iz.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
   await iz.screenshot({ path: `${OUT}/reader-2-prefilled.png`, fullPage: true });
   await iz.fill("#l0-packages", "66");
   for (let i = 1; i < await iz.locator("[id^=l][id$=-desc]").count(); i++) await iz.getByRole("button", { name: `Remove line ${i + 1}` }).click().catch(() => {});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, containerOk, countryIn, dateIn, readWithRules } from "../src/reader/rules";
+import { amountIn, awbOk, containerOk, countryIn, dateIn, readRows, readWithRules } from "../src/reader/rules";
+import { linesOf, type Word } from "../src/reader/text";
 
 // Sila's own reader, by fixed rules on a PDF's own text: the values printed beside or under their labels, the goods
 // table under its headings, and the values with their own checks (a container's check digit, an air waybill's, dates,
@@ -26,6 +27,12 @@ describe("values with their own checks", () => {
     expect(dateIn("10/25/2026")).toEqual({ s: "2026-10-25", conf: 1 });
     expect(dateIn("08/10/2026")).toEqual({ s: "2026-10-08", conf: 0.6 });
     expect(dateIn("no date")).toBeUndefined();
+    // the month in the languages invoices to the Gulf come in; a stray space before the comma; a two-digit year
+    expect(dateIn("7. Mai 2014")?.s).toBe("2014-05-07");
+    expect(dateIn("du 02 Juillet 2015")?.s).toBe("2015-07-02");
+    expect(dateIn("12 مارس 2026")?.s).toBe("2026-03-12");
+    expect(dateIn("August 3 , 2014")).toEqual({ s: "2014-08-03", conf: 1 });
+    expect(dateIn("19/07/00")).toEqual({ s: "2000-07-19", conf: 0.6 });
   });
   it("amounts with either separator", () => {
     expect(amountIn("24,400.00")).toBe(24400);
@@ -108,5 +115,119 @@ describe("a document's fields and goods, read where they are printed", () => {
   it("a scan has no text to read: the sender types it", async () => {
     await expect(readWithRules("INV", Buffer.from("%PDF-1.4 a scan"))).rejects.toThrow(/no text to read/);
     await expect(readWithRules("INV", Buffer.from([0xff, 0xd8, 0xff]))).rejects.toThrow(/no text to read/);
+  });
+
+  it("labels run together on one line: each read with its own value", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Mediterranean Shipping Company", size: 14 },
+      ...row(80, [[48, "B/L No.: MAEU2065353"]]),
+      ...row(94, [[48, "Vessel: COSCO TAURUS Voyage: 10E"]]),
+      ...row(108, [[48, "Port of loading: Istanbul Port of discharge: Shuwaikh"]]),
+      ...row(122, [[48, "Container: TGHU9299053"]]),
+      ...row(136, [[48, "Number of packages: 38 Gross weight: 21802 kg"]]),
+    ]);
+    const { reading: r } = await readWithRules("BL", bytes);
+    // the carrier's own B/L number looks like a container's, and isn't read as one
+    expect(r).toMatchObject({ number: { value: "MAEU2065353" }, vessel: { value: "COSCO TAURUS" }, voyage: { value: "10E" }, pol: { value: "Istanbul" },
+      pod: { value: "Shuwaikh" }, container: { value: "TGHU9299053" }, packages: { value: 38 }, grossKg: { value: 21802 } });
+  });
+});
+
+/** an OCR's boxes on a page, from the top: [y from the top, x, text, how sure][] (each box 10 points high) */
+const ocr = (boxes: [number, number, string, number?][]) => {
+  const words: Word[] = boxes.map(([top, x, s, c]) => ({ s, x, y: 842 - top - 10, w: s.length * 5, h: 10, c: c ?? 0.99 }));
+  return linesOf(1, words);
+};
+
+describe("a scan, read through Sila's OCR", () => {
+  it("a commercial invoice: two-line headings, an HS code under its line, roomy rows, the seller's block and the OCR's doubts", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Invoice"], [40, 300, "Shipper Information:"],
+      [60, 40, "Date:"], [60, 300, "Contact Name: Hadleigh Frank"],
+      [75, 58, "19/07/00"], [75, 300, "Company Name/Address:"],
+      [90, 40, "Invoice Number:"], [90, 305, "Cash & Long Power Supplies"],
+      [105, 58, "30136"], [105, 305, "915 Doncaster Drive"],
+      [120, 40, "Terms of Sale (Incoterm):"], [135, 58, "CIF"],
+      [200, 40, "No."], [200, 90, "Unit of"], [200, 200, "Description of Goods"], [200, 390, "Country"],
+      [212, 40, "Units"], [212, 90, "Measure"], [212, 162, "(include HS code if known)"], [212, 390, "of Origin"], [212, 445, "Unit Value"], [212, 505, "Total Value"],
+      [240, 55, "50"], [240, 95, "Pr."], [240, 130, "Aluminium Windshield Wiper Assemblies -"], [240, 400, "US"], [240, 465, "$54.50"], [240, 515, "$2725.00"],
+      [252, 130, "8512.40.4000.8"],
+      [290, 55, "125"], [290, 95, "Ea."], [290, 130, "Rubber Wiper Replacement Blades -"], [290, 400, "US"], [290, 470, "3.99"], [290, 520, "498.75", 0.62],
+      [302, 130, "8512.40.4000.8"],
+      [340, 55, "2"], [340, 95, "Ea."], [340, 130, "Automotive Technical Books - 4901.99.0050.3"], [340, 400, "US"], [340, 470, "18.95"], [340, 520, "37.90"],
+      [400, 400, "Invoice Total Amount:"], [400, 520, "3443.85"],
+      [415, 380, "Currency Code:"], [415, 460, "USD", 0.7],
+    ]));
+    // a date with a two-digit year, and a code the OCR wasn't sure of: marked to check
+    expect(r).toMatchObject({ number: { value: "30136" }, date: { value: "2000-07-19", confidence: 0.6 }, incoterm: { value: "CIF" }, currency: { value: "USD", confidence: 0.7 },
+      total: { value: 3443.85 }, issuingBody: { value: "Cash & Long Power Supplies" } });
+    expect(r.lines).toHaveLength(3);
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Aluminium Windshield Wiper Assemblies" }, hs: { value: "85124040008" }, qty: { value: 50, confidence: 1 }, unit: { value: "pr" }, unitPrice: { value: 54.5 }, value: { value: 2725 }, origin: { value: "US" } });
+    // the OCR wasn't sure of the amount, but the line's own sum (125 × 3.99) confirms it
+    expect(r.lines![1].value).toEqual({ value: 498.75, confidence: 1 });
+    expect(r.lines![2]).toMatchObject({ desc: { value: "Automotive Technical Books" }, hs: { value: "49019900503" } });
+  });
+
+  it("a line whose quantity, price and amount disagree (a \"$\" read as an 8) is marked to check", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Invoice no: 97159829"], [60, 40, "Date of issue: 09/18/2015"],
+      [100, 40, "No."], [100, 80, "Description"], [100, 240, "Qty"], [100, 320, "Net price"], [100, 380, "Net worth"],
+      [120, 40, "1."], [120, 80, "Marble chess table"], [120, 240, "2,00"], [120, 320, "844,60"], [120, 380, "889,20"],
+    ]));
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Marble chess table" }, qty: { value: 2, confidence: 0.6 }, unitPrice: { value: 844.6, confidence: 0.6 }, value: { value: 889.2, confidence: 0.6 } });
+  });
+
+  it("the goods table ends at the next section, a subtotal inside it doesn't, and the total after a summary's headings is read", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Invoice no: 16662010"], [60, 40, "Date of issue: 08/28/2016"],
+      [100, 80, "Description"], [100, 240, "Qty"], [100, 320, "Net price"], [100, 380, "Net worth"],
+      [120, 80, "Gameboy Pocket"], [120, 240, "1,00"], [120, 320, "65,00"], [120, 380, "65,00"],
+      [135, 80, "Subtotal 65,00"],
+      [150, 80, "Atari Flashback 4"], [150, 240, "4,00"], [150, 320, "8,50"], [150, 380, "34,00"],
+      [190, 46, "SUMMARY"],
+      [205, 227, "VAT [%]"], [205, 331, "Net worth"], [205, 424, "VAT"], [205, 483, "Gross worth"],
+      [220, 237, "10%"], [220, 340, "99,00"], [220, 414, "9,90"], [220, 502, "108,90"],
+      [235, 177, "Total"], [235, 329, "$ 99,00"], [235, 404, "$ 9,90"], [235, 490, "$ 108,90"],
+    ]));
+    expect(r.lines?.map((l) => l.desc?.value)).toEqual(["Gameboy Pocket", "Atari Flashback 4"]);
+    expect(r.total?.value).toBe(108.9);
+  });
+
+  it("a bill of lading of boxes: values under their labels, the voyage beside the vessel's label, the carrier signing for itself", () => {
+    const r = readRows("transport", ocr([
+      [30, 120, "EXCELLENT SHIPPING CO."], [60, 440, "B/L No."], [72, 440, "ABC/123 - 000"],
+      [200, 80, "Vessel Voy No. 52W"], [200, 205, "Port of Loading"], [200, 336, "City, if no country is given"],
+      [212, 80, "YM Happy"], [212, 205, "SINGAPORE"],
+      [300, 100, "CONTAINER / MKS NOS"], [300, 219, "NO"], [300, 324, "DESCRIPTION"], [300, 473, "GROSS WEIGHT (KGS)"],
+      [312, 208, "1CTNR"], [312, 256, "SHIPPER'S LOAD, COUNT AND SEALED."], [312, 500, "10.3300M3"],
+      [324, 481, "1,258.0000KGS"],
+      [360, 48, "Container"], [362, 100, "YMHC111111"],
+      [420, 267, "SHIPPED ON BOARD ON: 03/08/2018"],
+      [700, 470, "FOR EXCELLENT SHIPPING CO."],
+    ]));
+    expect(r).toMatchObject({ number: { value: "ABC/123 - 000" }, date: { value: "2018-08-03", confidence: 0.6 }, vessel: { value: "YM Happy" }, voyage: { value: "52W" },
+      pol: { value: "SINGAPORE" }, grossKg: { value: 1258 }, container: { value: "YMHC111111", confidence: 0.6 }, issuingBody: { value: "EXCELLENT SHIPPING CO." } });
+  });
+
+  it("a photo or a scanned PDF goes to Sila's OCR; without it, the sender types it", async () => {
+    const answer = { pages: 1, words: [
+      { page: 1, s: "Invoice no: INV-7781", x: 40, y: 780, w: 120, h: 10, c: 0.99 },
+      { page: 1, s: "Date: 2026-10-01", x: 40, y: 765, w: 90, h: 10, c: 0.97 },
+      { page: 1, s: "Total amount: EUR 1,250.00", x: 40, y: 600, w: 150, h: 10, c: 0.71 },
+    ] };
+    let asked = "";
+    const fetcher = (async (url: string) => { asked = url; return new Response(JSON.stringify(answer)); }) as unknown as typeof fetch;
+    const photo = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+    const { reading: r } = await readWithRules("INV", photo, { url: "http://ocr:8090" }, fetcher);
+    expect(asked).toBe("http://ocr:8090/ocr");
+    expect(r).toMatchObject({ number: { value: "INV-7781" }, date: { value: "2026-10-01" }, currency: { value: "EUR" } });
+    // as sure as the OCR was of the words it came from
+    expect(r.total).toEqual({ value: 1250, confidence: 0.71 });
+    // a PDF with no text of its own: only its bare pages are sent
+    await readWithRules("INV", await pdf([{ x: 48, y: 50, s: "x" }]), { url: "http://ocr:8090/" }, fetcher);
+    expect(asked).toBe("http://ocr:8090/ocr?pages=1");
+    // the OCR down: the sender types it
+    const down = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
+    await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, down)).rejects.toThrow(/no text could be read/);
   });
 });

@@ -16,8 +16,8 @@ import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
-import { EntryFields, entryOut, entryProblem, startEntry } from "./entry";
-import { readForForm, withReading } from "@/lib/live/reader";
+import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
+import { entryOut, entryProblem, startEntry } from "./entry";
 import { sharedWith } from "./release";
 import { lowerFirst } from "@/lib/i18n";
 
@@ -48,7 +48,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
   const [file, setFile] = useState<DocFile | null>(null);
   const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);
-  const [doubt, setDoubt] = useState<string[] | null>(null);
+  const auto = useAutofill();
   const [uploading, setUploading] = useState<"no" | "yes" | "failed">("no");
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -62,7 +62,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} wide={LIVE && ready} title={replace ? tx(`New version · ${DOC[replace.type].name.en}`, `إصدار جديد · ${DOC[replace.type].name.ar}`) : tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={replace ? tx(`New version · ${DOC[replace.type].name.en}`, `إصدار جديد · ${DOC[replace.type].name.ar}`) : tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
@@ -131,11 +131,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file?.name}</div>
-                {doubt && <p className="mb-2 text-[12px] text-muted">{tx("Sila read it: check every field against the document.", "قرأته صلة: راجع كل حقل مقابل المستند.")}</p>}
-                <EntryFields type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} doubt={doubt ?? []} />
-              </div>
+              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} (مثال)`)}</span>
@@ -154,8 +150,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
                   setUploading("yes");
                   try {
                     const up = await uploadFile(f), start = startEntry(entry.type, s, me.st, me.org.id);
-                    const read = up.sha256 ? withReading(start, await readForForm(up.sha256, entry.type), partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))) : null;
-                    setFile(up); setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null);
+                    auto.begin(f, up.sha256, entry.type);
+                    setFile(up); setEntered(start);
                     setReady(true); setUploading("no");
                   } catch { setUploading("failed"); }
                 }} />

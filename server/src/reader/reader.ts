@@ -7,27 +7,30 @@ import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { readWithClaude, Unreadable, type ReaderConfig } from "./claude";
 import { compare, prefill, type Reading } from "./fields";
+import type { OcrConfig } from "./ocr";
 import { readWithRules, RULES_VERSION } from "./rules";
 
-// The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text by fixed rules on its server
-// (reader/rules.ts: no model, nothing leaves it) onto the sender's form for every type, unless Sila sets a type back to
-// the background. A model reader (Claude, through an in-country gateway) is off unless configured, and reads onto the
-// form only a type whose readings have agreed with what senders state often enough, over enough documents. Every
-// document a sender states from an uploaded file is read in the background and compared, field by field, with what the
-// sender stated and signed: that is how either reader is measured. The sender confirms every field; one read with low
-// confidence is marked for them to check. Readings are kept by the file's fingerprint and the reader's version, so a
-// file is read once.
+// The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
+// OCR, by fixed rules on its server (reader/rules.ts: nothing leaves it) onto the sender's form for every type, unless
+// Sila sets a type back to the background. A model reader (Claude, through an in-country gateway) is off unless
+// configured, and reads onto the form only a type whose readings have agreed with what senders state often enough, over
+// enough documents. Every document a sender states from an uploaded file is read in the background and compared, field
+// by field, with what the sender stated and signed: that is how either reader is measured. The sender asks for the
+// reading (Autofill) and checks every field it fills; one read with low confidence is marked. Readings are kept by the
+// file's fingerprint and the reader's version, so a file is read once.
 
 /** The version of the fields and the instructions: a change makes a new reader, measured from scratch. */
 export const FIELDS_VERSION = "v1";
-export type ReaderCtx = { engine: "rules" | "claude"; cfg?: ReaderConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
+export type ReaderCtx = { engine: "rules" | "claude"; cfg?: ReaderConfig; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
 
 export function readerFrom(c: Config): ReaderCtx {
   if (c.READER_PROVIDER === "claude" && c.ANTHROPIC_API_KEY) return {
     engine: "claude", cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION },
     id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
   };
-  return { engine: "rules", id: `rules:${RULES_VERSION}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
+  // with the OCR, a scan read before as unreadable is read again: the reader's name says it reads scans
+  const ocr = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : undefined;
+  return { engine: "rules", ocr, id: `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
 const byDefault = (r: ReaderCtx) => (r.engine === "rules" ? "prefill" : "shadow");
@@ -43,7 +46,7 @@ export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: D
   const bytes = Buffer.concat((await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha256])).rows.map((x) => x.bytes));
   const id = randomUUID();
   try {
-    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, type, bytes, meta.mime, r.fetcher) : await readWithRules(type, bytes);
+    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, type, bytes, meta.mime, r.fetcher) : await readWithRules(type, bytes, r.ocr, r.fetcher);
     await pool.query("insert into readings (id, sha256, type, reader, reading, ms, tokens) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, ("tokens" in read && read.tokens) || null]);
   } catch (e) {
     // a file the reader can't take is kept as such (and not tried again); anything else is tried again later
