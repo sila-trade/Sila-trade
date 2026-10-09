@@ -66,7 +66,11 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await ((await row.count()) ? row.first() : sup.getByRole("button", { name: "Upload" }).first()).click(); await sup.waitForTimeout(500);
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
   await sup.fill("#e-number", "CCPIT-NB-2026-44120"); await sup.selectOption("#e-issuedIn", "CN");
-  await sup.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sup.fill("#l0-hs", "940542"); await sup.selectOption("#l0-origin", "CN");
+  // the certificate lists the file's three lines, as the chamber certified them
+  for (const [i, [desc, hs]] of [["LED panel lights 600x600 mm, 40 W", "940542"], ["LED bulbs E27, 12 W", "853952"], ["Aluminium fittings and drivers", "940599"]].entries()) {
+    if (i > 0) await sup.getByRole("button", { name: "Add a line" }).click();
+    await sup.fill(`#l${i}-desc`, desc); await sup.fill(`#l${i}-hs`, hs); await sup.selectOption(`#l${i}-origin`, "CN");
+  }
   const signCoo = sup.getByRole("button", { name: /Sign and send into the file/ });
   if (await signCoo.isDisabled()) throw new Error(`the certificate can't be signed: ${(await sup.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
   await signCoo.click(); await sup.waitForTimeout(400);
