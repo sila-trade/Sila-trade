@@ -229,7 +229,8 @@ function Inner() {
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} onLink />}
 
-      {!org.member && !bank && <Card className="mt-6 p-6">
+      {/* a supplier works from its links: no account is offered to it */}
+      {!org.member && !bank && org.id !== s.exporter && <Card className="mt-6 p-6">
         {claimed && LIVE ? (
           // the account is made from the e-mail, which proves the company's mailbox; holding this link doesn't
           <div className="flex items-start gap-3"><Mail className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted">{tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)}</p></div></div>

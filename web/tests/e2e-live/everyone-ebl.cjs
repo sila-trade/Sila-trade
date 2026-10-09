@@ -38,8 +38,8 @@ let t;
   ok(s0?.payment === "open" && s0?.forwarder === fwd?.id && !!tok(sup) && !!tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, the forwarder named`);
   await col.screenshot({ path: `${t.OUT}/ebl-1-file.png`, fullPage: true });
 
-  // ================================================================ the supplier and the forwarder finish sign-up from their links
-  const SUP_PW = "deccan-grain-2026-x", FWD_PW = "nhava-cargo-2026-y";
+  // ================================================================ the forwarder finishes sign-up from its link; the supplier works from its own
+  const FWD_PW = "nhava-cargo-2026-y";
   const claim = async (who, token, name, pw, email) => {
     const p = await page(who); p.link = token;
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
@@ -66,12 +66,16 @@ let t;
     p.link = viaLink;
     return p;
   };
-  const sp = await claim("the supplier", tok(sup), "Arvind Rao", SUP_PW, sup.email);
+  // a supplier gets no account: it works from its link, where it signs with its name (and, for the eBL's title, a code
+  // Sila e-mails it)
+  const sp = await page("the supplier"); sp.link = tok(sup);
+  await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
-  // the supplier gives what Sila verifies a supplier on, from its own workspace: its extract, who signs for it, and the
-  // account it is paid to with its bank's letter, signed; then Sila's reviewer decides each application
-  ok(await giveChecklist(sp, "/trade/settings/", SUP_PW, { registryNo: "U15311MH2009PTC194471", authority: "Registrar of Companies, Mumbai", issued: day(-60),
-    signatory: "Arvind Rao", title: "Director", iban: "50200041827316", bank: "HDFC Bank, HDFCINBB" }), "the supplier gives its registry extract, signatory and account, signed");
+  // the supplier gives what Sila verifies a supplier on, from its link: its extract, who signs for it, and the account
+  // it is paid to with its bank's letter, signed; then Sila's reviewer decides each application
+  ok(await giveChecklist(sp, `/request/?t=${tok(sup)}`, "Arvind Rao", { registryNo: "U15311MH2009PTC194471", authority: "Registrar of Companies, Mumbai", issued: day(-60),
+    signatory: "Arvind Rao", title: "Director", iban: "50200041827316", bank: "HDFC Bank, HDFCINBB" }), "the supplier gives its registry extract, signatory and account from its link, signed");
   await verifyApp(adm, "Deccan Grain Exports Pvt. Ltd.", "Extract: CIN U15311MH2009PTC194471, wholesale of rice", "trader");
   await verifyApp(adm, "Nhava Sheva Cargo Movers", "Extract: REG-NHAVA-2019-4471, freight forwarding");
   const verified = await until(col, (st) => [sup.id, fwd.id].every((id) => st.orgs[id]?.verified === "verified"));
@@ -89,7 +93,7 @@ let t;
     await fill();
     const b = sp.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await sp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-    await b.click(); await sp.waitForTimeout(400); await sign(sp, SUP_PW);
+    await b.click(); await sp.waitForTimeout(400); await sign(sp, "Arvind Rao");
     return ok(true, `the supplier sends the ${name.toLowerCase()}, signed`);
   };
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
@@ -158,7 +162,7 @@ let t;
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
   await sp.getByRole("button", { name: /^Transfer to Bayan Foods/ }).click(); await sp.waitForTimeout(400);
-  await sign(sp, SUP_PW);
+  await sign(sp, "Arvind Rao");
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.holder !== sup.id, 20000);
   const e2 = Object.values(endorsed.docs).find((d) => d.number === "NSCM2609881");
   ok(e2?.ebl?.holder === endorsed.shipments.find((x) => x.id === fileId)?.importer && e2.ebl.steps.some((x) => x.kind === "endorsed"), "once paid, the supplier endorses the eBL to the importer, signed: title passes");

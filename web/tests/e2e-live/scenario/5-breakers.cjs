@@ -34,27 +34,15 @@ stage("breakers", async (k) => {
   ok(!!s0, "the client sees the file its broker opened");
   ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the codes bring in the KUCAS inspection report; PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
-  // ---------------------------------------------------------------- the supplier signs up, is verified, and changes its bank account
-  const sp = await F.claim(o.supTok, f.supplier, { title: "Handelsregisterauszug (commercial register extract)", number: f.supplier.reg, date: day(-30), issuer: "Amtsgericht Köln, Handelsregister B", place: "Cologne, Germany", activity: "manufacture of electrical installation equipment" });
-  ok(await k.giveChecklist(sp, "/trade/settings/", k.PW, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
-    signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account, signed`);
+  // ---------------------------------------------------------------- the supplier, verified from its link (a supplier gets no account)
+  const sp = await k.page(f.supplier.email); sp.link = o.supTok;
+  await go(sp, `/request/?t=${o.supTok}`);
+  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
+  ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
+    signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account from its link, signed`);
   await k.verifyApp(adm, f.supplier.name, `Handelsregister Köln ${f.supplier.reg}: GmbH, active, manufacture of electrical installation equipment`, "maker");
   const ver = await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified" && st.orgs[o.sup?.id]?.activity === "maker");
   ok(ver.orgs[o.sup?.id]?.verified === "verified" && ver.orgs[o.sup?.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");
-  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't): on its
-  // record from then, nothing held, no one alerted
-  await go(sp, `/request/?t=${o.supTok}`);
-  ok(/To change the bank account on your invoices, sign in to your workspace/.test(await main(sp)), "the supplier's link: changing the bank account takes signing in");
-  await go(sp, "/trade/settings/", 1800);
-  const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices/ });
-  if (await changeAcct.count()) {
-    await changeAcct.first().click(); await sp.waitForTimeout(300);
-    await sp.getByLabel("Bank and SWIFT code").fill("Commerzbank AG, Cologne, COBADEFFXXX"); await sp.getByLabel("IBAN or account number").fill("DE89 3704 0044 0532 0130 00");
-    await sp.getByRole("button", { name: "Change the account" }).last().click(); await sp.waitForTimeout(1200);
-    const changed = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.given?.iban === "DE89370400440532013000");
-    const kb = changed.orgs[o.sup?.id]?.kyb;
-    ok(kb?.given?.iban === "DE89370400440532013000" && kb?.checks?.bank?.state === "ok" && !(kb?.alerts ?? []).some((a) => a.state === "open"), "the supplier changes its bank account: on its record from then, nothing held, no alert");
-  } else ok(false, `the supplier can't change its bank account: ${await seen(sp, 40)}`);
 
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill
   await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("breakers-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Documents against payment through Sharq Commercial Bank" })), F.invoiceFields(f, f.invoiceNo, D.inv, "EUR"), f.supplier.contact);

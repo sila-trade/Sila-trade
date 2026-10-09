@@ -36,11 +36,13 @@ stage("rice", async (k) => {
   // a word to the supplier on the file, before anything is sent
   await F.message(col, `/trade/shipment/?id=${id}#messages`, "Dear Rajesh, file opened for PO SAN-PO-2026-118. Please upload the invoice, packing list and certificates here; the health certificate must carry the EIC verification code.", "Shree Annapurna");
 
-  // ---------------------------------------------------------------- the supplier and the forwarder sign up from their links; Sila checks them
-  const sp = await F.claim(o.supTok, f.supplier, { title: "Certificate of incorporation", number: f.supplier.reg, date: day(-2600), issuer: "Registrar of Companies, Delhi and Haryana", place: "Ministry of Corporate Affairs, India", activity: "milling and export of rice" });
+  // ---------------------------------------------------------------- the forwarder signs up from its link; the supplier works from its own; Sila checks both
+  const sp = await k.page(f.supplier.email); sp.link = o.supTok;
+  await go(sp, `/request/?t=${o.supTok}`);
+  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
   const fw = await F.claim(o.fwdTok, f.forwarder, { title: "Certificate of incorporation", number: f.forwarder.reg, date: day(-2200), issuer: "Registrar of Companies, Mumbai", place: "Ministry of Corporate Affairs, India", activity: "freight forwarding" });
-  // the supplier verifies its company once, from its workspace: its extract, who signs, the account its invoices are paid to
-  ok(await k.giveChecklist(sp, "/trade/settings/", k.PW, { registryNo: f.supplier.reg, authority: "Registrar of Companies, Delhi and Haryana", issued: day(-30),
+  // the supplier verifies its company once, from its link: its extract, who signs, the account its invoices are paid to
+  ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Registrar of Companies, Delhi and Haryana", issued: day(-30),
     signatory: f.supplier.contact, title: f.supplier.role, iban: "50200012345678", bank: "HDFC Bank, HDFCINBBDEL" }), `${f.supplier.name} gives its registry extract, signatory and account, signed`);
   await go(adm, "/admin/verifications/", 1500);
   await shot(adm, "rice-sila-verifications");

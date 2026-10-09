@@ -101,7 +101,7 @@ function flows(k) {
   /** the signing step: a member signs in again at Keycloak; someone on a link types their name */
   async function sign(p, typed) {
     const sd = p.getByLabel("Review and sign");
-    await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name)$/).first().waitFor({ timeout: 10000 });
+    await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
     await signHere(p, (await sd.locator("#sign-name").count()) ? typed : PW);
   }
 

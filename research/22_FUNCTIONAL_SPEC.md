@@ -20,7 +20,7 @@ The code it describes: `web/src/lib/sila/`. `store.ts` holds every action, `poli
 |---|---|---|---|
 | Importer | trading (importer) | Trade workspace | Opens files, keeps company papers, appoints brokers, shares with customs |
 | Exporter or forwarder on Sila | trading (exporter, forwarder) | Trade workspace, or its request link | Sees the files it is on and what it owes |
-| Supplier not on Sila, shipping line, shipping agent | trading, carrier | Request link per file, e-mailed | Can finish a pre-filled sign-up from the link |
+| Supplier not on Sila, shipping line, shipping agent | trading, carrier | Request link per file, e-mailed | A supplier works only from its links: it is verified, signs and (verified) holds an eBL there, with a code Sila e-mails it for the eBL's title. A forwarder or line can finish a pre-filled sign-up from its link |
 | Importer's bank | bank | Request link per file | Letters of credit and collections |
 | Customs broker | broker | Broker workspace | Clients by appointment; a licensed broker approves declarations |
 | Customs | customs (one administration) | Customs workspace | Officers belong to a post; the head of a post is its admin; the pre-arrival desk has no post and sees every post |
@@ -73,7 +73,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
 | Register a company | Anyone | Trading company or brokerage | Company and signatory, then its papers (registering's second step); Sila's verification queue. An invited client completes the company its broker created |
-| Finish sign-up from a link | The party the link was sent to | Company not yet a member | Member; verification pending; Sila hears |
+| Finish sign-up from a link | The party the link was sent to, never the file's supplier | Company not yet a member | Member; verification pending; Sila hears |
 | Add, change, remove a person | Admin of the same company (head of post at customs) | Not themselves; customs: own post's officers | Person invited or removed; a broker licence goes to Sila to check |
 | Appoint a broker | Trading company | Its papers in; broker registered on Sila | Signed appointment, valid a year; the broker hears and answers it in Requests. The shipments it was signed for wait for the answer. A brokerage that invited the importer, or an appointment in force being renewed, takes effect as signed |
 | Accept an appointment | The brokerage it names | Signed, not answered; its papers in | Active; the shipments it was signed for go to the broker; the importer hears |

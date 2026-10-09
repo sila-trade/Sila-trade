@@ -31,7 +31,7 @@ stage("repeat", async (k) => {
   const sp = await k.page("shree-2"); sp.link = supTok;
   const fw = await k.page("westcoast-2"); fw.link = fwTok;
   await go(sp, `/request/?t=${supTok}`);
-  ok(!/Verify your company \(optional\)/.test(await main(sp)) && (await main(sp)).includes(F.fileOf(st0, id)?.goods?.en ?? "∅"), "the supplier's link knows it is on Sila: no sign-up offered again");
+  ok(!/Verify your company \(optional\)/.test(await main(sp)) && (await main(sp)).includes(F.fileOf(st0, id)?.goods?.en ?? "∅"), "the supplier's link knows it is verified: nothing asked again");
   await shot(sp, "repeat-supplier-link");
 
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order
