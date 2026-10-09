@@ -88,7 +88,7 @@ stage("exceptions", async (k) => {
   const cancelled = await until(col, (st) => !!F.fileOf(st, id)?.cancelled);
   ok(/mill can't weave/.test(F.fileOf(cancelled, id)?.cancelled?.reason?.en ?? ""), "the coordinator cancels the file with the reason; everyone on it is told");
   await go(sp, `/request/?t=${o.supTok}`);
-  ok(/cancelled this shipment/.test(await main(sp)), "the supplier's link says the shipment is cancelled");
+  ok(/cancelled this shipment|This shipment was cancelled/.test(await main(sp)), "the supplier's link says the shipment is cancelled");
   if (ctx.fabric.lineTok) { const ln = await k.page("line"); ln.link = ctx.fabric.lineTok; await go(ln, `/request/?t=${ctx.fabric.lineTok}`); ok(/cancelled/.test(await main(ln)), "and so does the line's"); await shot(ln, "fabric-line-link-cancelled"); }
 
   // ---------------------------------------------------------------- the broker's clerk becomes a licensed broker, checked by Sila

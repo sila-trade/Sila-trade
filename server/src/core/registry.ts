@@ -198,6 +198,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict(), z.boolean().optional()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
+  removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   joined: spec(t(), () => ({})),
   changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
 

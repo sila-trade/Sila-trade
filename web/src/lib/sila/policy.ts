@@ -137,6 +137,9 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
+/** ...and removes someone it added there (Sila's own staff are managed apart). */
+export const canRemovePersonAt = (st: St, a: Actor, org: string, person: string) =>
+  canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */

@@ -193,6 +193,18 @@ async function start() {
     return true;
   };
   /**
+   * Under terms that leave the freight to the buyer (EXW, FCA, FAS, FOB) the freight is part of the customs value: the
+   * forwarder (the importer, with none) sends its freight invoice. `secret`: the name typed on a link, a password in a seat.
+   */
+  const freightOnLink = async (p, token, secret, { number, issuer, currency, total }) => {
+    if (!(await openOnLink(p, token, "Freight invoice"))) return ok(false, `the link has no freight invoice to send: ${(await main(p)).split("\n").slice(0, 30).join(" / ")}`);
+    await p.fill("#e-number", number);
+    if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", issuer);
+    if (await p.locator("#e-date").count()) await p.fill("#e-date", day(0));
+    await p.selectOption("#e-currency", currency); await p.fill("#e-total", String(total));
+    return ok(await send(p, secret, "Freight invoice"), "the forwarder sends its freight invoice, signed: the freight is part of the customs value");
+  };
+  /**
    * A foreign supplier verifies its company once, from its link or its workspace's settings (`where`): its registry
    * extract, who signs for it, and the account its invoices are paid to with its bank's letter, signed (`secret`: the
    * name typed on a link, the password in a seat).
@@ -233,7 +245,7 @@ async function start() {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
     const open = p.getByRole("button", { name: /^Send documents$/ }).first();
     if (!(await open.count())) return true;
-    await open.click(); await p.waitForTimeout(500);
+    await open.click(); await p.getByRole("dialog").waitFor(); await p.waitForTimeout(1200);
     const dlg = p.getByRole("dialog");
     const next = dlg.getByRole("button", { name: /^Send$/ });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
@@ -302,7 +314,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
 }
 
 module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, setDates: setDatesImpl, dotted };

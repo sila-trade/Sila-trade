@@ -73,8 +73,12 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
 export function fromPrevious(e: Entered, prev: Doc): Entered {
   const out: Record<string, unknown> = { ...e };
   const was = prev as unknown as Record<string, unknown>;
+  // what the form adds up from the goods lines (an invoice's total, a packing list's weights) is added up again from the
+  // corrected lines, never carried over from the version it replaces
+  const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
     "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover"]) {
+    if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }

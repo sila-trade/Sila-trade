@@ -303,12 +303,19 @@ their act and file; the ledger's history for the file's parties only; resource l
 capping real work; the sandbox's reset and seats. Still open, with the fix proposed for each:
 `docs/compliance/SECURITY_BACKLOG.md`. Then: the server takes only the parties the screens offer (a company of the kind its role takes, never a public body or Sila; a party asked only for what it owes); PNGs up to the standard 268 megapixels, large ones shrunk line by line for Sila's PDFs; the live scripts follow the product again (no certificate of conformity on the file, the forwarder's freight invoice under FOB, the supplier's verification checklist).
 
-The live suites run locally on 9 October: the bank signs the credit with the e-mailed code through the screens
-(`everyone.cjs`), and a supplier and a forwarder get their accounts from the e-mailed link (`everyone-ebl.cjs`). Some of
-their later steps were already failing on 8 October and still expect what the product no longer does since the
-declaration became Sila's last step: `live.cjs` and `everyone.cjs` look for the certificate of conformity on the file,
-`everyone.cjs` for the forwarder's freight invoice before the declaration, and `everyone-ebl.cjs` for a supplier
-verification Sila's reviewer no longer has. They need updating to the product.
+The live suites, brought up to the product on 9 October (run locally against a fresh database, Keycloak and chain):
+`empty`, `everyone`, `everyone-air`, `everyone-road` and `everyone-exceptions` pass every step. The scripts no longer
+look for what the product dropped when the declaration became Sila's last step (the land pre-clearance, PAFN's food
+release and PAI's certificate as items, the eBL surrender after filing); the forwarder sends its freight invoice under
+terms that leave the freight to the buyer (EXW, FCA, FAS, FOB), as the checklist asks; and links read as the server
+answers them now (a closed space or a cancelled file stops the link). Found and fixed on the way: a corrected invoice
+kept the old version's total although its lines changed (the totals the form adds up from the lines are added up again).
+`live.cjs` runs first on a fresh chain, as in CI (a contract that already holds batch 1 refuses a second root).
+
+Sila's admin can remove a company registered by mistake or for a test (gone from every list, its people's sign-ins
+and links ended, its own files cancelled with their parties told; the record stays for the audit), and someone Sila
+added at customs, an agency, a line or a bank. The hosted app's real world held only the 8 October test run's five
+companies (file SF-26-01015) and two test officers (customs, PAI); the workflow simulation is apart and untouched.
 
 ## Next
 

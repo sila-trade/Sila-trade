@@ -29,7 +29,6 @@ let t;
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
   const s0 = opened.shipments.find((x) => x.id === fileId);
   ok(s0?.mode === "air" && s0?.payment === "cad" && s0?.post === "airport", `the colleague opens the file (${fileId}): by air to the airport, paid cash against documents (${s0?.mode}, ${s0?.payment}, ${s0?.post})`);
-  console.error(JSON.stringify({ checklist: s0.checklist.map((i) => `${i.type}:${i.state}:${opened.orgs[i.owner]?.short.en}`), agent: s0.agent, requests: opened.requests.filter((r) => r.shipment === fileId).map((r) => `${opened.orgs[r.to]?.short.en}:${r.keys}`) }));
   await col.screenshot({ path: `${t.OUT}/air-1-file.png`, fullPage: true });
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Shenzhen Linkwave"), fwd = orgNamed("Pearl River Air");
@@ -58,7 +57,7 @@ let t;
   });
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
-  ok(["KTIR", "COC", "TYPE", "AGENCY"].every((ty) => s1.checklist.some((i) => i.type === ty)), "the routers' tariff line brings in PAI's conformity (inspection report, certificate), CITRA's type approval and the Ministry of Information's approval");
+  ok(["KTIR", "TYPE", "AGENCY"].every((ty) => s1.checklist.some((i) => i.type === ty)) && !s1.checklist.some((i) => i.type === "COC"), "the routers' tariff line brings in PAI's inspection report, CITRA's type approval and the Ministry of Information's approval (PAI's certificate comes in PAI's own system)");
   const inv = afterInv.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
   ok(inv?.total === 46200, `the invoice states the amount the collection is for (${inv?.currency} ${inv?.total})`);
   await docOnLink("Technical inspection report", async () => {
@@ -75,6 +74,8 @@ let t;
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "100"); await fw.fill("#l0-grossKg", "1040"); }
     ok(await send(fw, "Li Wen", "the air waybill"), "the forwarder sends the house air waybill, signed");
   } else ok(false, `the forwarder's link has no air waybill: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
+  // FCA: the air freight to Kuwait is part of the customs value
+  await t.freightOnLink(fw, tok(fwd), "Li Wen", { number: "PRA-FI-26-0412", issuer: "Pearl River Air Logistics", currency: "USD", total: 2380 });
   const aw = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "AWB")?.state === "checked");
   const s2 = aw.shipments.find((x) => x.id === fileId);
   ok(s2.checklist.find((i) => i.type === "AWB")?.state === "checked" && s2.checklist.find((i) => i.type === "DO")?.owner === brokerOrg.id, "the air waybill is in; the broker collects the delivery order at the airport cargo terminal");
@@ -141,7 +142,7 @@ let t;
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,.]+)/)?.[1];
+  const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,.]+\d|none[^.]*)/)?.[1];
   ok(!!est, `Sila estimates the duty from the tariff (${est})`);
   // approved: Sila's last step; the broker files it in MicroClear from the sheet
   // the pre-arrival desk works every post; the officer at Shuwaikh Port sees only its own

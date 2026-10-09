@@ -4,8 +4,8 @@ import { Badge, btn, Card, cx, field, label, Modal, PageHeader, Tabs, Td, Th } f
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { addOrg, addPersonAt, editOrg, removeOrg, suspendOrg } from "@/lib/sila/store";
-import { canRemoveOrg } from "@/lib/sila/policy";
+import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
+import { canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
 import type { Org, OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
@@ -20,6 +20,9 @@ export default function Organisations() {
   const [edit, setEdit] = useState<Org | null>(null);
   const [suspend, setSuspend] = useState<Org | null>(null);
   const [remove, setRemove] = useState<Org | null>(null);
+  // the people Sila added at a body it runs on the platform, and the one whose removal is being confirmed
+  const [crew, setCrew] = useState<Org | null>(null);
+  const [leaving, setLeaving] = useState("");
   const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "" });
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
@@ -61,7 +64,8 @@ export default function Organisations() {
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
               </div>
               <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""} · {tx(`${files(o.id)} files`, `${arFiles(files(o.id))}`)}{staffed(o) ? tx(` · ${people(o.id)} people`, ` · ${arN(people(o.id), ["شخص واحد", "شخصان", "أشخاص", "شخصاً"])}`) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
-              {staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="mt-1 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}
+              {staffed(o) && <div className="mt-1 flex gap-4"><button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>
+                {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
                 <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "" }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
@@ -85,7 +89,7 @@ export default function Organisations() {
                   <Td className="ltr text-start font-mono text-[12px] text-muted">{[o.ids.cr, o.ids.importLicence, o.ids.brokerLicence, o.ids.chamber].filter(Boolean).join(" · ") || "—"}</Td>
                   <Td className="tabular-nums">{files(o.id)}</Td>
                   <Td><div className="flex flex-wrap gap-1.5"><Badge tone={o.verified === "verified" ? "ok" : o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "verified" ? tx("Verified", "موثّقة") : o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>{!o.member && <Badge tone="neutral">{tx("Request link only", "رابط طلب فقط")}</Badge>}{o.suspended && <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
-                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
+                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
                     <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "" }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
                     {o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
@@ -147,6 +151,19 @@ export default function Organisations() {
         <p className="mb-3 text-[13px] text-muted">{tx("Its people can't act in Sila until you reinstate it. The company sees the reason.", "لا يستطيع موظفوها العمل في صلة حتى تعيد تفعيلها، وترى الشركة السبب.")}</p>
         <label className={label} htmlFor="o-why">{tx("Reason", "السبب")}</label>
         <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Commercial registration expired", "مثال: انتهى السجل التجاري")} />
+      </Modal>
+      <Modal open={!!crew} onClose={() => setCrew(null)} title={tx(`People at ${crew ? L(crew.short) : ""}`, `الأشخاص في ${crew ? L(crew.short) : ""}`)}
+        footer={<button onClick={() => setCrew(null)} className={btn.secondary}>{tx("Close", "إغلاق")}</button>}>
+        <ul className="divide-y divide-line text-[13px]">
+          {crew && Object.values(st.people).filter((p) => p.org === crew.id && !p.left).map((p) => (
+            <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
+              <div className="min-w-0"><div className="font-medium">{L(p.name)}</div><div className="text-muted">{L(p.role)}{p.post && POSTS[p.post] ? ` · ${L(POSTS[p.post].name)}` : ""}</div><div className="ltr text-start text-[12px] text-faint">{p.email}</div></div>
+              {canRemovePersonAt(st, me.actor, crew.id, p.id) && (leaving === p.id
+                ? <span className="flex shrink-0 gap-3"><button onClick={() => setLeaving("")} className="font-medium text-muted">{tx("Keep", "إبقاء")}</button><button onClick={() => { removePersonAt(me.actor, crew.id, p.id); setLeaving(""); }} className="font-medium text-bad">{tx("Remove access", "إلغاء الصلاحية")}</button></span>
+                : <button onClick={() => setLeaving(p.id)} className="shrink-0 font-medium text-muted hover:text-bad">{tx("Remove", "إزالة")}</button>)}
+            </li>
+          ))}
+        </ul>
       </Modal>
       <Modal open={!!remove} onClose={() => setRemove(null)} title={tx(`Remove ${remove ? L(remove.short) : ""} from Sila?`, `إزالة ${remove ? L(remove.short) : ""} من صلة؟`)}
         footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (remove) removeOrg(me.actor, remove.id, why); setRemove(null); }} className={btn.danger}>{tx("Remove", "إزالة")}</button></>}>

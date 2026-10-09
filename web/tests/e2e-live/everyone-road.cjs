@@ -30,7 +30,7 @@ let t;
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
   const s0 = opened.shipments.find((x) => x.id === fileId);
   ok(s0?.mode === "land" && s0?.payment === "advance", `the colleague opens the file (${fileId}): by road from Saudi Arabia, paid in advance (${s0?.mode}, ${s0?.post})`);
-  ok(s0.post === "nuwaiseeb" && ["CMR", "PRE"].every((ty) => s0.checklist.some((i) => i.type === ty)), "by road: the Nuwaiseeb border post, a CMR consignment note, and the broker's land pre-clearance");
+  ok(s0.post === "nuwaiseeb" && s0.checklist.some((i) => i.type === "CMR") && !s0.checklist.some((i) => i.type === "PRE"), "by road: the Nuwaiseeb border post and a CMR consignment note (the broker's pre-clearance is made in MicroClear)");
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Al-Jazeera Steel"), fwd = orgNamed("Dammam Overland");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
@@ -73,25 +73,15 @@ let t;
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "60"); await fw.fill("#l0-grossKg", "3720"); }
   });
+  // terms that leave the transport to the buyer: the haulage to Kuwait is part of the customs value
+  if ((await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "FREIGHT")) {
+    await t.freightOnLink(fw, tok(fwd), "Saeed Al-Dosari", { number: "DOT-FI-26-55102", issuer: "Dammam Overland Transport", currency: "SAR", total: 2900 });
+  }
   const sent = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return ["INV", "PL", "COO", "CMR"].every((ty) => x?.checklist.find((i) => i.type === ty)?.state === "checked"); });
   const s1 = sent.shipments.find((x) => x.id === fileId);
   ok(["INV", "PL", "COO", "CMR"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's documents and the CMR are in and checked (${s1.checklist.map((i) => `${i.type} ${i.state}`).join(", ")})`);
-  console.error(JSON.stringify(s1.checks.filter((c) => c.state !== "pass").map((c) => `${c.key}:${c.state}:${c.detail.en}`)));
   const invoice = sent.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
   ok(invoice?.currency === "SAR" && invoice?.total === 38400, `the invoice is in riyals (${invoice?.currency} ${invoice?.total}), the file in ${s1.currency}`);
-
-  // the importer's signature authentication; the broker's pre-clearance in MicroClear before the truck reaches the border
-  const submitOwn = async (who, pw, base, name, fill) => {
-    await who.goto("about:blank"); await who.goto(`${B}${base}?id=${fileId}#documents`); await who.waitForTimeout(1800);
-    const row = who.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });
-    if (!(await row.count())) return ok(false, `${name}: no way to submit it on the file (${base}): ${(await who.locator("main li").allInnerTexts()).map((x) => x.split("\n")[0]).join(" / ")}`);
-    await row.first().click(); await who.waitForTimeout(500);
-    await who.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await who.waitForTimeout(1500);
-    await fill(who);
-    return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
-  };
-  const fillIn = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
-  await submitOwn(brk, PW.broker, "/broker/file/", "Land pre-clearance", fillIn("PRE-NWS-26-20881", "KGAC, MicroClear", day(30)));
 
   // everything reaches the importer first: released to the broker and customs at Nuwaiseeb, signed
   await release(col, PW.colleague, fileId, [/^Customs/]);
@@ -110,8 +100,8 @@ let t;
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,.]+)/)?.[1];
-  ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est})`);
+  const est = (await main(brk)).match(/Sila's duty estimate: (none[^.]*|KWD.[\d,.]+)/)?.[1];
+  ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est})`);
   const sheet = await main(brk);
   ok(/SAR 38,400|Value \(SAR\)[\s\S]*38,400/.test(sheet), "the declaration sheet totals the invoice in its own currency, riyals");
   // approved: Sila's last step; the broker files it in MicroClear before the truck reaches the border

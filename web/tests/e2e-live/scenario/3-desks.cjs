@@ -161,7 +161,7 @@ stage("desks", async (k) => {
   }
   // the credit is settled: Rawabi closes the bank's space, and the bank's link shows nothing of the file any more
   if (await F.press(col, `/trade/shipment/?id=${id}#documents`, /^Close the space$/)) {
-    if (bm?.link) { await go(bk, bm.link, 1800); ok(/This space is closed/.test(await main(bk)), "Rawabi closes Dasman Bank's space: its link shows nothing of the file"); }
+    if (bm?.link) { await go(bk, bm.link, 1800); ok(/This space is closed|This link no longer works/.test(await main(bk)), "Rawabi closes Dasman Bank's space: its link shows nothing of the file"); }
   } else ok(false, `Rawabi can't close the bank's space: ${await seen(col, 30)}`);
 
   // ---------------------------------------------------------------- customs' valuation officer asks the broker; the broker answers

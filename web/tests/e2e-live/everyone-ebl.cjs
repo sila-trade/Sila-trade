@@ -36,7 +36,6 @@ let t;
   const sup = orgNamed("Deccan Grain"), fwd = orgNamed("Nhava Sheva Cargo");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
   ok(s0?.payment === "open" && s0?.forwarder === fwd?.id && !!tok(sup) && !!tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, the forwarder named`);
-  console.error(JSON.stringify(s0.checklist.map((i) => `${i.type}:${i.state}:${opened.orgs[i.owner]?.short.en}`)));
   await col.screenshot({ path: `${t.OUT}/ebl-1-file.png`, fullPage: true });
 
   // ================================================================ the supplier and the forwarder finish sign-up from their links
@@ -162,7 +161,8 @@ let t;
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.holder !== sup.id, 20000);
   const e2 = Object.values(endorsed.docs).find((d) => d.number === "NSCM2609881");
   ok(e2?.ebl?.holder === endorsed.shipments.find((x) => x.id === fileId)?.importer && e2.ebl.steps.some((x) => x.kind === "endorsed"), "once paid, the supplier endorses the eBL to the importer, signed: title passes");
-  console.error(JSON.stringify(s1.checks.filter((c) => c.state !== "pass").map((c) => `${c.key}:${c.state}:${c.detail.en}`)));
+  // FOB: the sea freight to Kuwait is part of the customs value
+  await t.freightOnLink(fw, tok(fwd), FWD_PW, { number: "NSCM-FI-26-9881", issuer: "Nhava Sheva Cargo Movers", currency: "USD", total: 1650 });
 
   // ================================================================ PAFN's desk before arrival; the importer's own; the releases from the agencies' systems
   // what came in, with the importer first: released to the broker, customs and PAFN, signed
@@ -196,19 +196,9 @@ let t;
   };
   // the releases are decided in PAFN's and PAAF's own systems; the broker puts each on the file with its reference
   await submitOwn(brk, PW.broker, "/broker/file/", "Agriculture permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
+  // the permit reaches the importer first, like everything else; it sends it on to customs
+  await release(col, PW.colleague, fileId, [/^Customs/]);
 
-  // the broker applies to PAFN for the food release in PAFN's system, and notes the application here
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
-  const apply = brk.getByRole("button", { name: "Apply and track it" });
-  await apply.first().waitFor({ timeout: 10000 }).catch(() => {});
-  ok(await apply.count() > 0, "the broker's next step: apply to PAFN for the food release");
-  if (await apply.count()) {
-    await apply.first().click(); await brk.waitForTimeout(600);
-    await brk.getByLabel("Application reference").fill("PAFN-IMP-26-60412");
-    await brk.getByRole("button", { name: "Mark applied" }).click(); await brk.waitForTimeout(1500);
-  }
-  const appliedSt = await until(brk, (st) => !!st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "FOOD")?.progress);
-  ok(appliedSt.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "FOOD")?.progress?.ref === "PAFN-IMP-26-60412", "and notes the application with PAFN's reference");
 
   // ================================================================ arrival: the notice, the charges, the eBL surrendered, the delivery order
   // the agent the forwarder named at Shuwaikh sends the arrival notice and the delivery order, from its own link
@@ -240,7 +230,7 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   const surrender = col.getByRole("button", { name: /^Surrender to Gulf Gateway/ });
   await surrender.first().waitFor({ timeout: 10000 }).catch(() => {});
-  ok(await surrender.count() > 0, `the importer's next step: surrender the eBL for delivery (${(await main(col)).split("\n").slice(12, 20).join(" / ")})`);
+  ok(await surrender.count() > 0, `the importer's next step: surrender the eBL for delivery (${(await main(col)).split("\n").slice(8, 20).join(" / ")})`);
   if (await surrender.count()) { await surrender.first().click(); await col.waitForTimeout(400); await signHere(col, PW.colleague, "Surrender for delivery"); await col.waitForTimeout(1500); }
   const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.state !== "active", 20000);
   const e3 = Object.values(gone.docs).find((d) => d.number === "NSCM2609881");
@@ -266,7 +256,7 @@ let t;
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  ok(/Sila's estimate: KWD.0\.000/.test(await main(brk)), "Sila's duty estimate for rice is nil (0% in Kuwait's tariff)");
+  ok(/Sila's duty estimate: (none, as the goods are duty-free|KWD.0\.000)/.test(await main(brk)), "Sila's duty estimate for rice is nil (0% in Kuwait's tariff)");
   ok(!(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear; nothing to copy back");
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });

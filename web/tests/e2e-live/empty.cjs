@@ -253,7 +253,7 @@ const out = [];
     await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
     const open = imp.getByRole("button", { name: /^Send documents$/ }).first();
     if (!(await open.count())) return;
-    await open.click(); await imp.waitForTimeout(500);
+    await open.click(); await imp.getByRole("dialog").waitFor(); await imp.waitForTimeout(1200);
     // nothing left to send (sharing with customs sent what it uses): the dialog says so and closes
     const next = imp.getByRole("dialog").getByRole("button", { name: /^Send$/ });
     if (await next.isDisabled()) { await imp.getByRole("dialog").getByRole("button", { name: /^Cancel$/ }).click(); return; }

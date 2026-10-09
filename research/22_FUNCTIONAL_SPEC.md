@@ -166,6 +166,8 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Decide a verification | Sila | Company verified or not; a broker's licence confirmed or not |
 | Make a check, clear or confirm an alert | Sila | The supplier's check stands; or the company is suspended and its files show it |
 | Suspend or reinstate a company, fix its details | Sila | Its people can't act while suspended |
+| Remove a company (registered by mistake, a duplicate, a test) | Sila | Gone from every list; its people's sign-ins and links end, its own files are cancelled and their parties told; the record stays for the audit |
+| Remove someone Sila added at customs, an agency, a line or a bank | Sila | Their access and sign-in end |
 | Add or turn rules on and off | Sila | Applies to new files (and waits for each post head's next approval) |
 | Review a change at a source the rules cite | Sila | Records that the rules don't change, or which rules changed for it, and why; the watcher only notices (ADR 0016) |
 | Uncertain reads, audit log | Sila | Read-only: only the sender confirms what Sila read |

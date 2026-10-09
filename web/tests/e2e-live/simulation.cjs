@@ -57,7 +57,7 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     ok(/rice/i.test(opened?.goods?.en ?? "") && opened?.lines?.[0]?.hs === "100630000000", `its goods are the tariff line picked (${opened?.goods?.en})`);
     ok(opened?.origin?.country === "IN" && !!opened?.etd && !!opened?.eta, "it comes from India, its dates on the file once booked");
     const types = (opened?.checklist ?? []).map((i) => i.type);
-    ok(types.includes("FOOD") && types.includes("HEALTH"), `rice brings in the food authority's release and a health certificate, from the tariff (${types.join(", ")})`);
+    ok(types.includes("HEALTH") && !types.includes("FOOD"), `rice brings in a health certificate, from the tariff; PAFN's release comes in PAFN's own system (${types.join(", ")})`);
     ok((await state(adm)).shipments.length === 1, "the file is there");
 
     // one button: the simulation is back at its start

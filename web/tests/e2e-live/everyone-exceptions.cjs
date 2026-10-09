@@ -149,7 +149,7 @@ let t;
   if (await close.count()) {
     await close.first().click(); await col.waitForTimeout(1200);
     await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-    ok(/This space is closed/.test(await main(bk)), "the importer closes the bank's space: its link shows nothing of the file");
+    ok(/This space is closed|This link no longer works/.test(await main(bk)), "the importer closes the bank's space: its link shows nothing of the file");
   } else ok(false, `the importer can't close the bank's space: ${(await main(col)).slice(0, 300)}`);
 
   // ================================================================ customs asks the broker a question before arrival
@@ -200,7 +200,7 @@ let t;
   ok(cancelled.shipments.find((x) => x.id === second)?.cancelled?.reason?.en === "Order cancelled by the supplier", "the colleague cancels it, with the reason");
   const iz = await page("cancelled supplier"); iz.link = izTok;
   await iz.goto(`${B}/request/?t=${izTok}`); await iz.waitForTimeout(1800);
-  ok(/cancelled this shipment/.test(await main(iz)), "the supplier's link says the shipment is cancelled");
+  ok(/cancelled this shipment|This shipment was cancelled/.test(await main(iz)), "the supplier's link says the shipment is cancelled");
 
   // ================================================================ the importer ends the broker's mandate
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1800);

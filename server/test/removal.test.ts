@@ -64,6 +64,21 @@ describe("removing a company, by the rules", () => {
   });
 });
 
+describe("removing someone Sila added at a public body", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); st = seed(AT); });
+
+  it("is Sila's, at customs, an agency, a line or a bank; never a trader's people or Sila's own", () => {
+    expect(() => COMMANDS.removePersonAt(st, imp, "pafn", "p-ahmad")).toThrow(/Sila removes people/);
+    for (const [org, person] of [["gulf", "p-yousef"], ["sila", "p-omar"], ["kgac", "p-ahmad"]]) expect(() => COMMANDS.removePersonAt(st, sila, org, person)).toThrow(/Sila removes people/);
+    COMMANDS.removePersonAt(st, sila, "pafn", "p-ahmad");
+    expect(st.people["p-ahmad"].left).toBeTruthy();
+    expect(() => COMMANDS.removePersonAt(st, sila, "pafn", "p-ahmad")).toThrow(/Sila removes people/);
+    COMMANDS.removePersonAt(st, sila, "kgac", "p-enezi");
+    expect(st.people["p-enezi"].left).toBeTruthy();
+  });
+});
+
 describe("removing a company, on the server", () => {
   const PW = "fixture-password-2026";
   let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
@@ -116,5 +131,16 @@ describe("removing a company, on the server", () => {
     const made = (await pool.query<{ org: string }>("select p.org from people p join users u on u.id = p.user_id where lower(u.email) = $1", [YOUSEF])).rows;
     expect(made.length).toBe(1);
     expect(made[0].org).not.toBe("gulf");
+  });
+
+  it("someone Sila removes at a public body loses their sign-in", async () => {
+    const ahmad = new Browser();
+    expect((await ahmad.login("a.alrifai@pafn.gov.kw")).ok).toBe(true);
+    const admin = new Browser();
+    await admin.login("mariam@sila.kw");
+    expect((await admin.cmd("removePersonAt", ["pafn", "p-ahmad"])).statusCode).toBe(200);
+    expect((await ahmad.call("GET", "/api/state")).statusCode).toBe(401);
+    expect((await pool.query("select 1 from users where lower(email) = 'a.alrifai@pafn.gov.kw'")).rowCount).toBe(0);
+    expect((await ahmad.login("a.alrifai@pafn.gov.kw")).ok).toBe(false);
   });
 });

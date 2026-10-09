@@ -194,7 +194,7 @@ function flows(k) {
     const seenPkg = await (await brk.request.get(`${B}/api/verify?q=${require("crypto").createHash("sha256").update(pkg).digest("hex")}`)).json().catch(() => ({}));
     ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report ?? "not found"})`);
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
-    const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,]+\.\d{3})/)?.[1];
+    const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,]+\.\d{3}|none[^.]*)/)?.[1];
     ok(/Approved\. File it in MicroClear/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()),
       `${id}: approved and signed, Sila's last step; the broker files it in MicroClear from the sheet (Sila's estimate ${est})`);
     await shot(brk, `${id}-declaration-approved`);
