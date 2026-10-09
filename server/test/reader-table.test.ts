@@ -34,6 +34,17 @@ describe("a tight goods table", () => {
     expect(prefill(r, 0.8).entered.lines![0]).toMatchObject({ packages: 16, netKg: 1920, grossKg: 2010, batch: "FWZ-SL-2610-07", produced: "2026-10-02", expires: "2027-10-01" });
   });
 
+  it("reads a Kuwaiti company paper: its number and dates under plain headings, its issuer from the letterhead", () => {
+    const head = (lines: TextLine[]) => [...lines,
+      line(708.6, 7.5, [["Number", 46, 73], ["Issued", 174, 197], ["Valid until", 303, 336], ["Company", 432, 465]]),
+      line(697.6, 9.1, [["006006", 46, 81], ["2026-05-11", 174, 225], ["2027-05-11", 303, 353], ["006", 432, 449]])];
+    const licence = readRows("paper", head([line(786.9, 12, [["KW General Administration of Customs", 44, 294]]), line(775.1, 9, [["State of Kuwait", 83, 141]])]));
+    expect([licence.number?.value, licence.date?.value, licence.validUntil?.value, licence.issuingBody?.value]).toEqual(["006006", "2026-05-11", "2027-05-11", "General Administration of Customs"]);
+    // the chamber's name broken over two lines of the letterhead runs on
+    const chamber = readRows("paper", head([line(790.6, 12, [["Kuwait Chamber of Commerce and", 83, 292]]), line(775.8, 12, [["Industry", 83, 133]])]));
+    expect(chamber.issuingBody?.value).toBe("Kuwait Chamber of Commerce and Industry");
+  });
+
   it("keeps a document number that only starts with the letters of \"No\" or \"Nr\"", () => {
     const cmr = [line(710.1, 7.5, [["CMR no.", 46, 75], ["Date", 174, 190]]), line(699.0, 9.1, [["NRT-CMR-26-55120", 46, 135], ["2026-10-09", 174, 228]])];
     expect(readRows("transport", cmr).number?.value).toBe("NRT-CMR-26-55120");

@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r3";
+export const RULES_VERSION = "r4";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -65,7 +65,7 @@ type Scalar = Exclude<keyof Reading, "lines" | "covers">;
 // German, Spanish, Turkish and Arabic forms common on invoices to the Gulf). A label is matched whole, ignoring case,
 // a trailing colon, and "No." written as "#" or "N°".
 const LABEL: Partial<Record<Scalar, RegExp>> = {
-  date: /^(date|dated|date of issue|issue date|issued on|date issued|issuing date|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار)$/,
+  date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار)$/,
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم)$/,
   total: /^(total amount|invoice total|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
@@ -92,8 +92,8 @@ const NUMBER: Record<EntryKind, RegExp> = {
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no)$/,
   transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l)$/,
-  certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?)$/,
-  paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?)$/,
+  certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number)$/,
+  paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
   charges: /^((invoice|policy|certificate|debit note) (no|number)\.?)$/,
 };
@@ -539,9 +539,24 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as\s+(?:the\s+)?carrier.*)?$/i.exec(c.s) })).find((x) => x.m && /\p{L}{3}/u.test(x.m[1]));
     if (by) put("issuingBody", by.m![1].trim(), Math.min(0.8, by.c.c));
   }
+  // a government office or chamber in the letterhead ("Ministry of Commerce and Industry", "Kuwait Chamber of Commerce
+  // and" over "Industry"): the issuer of a licence or a certificate, its name run on where the line broke it
+  if (asked("issuingBody") && !r.issuingBody) {
+    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission)\b/i;
+    const top = rows.slice(0, 6);
+    const at = top.findIndex((x) => x.cells.some((c) => AUTHORITY.test(c.s) && !/[:：]/.test(c.s) && !known(c.s)));
+    if (at >= 0) {
+      const c = top[at].cells.find((x) => AUTHORITY.test(x.s) && !/[:：]/.test(x.s) && !known(x.s))!;
+      const on = /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
+      // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
+      const name = c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
+      put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(0.85, c.c));
+    }
+  }
   if (asked("issuingBody") && !r.issuingBody) {
     const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber)\b/i;
-    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/[:：]/.test(c.s) && !known(c.s));
+    // a heading that only says "Company" is a label, not a name
+    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s));
     if (named) put("issuingBody", named.s, Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
