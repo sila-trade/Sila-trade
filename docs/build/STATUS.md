@@ -315,7 +315,8 @@ kept the old version's total although its lines changed (the totals the form add
 Sila's admin can remove a company registered by mistake or for a test (gone from every list, its people's sign-ins
 and links ended, its own files cancelled with their parties told; the record stays for the audit), and someone Sila
 added at customs, an agency, a line or a bank. The hosted app's real world held only the 8 October test run's five
-companies (file SF-26-01015) and two test officers (customs, PAI); the workflow simulation is apart and untouched.
+companies (file SF-26-01015) and two test officers (customs, PAI): they were removed on 9 October through the admin
+screens, so the real world is empty for real users. The workflow simulation is apart and untouched.
 
 ## Next
 
