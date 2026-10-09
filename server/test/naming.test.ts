@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { resetEnv } from "@core/env";
+import { resetEnv, withEnv } from "@core/env";
 import { isOpen } from "@core/engine";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -24,6 +24,10 @@ describe("naming a party", () => {
     for (const i of file().checklist) if (i.owner === "ningbo") delete i.doc;
     for (const x of ["kgac", "pafn", "sila", "mirqab", "dhow", "qibla", "pearl"]) expect(() => COMMANDS.correctDetails(st, imp, FILE, { exporter: x })).toThrow(/Pick the supplier/);
     for (const x of ["kgac", "sila", "ningbo", "gma"]) expect(() => COMMANDS.correctDetails(st, imp, FILE, { forwarder: x })).toThrow(/Pick the forwarder/);
+    // a company that doesn't exist is no one's to name; a browser, which holds only what its viewer sees, leaves it to
+    // the server (a supplier invited a moment ago isn't in its copy yet)
+    expect(() => COMMANDS.correctDetails(st, imp, FILE, { exporter: "org-nowhere" })).toThrow(/Pick the supplier/);
+    expect(() => withEnv({ partial: true }, () => COMMANDS.correctDetails(structuredClone(st), imp, FILE, { exporter: "org-nowhere" }))).not.toThrow(/Pick the supplier/);
     COMMANDS.correctDetails(st, imp, FILE, { forwarder: "wafra" });
     expect(file().forwarder).toBe("wafra");
     COMMANDS.correctDetails(st, imp, FILE, { exporter: "mumbai" });

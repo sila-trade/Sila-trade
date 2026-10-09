@@ -4,7 +4,7 @@ import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS
 import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
-import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
+import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
@@ -938,7 +938,9 @@ const inWorld = (o: Org, sim: boolean) => !!o.sim === sim;
  */
 function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carrier" | "bank", sim: boolean) {
   const o = st.orgs[id];
-  if (!o || !inWorld(o, sim)) return false;
+  // a browser holds only the companies its viewer sees (one just invited isn't among them yet): the server judges
+  if (!o) return partialState();
+  if (!inWorld(o, sim)) return false;
   if (role === "bank") return o.kind === "bank";
   // a shipping line or agent, or a forwarder that issues its own bill and acts as the agent here
   if (role === "carrier") return o.kind === "carrier" || (o.kind === "trading" && o.profile === "forwarder");

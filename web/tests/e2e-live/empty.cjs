@@ -204,7 +204,8 @@ const out = [];
   await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W"); // the ports come from the file: Ningbo from UN/LOCODE's list, Shuwaikh Port the post
   await sp.fill("#e-container", "MSKU1234565"); await sp.fill("#e-packages", "240"); await sp.fill("#e-grossKg", "6860");
   await sp.locator("#e-consignee").selectOption({ label: "Bayan Foods Trading" });
-  if (!(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "MSKU1234565");
+  // the bill's own form asks the containers; the sailing asks them only when it doesn't
+  if (await sp.locator("#sail-containers").count() && !(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "MSKU1234565");
   await sp.selectOption("#sail-agent", "__new");
   await sp.fill("#sail-agent-name", "Shuwaikh Maritime Agency"); await sp.fill("#sail-agent-email", "do@shuwaikhmaritime.example");
   await sp.getByText("Telex release", { exact: true }).click();

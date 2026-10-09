@@ -53,6 +53,27 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   // ---- a company registers; an importer adds a supplier
   const reg = await fetch(`${B}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "trading", company: { name: "Al Rasheed Trust Co.", cr: "CR-901177", city: "Kuwait City", email: "info@rasheed.example", licence: "IL-2026-09" }, person: { name: "Huda Al-Sabah", role: "Owner", email: "owner@rasheed.example" }, password: "a-long-new-password-1" }) });
   ok(reg.status === 201, "a company registers");
+  // it confirms its address and finishes registering with its papers: then its application, checked, is the reviewer's
+  const RPW = "a-long-new-password-1";
+  const own = await page();
+  const confirm = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent("owner@rasheed.example")}`)).json())?.payload;
+  await own.goto(String(confirm?.data?.url ?? "").replace(/^https?:\/\/[^/]+/, B));
+  await kc.keycloak(own, "owner@rasheed.example", RPW);
+  await own.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await own.waitForTimeout(1500);
+  await own.goto(`${B}/trade/`); await own.waitForTimeout(1500);
+  let given = 0;
+  for (let i = 0; i < 5; i++) {
+    const add = own.locator("main").getByRole("button", { name: /^Add$/ });
+    if (!(await add.count())) break;
+    await add.first().click(); await own.waitForTimeout(400);
+    const f = path.join(OUT, `rasheed-paper-${i}.pdf`); fs.writeFileSync(f, `%PDF-1.4\n% Al Rasheed paper ${i}\n%%EOF\n`);
+    await own.locator("input[type=file]").first().setInputFiles(f); await own.waitForTimeout(1500);
+    if (await own.locator("#e-number").inputValue() === "") await own.fill("#e-number", `RT-${i}-901177`);
+    if (await own.locator("#e-validUntil").count()) await own.fill("#e-validUntil", "2027-06-30");
+    await own.getByRole("button", { name: /^Sign and add$/ }).click(); await own.waitForTimeout(400);
+    await kc.signHere(own, RPW); await own.waitForTimeout(1500); given++;
+  }
+  ok(given === 4, `the new company gives its four papers (${given})`);
   const imp = await page();
   await login(imp, "fatima@gulfhorizon.com.kw", /\/trade\//);
   const csrf = (await (await imp.request.get(`${B}/api/auth/me`)).json()).csrf;

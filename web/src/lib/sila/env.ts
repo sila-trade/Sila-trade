@@ -21,6 +21,12 @@ export type Env = {
    * plays through. The real product never does: a document holds only what its sender stated (docs/adr/0007).
    */
   fabricate: boolean;
+  /**
+   * The state an action runs on holds only what its viewer sees (a signed-in browser), not every company the action
+   * names: a company it doesn't hold is the server's to judge. The server loads each one an action names, and the demo
+   * holds them all.
+   */
+  partial?: boolean;
 };
 
 /**
@@ -64,3 +70,4 @@ export const fileRef = () => env.fileRef();
 export const beginRun = () => env.begin?.();
 /** The demo's made-up data is allowed (false on the server and in the live app). */
 export const fabricating = () => env.fabricate;
+export const partialState = () => !!env.partial;
