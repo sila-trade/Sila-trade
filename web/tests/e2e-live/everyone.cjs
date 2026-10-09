@@ -66,6 +66,8 @@ let t;
     await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0));
     await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
+    // under a credit, the invoice states it, as the bank will check
+    if (await sp.locator("#e-creditRef").count()) await sp.fill("#e-creditRef", "BB-ILC-26-004417");
     ok(await send(sp, "Wang Lei", "the invoice"), "the supplier sends the commercial invoice");
   } else ok(false, "the supplier's link has no invoice to upload");
   if (await openOnLink(sp, tok(sup), "Packing list")) {

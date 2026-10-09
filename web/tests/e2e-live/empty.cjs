@@ -208,7 +208,6 @@ const out = [];
   if (await sp.locator("#sail-containers").count() && !(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "MSKU1234565");
   await sp.selectOption("#sail-agent", "__new");
   await sp.fill("#sail-agent-name", "Shuwaikh Maritime Agency"); await sp.fill("#sail-agent-email", "do@shuwaikhmaritime.example");
-  await sp.getByText("Telex release", { exact: true }).click();
   await send("the bill of lading");
   ok(await open("Technical inspection report"), "and the KUCAS technical inspection report");
   await sp.fill("#e-number", "KTIR-26-118204");

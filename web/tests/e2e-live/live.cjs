@@ -143,6 +143,20 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const crPaper = st4.papers.find((p) => p.type === "CR"), crSha = st4.docs[crPaper?.doc]?.file?.sha256;
   ok(!!crSha && crPaper.validUntil?.startsWith("2027-06-30"), "the paper is on the server with its file and the expiry it states");
 
+  // ---- the rest of its papers: its application, complete, is the reviewer's
+  for (let i = 0; i < 4; i++) {
+    await reg.goto(`${B}/trade/`); await reg.waitForTimeout(1200);
+    const add = reg.locator("main li").getByRole("button", { name: /^Add$/ });
+    if (!(await add.count())) break;
+    await add.first().click(); await reg.waitForTimeout(400);
+    fs.writeFileSync(path.join(OUT, `paper-${i}.pdf`), Buffer.concat([PDF, Buffer.from(`% paper ${i}\n`)]));
+    await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, `paper-${i}.pdf`)); await reg.waitForTimeout(1500);
+    if (await reg.locator("#e-number").inputValue() === "") await reg.fill("#e-number", `P-${i}-412233`);
+    if (await reg.locator("#e-validUntil").count()) await reg.fill("#e-validUntil", "2027-06-30");
+    await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
+    await signHere(reg, "harbour-lights-2026-x", /^Sign/); await reg.waitForTimeout(1200);
+  }
+
   // ---- Sila's reviewer opens it beside the company's case
   const adm = await page();
   await signIn(adm, "mariam@sila.kw", PW, /\/(admin|workspaces)\//);
