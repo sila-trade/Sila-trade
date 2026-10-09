@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BellRing, Check, ChevronDown, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
+import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { originGroup } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
@@ -14,6 +14,7 @@ import { btn, cx, field, label, Modal } from "../ui";
 import { ItemBadge, laterText, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { sidesFor } from "@/lib/sila/agency";
+import { appointStage } from "./appoint";
 
 type StepState = "done" | "now" | "next" | "problem";
 
@@ -22,9 +23,11 @@ type StepState = "done" | "now" | "next" | "problem";
  * that moves it on), the steps from whoever provides it to whoever uses it, and, for the one who submits it, what it
  * must show. What the document is and where it comes from fold away underneath.
  */
-export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, onMessage, onView }: {
+export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, onMessage, onView, onBroker }: {
   s: Shipment; me: Me; itemKey: string | null; onClose: () => void;
   onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onView: (doc: string) => void;
+  /** the importer chooses the file's broker, or signs the appointment of the one it waits for */
+  onBroker?: () => void;
 }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -86,7 +89,32 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
 
-  const steps: { text: string; when?: string; state: StepState }[] = [
+  // the broker's appointment is never uploaded: the importer chooses the broker and signs it in Sila, and the broker
+  // accepts it (one that invited the importer asked for it already, so it takes effect as signed)
+  const appoint = it.type === "MANDATE" ? appointStage(me.st, s) : undefined;
+  const isImporter = me.org.id === s.importer;
+  const named = s.broker ?? s.awaitingBroker;
+  const bName = L(me.st.orgs[named ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" });
+  const impName = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
+  const mandate = named ? me.st.mandates.find((m) => m.importer === s.importer && m.broker === named) : undefined;
+  const signedOn = doc?.at ?? (appoint === "asked" ? mandate?.from : undefined);
+  const theyAsked = appoint === "sign" && mandate?.state === "pending" && mandate.invitedBy === named;
+  const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
+  const appointSteps: { text: string; when?: string; state: StepState }[] = [
+    { text: isImporter ? tx("You choose your broker and sign their appointment in Sila", "تختار مخلّصك وتوقّع تفويضه في صلة") : tx(`${impName} chooses the broker and signs the appointment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض في صلة`),
+      when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
+    { text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "in" ? "done" : appoint === "asked" ? "now" : "next" },
+    { text: named ? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${bName} declares with it in MicroClear`, `يقدّم ${bName} البيان بموجبه في مايكروكلير`)) : tx("The broker declares with it in MicroClear", "يقدّم المخلّص البيان بموجبه في مايكروكلير"), state: isDeclared(s) ? "done" : "next" },
+  ];
+  const appointNow = appoint === "in" ? tx(`Signed ${day(doc?.at)}; ${bName} accepted it. Nothing to do.`, `وُقّع ${day(doc?.at)} وقبله ${bName}. لا شيء مطلوب.`)
+    : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when they answer" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
+    : appoint === "sign" ? isImporter ? tx(`Your step: sign ${bName}'s appointment. ${theyAsked ? "It takes effect as you sign, as they invited you." : "They accept or decline it in Sila."}`, `خطوتك: وقّع تفويض ${bName}. ${theyAsked ? "يسري عند توقيعك، فهم من دعاك." : "يقبلونه أو يعتذرون عنه في صلة."}`)
+      : tx(`Waiting for ${impName} to sign ${bName}'s appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
+    : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign their appointment once they have." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
+    : isImporter ? tx("Your step: choose your broker. You sign their appointment in Sila as you do; there is nothing to upload.", "خطوتك: اختر مخلّصك، وتوقّع تفويضه في صلة عند اختياره، دون رفع أي مستند.")
+      : tx(`Waiting for ${impName} to choose the broker.`, `بانتظار أن تختار ${impName} المخلّص.`);
+
+  const steps: { text: string; when?: string; state: StepState }[] = appoint ? appointSteps : [
     {
       text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you} and submit it here`, `${how.you} ثم قدّم المستند هنا`) : tx(`${ownerName} ${how.they} and submits it here`, `${ownerName} ${how.they} ثم يقدّم المستند هنا`),
       when: doc ? day(doc.at) : later && after ? after : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : it.dueAt ? tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`) : undefined,
@@ -102,7 +130,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // the deadline, once the file's dates give it one
   const by = it.dueAt ? { en: ` by ${day(it.dueAt)}`, ar: ` بحلول ${day(it.dueAt)}` } : { en: "", ar: "" };
   // what happens now, for the person reading
-  const nowText = !open
+  const nowText = appoint ? appointNow : !open
     ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
@@ -113,18 +141,19 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}.`, `لا شيء مطلوب منك الآن. يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}.`)
           : isOverdue(it, now) ? tx(`Overdue from ${ownerName} since ${day(it.dueAt)}. Remind them.`, `متأخر من ${ownerName} منذ ${day(it.dueAt)}. ذكّرهم.`)
             : tx(`Waiting on ${ownerName}${it.dueAt ? `, due ${day(it.dueAt)}` : ""}. Nothing for you to do.`, `بانتظار ${ownerName}${it.dueAt ? `، الموعد ${day(it.dueAt)}` : ""}. لا شيء مطلوب منك.`);
-  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
+  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (
     <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
       <div className="space-y-5">
         <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
-          <div className="flex flex-wrap items-center gap-2"><ItemBadge it={it} /><span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{mine ? tx("Yours to provide", "عليك تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
+          <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter ? tx("Yours to sign", "عليك توقيعه") : mine ? tx("Yours to provide", "عليك تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            {mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
-            {mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+            {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
+            {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>}
+            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتح")}</button>}
@@ -142,7 +171,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
                   x.state === "done" ? "bg-ok text-white" : x.state === "now" ? "bg-navy-800 text-white" : x.state === "problem" ? "bg-bad text-white" : "border border-line-strong text-faint")}>
                   {x.state === "done" ? <Check className="size-3" /> : i + 1}
                 </span>
-                <span className="min-w-0 flex-1"><span className={cx(x.state === "next" ? "text-muted" : "font-medium text-fg")}>{x.text}</span>{x.when && <span className="text-muted"> · {x.when}</span>}</span>
+                <span className="min-w-0 flex-1"><span className={cx(x.state === "next" ? "text-muted" : "font-medium text-fg")}>{x.text.charAt(0).toUpperCase() + x.text.slice(1)}</span>{x.when && <span className="text-muted"> · {x.when}</span>}</span>
               </li>
             ))}
           </ol>

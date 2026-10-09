@@ -51,6 +51,12 @@ describe("a broker's appointment, answered by the broker", () => {
     expect(seen.orgs.ningbo).toBeDefined();
   });
 
+  it("is signed, never uploaded: the importer can't send a paper in its place", async () => {
+    const st = await dbState(pool);
+    const it = st.shipments.find((x) => x.id === file)!.checklist.find((i) => i.type === "MANDATE")!;
+    await expect(run(gulf, "submitDocument", [file, it.key, { name: "letter.pdf", size: 1000, sha256: "a".repeat(64) }, "member", undefined, { number: "AUTH-1" }])).rejects.toMatchObject({ refused: "signed_in_sila" });
+  });
+
   it("only the brokerage answers it", async () => {
     await expect(run(seat("broker", "mirqab", "p-khalid"), "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "not_asked" });
     await expect(run(gulf, "acceptAppointment", ["gulf"])).rejects.toThrow();

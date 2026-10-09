@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, readField } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday, cmpDate } from "@/lib/sila/engine";
@@ -16,6 +16,7 @@ import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, seenBy } from "./release";
+import { appointStage } from "./appoint";
 
 type Props = {
   s: Shipment;
@@ -26,6 +27,8 @@ type Props = {
   onView: (docId: string) => void;
   /** opens the document's sheet: what it is, what it must show, who, where and when */
   onOpen?: (key: string) => void;
+  /** the importer chooses the file's broker, or signs the appointment of the one it waits for */
+  onBroker?: () => void;
   readOnly?: boolean;
   /** "open" starts on the documents still needed, with a switch to every item. */
   initial?: "open" | "all";
@@ -38,7 +41,7 @@ type Props = {
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
-export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, readOnly, initial = "all" }: Props) {
+export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all" }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -57,8 +60,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
   const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id ? blItem!.doc : undefined;
-  // the appointment is signed and waits on the broker to accept it: theirs to answer, not the importer's to send
-  const ownerOf = (i: ChecklistItem) => (accepting(s, i) ? s.awaitingBroker! : i.owner);
+  // the broker's appointment waits on the broker: to register on Sila, or to accept what the importer signed
+  const ownerOf = (i: ChecklistItem) => (brokerTurn(me.st, s, i) ? s.awaitingBroker! : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || cmpDate(a.dueAt, b.dueAt)) : [];
   const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => cmpDate(a.dueAt, b.dueAt));
@@ -67,7 +70,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
-  const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
+  const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
       <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
@@ -110,14 +113,16 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
           {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => ownerOf(i) === o);
-            const soon = items.some((i) => isOpen(i) && isDueSoon(i, now));
+            // the appointment isn't chased: the broker answers it in its requests
+            const chase = items.filter((i) => i.type !== "MANDATE");
+            const soon = chase.some((i) => isOpen(i) && isDueSoon(i, now));
             return (
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
                   <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
                   {canRemind && soon && (justAsked(s, now) ? <span className="text-[12px] text-faint">{tx("Asked today", "طُلب اليوم")}</span> : reminded(o)
                     ? <span className="text-[12px] text-faint">{tx("Reminded today", "ذُكّروا اليوم")}</span>
-                    : <button onClick={() => onRemind!(o, items.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
+                    : <button onClick={() => onRemind!(o, chase.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
                 </div>
                 <ul className="divide-y divide-line">{items.map((i) => row(i))}</ul>
               </div>
@@ -156,13 +161,19 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   );
 }
 
-function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later, owner, surrender }: {
-  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
+function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, readOnly, lang, later, owner, surrender }: {
+  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; onBroker?: () => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
 }) {
   const { L } = useT();
   const tx = useTx();
-  const waitsOnBroker = accepting(s, it);
+  const waitsOnBroker = brokerTurn(me.st, s, it);
   const mine = it.owner === me.org.id && !waitsOnBroker;
+  // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
+  const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
+  const short = (id?: string, en = "the broker", ar = "المخلّص") => L(me.st.orgs[id ?? ""]?.short ?? { en, ar });
+  const isImporter = me.org.id === s.importer;
+  const signedOn = stage === "asked" ? me.st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
+  const appointing = !readOnly && isImporter && !!onBroker && (stage === "choose" || stage === "sign");
   const why = submitWhy(me.st, s, me.actor, it);
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
@@ -185,9 +196,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
             {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
-            {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
+            {doc && !isOpen(it) ? <span>{it.type === "MANDATE" ? tx("Signed", "وُقّع") : tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               : it.held ? null
-              : waitsOnBroker ? <span>{tx(`Signed; waiting for ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "the broker", ar: "المخلّص" })} to accept`, `موقّع، بانتظار قبول ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "المخلّص", ar: "المخلّص" })}`)}</span>
+              : stage === "choose" ? <span>{isImporter ? tx("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصك") : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to choose the broker`, `بانتظار أن تختار ${short(s.importer, "the importer", "المستورد")} المخلّص`)}</span>
+              : stage === "invited" ? <span>{tx(`Waiting for ${short(s.awaitingBroker)} to register on Sila`, `بانتظار تسجيل ${short(s.awaitingBroker)} في صلة`)}</span>
+              : stage === "sign" ? <span>{isImporter ? tx(`${short(s.awaitingBroker)} is on Sila: sign their appointment`, `${short(s.awaitingBroker)} في صلة: وقّع تفويضه`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign the appointment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} للتفويض`)}</span>
+              : stage === "asked" ? <span>{tx(`Signed ${fmtDate(signedOn, "en")}; waiting for ${short(s.awaitingBroker)} to accept`, `وُقّع ${fmtDate(signedOn, "ar")}، بانتظار قبول ${short(s.awaitingBroker)}`)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 // no deadline until the dates that set it are known
                 : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
@@ -228,7 +242,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
         </div>
       </div>
-      {!readOnly && isOpen(it) && ((surrender && !later) || (mine && onSubmit)) && (
+      {appointing && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>
+        </div>
+      )}
+      {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit)) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why
@@ -283,5 +302,5 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
 
 export function docName(t: keyof typeof DOC) { return DOC[t].name; }
 
-/** The broker's appointment, signed for this file and waiting on the broker to accept it. */
-export const accepting = (s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && !!s.awaitingBroker && !s.broker;
+/** The broker's appointment, waiting on the broker: to register on Sila, or to accept the appointment signed for this file. */
+export const brokerTurn = (st: Me["st"], s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && ["invited", "asked"].includes(appointStage(st, s));

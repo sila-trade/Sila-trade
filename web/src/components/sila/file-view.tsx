@@ -669,7 +669,6 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} />
-              {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
               <Guide s={s} me={me} onOpen={setSheetKey} />
             </div>
             <Facts s={s} me={me} />
@@ -678,7 +677,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {tab === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
-              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
+              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
               {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>
             <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
@@ -700,7 +699,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <HistoryModal s={s} me={me} open={showHistory} onClose={closeHistory} />
 
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
-      <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} />
+      <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} onBroker={choosable ? () => setChoosing(true) : undefined} />
+      {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>

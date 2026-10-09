@@ -337,11 +337,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
-  const awaited = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
-    && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
+  const pending = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
+    ? st.mandates.find((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") : undefined;
+  const awaited = pending ? pending.broker : "";
   // the title names the shipment, as it shows apart from the file too (Needs you); the choice is made on the shipment
   if (awaited) return { tone: "do", title: tx(`Your turn: confirm the broker for shipment ${s.id}`, `دورك: أكّد المخلّص للشحنة ${s.id}`),
-    body: tx(`${name(awaited)} registered on Sila. Sign their appointment; the shipment goes to them once they accept.`, `سجّل ${name(awaited)} في صلة. وقّع تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
+    // a brokerage that invited the importer asked for the appointment already: it takes effect as signed
+    body: pending?.invitedBy === awaited
+      ? tx(`${name(awaited)} invited you. Sign their appointment; the shipment goes to them as you sign.`, `دعاك ${name(awaited)}. وقّع تفويضه، وتُسلَّم إليه الشحنة عند توقيعك.`)
+      : tx(`${name(awaited)} registered on Sila. Sign their appointment; the shipment goes to them once they accept.`, `سجّل ${name(awaited)} في صلة. وقّع تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
     primary: { kind: "broker", label: tx("Confirm the broker", "أكّد المخلّص") } };
   // the appointment is signed and the broker hasn't answered: the shipment goes to them once they accept
   const asking = !s.broker && s.awaitingBroker && s.importer === me.org.id

@@ -6,7 +6,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import type { Asked, Mandate, State } from "@/lib/sila/types";
+import type { Asked, Mandate, Shipment, State } from "@/lib/sila/types";
 import { appointBroker } from "@/lib/sila/store";
 
 /**
@@ -24,6 +24,22 @@ export function requestsOf(st: State, broker: string): { m: Mandate; files: Aske
   return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((a, b) => b.from.localeCompare(a.from))
     .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
 }
+/**
+ * Where a file's broker appointment stands. It is never uploaded: the importer chooses the broker and signs its
+ * appointment in Sila, and the broker accepts or declines it. "invited": the broker isn't on Sila yet; "sign": it is,
+ * and the importer signs next; "asked": signed, the broker answers next; "in": the file is the broker's.
+ */
+export type AppointStage = "choose" | "invited" | "sign" | "asked" | "in";
+export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {
+  if (s.broker) return "in";
+  const b = s.awaitingBroker;
+  if (!b) return "choose";
+  if (st.mandates.some((m) => m.importer === s.importer && m.broker === b && m.state === "requested")) return "asked";
+  return st.orgs[b]?.member ? "sign" : "invited";
+}
+/** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */
+export const invitationsOf = (st: State, broker: string) =>
+  st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((a, b) => b.from.localeCompare(a.from));
 /** The files waiting for a brokerage the importer invited. */
 export const waitingFor = (me: Me, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */

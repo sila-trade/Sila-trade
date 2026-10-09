@@ -25,8 +25,8 @@ export function clientsOf(me: Me): Client[] {
   const files = brokerFiles(st, me.org.id);
   const owes = (s: Shipment) => owedNow([s], me.org.id, nowMinute()).length > 0;
   const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
-  // an appointment not answered yet is a request, not a client
-  const mandates = st.mandates.filter((m) => m.broker === me.org.id && m.state !== "requested");
+  // an appointment not answered yet is a request, not a client, and so is an importer's invitation it hasn't signed
+  const mandates = st.mandates.filter((m) => m.broker === me.org.id && m.state !== "requested" && !(m.state === "pending" && m.invitedBy !== me.org.id));
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));

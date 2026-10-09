@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { MODE_ICON, OrgLine, useTx } from "@/components/sila/bits";
-import { requestsOf } from "@/components/sila/appoint";
+import { invitationsOf, requestsOf } from "@/components/sila/appoint";
 import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
@@ -14,7 +14,8 @@ import { acceptAppointment, declineAppointment } from "@/lib/sila/store";
 /**
  * The appointments importers signed that wait for the brokerage's answer, each with the shipments it was signed for.
  * Accepted, the client and its shipments are on the desk; declined, the client chooses another broker. Either way the
- * client is told.
+ * client is told. Below them, the importers that invited the brokerage and sign its appointment next: there is nothing
+ * to answer until they have.
  */
 export default function Requests() {
   const me = useMe();
@@ -26,6 +27,7 @@ export default function Requests() {
   if (!me) return null;
   const st = me.st;
   const list = requestsOf(st, me.org.id);
+  const invites = invitationsOf(st, me.org.id);
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const accept = async (importer: string) => { await acceptAppointment(me.actor, importer); setAnswered({ importer, yes: true }); };
   const decline = async () => {
@@ -43,7 +45,7 @@ export default function Requests() {
             : tx(`You declined ${name(answered.importer)}'s appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
         </p>
       )}
-      {list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("An importer's appointment shows here for your answer.", "يظهر هنا تفويض المستورد لتجيبوا عنه.")} /></Card> : (
+      {list.length === 0 && invites.length > 0 ? null : list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("An importer's appointment shows here for your answer.", "يظهر هنا تفويض المستورد لتجيبوا عنه.")} /></Card> : (
         <div className="space-y-4">
           {list.map(({ m, files }) => (
             <Card key={m.id}>
@@ -75,6 +77,19 @@ export default function Requests() {
             </Card>
           ))}
         </div>
+      )}
+      {invites.length > 0 && (
+        <Card className={list.length ? "mt-6" : undefined}>
+          <CardHeader title={tx("Waiting for the client's signature", "بانتظار توقيع العميل")} count={invites.length} />
+          <ul className="divide-y divide-line">
+            {invites.map((m) => (
+              <li key={m.id} className="px-5 py-3 text-[13px]">
+                <OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" />
+                <span className="mt-0.5 block text-[12.5px] text-muted">{tx("They invited you as their customs broker and sign your appointment next. You accept or decline it here once they have.", "دعوكم مخلّصاً جمركياً لهم، ويوقّعون تفويضكم تالياً، وتقبلونه أو تعتذرون عنه هنا بعد توقيعهم.")}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
       <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? tx(`Decline ${name(declining)}'s appointment`, `الاعتذار عن تفويض ${name(declining)}`) : ""}
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذر")}</button></>}>
