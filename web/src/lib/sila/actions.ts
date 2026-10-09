@@ -16,7 +16,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -848,6 +848,34 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to issue the bill of lading in Sila`, `يطلب ${orgName(st, a.org).ar} إصدار بوليصة الشحن في صلة`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to issue the bill of lading in Sila`, `طُلب من ${orgName(st, id).ar} إصدار بوليصة الشحن في صلة`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Bill of lading: ${orgName(st, id).en} issues it · ${s.id}`, `بوليصة الشحن: يصدرها ${orgName(st, id).ar} · ${s.id}`), b("In Sila", "في صلة"));
+}
+
+/**
+ * Under C and D terms the supplier books the transport: from its link it names its forwarder, which sends the transport
+ * document from its own request. A forwarder already known by its e-mail is the same company.
+ */
+export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string | NewParty) {
+  const s = ship(st, shipId);
+  need(canNameForwarder(s, a), "not_yours", "The supplier names its forwarder while the transport document is still to send", "يسمّي المورد وكيل شحنه ما دام مستند النقل لم يُرسل بعد");
+  const sim = simOf(st, a);
+  const id = typeof fwd === "string" ? (nameable(st, fwd, "forwarder", sim) ? fwd : undefined)
+    : fwd.name.trim() && fwd.email.trim() ? inviteOrg(st, a, fwd.name.trim(), fwd.country, fwd.email.trim(), "forwarder") : undefined;
+  need(id && id !== a.org, "no_forwarder", "Name the forwarder: its company and e-mail", "سمّوا وكيل الشحن: اسم شركته وبريده");
+  s.forwarder = id;
+  // what a forwarder sends follows it: the transport document
+  for (const i of s.checklist) {
+    const kind = st.rules.find((r) => r.id === i.rule)?.owner;
+    if (isOpen(i) && !i.doc && i.owner === a.org && kind === "forwarder") i.owner = ownerOf(kind, s);
+  }
+  // the supplier's link stops asking for it; the forwarder gets its own
+  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === a.org);
+  const keys = s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key);
+  if (keys.length) {
+    st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to: id, keys, at: now(), token: newToken(), via: st.orgs[id]?.member ? "sila" : "link", state: "open" });
+    notify(st, wsOf(st, id), id, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, id), s.id), { mail: "documents_asked" });
+  }
+  addEvent(s, now(), b(`${orgName(st, id).en} named as the forwarder`, `سُمّي ${orgName(st, id).ar} وكيلاً للشحن`), nameOf(st, a));
+  tellParties(st, s, a.org, b(`Forwarder: ${orgName(st, id).en} sends the transport document · ${s.id}`, `وكيل الشحن: يرسل ${orgName(st, id).ar} مستند النقل · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
 /** The issuer starts the bill of lading: from Sila's form, or from its own PDF that Sila reads into the same form. */
@@ -3507,7 +3535,7 @@ export const SIGNED = [
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,

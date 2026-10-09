@@ -134,8 +134,6 @@ function Wizard() {
   const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
   const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
-  // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
-  const fwdOk = f.forwarder !== "__new" || (!!f.fwdName.trim() && isEmail(f.fwdEmail) && !!f.fwdCountry);
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
   // appointment waits for the importer's signature), or one it appointed before; each is signed anew as the file opens
@@ -170,6 +168,11 @@ function Wizard() {
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
   const terms = mode ? TERMS[mode] : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
+  // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
+  // supplier books it and sends the transport document itself (or names its line from its own link)
+  const fwdPick = youBook(incoterm) ? f.forwarder : "";
+  // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
+  const fwdOk = fwdPick !== "__new" || (!!f.fwdName.trim() && isEmail(f.fwdEmail) && !!f.fwdCountry);
   // the named place: under E and F terms where the supplier hands over, in its country; under D terms where in Kuwait it
   // delivers. Asked only if the proforma names it; under C terms it is where the goods arrive
   const placeIn = youBook(incoterm) ? supplierCountry || country : "KW";
@@ -183,7 +186,7 @@ function Wizard() {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, origin: { country }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
-    forwarder: f.forwarder === "__new" ? "__new_forwarder" : f.forwarder || undefined, broker: broker || undefined,
+    forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
@@ -207,7 +210,7 @@ function Wizard() {
     { key: "payment", title: tx("Paid by letter of credit", "الدفع باعتماد مستندي") },
   ];
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
-  const fwdName = f.forwarder === "__new" ? f.fwdName.trim() : f.forwarder ? L(st.orgs[f.forwarder]?.short ?? { en: "", ar: "" }) : "";
+  const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
   const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
     ? tx(`the ${L(TRANSPORT_DOC[m])} and its freight invoice`, `${L(TRANSPORT_DOC[m])} وفاتورة الشحن`) : tx(`the ${L(TRANSPORT_DOC[m])}`, L(TRANSPORT_DOC[m]));
@@ -229,7 +232,7 @@ function Wizard() {
     const arrival = /^C/.test(incoterm) ? POSTS[post] : undefined;
     const named = place?.name ?? arrival?.name.en ?? "";
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
-    const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
+    const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
     const waiting = appointed && !inForce ? appointed : pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
@@ -265,7 +268,7 @@ function Wizard() {
   const pst = { ...st, orgs: { ...st.orgs,
     ...stand("__broker", broker ? L(st.orgs[broker].short) : tx("Your broker", "مخلّصك"), broker ? L(st.orgs[broker].short) : "مخلّصك", "broker"),
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || tx("Your supplier", "مورّدك"), f.newName.trim() || "مورّدك", "trading") : {}),
-    ...(f.forwarder === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل شحنك"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
+    ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل شحنك"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
   } } as State;
   const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder, CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o): o is string => !!o));
@@ -442,8 +445,8 @@ function Wizard() {
                   ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنك إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)
                   : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)}</p>
               </div>
-              <div className="max-w-sm">
-                <label className={label} htmlFor="forwarder">{youBook(incoterm) ? tx("Your forwarder, if you've booked one", "وكيل شحنك، إن حجزت مع أحد") : tx("The supplier's forwarder, if you know it", "وكيل شحن المورد، إن كنت تعرفه")}</label>
+              {youBook(incoterm) && <div className="max-w-sm">
+                <label className={label} htmlFor="forwarder">{tx("Your forwarder, if you've booked one", "وكيل شحنك، إن حجزت مع أحد")}</label>
                 <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("A new forwarder", "وكيل شحن جديد")}</option></select>
                 <p className="mt-1 text-[12px] text-faint">{tx(`They get their own request for ${fwdAsk(mode)}.`, `يصلهم طلب خاص بـ${fwdAsk(mode)}.`)}</p>
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
@@ -451,7 +454,7 @@ function Wizard() {
                   <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
                   <div><label className={label} htmlFor="fwd-country">{tx("Country", "الدولة")}</label><select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                 </div>}
-              </div>
+              </div>}
             </div>
           )}
 

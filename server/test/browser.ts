@@ -130,7 +130,7 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
 
     /** Start signing a statement for one act: the signed command and what it acts on (its first argument). */
     async begin(title: string, fields: { label: string; value: string }[] = [{ label: "Details", value: title }], act: { name: string; subject?: string } = { name: "addDocument" }) {
-      return (await this.call("POST", "/api/sign/begin", { title, fields, act })).json() as { id: string; digest: string; methods: string[]; idp?: string; to?: string; error?: string };
+      return (await this.call("POST", "/api/sign/begin", { title, fields, act })).json() as { id: string; digest: string; methods: string[]; idp?: string; to?: string; error?: string; confirmed?: { at: string; until: string } };
     }
     async finish(id: string, proof: unknown) { return this.call("POST", "/api/sign/finish", { id, proof }); }
 
@@ -140,9 +140,10 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
       if (isSigned(name)) {
         const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }], act: { name, ...(typeof args[0] === "string" ? { subject: args[0] } : {}) } });
         if (begun.statusCode === 200) {
-          const { id } = begun.json() as { id: string };
+          const { id, confirmed } = begun.json() as { id: string; confirmed?: unknown };
           if (this.link) signature = (await this.finish(id, { method: "name", name: "Chen Wei" })).json().signature;
-          else if ((await this.signIdp(id)).ok) signature = (await this.finish(id, { method: "idp" })).json().signature;
+          // signed in again a little while ago in this session: the statement signs on that
+          else if (confirmed || (await this.signIdp(id)).ok) signature = (await this.finish(id, { method: "idp" })).json().signature;
         }
       }
       return this.call("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });

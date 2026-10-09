@@ -27,7 +27,9 @@ mature, audited server that runs in Kuwait beside Sila and can later broker PACI
   of its own with `prompt=login`, `max_age=0` and a nonce made from the statement's digest; Keycloak authenticates them
   afresh and returns an ID token carrying that nonce and the time. Sila checks it is this person, for this statement, just now, and keeps the
   ID token and the key it was signed with as the signature's evidence: Keycloak's own attestation, which anyone can
-  check against the realm's published keys. A request link's party still signs with its typed name.
+  check against the realm's published keys. That sign-in covers the person's next statements in the same session for
+  15 minutes (as GitHub's sudo mode does): each is still shown and confirmed, and its evidence names the sign-in it rests
+  on and its time; acts on an eBL's title always take their own. A request link's party still signs with its typed name.
 - **Configuration as code.** The realm (clients, the sign-in flow, password policy, roles, required actions) is
   `infra/keycloak/realm-sila.json`, imported on start with its secrets and addresses from the environment; the sign-in
   theme is `infra/keycloak/themes/sila` and the common-password list `infra/keycloak/password-blacklists`. Accounts

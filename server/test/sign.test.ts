@@ -38,6 +38,8 @@ class Browser extends browsers(() => app, { password: PW }) {
 }
 
 const ADD = (n: string) => ["SF-26-0412", "NOTE", null, { number: n }];
+/** a session of its own, so its first statement asks for the password (signing in again covers a session's next ones) */
+const freshSession = async (email = "fatima@gulfhorizon.com.kw") => { const b = new Browser(); expect((await b.login(email)).ok).toBe(true); return b; };
 
 describe("signing a consequential act", () => {
   const fatima = new Browser();
@@ -69,6 +71,7 @@ describe("signing a consequential act", () => {
   });
 
   it("is bound to the statement: Keycloak's ID token carries its digest, and is kept as the evidence", async () => {
+    const fatima = await freshSession();
     const begun = await fatima.begin("Approve the declaration", [{ label: "File", value: "SF-26-0412" }]);
     const before = Math.floor(Date.now() / 1000) - 1;
     await fatima.signIdp(begun.id);
@@ -85,6 +88,7 @@ describe("signing a consequential act", () => {
 
   it("refuses someone else signing in for the person", async () => {
     await setKcPassword(config, (await pool.query("select kc_id from users where lower(email) = 'yousef@gulfhorizon.com.kw'")).rows[0].kc_id, "yousef-own-password-2026");
+    const fatima = await freshSession();
     const begun = await fatima.begin();
     const r = await fatima.throughKeycloak((await fatima.call("GET", `/api/sign/idp/start?id=${begun.id}`)).headers.location as string, { username: "yousef@gulfhorizon.com.kw", password: "yousef-own-password-2026" });
     expect(r.ok).toBe(false);
@@ -105,8 +109,30 @@ describe("signing a consequential act", () => {
     await expect(pool.query("delete from signatures where id = $1", [begun.id])).rejects.toThrow(/kept/);
     await expect(pool.query("truncate signatures")).rejects.toThrow(/append-only/);
     // a statement opened and never signed is nobody's evidence: it may go
-    const left = await fatima.begin();
+    const left = await (await freshSession()).begin();
     expect((await pool.query("delete from signatures where id = $1", [left.id])).rowCount).toBe(1);
+  });
+
+  it("signing in again covers the person's next statements in that session for 15 minutes: each shown and confirmed, naming the sign-in it rests on", async () => {
+    const fatima = await freshSession();
+    const first = await fatima.begin("Add a note", [{ label: "Number", value: "N-W1" }]);
+    expect(first.confirmed).toBeUndefined();
+    await fatima.signIdp(first.id);
+    await fatima.finish(first.id, { method: "idp" });
+    // the next statement in the same session: no sign-in window, signed on the first one's
+    const next = await fatima.begin("Add a note", [{ label: "Number", value: "N-W2" }]);
+    expect(next.confirmed).toBeDefined();
+    expect(next.idp).toBeUndefined();
+    expect(Date.parse(next.confirmed!.until) - Date.parse(next.confirmed!.at)).toBe(15 * 60_000);
+    const row = (await pool.query<{ state: string; method: string; evidence: { reauthOf: string; authTime: number } }>("select state, method, evidence from signatures where id = $1", [next.id])).rows[0];
+    expect(row).toMatchObject({ state: "signed", method: "idp", evidence: { reauthOf: first.id } });
+    expect((await fatima.finish(next.id, { method: "idp" })).json()).toEqual({ signature: next.id, method: "idp" });
+    expect((await fatima.send("addDocument", ADD("N-W2"), next.id)).json().changed).toBe(true);
+    // another session of the same person asks for the password again
+    const elsewhere = await freshSession();
+    expect((await elsewhere.begin("Add a note", [{ label: "Number", value: "N-W3" }])).confirmed).toBeUndefined();
+    // and an act on an eBL's title always does
+    expect((await fatima.begin("Endorse the eBL", [{ label: "File", value: "SF-26-0412" }], { name: "endorseEbl", subject: "SF-26-0412" })).confirmed).toBeUndefined();
   });
 
   it("is for one act: the command it was begun for, on that file, for that company, and no other", async () => {

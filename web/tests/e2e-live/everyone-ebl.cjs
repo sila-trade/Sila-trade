@@ -81,7 +81,7 @@ let t;
   // a member of the supplier's company signs in again at Keycloak; on its link, it types the signer's name
   const sign = async (p, pw) => {
     const sd = p.getByLabel("Review and sign");
-    await sd.getByText(/^(Sign in again|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
+    await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
     await signHere(p, (await sd.locator("#sign-name").count()) ? "Arvind Rao" : pw);
   };
   const docOnLink = async (name, fill) => {

@@ -33,8 +33,10 @@ function flows(k) {
     // the booking, set on the file once it is open
     const post = opts.post ?? "shuwaikh";
     if (await p.locator(`#post option[value=${post}]`).count()) await p.selectOption("#post", post);
-    if (f.forwarder && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
-    else if (f.forwarder) {
+    // the importer names its forwarder only where it books the transport (E and F terms)
+    const ownFwd = (await p.locator("#forwarder").count()) > 0;
+    if (f.forwarder && ownFwd && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
+    else if (f.forwarder && ownFwd) {
       await p.selectOption("#forwarder", "__new");
       await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
     }
@@ -45,7 +47,18 @@ function flows(k) {
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
     await setDates(p, opts.etd.slice(0, 10), opts.eta.slice(0, 10));
-    const st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder ? 2 : 1));
+    let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder && ownFwd ? 2 : 1));
+    if (f.forwarder && !ownFwd) {
+      // under C and D terms the supplier books the transport: it names its forwarder from its own link
+      const supTok = st.requests.find((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.supplier.name)?.token;
+      const sp = await k.page(f.supplier.email); sp.link = supTok;
+      await go(sp, `/request/?t=${supTok}`);
+      await sp.getByRole("button", { name: "Name your forwarder" }).first().click();
+      await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Their e-mail").fill(f.forwarder.email);
+      await sp.getByRole("button", { name: "Ask them to send it in Sila" }).click(); await sp.waitForTimeout(1500);
+      st = await until(p, (s) => s.requests.some((r) => r.shipment === id && s.orgs[r.to]?.name.en === f.forwarder.name));
+      ok(st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.forwarder.name), `${f.supplier.name} books the transport under ${opts.incoterm}: it names its forwarder, ${f.forwarder.name}, from its link`);
+    }
     const named = (n) => Object.values(st.orgs).find((o) => o.name.en === n);
     const tok = (org) => st.requests.find((r) => r.shipment === id && r.to === org?.id)?.token;
     const sup = named(f.supplier.name), fwd = f.forwarder ? named(f.forwarder.name) : undefined;
@@ -88,7 +101,7 @@ function flows(k) {
   /** the signing step: a member signs in again at Keycloak; someone on a link types their name */
   async function sign(p, typed) {
     const sd = p.getByLabel("Review and sign");
-    await sd.getByText(/^(Sign in again|Your full name)$/).first().waitFor({ timeout: 10000 });
+    await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name)$/).first().waitFor({ timeout: 10000 });
     await signHere(p, (await sd.locator("#sign-name").count()) ? typed : PW);
   }
 

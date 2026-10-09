@@ -90,10 +90,11 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
 | Open a file | Importer; or a broker for a client who appointed it | The importer's papers in (and the broker's) | File, checklist from the post's rules (no company papers), broker appointment attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
-| Submit a document | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
+| Submit a document (its form starts empty: the sender types or confirms what this document says, nothing is taken from the file or another document) | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
 | Release documents (Update parties), or send them automatically (the file's setting) | Importer; its broker to customs and the agencies, with the appointment's consent. Not signed: kept in the history with who and when; set to send automatically, each document goes to the parties that use it as it comes in | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
 | Confirm or correct an uncertain read | The company that uploaded the document | Read open | Value applied; checks run |
 | Add a document from the library | Anyone on the file | | Document added; checks run |
+| Name its forwarder | The supplier, under C and D terms (it books the transport) | No forwarder yet; transport document still to send | The forwarder gets its own link and owes the transport document; the importer is told. Under E and F terms the importer names its forwarder when opening the file |
 | Remind a party | Importer's side | Items open | One open request per party, added to; e-mail or notice |
 | Send back a document | The importer, or the broker once it is released to it | Document submitted | Needs correction with the reason; owner told |
 | Move dates | Anyone on the file | Until released | Due dates move; everyone told |

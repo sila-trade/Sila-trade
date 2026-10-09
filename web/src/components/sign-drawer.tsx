@@ -8,7 +8,7 @@ import { beginSigning, finishSigning, holdSignature, type Begun, type Method } f
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { fmtDate, short } from "@/lib/format";
+import { fmtDate, fmtTime, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { btn, cx, field, useFocusTrap } from "./ui";
 
@@ -32,7 +32,7 @@ type Props = {
 
 /** How a person signs in the live product (server: auth/signing.ts). */
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
-  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or your passkey, for this statement", ar: "كلمة المرور أو مفتاح المرور، لهذا البيان" }],
+  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or passkey, then not again for 15 minutes", ar: "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة" }],
   name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
   code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمك الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to your company's address on record", ar: "أُرسل إلى عنوان شركتكم المسجّل" }],
 };
@@ -205,6 +205,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
                       : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}`, `أُرسل إلى ${begun.to}`)] as const
+                      : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], tx(`Password confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّدت كلمة المرور عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا تُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
                     return (
@@ -256,7 +257,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               </div>
               <div className="mt-6 text-[14px] font-semibold">{t("signing")}</div>
               <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-muted">
-                {method === "idp"
+                {method === "idp" && begun?.confirmed ? tx("Checking…", "جارٍ التحقق…")
+                  : method === "idp"
                   ? tx("Sign in again in the window that opened. It closes by itself once you have.", "سجّل الدخول مرة أخرى في النافذة التي فُتحت. تُغلق وحدها بعد ذلك.")
                   : method === "passkey"
                   ? tx("Confirm with your fingerprint, face or device PIN.", "أكّد باستخدام البصمة أو الوجه أو رمز الجهاز.")

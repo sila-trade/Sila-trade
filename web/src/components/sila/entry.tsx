@@ -90,6 +90,9 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (bad >= 0) return k === "packing"
       ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the list gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكرته القائمة.`)
       : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    // an invoice and a certificate of origin state where each line's goods come from
+    const noOrigin = k === "packing" ? -1 : lines.findIndex((l) => !l.origin);
+    if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختر بلد المنشأ.`);
     if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختر عملة المستند.");
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");

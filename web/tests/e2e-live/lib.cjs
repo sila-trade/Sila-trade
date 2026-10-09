@@ -19,19 +19,21 @@ async function keycloakImpl(p, user, pw) {
 }
 /**
  * sign in the signing drawer: the statement confirmed, then its confirm button (the last one), and the proof. A
- * person in a seat signs in again at Keycloak in the window that opens; someone on a request link types their name,
+ * person in a seat signs in again at Keycloak in the window that opens (unless they did a little while ago in this
+ * session); someone on a request link types their name,
  * and a bank on its link also the code Sila e-mailed to the bank's address (read from the test mailbox).
  */
 async function signHereImpl(p, secret, button) {
   const sd = p.getByLabel("Review and sign");
-  await sd.getByText(/^(Sign in again|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
+  await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
   const name = sd.locator("#sign-name");
   if (await name.count()) await name.fill(secret);
   const code = sd.locator("#sign-code");
   if (await code.count()) await code.fill(await mailedCode(p));
   await sd.locator("input[type=checkbox]").check();
   const confirm = button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last();
-  if (await name.count()) await confirm.click();
+  // signed in again a little while ago in this session: the statement signs without the sign-in window
+  if ((await name.count()) || (await sd.getByText(/^Password confirmed at/).count())) await confirm.click();
   else {
     const [win] = await Promise.all([p.context().waitForEvent("page", { timeout: 15000 }), confirm.click()]);
     await keycloakImpl(win, null, secret);

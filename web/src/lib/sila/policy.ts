@@ -1,5 +1,5 @@
 import { forAgency } from "./agency";
-import { papersFor } from "./catalog";
+import { DOC_GROUPS, papersFor } from "./catalog";
 import { isClosed, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { kybStatus } from "./kyb";
@@ -14,6 +14,7 @@ import { CUSTOMS, seesDoc } from "./view";
  */
 export type Actor = { org: string; person: string };
 type St = Pick<State, "orgs" | "people" | "mandates" | "docs">;
+const TRANSPORT_TYPES: DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 const kind = (st: St, a: Actor) => st.orgs[a.org]?.kind;
 const person = (st: St, a: Actor) => {
@@ -81,6 +82,10 @@ export const isLive = (s: Shipment) => !s.cancelled && !isClosed(s);
 export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until it is declared. */
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
+/** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
+ *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
+export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && !/^[EF]/i.test(s.incoterm.trim())
+  && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>

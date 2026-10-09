@@ -5,6 +5,7 @@ import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { REGISTRY } from "../src/core/registry";
 
 // The checks on a file's documents, as the real product runs them: each document holds only what its own sender
 // stated, each check passes when the documents agree and fails on the one that doesn't, and sending one document never
@@ -140,5 +141,13 @@ describe("the checks on a file's documents", () => {
     const c = check("consignee");
     expect(c.state).toBe("fail");
     expect(c.docs).toEqual([docOf("BL").id]);
+  });
+
+  it("the server takes a packing list's line with no code or origin, as the list states it; a file's own lines keep both", () => {
+    const args = (lines: unknown[]) => ["SF-26-0412", "k-pl", { name: "PL.pdf", size: 1 }, "link", undefined, { number: "PL-1", lines }];
+    const plLine = { ...line(GOODS[0], { qty: 0, unitPrice: 0, value: 0 }), hs: "", origin: "" };
+    expect(REGISTRY.submitDocument!.args.safeParse(args([plLine])).success).toBe(true);
+    expect(REGISTRY.submitDocument!.args.safeParse(args([{ ...plLine, hs: "94" }])).success).toBe(false);
+    expect(REGISTRY.submitDocument!.args.safeParse(args([{ ...plLine, origin: "China" }])).success).toBe(false);
   });
 });

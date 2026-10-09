@@ -20,6 +20,8 @@ const line = z.object({
   desc: z.object({ en: text(500), ar: text(500) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(30), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
   origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
 }).strict();
+/** a document's line: a packing list may give no code and no origin for a line, only what the document states */
+const docLine = line.extend({ hs: z.string().regex(/^(\d{4,12})?$/), origin: z.string().regex(/^([A-Z]{2})?$/) }).strict();
 
 /** a UN/LOCODE: two letters for the country, three for the place */
 const locode = z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/);
@@ -35,7 +37,7 @@ const enteredFields = {
   date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(80).optional(), total: money.optional(),
   packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(120).optional(), voyage: text(60).optional(),
   flight: text(40).optional(), plate: text(40).optional(), container: text(500).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
-  issuingBody: text(200).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(line).max(500).optional(), consignee: id.optional(),
+  issuingBody: text(200).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(500).optional(), consignee: id.optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), batches: z.array(text(60)).max(500).optional(), models: z.array(text(120)).max(500).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
@@ -135,6 +137,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- bills of lading and eBLs
   askLine: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], partyEmails: partyEmail(a[1], "carrier") }), { link: true }),
+  // the supplier names its forwarder under C and D terms (a forwarder known by its e-mail is the same company)
+  nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
     number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(),

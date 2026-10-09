@@ -15,11 +15,17 @@ import { hit, LIMITS } from "./ratelimit";
 // statement (routes/oidc.ts: the nonce is made from its digest, and the ID token Keycloak returns is the evidence);
 // someone on a request link types their name. A bank on its link also types the code Sila e-mails to the bank's own
 // address, so that holding the link (as the importer who sent it does) is not enough to sign for the bank; so does any
-// party acting on an eBL's title from its link. A signature is for one act (the command, and the file or subject it is
-// on, for the company signing): it is used once, by that command from the same signer, inside that command's
-// transaction, and the ledger event of the command names it.
+// party acting on an eBL's title from its link. Signing in again covers the person's next statements in the same
+// session for SIGNING_WINDOW minutes, but for acts on an eBL's title, which always take their own. A signature is for
+// one act (the command, and the file or subject it is on, for the company signing): it is used once, by that command
+// from the same signer, inside that command's transaction, and the ledger event of the command names it.
 
 export type Statement = { title: string; fields: { label: string; value: string }[] };
+/**
+ * Minutes a person's signing in again covers, in the same session: after it, their next statements sign without the
+ * password (each still shown and confirmed, its evidence naming the sign-in it rests on), as GitHub's sudo mode does.
+ */
+export const SIGNING_WINDOW = 15;
 /** The act a signature is for: the signed command, and what it acts on (its file, the broker, the paper, the post). */
 export type Act = { name: string; subject?: string };
 export type Method = "idp" | "name" | "code";
@@ -80,6 +86,18 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
     return { id, digest, methods: ["code"] as Method[], to: masked(bank.email) };
   }
   if (!signer.userId) return { id, digest, methods: ["name"] as Method[] };
+  // signed in again for a statement a little while ago, in this same session: this one signs on that, without the password
+  // again (an act on an eBL's title always takes its own)
+  const recent = TITLE.has(act.name) ? undefined : (await pool.query<{ id: string; evidence: { authTime: number; issuer: string } }>(
+    `select id, evidence from signatures where user_id = $1 and session_id = $2 and method = 'idp' and evidence ? 'idToken'
+       and (evidence->>'authTime')::bigint > extract(epoch from now())::bigint - $3 order by signed_at desc limit 1`,
+    [signer.userId, signer.sessionId, SIGNING_WINDOW * 60])).rows[0];
+  if (recent) {
+    await pool.query("update signatures set state = 'signed', method = 'idp', signed_at = now(), evidence = $2 where id = $1 and state = 'pending'",
+      [id, { reauthOf: recent.id, authTime: recent.evidence.authTime, issuer: recent.evidence.issuer }]);
+    const at = recent.evidence.authTime * 1000;
+    return { id, digest, methods: ["idp"] as Method[], confirmed: { at: new Date(at).toISOString(), until: new Date(at + SIGNING_WINDOW * 60_000).toISOString() } };
+  }
   // a person in a seat signs in again at Keycloak, in a window of its own
   return { id, digest, methods: ["idp"] as Method[], idp: `/api/sign/idp/start?id=${id}` };
 }

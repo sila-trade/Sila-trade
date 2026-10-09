@@ -14,18 +14,18 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canDate, canReplace } from "@/lib/sila/policy";
+import { canDate, canNameForwarder, canReplace } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { MILESTONE, MODE } from "@/lib/sila/catalog";
+import { DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, askLine, claimAccount, eblReady, endorseEbl, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
@@ -196,6 +196,7 @@ function Inner() {
                     </>
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
+                  {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
                 {/* a corrected copy asked for: its own row carries the status */}
@@ -392,6 +393,8 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
+const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+
 /** The issuer's way into the bill of lading, and where it stands. */
 function BlAction({ s, token }: { s: Shipment; token: string }) {
   const tx = useTx();
@@ -422,6 +425,26 @@ function AskLine({ s, me }: { s: Shipment; me: Me }) {
         </div>
       )}
       <div className="mt-1 text-faint">{tx("Or upload the paper bill the line gave you.", "أو ارفعوا البوليصة الورقية التي أعطاكم إياها الخط.")}</div>
+    </div>
+  );
+}
+
+/** Under C and D terms the supplier books the transport: it names its forwarder, which then sends the transport document. */
+function AskForwarder({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
+  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email);
+  return (
+    <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
+      <span className="text-muted">{tx("Your forwarder sends it?", "يرسله وكيل شحنكم؟")}</span>
+      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name your forwarder", "سمّوا وكيل الشحن")}</button> : (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <input aria-label={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+          <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+          <button disabled={!ok} onClick={() => nameForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country })} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to send it in Sila", "اطلبوا منه إرساله في صلة")}</button>
+        </div>
+      )}
     </div>
   );
 }

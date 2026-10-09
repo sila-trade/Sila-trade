@@ -88,6 +88,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await signInv.isDisabled() && /Line \d+: a description/.test(await sup.locator("[role=dialog]").innerText()), "an empty line holds the signature, and says why");
   await sup.fill(`#l${lines}-desc`, "LED driver units"); await sup.fill(`#l${lines}-hs`, "850440900000");
   await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
+  await sup.selectOption(`#l${lines}-origin`, "CN");
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
   await signInv.click(); await sup.waitForTimeout(400);
