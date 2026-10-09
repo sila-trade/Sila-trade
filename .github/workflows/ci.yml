@@ -30,9 +30,9 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -75,15 +75,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Build and test (unit, fuzz, invariant, TradeTrust lifecycle), with gas statistics
         working-directory: contracts
         run: npm ci && npx hardhat build && npx hardhat test --gas-stats
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
       - name: Slither on every contract (nothing above informational)
@@ -111,9 +111,9 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -132,7 +132,7 @@ jobs:
           bash tests/e2e/run.sh
         env:
           SILA_DEMO_PW: ${{ secrets.DEMO_PASSWORD }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: e2e-logs
@@ -162,9 +162,9 @@ jobs:
       KEYCLOAK_CLIENT_SECRET: sila-test-client-secret-0001  # secret-scan: test
       KEYCLOAK_ADMIN_CLIENT_SECRET: sila-test-admin-secret-0001  # secret-scan: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Live web build
@@ -216,7 +216,7 @@ jobs:
           mkdir -p zap && chmod 777 zap
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8080 -I -r zap-baseline.html -J zap-baseline.json -m 3 || true
           python3 -c "import json;d=json.load(open('zap/zap-baseline.json'));a=[x for s in d['site'] for x in s['alerts']];print(f\"ZAP baseline: {len(a)} alert types\");[print(f\"  {x['riskdesc']}: {x['name']}\") for x in sorted(a,key=lambda x:-int(x['riskcode']))]" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: zap-baseline
@@ -254,7 +254,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [server]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
       - run: docker build -t sila:${{ github.sha }} .
       - name: Keycloak image (the realm, the theme and the password list baked in)

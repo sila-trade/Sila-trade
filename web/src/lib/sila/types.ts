@@ -773,6 +773,8 @@ export type RegSource = {
   changed?: string;
   /** why the last check failed, while it fails */
   error?: string;
+  /** the publisher's site answers only from Kuwait: read once Sila runs there */
+  kuwaitOnly?: true;
 };
 
 /**

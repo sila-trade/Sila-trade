@@ -315,6 +315,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
     "Invite or appoint the brokerage before a file waits for it", "ادعُ مكتب التخليص أو فوّضه قبل أن ينتظره ملف");
+  // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them
+  need(nameable(st, d.exporter, "exporter", simOf(st, a)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!d.forwarder || nameable(st, d.forwarder, "forwarder", simOf(st, a)), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!d.etd || !d.eta || Date.parse(d.etd) <= Date.parse(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const kw = tariffLines(d.lines ?? (d.codes ?? []).map((hs) => ({ hs })));
@@ -929,8 +932,27 @@ const newOrgId = (demoLen = 7) => `org-${uid("").toLowerCase().slice(1, fabricat
 const simOf = (st: State, a?: Actor | null) => !!a && (!!st.orgs[a.org]?.sim || !!st.people[a.person]?.sim);
 const world = (sim: boolean) => (sim ? { sim: true as const } : {});
 const inWorld = (o: Org, sim: boolean) => !!o.sim === sim;
+/**
+ * A company named on a file by its id: one of the kind its role takes, in the namer's world, as the screens offer it.
+ * Never a public body, Sila, a brokerage or an importer; a company not on Sila yet is named by its e-mail instead.
+ */
+function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carrier" | "bank", sim: boolean) {
+  const o = st.orgs[id];
+  if (!o || !inWorld(o, sim)) return false;
+  if (role === "bank") return o.kind === "bank";
+  // a shipping line or agent, or a forwarder that issues its own bill and acts as the agent here
+  if (role === "carrier") return o.kind === "carrier" || (o.kind === "trading" && o.profile === "forwarder");
+  return o.kind === "trading" && o.profile === role;
+}
+/** The party named, or a refusal: the screens offer no other. */
+function named(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: boolean): string {
+  const id = partyFor(st, x, kind, sim);
+  need(id, kind === "bank" ? "not_a_bank" : "not_a_carrier", kind === "bank" ? "Name the bank from the list, or by its trade finance e-mail" : "Name the shipping line or agent from the list, or by its company and e-mail",
+    kind === "bank" ? "اختر البنك من القائمة، أو اذكره ببريد تمويل التجارة لديه" : "اختر الخط الملاحي أو الوكيل من القائمة، أو اذكر شركته وبريدها");
+  return id!;
+}
 function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: boolean): string | undefined {
-  if (typeof x === "string") return st.orgs[x] ? x : undefined;
+  if (typeof x === "string") return nameable(st, x, kind, sim) ? x : undefined;
   const email = x.email.trim().toLowerCase();
   const known = Object.values(st.orgs).find((o) => o.kind === kind && o.email.trim().toLowerCase() === email && inWorld(o, sim));
   if (known) return known.id;
@@ -1000,7 +1022,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && st.orgs[a.org]?.country === "KW";
-  const lineAgent = agent ? partyFor(st, agent, "carrier", simOf(st, a)) : fabricating() && !ownOrder ? AGENT : undefined;
+  const lineAgent = agent ? named(st, agent, "carrier", simOf(st, a)) : fabricating() && !ownOrder ? AGENT : undefined;
   if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
@@ -1124,6 +1146,9 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   stillOpen(s);
   need(onImporterSide(s, a.org), "not_importer_side", "Only the importer or its broker asks for documents", "لا يطلب المستندات إلا المستورد أو مخلّصه");
   need(keys.length, "nothing_asked", "Pick the documents to ask for", "اختر المستندات المطلوبة");
+  // a party is asked only for what it owes on this file: no request, and no link, for anyone else
+  need(to !== s.importer && keys.every((k) => s.checklist.some((i) => i.key === k && i.owner === to && isOpen(i))), "not_theirs",
+    "Ask each party only for the documents it still owes on this file", "اطلب من كل طرف المستندات التي لا تزال عليه في هذا الملف فقط");
   const o = st.orgs[to];
   // one open request per party: a reminder adds to it (and the e-mail carries the same link)
   const open = st.requests.find((r) => r.shipment === s.id && r.to === to && r.state === "open");
@@ -1226,6 +1251,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   needAmend(st, s, a);
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
+  need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter", simOf(st, a)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder", simOf(st, a)), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!c.broker || c.broker === s.broker || st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active"), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
@@ -1503,7 +1530,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   need(items.every((i) => i && i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type)), "not_askable",
     "Ask the bank only for what a bank issues and you still owe on the file", "لا تطلب من البنك إلا ما يصدره البنك ولا يزال عليك في الملف");
   licensedBank(st, a, bank);
-  const id = partyFor(st, bank, "bank", simOf(st, a))!;
+  const id = named(st, bank, "bank", simOf(st, a));
   if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
   let space = bankSpace(st, s, id);
@@ -1562,7 +1589,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", "Name the bank by its trade finance e-mail", "اذكر البنك ببريد تمويل التجارة لديه");
   licensedBank(st, a, bank);
-  const id = partyFor(st, bank, "bank", simOf(st, a))!;
+  const id = named(st, bank, "bank", simOf(st, a));
   if (s.bank === id) return;
   need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to && x.to === s.bank), "already_presented", "The documents were already presented to the bank named", "قُدّمت المستندات بالفعل إلى البنك المسمّى");
   s.bank = id;

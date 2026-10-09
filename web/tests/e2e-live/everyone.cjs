@@ -163,10 +163,6 @@ let t;
   }
   const planned = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan);
   ok(!!planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan, `PAI plans the goods' check on arrival (${planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan?.path})`);
-  // PAI gives its conformity clearance on the declaration (core procedure.ts): the importer's row says so
-  await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
-  const cocRow = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
-  ok(/after the declaration|once the declaration is filed/i.test(await cocRow.innerText().catch(() => "")), "the certificate of conformity says it follows the declaration");
   // the bill of lading and the signature authentication, released to the broker and customs
   await release(imp, PW.imp, fileId, [/^Customs/]);
   const rel2 = await until(brk, (st) => Object.values(st.docs).some((d) => d.number === "OLKNB2604417"));
@@ -193,6 +189,20 @@ let t;
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
+  // FOB: the freight to Kuwait is part of the customs value, so the forwarder sends its freight invoice from its link
+  await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
+  { const row = fw.locator("li").filter({ hasText: "Freight invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) ok(false, `the forwarder's link has no freight invoice to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
+    else {
+      await row.first().click(); await fw.waitForTimeout(500);
+      await fw.locator("input[type=file]").first().setInputFiles(t.file("Freight-invoice.pdf", "Freight invoice")); await fw.waitForTimeout(1500);
+      await fw.fill("#e-number", "OLK-FI-26-0417");
+      if (await fw.locator("#e-issuingBody").count()) await fw.fill("#e-issuingBody", "Ningbo Ocean Link Logistics");
+      await fw.selectOption("#e-currency", "USD");
+      await fw.fill("#e-total", "1850");
+      ok(await send(fw, "Li Ming", "Freight invoice"), "the forwarder sends its freight invoice, signed (FOB: the freight is part of the customs value)");
+    }
+  }
   // nothing at the port is copied into Sila: the agent issues the delivery order once its charges are settled
   await fwdDoc("Delivery order", "OLK-DO-26-0417");
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
@@ -203,7 +213,7 @@ let t;
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
   // ================================================================ Part 7: the clerk prepares, the licensed broker approves
-  // everything the declaration is made from; PAI's clearance follows it, in PAI's own system
+  // everything the declaration is made from (PAI's clearance follows it, in PAI's own system, and isn't on the file)
   const before = (i) => i.type !== "COC";
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);

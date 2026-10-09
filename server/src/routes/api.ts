@@ -17,7 +17,7 @@ import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
 import { liveLink, sendError, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
-import { PNG_MAX_PIXELS, pngSize, pngTooBig } from "../lib/sniff";
+import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
 import { createAuthToken } from "../auth/tokens";
@@ -258,16 +258,15 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if ([...meta.values()].some((m) => m.mime !== "image/jpeg" && m.mime !== "image/png")) throw new HttpError(415, "unsupported_file", "Photos as JPEG or PNG");
     if (b.data.pages.reduce((n, sha) => n + Number(meta.get(sha)!.size), 0) > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
     const pdf = await PDFDocument.create();
-    let pixels = 0;
     for (const sha of b.data.pages) {
       const f = await readBlob(pool, sha);
       if (!f) throw new HttpError(422, "unknown_file");
-      // a PNG is decoded to be included: its pixels are counted first, the photos' together kept within reason
-      if (f.mime === "image/png") {
-        const s = pngSize(f.bytes);
-        if (!s || pngTooBig(f.bytes) || (pixels += s.w * s.h) > 3 * PNG_MAX_PIXELS) throw new HttpError(422, "image_too_large", "Photos up to 25 megapixels, 75 together");
-      }
-      const img = f.mime === "image/png" ? await pdf.embedPng(f.bytes) : await pdf.embedJpg(f.bytes);
+      // a photo as a page carries it: a large PNG shrunk first, line by line, never decoded whole (lib/image.ts)
+      const pic = await forPdf(f.bytes, f.mime).catch(() => null);
+      if (!pic) throw new HttpError(422, "image_too_large", "This photo is too large to take. Save it as a JPEG, or smaller.");
+      const img = await (pic.mime === "image/png" ? pdf.embedPng(pic.bytes) : pdf.embedJpg(pic.bytes)).catch(() => {
+        throw new HttpError(422, "unreadable_image", "A photo can't be read as an image. Take it again, or upload it as it is.");
+      });
       const h = (img.height * 595) / img.width;
       pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
     }

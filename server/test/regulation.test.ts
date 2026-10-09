@@ -74,6 +74,17 @@ describe("watching the sources", () => {
     expect(on.everyHours).toBe(168);
     expect(on.urlOf(SOURCES[0])).toBe(`http://mirror.test/${SOURCES[0].id}`);
     expect(regulationFrom({ ...config, REGULATION_WATCH: "on", REGULATION_WATCH_EVERY_HOURS: 24 })!.urlOf(SOURCES[0])).toBe(SOURCES[0].url);
+    // KGAC's site answers only from Kuwait: from a server elsewhere it waits, rather than failing every week
+    expect([...on.waiting!]).toEqual([]);
+    expect([...regulationFrom({ ...config, REGULATION_WATCH: "on", REGULATION_MIRROR: undefined })!.waiting!]).toEqual(["kgac-circulars"]);
+    expect([...regulationFrom({ ...config, REGULATION_WATCH: "on", REGULATION_MIRROR: undefined, HOST_COUNTRY: "KW" })!.waiting!]).toEqual([]);
+  });
+
+  it("leaves a source this server can't reach from where it runs, and says so instead of an error", async () => {
+    const asked: string[] = [];
+    const abroad: RegulationCtx = { everyHours: 168, sources: SOURCES, urlOf: (s) => s.url, waiting: new Set(["kgac-circulars"]), get: async (url) => { asked.push(url); return { status: 500, url, type: "text/html", body: Buffer.from("") }; } };
+    await checkSources(pool, abroad, quiet, true);
+    expect(asked.some((u) => u.includes("customs.gov.kw"))).toBe(false);
   });
 
   it("takes the first read as the baseline, and raises nothing while the content stays the same", async () => {

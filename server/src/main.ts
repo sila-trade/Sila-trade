@@ -21,7 +21,7 @@ import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
-import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
+import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regulation/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
@@ -177,7 +177,7 @@ if (config.ROLE !== "web") {
   const rates = fx ? setInterval(() => { if (awake()) void rate(); }, 3_600_000) : undefined;
   // the regulation watcher: the government sources Sila's rules rest on, each read when due (a week apart unless set)
   const regulation = regulationFrom(config);
-  if (regulation) watchingEvery(regulation.everyHours);
+  if (regulation) { watchingEvery(regulation.everyHours); waitingFor(regulation); }
   let watching = false;
   const watch = async () => {
     if (!regulation || watching) return;

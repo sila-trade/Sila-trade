@@ -99,7 +99,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | What | Why it waits | Who |
 |---|---|---|
 | The A–Z scenario's weekly run | GitHub runs schedules from the default branch (`main`, which holds only the first commit); merging `sila-redesign` into `main`, or making it the default, starts the weekly run and the "Run workflow" button. Every night instead of weekly costs about 3,000 Actions minutes a month on a private repository | Owner |
-| KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
+| KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: from a server elsewhere the watcher leaves that source and says it waits for a Kuwaiti host (`HOST_COUNTRY=KW` reads it), rather than failing every week (gate G1) | Owner |
 | Sending e-mail | The hosted app sends through Sila's Gmail account (Sila.team.kw@gmail.com) once Sila's admin has connected it at `/api/admin/gmail/start`: until then e-mails wait in the outbox and go out when it is connected (`MAIL_TRANSPORT=gmail`, over Gmail's HTTPS API). Every workflow e-mail has its own template (`web/src/lib/sila/mail.ts`, laid out in `server/src/mail/templates.ts`): the people who must act get it at once, the rest goes in the day's e-mail; addresses on reserved domains (`.example`, `example.com`, `.test`) are kept for the sandbox's mail view, never sent. Google's app is unverified (fine under 100 users): a verification review is due before wider use | Owner |
 | Always-on worker | Done: the `sila` service runs on Render's Starter plan and stays up, so mail, screening, batching and anchoring run around the clock. `sila-signin` is still on the free plan and sleeps after 15 minutes idle (the first sign-in after a pause is slow) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
@@ -301,7 +301,7 @@ it; who was at the keys on a link; a replaced broker no longer amending; eBL act
 eBL's own file, its bytes checked like uploads; bank decisions only to the importer and the bank; signatures bound to
 their act and file; the ledger's history for the file's parties only; resource limits that hold the server up without
 capping real work; the sandbox's reset and seats. Still open, with the fix proposed for each:
-`docs/compliance/SECURITY_BACKLOG.md` (naming any company as a party waits on the owner's decision).
+`docs/compliance/SECURITY_BACKLOG.md`. Then: the server takes only the parties the screens offer (a company of the kind its role takes, never a public body or Sila; a party asked only for what it owes); PNGs up to the standard 268 megapixels, large ones shrunk line by line for Sila's PDFs; the live scripts follow the product again (no certificate of conformity on the file, the forwarder's freight invoice under FOB, the supplier's verification checklist).
 
 The live suites run locally on 9 October: the bank signs the credit with the e-mailed code through the screens
 (`everyone.cjs`), and a supplier and a forwarder get their accounts from the e-mailed link (`everyone-ebl.cjs`). Some of

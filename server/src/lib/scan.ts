@@ -142,7 +142,7 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
     if (pdfExpands(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
   }
-  if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "Images up to 25 megapixels. Save it smaller, or as a JPEG." };
+  if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "This image is too large to take. Save it as a JPEG, or smaller." };
   if (clamav) {
     const [host, port] = clamav.split(":");
     const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, bytes).catch(() => null);

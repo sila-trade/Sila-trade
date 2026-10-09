@@ -9,7 +9,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release, giveChecklist, verifyApp } = t;
   const { adm, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
 
   // ================================================================ the file: rice from India, open account, a forwarder booked
@@ -69,13 +69,12 @@ let t;
   };
   const sp = await claim("the supplier", tok(sup), "Arvind Rao", SUP_PW, sup.email);
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
-  await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
-  for (const name of ["Deccan Grain Exports Pvt. Ltd.", "Nhava Sheva Cargo Movers"]) {
-    const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
-    if (!(await row.count())) { ok(false, `Sila's reviewer has no ${name} to verify: ${(await main(adm)).slice(0, 400)}`); continue; }
-    await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-  }
+  // the supplier gives what Sila verifies a supplier on, from its own workspace: its extract, who signs for it, and the
+  // account it is paid to with its bank's letter, signed; then Sila's reviewer decides each application
+  ok(await giveChecklist(sp, "/trade/settings/", SUP_PW, { registryNo: "U15311MH2009PTC194471", authority: "Registrar of Companies, Mumbai", issued: day(-60),
+    signatory: "Arvind Rao", title: "Director", iban: "50200041827316", bank: "HDFC Bank, HDFCINBB" }), "the supplier gives its registry extract, signatory and account, signed");
+  await verifyApp(adm, "Deccan Grain Exports Pvt. Ltd.", "Extract: CIN U15311MH2009PTC194471, wholesale of rice", "trader");
+  await verifyApp(adm, "Nhava Sheva Cargo Movers", "Extract: REG-NHAVA-2019-4471, freight forwarding");
   const verified = await until(col, (st) => [sup.id, fwd.id].every((id) => st.orgs[id]?.verified === "verified"));
   ok([sup.id, fwd.id].every((id) => verified.orgs[id]?.verified === "verified"), "Sila verifies the supplier and the forwarder, signed");
 

@@ -102,6 +102,8 @@ const Schema = z.object({
   REGULATION_WATCH: z.enum(["off", "on"]).default("off"),
   REGULATION_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(168),
   REGULATION_MIRROR: z.string().url().optional(),
+  /** where Sila's server runs (ISO country): KGAC's sites answer only from Kuwait, so they are read when this is KW */
+  HOST_COUNTRY: z.string().length(2).toUpperCase().optional(),
   /** GLEIF's API (the due diligence's look-up), or a stand-in in tests */
   GLEIF_BASE: z.string().url().default("https://api.gleif.org/api/v1"),
   /** the EU's VAT register (VIES), the European Commission's REST service */

@@ -21,6 +21,16 @@ export function pngSize(b: Buffer): { w: number; h: number } | null {
   if (!w || !h || b.includes(Buffer.from("acTL")) || b.includes(Buffer.from("fcTL"))) return null;
   return { w, h };
 }
-/** The most a PNG may be: 25 megapixels (a page scanned at 500 dpi), no side over 12,000 pixels. */
-export const PNG_MAX_PIXELS = 25_000_000;
-export const pngTooBig = (b: Buffer) => { const s = pngSize(b); return !s || s.w > 12_000 || s.h > 12_000 || s.w * s.h > PNG_MAX_PIXELS; };
+/**
+ * The most a PNG may be: libvips' standard limit, 268 megapixels (16,383 pixels square). Sila's PDFs carry one of up to
+ * 25 megapixels as it is and shrink a larger one first, line by line (`lib/image.ts`); an interlaced PNG can't be read
+ * line by line, so one of those is taken up to 25.
+ */
+export const PNG_MAX_PIXELS = 0x3fff * 0x3fff;
+export const PNG_EMBED_PIXELS = 25_000_000;
+/** Adam7 interlacing, from the header's last byte */
+export const pngInterlaced = (b: Buffer) => b.length > 28 && b[28] === 1;
+export const pngTooBig = (b: Buffer) => {
+  const s = pngSize(b);
+  return !s || s.w * s.h > PNG_MAX_PIXELS || (pngInterlaced(b) && s.w * s.h > PNG_EMBED_PIXELS);
+};

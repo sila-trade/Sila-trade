@@ -110,6 +110,7 @@ export function RegSources({ st }: { st: State }) {
                 <div className="text-[13.5px] font-semibold">{L(s.title)}</div>
                 <div className="mt-0.5 text-[12px] text-muted">{L(s.publisher)} · <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-text">{new URL(s.url).host}<ExternalLink className="size-3" /></a></div>
                 <div className="mt-0.5 text-[12px] text-faint">{tx("Rules that cite it", "القواعد التي تستند إليه")}: {s.rules.join(", ")}</div>
+                {s.kuwaitOnly && <p className="mt-1 text-[12px] text-muted">{tx("Answers only from Kuwait: read once Sila is hosted there", "يجيب من الكويت فقط: يُقرأ عند استضافة صلة هناك")}</p>}
                 {s.error && <p className="mt-1 text-[12px] text-bad">{tx("Couldn't be read", "تعذّرت القراءة")}: <span className="ltr">{s.error}</span></p>}
               </div>
               <div className="w-48 text-[12px] text-muted">

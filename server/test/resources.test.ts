@@ -1,4 +1,6 @@
 import zlib from "node:zlib";
+import { PDFDocument } from "pdf-lib";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
@@ -62,11 +64,25 @@ describe("what one caller can make the server hold", () => {
     expect(elsewhere.statusCode).toBe(415);
   });
 
-  it("joins each photo once, only the caller's own, within 25 MB together", async () => {
+  it("takes a photo up to the standard 268 megapixels, shrinking a large one for the PDF without reading it whole", async () => {
     const s = new Browser(); s.link = "t-0412";
+    // a 30-megapixel scan: taken, and joined into a PDF, shrunk on the way in
+    const scan = await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    const up = await s.call("POST", "/api/blobs", scan, { "content-type": "image/png" });
+    expect(up.statusCode, up.body).toBe(201);
+    const joined = await s.call("POST", "/api/blobs/pages", { pages: [up.json().sha256, up.json().sha256] });
+    expect(joined.statusCode, joined.body).toBe(201);
+    const file = await s.call("GET", `/api/blobs/${joined.json().sha256}`);
+    expect((await PDFDocument.load(file.rawPayload)).getPageCount()).toBe(2);
+    // an interlaced PNG can't be read line by line: past 25 megapixels it is refused
+    const interlaced = await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "#fefefe" } }).png({ progressive: true }).toBuffer();
+    const i = await s.call("POST", "/api/blobs", interlaced, { "content-type": "image/png" });
+    expect([i.statusCode, i.json().error]).toEqual([422, "image_too_large"]);
+    // a "photo" that isn't one is refused, not a failure of the server
     const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(`a photo ${Date.now()}`)]);
     const { sha256 } = (await s.call("POST", "/api/blobs", jpg, { "content-type": "image/jpeg" })).json();
-    expect((await s.call("POST", "/api/blobs/pages", { pages: [sha256, sha256] })).statusCode).toBe(422);
+    const bad = await s.call("POST", "/api/blobs/pages", { pages: [sha256, sha256] });
+    expect([bad.statusCode, bad.json().error]).toEqual([422, "unreadable_image"]);
   });
 
   it("keeps a refused command's arguments by their fingerprint only", async () => {

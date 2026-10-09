@@ -38,23 +38,15 @@ day after the second batch of fixes.
 | The public ledger walk (M7, M21) | One event or one document no longer opens the rest: earlier events and a file's history are for its parties; the chain carries a derived digest, not the document's SHA-256 | `api.test.ts`, `chain.test.ts` |
 | Resource exhaustion (H2, H3, H4, M12–M16, L11, L18, L26) | PNG dimensions read from the header and capped at upload and before every decode; PDF inflation budgeted; Sila's PDFs wrap text in one pass with a cell cap; bodies checked for a caller before they are read, with route-specific size limits and a request timeout; event streams capped per session and rechecked; state reads limited and shared while in flight; downloads streamed with a concurrency cap; PDF builds once at a time per set; uploads budgeted in bytes and unreferenced ones swept; signature starts limited and swept; refused commands keep a digest of their arguments and commands are counted in bytes; outbound fetches have a total deadline and a size cap; the public verifier, ledger history and health probe are indexed, paged or cached; the OCR service caps page size, needs its token and compares it in constant time. Limits sit well above any day's real work | `resources.test.ts`, `reader.test.ts` |
 | Sandbox (M20, L12, L20, L25, L28) | Reset runs in one transaction past the append-only guards and keeps Sila's staff, partners, settings, rules, keys and the admin trail; an admin can't open a colleague's seat or read staff's account e-mails; a simulated officer can't act on a real file | `sandbox.test.ts` |
-| Smaller ones (L4–L10, L15, L17, L21, L22, L27, L30, L31) | A supplier's record shows each buyer only its own; one error handler; documents `no-store`; verifying by number shows an eBL's holder only to parties; company e-mails are one address and `mailto:` links encoded; rule conditions capped; the secret scan and `.gitignore` know Sila's secret names; drafts cleared on sign-out; `TRUNCATE` guarded on the append-only tables; `my-data` complete; live-update events carry no ids; bank-set references with 80 random bits; CI tokens read-only | `api.test.ts`, `sign.test.ts`, `projection.test.ts` |
+| Naming any company as a party (H1) | The server takes only what the screens offer: a party named by its id is a company of the kind its role takes (a supplier, a forwarder, a shipping line or agent, a bank), in the namer's world; never customs, an agency, Sila, a brokerage or an importer; anyone else is named by e-mail as a new party. A party is asked only for what it still owes on the file. Acts on an eBL's title through a link take the code Sila e-mails to the company | `naming.test.ts`, `sign.test.ts` |
+| Smaller ones (L4–L10, L15, L17, L21, L22, L27, L30, L31) | A supplier's record shows each buyer only its own; one error handler; documents `no-store`; verifying by number shows an eBL's holder only to parties; company e-mails are one address and `mailto:` links encoded; rule conditions capped; the secret scan and `.gitignore` know Sila's secret names; CI's actions pinned to their commits; drafts cleared on sign-out; `TRUNCATE` guarded on the append-only tables; `my-data` complete; live-update events carry no ids; bank-set references with 80 random bits; CI tokens read-only | `api.test.ts`, `sign.test.ts`, `projection.test.ts` |
 
 ## Open
-
-**H1. Naming any company as a party.** On a file, a party is named by its id: the supplier, the forwarder, the
-shipping line or agent, the target of a request. Nothing checks that the company named is one the namer deals with, so
-an importer (or a supplier on its link) can name another real company, a bank, customs, PAFN or Sila itself, and Sila
-then issues a link that acts as that company on that file. Proposed fix: a party named by id must be one the namer
-already works with (on its files or its appointments) or one Sila's directory lists for that role (carriers, banks);
-never customs, an agency or Sila; otherwise it is named by e-mail as a new party. Waiting on the owner's decision.
-Findings 6, 29, 30.
 
 | # | Finding | Proposed fix |
 |---|---|---|
 | O1 | The app's database role can still disable the append-only triggers (L21) | A separate role for migrations and the sandbox reset; the app's role without `ALTER` on those tables. A hosting change |
 | O2 | Request-link tokens are kept readable so the importer can copy a party's link again (L14) | Hash them and show a link once, as an invitation; until then a link closes with its request and is rotated when its party changes |
-| O3 | CI actions are referenced by tag, not by commit (L31) | Pin each to a commit |
 | O4 | The daily reminders read every open file in one command (M17) | Pages of 200 once open files reach the thousands; system-only, not reachable from outside |
 
 ## Note

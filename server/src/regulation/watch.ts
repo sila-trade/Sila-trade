@@ -21,13 +21,20 @@ const KEEP = 100;
 /** a source that failed is tried again after this long, or its usual interval when that is shorter */
 const RETRY_HOURS = 6;
 
-export type RegulationCtx = { everyHours: number; sources: Source[]; urlOf: (s: Source) => string; get: Getter };
+/** `waiting`: the sources this server can't read from where it runs, left until it can */
+export type RegulationCtx = { everyHours: number; sources: Source[]; urlOf: (s: Source) => string; get: Getter; waiting?: Set<string> };
 
 export function regulationFrom(config: Config, get: Getter = httpGet, sources = SOURCES): RegulationCtx | null {
   if (config.REGULATION_WATCH !== "on") return null;
   const mirror = config.REGULATION_MIRROR?.replace(/\/$/, "");
-  return { everyHours: config.REGULATION_WATCH_EVERY_HOURS, sources, get, urlOf: (s) => (mirror ? `${mirror}/${s.id}` : s.url) };
+  // a site that answers only from Kuwait waits for a server there (or a mirror): read from abroad, it only ever fails
+  const here = (s: Source) => !s.kuwaitOnly || !!mirror || config.HOST_COUNTRY === "KW";
+  return { everyHours: config.REGULATION_WATCH_EVERY_HOURS, sources, get, urlOf: (s) => (mirror ? `${mirror}/${s.id}` : s.url), waiting: new Set(sources.filter((s) => !here(s)).map((s) => s.id)) };
 }
+/** the sources the running server can't read from where it runs, for Sila's screens and its checks (set when the watcher starts) */
+let waiting = new Set<string>();
+export const waitingFor = (ctx: RegulationCtx) => { waiting = ctx.waiting ?? new Set(); };
+export const waitingForKuwait = (id: string) => waiting.has(id);
 
 // ---------------------------------------------------------------- reading a page
 
@@ -96,7 +103,7 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
   const changed: string[] = [], failed: string[] = [], first: string[] = [];
   for (const s of ctx.sources) {
     const was = rows.get(s.id);
-    if (!force && !due(was, ctx.everyHours)) continue;
+    if (ctx.waiting?.has(s.id) || (!force && !due(was, ctx.everyHours))) continue;
     const url = ctx.urlOf(s);
     try {
       const got = await ctx.get(url, { maxBytes: 32 * 1024 * 1024, timeoutMs: 90_000, accept: s.kind === "file" ? "*/*" : "text/html, application/xhtml+xml" });
@@ -155,6 +162,7 @@ export async function regulationState(q: Q | Pool, sources = SOURCES, everyHours
   const iso = (x: string | null) => (x ? new Date(x).toISOString() : undefined);
   const out: RegSource[] = sources.map((s) => {
     const r = rows.get(s.id);
+    if (waiting.has(s.id)) return { id: s.id, publisher: s.publisher, title: s.title, url: s.url, rules: s.rules, checked: iso(r?.checked_at ?? null), changed: iso(r?.changed_at ?? null), kuwaitOnly: true as const };
     return { id: s.id, publisher: s.publisher, title: s.title, url: s.url, rules: s.rules, checked: iso(r?.checked_at ?? null), changed: iso(r?.changed_at ?? null), ...(r?.error ? { error: r.error } : {}) };
   });
   return { every: everyHours ?? watchEvery, sources: out };

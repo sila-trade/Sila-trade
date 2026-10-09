@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
+import { waitingForKuwait } from "../regulation/watch";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -64,6 +65,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     const src = (await pool.query<{ id: string; checked_at: string | null; error: string | null }>("select id, checked_at, error from reg_sources order by id")).rows;
     const open = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from reg_changes where state = 'open'")).rows[0];
     for (const s of SOURCES) {
+      if (waitingForKuwait(s.id)) { checks.push({ name: `regulation:${s.id}`, ok: true, detail: `${s.title.en} (${s.publisher.en}): answers only from Kuwait; read once Sila runs there` }); continue; }
       const r = src.find((x) => x.id === s.id);
       const m = ago(r?.checked_at);
       checks.push({ name: `regulation:${s.id}`, ok: m !== null && m < 2 * 60 * jobs.regulationHours && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}` });

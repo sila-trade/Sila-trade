@@ -2,7 +2,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf
 import { DOC } from "@core/catalog";
 import type { Doc, State } from "@core/types";
 import { pdfExpands } from "../lib/scan";
-import { pngTooBig } from "../lib/sniff";
+import { forPdf } from "../lib/image";
 
 // What Sila's PDFs are drawn with (ADR 0020): A4 pages, the standard PDF fonts, text that flows down pages, rows of
 // cells, and a document's own pages as its sender uploaded it.
@@ -92,9 +92,10 @@ export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Do
     } catch { /* not a PDF we can open: its details instead */ }
   }
   // an image too large to include safely, or one that doesn't read, gets its details page instead
-  if (file && (file.mime === "image/jpeg" || (file.mime === "image/png" && !pngTooBig(file.bytes)))) {
+  const pic = file ? await forPdf(file.bytes, file.mime).catch(() => null) : null;
+  if (pic) {
     try {
-      const img = file.mime === "image/png" ? await out.embedPng(file.bytes) : await out.embedJpg(file.bytes);
+      const img = pic.mime === "image/png" ? await out.embedPng(pic.bytes) : await out.embedJpg(pic.bytes);
       const page = out.addPage([A4.w, A4.h]);
       const scale = Math.min((A4.w - 2 * M) / img.width, (A4.h - 2 * M) / img.height, 1);
       page.drawImage(img, { x: (A4.w - img.width * scale) / 2, y: (A4.h - img.height * scale) / 2, width: img.width * scale, height: img.height * scale });

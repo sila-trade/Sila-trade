@@ -1,0 +1,53 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv } from "@core/env";
+import { isOpen } from "@core/engine";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// A company named on a file by its id is one the screens could offer for that role: a supplier, a forwarder, a
+// shipping line or agent, a bank. Customs, the agencies, Sila, a brokerage or another importer is never one, whatever a
+// request sent past the screens says; and a party is asked only for what it still owes on the file.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0412";
+const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("naming a party", () => {
+  it("a supplier or forwarder is a company of that kind, never a public body, Sila or another importer", () => {
+    for (const i of file().checklist) if (i.owner === "ningbo") delete i.doc;
+    for (const x of ["kgac", "pafn", "sila", "mirqab", "dhow", "qibla", "pearl"]) expect(() => COMMANDS.correctDetails(st, imp, FILE, { exporter: x })).toThrow(/Pick the supplier/);
+    for (const x of ["kgac", "sila", "ningbo", "gma"]) expect(() => COMMANDS.correctDetails(st, imp, FILE, { forwarder: x })).toThrow(/Pick the forwarder/);
+    COMMANDS.correctDetails(st, imp, FILE, { forwarder: "wafra" });
+    expect(file().forwarder).toBe("wafra");
+    COMMANDS.correctDetails(st, imp, FILE, { exporter: "mumbai" });
+    expect(file().exporter).toBe("mumbai");
+  });
+
+  it("a shipping line is a carrier or a forwarder, never customs or Sila", () => {
+    for (const x of ["kgac", "sila", "pai", "qibla", "gulf"]) expect(() => COMMANDS.askLine(st, supplier, FILE, x)).toThrow(/Name the shipping line/);
+    COMMANDS.askLine(st, supplier, FILE, "pearl");
+    expect(file().line).toBe("pearl");
+  });
+
+  it("a party is asked only for the documents it still owes on the file", () => {
+    const owed = file().checklist.filter((i) => i.owner === "ningbo" && isOpen(i)).map((i) => i.key);
+    const theirs = file().checklist.find((i) => i.owner === "gma")!.key;
+    const requests = st.requests.length;
+    expect(() => COMMANDS.requestItems(st, imp, FILE, "kgac", [theirs])).toThrow(/only for the documents it still owes/);
+    expect(() => COMMANDS.requestItems(st, imp, FILE, "sila", owed.length ? owed : [theirs])).toThrow(/only for the documents it still owes/);
+    expect(() => COMMANDS.requestItems(st, imp, FILE, "ningbo", [theirs])).toThrow(/only for the documents it still owes/);
+    expect(() => COMMANDS.requestItems(st, imp, FILE, "gulf", [theirs])).toThrow(/only for the documents it still owes/);
+    expect(st.requests.length).toBe(requests);
+    if (owed.length) {
+      COMMANDS.requestItems(st, imp, FILE, "ningbo", owed);
+      expect(st.requests.some((r) => r.shipment === FILE && r.to === "ningbo" && r.state === "open")).toBe(true);
+    }
+  });
+});

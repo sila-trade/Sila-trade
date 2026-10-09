@@ -22,6 +22,8 @@ export type Source = {
   until?: RegExp;
   /** lines that change without the rules changing (a date stamp the page prints) */
   ignore?: RegExp[];
+  /** the publisher's site answers only from Kuwait: read once Sila runs there (or through a mirror) */
+  kuwaitOnly?: boolean;
 };
 
 export const SOURCES: Source[] = [
@@ -31,6 +33,7 @@ export const SOURCES: Source[] = [
     title: { en: "Customs circulars and instructions", ar: "التعاميم والتعليمات الجمركية" },
     url: "https://www.customs.gov.kw/CustomAnnouncement",
     rules: ["M-DO", "M-AWB", "M-CMR"],
+    kuwaitOnly: true,
     // the table of circulars: its column headings end with the number; the page's side links follow it
     from: /^موضوع المستند الجمركي · النوع · التاريخ · الرقم$/,
     until: /^النظام الجمركي$/,
