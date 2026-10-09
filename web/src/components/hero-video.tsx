@@ -81,11 +81,27 @@ export async function playFrames(canvas: HTMLCanvasElement, c: Cut): Promise<Fra
     const data = new Uint8Array(total);
     let loaded = 0;
     const ready: Decoded[] = [];
-    let broken = false, fed = 0, raf = 0, on = false, started = false, t0 = 0, played = 0;
+    let broken = false, fed = 0, raf = 0, on = false, started = false, t0 = 0, played = 0, retries = 0;
     const fail = () => { if (broken) return; stop(); ctx.clearRect(0, 0, canvas.width, canvas.height); };
     canvas.width = c.w; canvas.height = c.h;
-    const decoder = new VD({ output: (f) => { if (broken) f.close(); else ready.push(f); }, error: fail });
-    decoder.configure(config);
+    const firstKey = [...keys].sort((a, b) => a - b);
+    const make = () => {
+      const d = new VD({ output: (f) => { if (broken) f.close(); else { retries = 0; ready.push(f); } }, error: () => renew() });
+      d.configure(config);
+      return d;
+    };
+    let decoder = make();
+    // the browser took the decoder back (Safari does with one left idle while the film is covered, sometimes without a
+    // word): a new one, from the next keyframe, and the film goes on; a stream that keeps failing stops for good
+    function renew() {
+      if (broken) return;
+      if (++retries > 3) return fail();
+      try { decoder.close(); } catch { /* closed */ }
+      ready.splice(0).forEach((f) => f.close());
+      const at = fed % n, next = firstKey.find((k) => k >= at) ?? firstKey[0];
+      fed += (next - at + n) % n;
+      decoder = make();
+    }
     if (res.body) {
       const reader = res.body.getReader();
       (async () => {
@@ -112,6 +128,7 @@ export async function playFrames(canvas: HTMLCanvasElement, c: Cut): Promise<Fra
     const tick = (now: number) => {
       raf = 0;
       if (!on || broken) return;
+      if (decoder.state === "closed") renew();
       feed();
       if (ready.length) {
         // the clock starts with the first frame on screen

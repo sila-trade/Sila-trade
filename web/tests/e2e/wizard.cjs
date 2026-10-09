@@ -90,7 +90,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "transport: the arrival port still to choose");
   await p.locator("#post").selectOption("shuwaikh");
   ok(!(await p.getByRole("button", { name: /^Continue/ }).isDisabled()), "transport: no dates and no port of loading needed");
-  ok(await p.getByLabel("The supplier's forwarder, if you know it").count() === 1, "CFR: the forwarder asked is the supplier's");
+  ok(await p.locator("#forwarder").count() === 0, "CFR: the supplier books the transport, so the importer isn't asked for a forwarder (the supplier names its own from its link)");
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
   ok(/Deadlines that count from departure start once the booking sets its dates/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
   await p.getByRole("button", { name: /^Choose later/ }).click();

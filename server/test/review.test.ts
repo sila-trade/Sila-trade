@@ -30,7 +30,10 @@ describe("Sila's review of a brokerage's registration", () => {
     addPaper(st, a, "CR", pdf("cr2"), { number: "CR-771020", validUntil: "2026-09-30T00:00:00.000Z" });
     expect(states(st, org).cr).toBe("high");
     addPaper(st, a, "CR", pdf("cr3"), { number: "cr771020", validUntil: "2027-09-30T00:00:00.000Z" });
-    expect(states(st, org).cr).toBe("pass");
+    // right as registered and in date, which is all Sila can see: never a pass, as the ministry can't be asked; the
+    // reviewer checks it by hand, told with whom
+    expect(states(st, org).cr).toBe("manual");
+    expect(lines(st, org).find((c) => c.key === "cr")?.note.en).toMatch(/Sila can't check it with the Ministry of Commerce and Industry: check the paper by hand$/);
   });
 
   it("says when another company on Sila holds the same registration or licence", () => {

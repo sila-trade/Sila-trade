@@ -144,7 +144,8 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
       if (sheet.current) sheet.current.style.setProperty("--lift", String(Math.min(1, (1 - p) * 4)));
       setCovered(p >= HEADER_AT);
       const v = vid.current;
-      if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch(() => {}); }
+      // back in view: it plays on, or, where the browser now refuses it (iOS in Low Power Mode), as its own frames
+      if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") refused(); }); }
       const pl = player.current;
       if (pl) { if (p >= 1) pl.pause(); else pl.play(); }
     };

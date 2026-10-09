@@ -1948,8 +1948,8 @@ function checksIn(st: State, org: string) {
   if (!v || !o) return;
   v.checked = now();
   const n = reviewSummary(reviewOf(st, v, now()));
-  const found = n.high || n.medium
-    ? b([n.high && `${n.high} high`, n.medium && `${n.medium} medium`].filter(Boolean).join(", "), [n.high && `${n.high} عالية`, n.medium && `${n.medium} متوسطة`].filter(Boolean).join("، "))
+  const found = n.high || n.medium || n.manual
+    ? b([n.high && `${n.high} high`, n.medium && `${n.medium} medium`, n.manual && `${n.manual} to check by hand`].filter(Boolean).join(", "), [n.high && `${n.high} عالية`, n.medium && `${n.medium} متوسطة`, n.manual && `${n.manual} للتحقق يدوياً`].filter(Boolean).join("، "))
     : b("nothing found", "لم يُعثر على شيء");
   notify(st, "admin", "sila", b(`Ready to review: ${o.short.en}`, `جاهزة للمراجعة: ${o.short.ar}`), b(`Sila's checks are in: ${found.en}.`, `وصلت نتائج فحوص صلة: ${found.ar}.`), "/admin/verifications/");
 }

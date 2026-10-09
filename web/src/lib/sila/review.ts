@@ -11,11 +11,13 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // registration (the papers it uploaded against what it registered, whether another company on Sila holds the same
 // numbers, the sanctions screening, the due diligence) or a foreign supplier's (the checklist it gave, read by the
 // rules, the screening and the due diligence). Each line passed, found something, with how much it weighs (high: it
-// can't be right as given; medium: it needs a look), or is still coming in. Nothing here decides: every application
-// waits for the reviewer. KGAC's list of licensed brokers is inside its e-services and MOCI's commercial registry has
-// no public lookup, so neither is checked here: the review says so.
+// can't be right as given; medium: it needs a look), is for the reviewer to check by hand, or is still coming in.
+// Nothing here decides: every application waits for the reviewer. A Kuwaiti company's papers can't be checked with
+// their issuers (MOCI's commercial registry has no public lookup, KGAC's list of licensed brokers is inside its
+// e-services, the Chamber has neither): a paper that agrees with the registration and its own file is still the
+// reviewer's to check by hand, never a pass.
 
-export type ReviewState = "pass" | "issue" | "waiting";
+export type ReviewState = "pass" | "issue" | "manual" | "waiting";
 /** `matches`: a sanctions line's possible matches, for the reviewer to compare */
 export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[] };
 
@@ -26,6 +28,13 @@ const dayOf = (iso: string) => iso.slice(0, 10);
 const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
+const manual = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "manual", note, ...(doc ? { doc } : {}) });
+/** Who issues each Kuwaiti company paper: Sila can't ask any of them, so the reviewer checks the paper with them */
+const ISSUER: Partial<Record<DocType, Bi>> = {
+  CR: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), IL: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"),
+  CBL: b("the General Administration of Customs", "الإدارة العامة للجمارك"), SIG: b("the Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"),
+  KCCI: b("the Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"),
+};
 
 /** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
 export const reviewed = (st: Pick<State, "orgs">, v: Verification) => {
@@ -69,10 +78,11 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
     // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
     if (papers && scans.has(p.doc)) return out.push(issue(key, name, "medium", b(`A scan or a photo: Sila couldn't read ${p.number} on it. Compare it by eye`, `صورة أو مسح ضوئي: تعذّر على صلة قراءة ${p.number} فيها. قارنوه بالنظر`), p.doc));
     if (papers && !read.has(p.doc)) return out.push(issue(key, name, "medium", b(`Sila didn't find ${p.number} in the file's text. Compare it by eye`, `لم تجد صلة ${p.number} في نص الملف. قارنوه بالنظر`), p.doc));
-    const by = d?.issuingBody?.en ? ` · ${d.issuingBody.en}` : "", byAr = d?.issuingBody?.ar ? ` · ${d.issuingBody.ar}` : "";
-    out.push(pass(key, name, p.validUntil
-      ? b(`${p.number}, as registered; valid until ${fmtDate(p.validUntil, "en")}${by}`, `${p.number} كما سُجّل؛ سارية حتى ${fmtDate(p.validUntil, "ar")}${byAr}`)
-      : b(`${p.number}, as registered${by}`, `${p.number} كما سُجّل${byAr}`), p.doc));
+    // it agrees with itself and with the registration, which is all Sila can see: whether the issuer issued it is the
+    // reviewer's to check
+    const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), until = p.validUntil ? b(`, valid until ${fmtDate(p.validUntil, "en")}`, `، سارية حتى ${fmtDate(p.validUntil, "ar")}`) : b("", "");
+    out.push(manual(key, name, b(`${p.number}${registered ? ", as registered" : ""}${until.en}. Sila can't check it with ${who.en}: check the paper by hand`,
+      `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة يدوياً`), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
   if (o.kind === "trading") papered("IL", o.ids.importLicence, "il");
@@ -184,15 +194,11 @@ export function reviewSummary(checks: ReviewCheck[]) {
     high: checks.filter((c) => c.state === "issue" && c.severity === "high").length,
     medium: checks.filter((c) => c.state === "issue" && c.severity === "medium").length,
     pass: checks.filter((c) => c.state === "pass").length,
+    manual: checks.filter((c) => c.state === "manual").length,
     waiting: checks.filter((c) => c.state === "waiting").length,
   };
 }
 
-/** The lines in the order the reviewer reads them: high, medium, still coming in, then what passed. */
-export const ORDER = (c: ReviewCheck) => (c.state === "issue" ? (c.severity === "high" ? 0 : 1) : c.state === "waiting" ? 2 : 3);
+/** The lines in the order the reviewer reads them: high, medium, to check by hand, still coming in, then what passed. */
+export const ORDER = (c: ReviewCheck) => (c.state === "issue" ? (c.severity === "high" ? 0 : 1) : c.state === "manual" ? 2 : c.state === "waiting" ? 3 : 4);
 
-/** The registers Sila can't query: said once, under the results. */
-export const UNREACHABLE: Bi = b(
-  "Not checked against the official registers: MOCI's commercial registry has no public lookup, and KGAC's list of licensed brokers is inside its e-services.",
-  "لم يُطابَق مع السجلات الرسمية: لا يتيح السجل التجاري لوزارة التجارة استعلاماً عاماً، وقائمة المخلّصين المرخّصين لدى الجمارك داخل خدماتها الإلكترونية.",
-);

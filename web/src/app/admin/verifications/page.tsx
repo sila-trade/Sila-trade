@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CircleAlert, CircleCheck, CircleDashed, CircleX } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
@@ -12,7 +12,7 @@ import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
-import { ORDER, reviewed, reviewOf, reviewSummary, supplierApplication, UNREACHABLE, type ReviewCheck } from "@/lib/sila/review";
+import { ORDER, reviewed, reviewOf, reviewSummary, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
 import { papersMissing } from "@/lib/sila/policy";
 import type { State, Verification } from "@/lib/sila/types";
 
@@ -120,9 +120,9 @@ function Review({ st, checks, done, running, kw, onView }: { st: State; checks: 
   const passed = checks.filter((c) => c.state === "pass");
   const row = (c: ReviewCheck) => (
     <li key={c.key} className="flex items-start gap-3 px-5 py-3">
-      {c.state === "pass" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : c.state === "issue" ? (c.severity === "high" ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" />) : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
+      {c.state === "pass" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : c.state === "manual" ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : c.state === "issue" ? (c.severity === "high" ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" />) : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? tx("High", "عالية") : tx("Medium", "متوسطة")}</Badge>}</div>
+        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? tx("High", "عالية") : tx("Medium", "متوسطة")}</Badge>}{c.state === "manual" && <Badge tone="info">{tx("Check by hand", "تحقّق يدوي")}</Badge>}</div>
         <div className="text-[12px] text-muted">{L(c.note)}</div>
         {c.matches && <Matches matches={c.matches} />}
       </div>
@@ -134,6 +134,7 @@ function Review({ st, checks, done, running, kw, onView }: { st: State; checks: 
   const parts = [
     n.high && tx(`${n.high} high`, `${n.high} عالية`),
     n.medium && tx(`${n.medium} medium`, `${n.medium} متوسطة`),
+    n.manual && tx(`${n.manual} to check by hand`, `${n.manual} للتحقق يدوياً`),
     n.waiting && tx(`${n.waiting} still coming in`, `${n.waiting} قيد الوصول`),
     n.pass && tx(`${n.pass} passed`, `${n.pass} اجتاز`),
   ].filter(Boolean);
@@ -148,7 +149,6 @@ function Review({ st, checks, done, running, kw, onView }: { st: State; checks: 
           </More>
         </div>
       )}
-      {kw && <p className="border-t border-line px-5 py-2.5 text-[12px] text-faint">{L(UNREACHABLE)}</p>}
     </div>
   );
 }

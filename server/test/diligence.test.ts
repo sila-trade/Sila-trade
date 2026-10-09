@@ -458,10 +458,11 @@ describe("a company that can't be what it says", () => {
     await screenDue(pool, quiet);
     await diligenceDue(pool, ctx, quiet, undefined, 50);
     const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person)!;
-    // the checks are in, every line passed, and the reviewer decides it
+    // the checks are in, nothing found; its four papers agree with the registration and their files, which the reviewer
+    // still checks by hand with their issuers, and decides
     expect(v).toMatchObject({ state: "pending_review", checked: expect.any(String) });
-    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0 });
-    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: nothing found."]);
+    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 4 });
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 4 to check by hand."]);
     expect(st.orgs[org].verified).toBe("pending");
     expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().changed).toBe(true);
     expect((await admin.state()).orgs[org].verified).toBe("verified");

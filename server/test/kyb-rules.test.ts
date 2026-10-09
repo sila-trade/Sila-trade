@@ -234,7 +234,8 @@ describe("found on a live run", () => {
     expect(st.notices.filter((n) => n.org === agent).map((n) => n.title.en)).not.toContainEqual(expect.stringMatching(/^Details corrected/));
   });
   it("a shipped bill of lading is issued once the goods are on board, not before", () => {
-    const day = (d: number) => new Date(clock() + d * 864e5).toISOString().slice(0, 10);
+    // days as Kuwait counts them, as the rule does (a UTC date is a day behind Kuwait's for three hours each night)
+    const day = (d: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(clock() + d * 864e5);
     expect(onBoardYet({ onBoard: day(0) })).toBe(true);
     expect(onBoardYet({ onBoard: day(-3) })).toBe(true);
     expect(onBoardYet({ onBoard: day(2) })).toBe(false);
