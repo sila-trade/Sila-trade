@@ -38,6 +38,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (awake()) await pool.query("select 1");
     return { ok: true };
   });
+  // temporary: how the host's proxies forward the client's address (removed once TRUST_PROXY is set from it)
+  route("GET", "/api/health/forwarded", async (req) => {
+    const h = (n: string) => (typeof req.headers[n] === "string" ? (req.headers[n] as string).slice(0, 300) : null);
+    return { ip: req.ip, ips: req.ips?.slice(0, 8), socket: req.socket.remoteAddress ?? null, xff: h("x-forwarded-for"), cf: h("cf-connecting-ip"), tci: h("true-client-ip"), xri: h("x-real-ip") };
+  });
 
   // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
   route("GET", "/api/state", async (req, reply) => {
