@@ -22,13 +22,14 @@ export async function connect(url: string, driver: "pg" | "neon", max = 10): Pro
   url = databaseUrl(url, process.env.DB_NAME);
   if (driver === "neon") {
     neonConfig.webSocketConstructor = await proxiedWebSocket();
-    const pool = new NeonPool({ connectionString: url, max }) as unknown as Pool;
+    // a request waits for a connection a while (the database may be waking), never for ever
+    const pool = new NeonPool({ connectionString: url, max, connectionTimeoutMillis: 30_000 }) as unknown as Pool;
     pool.on("error", dropped);
     const db = drizzleNeon(pool as unknown as NeonPool, { schema }) as unknown as Db;
     return { db, pool, close: () => pool.end() };
   }
   const ssl = /sslmode=(require|verify-full|verify-ca)/.test(url) ? { rejectUnauthorized: true } : undefined;
-  const pool = new pg.Pool({ connectionString: url.replace(/[?&]sslmode=[^&]+/, (m) => (m.startsWith("?") ? "?" : "")).replace(/\?$/, ""), max, ssl, application_name: "sila" });
+  const pool = new pg.Pool({ connectionString: url.replace(/[?&]sslmode=[^&]+/, (m) => (m.startsWith("?") ? "?" : "")).replace(/\?$/, ""), max, ssl, application_name: "sila", connectionTimeoutMillis: 30_000 });
   pool.on("error", dropped);
   const db = drizzlePg(pool, { schema });
   return { db, pool, close: () => pool.end() };

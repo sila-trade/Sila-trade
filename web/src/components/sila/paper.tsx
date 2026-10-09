@@ -288,6 +288,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       )}
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
+          act={{ name: reach ? "surrenderElsewhere" : e.dcsa?.api ? "askSurrender" : act === "surrender" ? "surrenderEbl" : "eblToPaper", subject: ship.id }}
           title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
             ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: tx("Surrender to", "التسليم إلى"), value: name(agent ?? "") }] : [])]}

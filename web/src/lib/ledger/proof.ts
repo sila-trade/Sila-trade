@@ -57,14 +57,15 @@ export function verifyBundle(b: ProofBundle, file?: string): Check[] {
 }
 
 /** A history checked link by link: each event's hash is its content's, follows the one before, in order. */
-export function verifyChain(events: { hash: string; body: EventBody }[]): { ok: boolean; at?: number; why?: string } {
-  let prev = GENESIS;
+/** A history's events in order, each following the one before; `from`: where a page of it starts (after event `n`). */
+export function verifyChain(events: { hash: string; body: EventBody }[], from: { n: number; prev: string } = { n: 0, prev: GENESIS }): { ok: boolean; at?: number; why?: string } {
+  let prev = from.prev;
   for (let i = 0; i < events.length; i++) {
-    const e = events[i];
-    if (e.body.n !== i + 1) return { ok: false, at: i + 1, why: "out of order" };
-    if (e.body.prev !== prev) return { ok: false, at: i + 1, why: "doesn't follow the event before it" };
-    if (eventHash(e.body) !== e.hash) return { ok: false, at: i + 1, why: "its content doesn't give its hash" };
-    if (i > 0 && e.body.chain !== events[0].body.chain) return { ok: false, at: i + 1, why: "belongs to another history" };
+    const e = events[i], n = from.n + i + 1;
+    if (e.body.n !== n) return { ok: false, at: n, why: "out of order" };
+    if (e.body.prev !== prev) return { ok: false, at: n, why: "doesn't follow the event before it" };
+    if (eventHash(e.body) !== e.hash) return { ok: false, at: n, why: "its content doesn't give its hash" };
+    if (i > 0 && e.body.chain !== events[0].body.chain) return { ok: false, at: n, why: "belongs to another history" };
     prev = e.hash;
   }
   return { ok: true };

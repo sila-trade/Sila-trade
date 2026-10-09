@@ -97,7 +97,7 @@ export default function Organisations() {
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.name.trim()} onClick={() => { if (edit) editOrg(me.actor, edit.id, f); setEdit(null); }} className={btn.primary}>{tx("Save", "حفظ")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{tx("Legal name", "الاسم القانوني")}</label><input id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="o-email">{tx("Contact e-mail", "بريد التواصل")}</label><input id="o-email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="o-email">{tx("Contact e-mail", "بريد التواصل")}</label><input id="o-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="o-cr">{tx("Commercial registration", "السجل التجاري")}</label><input id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
           {edit?.kind === "broker"
             ? <div><label className={label} htmlFor="o-bl">{tx("Broker licence", "رخصة التخليص")}</label><input id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>

@@ -4,9 +4,12 @@ import type { Pool } from "pg";
 import type { Org, Person } from "@core/types";
 import { keycloakOn } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
-import { kcCredentialList, kcCredentials } from "../auth/kc-admin";
+import { kcCredentialList, kcCredentials, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
-import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
+import { hit, LIMITS } from "../auth/ratelimit";
+import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
+import { emailChangeAfterReauth } from "../auth/email-change";
+import { peekAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, wsOfKind } from "../http/caller";
@@ -18,11 +21,11 @@ import { sendError, wsOfKind } from "../http/caller";
 
 const FLOW = "sila_oidc";
 const TEN_MINUTES = 10 * 60_000;
-type Purpose = "login" | "sign" | "action";
+type Purpose = "login" | "sign" | "action" | "reauth";
 type Flow = { id: string; purpose: Purpose; nonce: string; verifier: string; return_to: string | null; signature: string | null; user_id: string | null; created_at: string; expires_at: string };
 
 /** Only a path on this site, never somewhere else after signing in. */
-export const safeReturn = (r: unknown, fallback = "/workspaces/") => (typeof r === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(r) ? r : fallback);
+export const safeReturn = (r: unknown, fallback = "/workspaces/") => (typeof r === "string" && r.length <= 512 && /^\/(?!\/)[\w\-./?=&%#]*$/.test(r) ? r : fallback);
 /** Keycloak's own steps a person can start from the account page. */
 const ACTIONS: Record<string, string> = { password: "UPDATE_PASSWORD", code: "CONFIGURE_TOTP", recovery: "CONFIGURE_RECOVERY_AUTHN_CODES", passkey: "webauthn-register-passwordless" };
 /** The nonce that binds a re-authentication to one statement: its digest and the signature's own nonce. */
@@ -70,6 +73,8 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   /** Sign in: the browser goes to Keycloak and comes back with a session. */
   route("GET", "/api/auth/oidc/start", async (req, reply) => {
     on();
+    // each start keeps a flow for ten minutes: a whole office signing in at once from one address stays well inside this
+    if (!(await hit(pool, LIMITS.oidc(req.ip)))) throw new HttpError(429, "too_many_attempts");
     const q = req.query as { return?: string; hint?: string; lang?: string };
     return start(reply, { purpose: "login", returnTo: safeReturn(q.return), loginHint: q.hint?.slice(0, 254), lang: langOf(q), again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
@@ -93,6 +98,21 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action, again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
+  /**
+   * Sign in again before the sign-in address changes (routes/auth.ts /api/auth/email): the new address waits in a
+   * ten-minute token this flow carries (in its `signature` slot), for this person and this session only.
+   */
+  route("GET", "/api/auth/oidc/reauth", async (req, reply) => {
+    on();
+    const q = req.query as { t?: string; lang?: string };
+    const s = await readSession(pool, req.cookies[COOKIE]);
+    if (!s) return reply.redirect("/login/");
+    const t = await peekAuthToken(pool, "email-pending", q.t ?? "");
+    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) return reply.redirect("/account/?email=expired");
+    const u = (await pool.query<{ email: string; username: string | null }>("select email, username from users where id = $1", [s.userId])).rows[0];
+    return start(reply, { purpose: "reauth", returnTo: "/account/", signature: q.t, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
+  });
+
   route("GET", "/api/auth/oidc/callback", async (req, reply) => {
     on();
     const q = req.query as { code?: string; state?: string; error?: string; kc_action_status?: string };
@@ -105,12 +125,16 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (q.error || !q.code) {
       if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${SIGN_ERRORS.has(q.error ?? "") ? q.error : "cancelled"}`);
       if (flow.purpose === "action") return reply.redirect(flow.return_to ?? "/account/");
+      if (flow.purpose === "reauth") return reply.redirect("/account/?email=cancelled");
       return reply.redirect(`/login/?error=${encodeURIComponent(q.error ?? "cancelled")}`);
     }
     const idp = await idpOf(config);
     const tokens = await exchange(idp, q.code, open(config.APP_SECRET, "oidc", flow.verifier), callback);
     const claims = await checkIdToken(idp, tokens.id_token, flow.nonce);
-    const user = (await pool.query<{ id: string; disabled_at: string | null; email_verified_at: string | null }>("select id, disabled_at, email_verified_at from users where kc_id = $1", [claims.sub])).rows[0];
+    const user = (await pool.query<{ id: string; email: string; disabled_at: string | null; email_verified_at: string | null }>("select id, email, disabled_at, email_verified_at from users where kc_id = $1", [claims.sub])).rows[0];
+    // a person's address is Sila's to confirm (routes/auth.ts): one changed at Keycloak alone goes back to Sila's
+    const kcEmail = typeof claims.email === "string" ? claims.email.toLowerCase() : undefined;
+    if (user && kcEmail && kcEmail !== user.email.toLowerCase()) await setKcEmail(config, claims.sub, user.email).catch((e) => req.log.warn({ err: (e as Error).message }, "keycloak e-mail not put back"));
 
     if (flow.purpose === "sign") {
       // the person signed in again, for this statement, just now (docs/adr/0011, 0015). It is the same Keycloak session
@@ -121,6 +145,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       const r = await pool.query("update signatures set state = 'signed', method = 'idp', signed_at = now(), evidence = $2 where id = $1 and state = 'pending' and user_id = $3",
         [flow.signature, { idToken: tokens.id_token, key, issuer: idp.issuer, authTime: claims.auth_time, acr: claims.acr ?? null }, user.id]);
       return reply.redirect(r.rowCount ? `/api/sign/idp/done?signed=${encodeURIComponent(flow.signature)}` : "/api/sign/idp/done?error=already_used");
+    }
+    if (flow.purpose === "reauth") {
+      // the person signed in again just now, as themselves: the address they gave gets its link
+      const fresh = typeof claims.auth_time === "number" && claims.auth_time * 1000 >= Date.parse(flow.created_at) - 5_000;
+      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect("/account/?email=not_this_person");
+      return reply.redirect(`/account/?email=${await emailChangeAfterReauth(pool, config, user.id, flow.signature)}`);
     }
     if (!user || user.disabled_at || !user.email_verified_at) {
       if (tokens.refresh_token) await endAtIdp(idp, tokens.refresh_token);
@@ -136,6 +166,15 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (flow.purpose === "action") {
       // Keycloak's step is done, in the same Keycloak session: Sila's goes on as it was
       return reply.redirect(done(flow.return_to ?? "/account/", q.kc_action_status === "success" ? "done=1" : "done=0"));
+    }
+    // customs and Sila's staff time out after 30 idle minutes: a Keycloak session older than that doesn't sign them back
+    // in by itself; they sign in again (max_age=0 gives a fresh sign-in time, so this can't loop)
+    if (flow.purpose === "login" && strict) {
+      const recent = typeof claims.auth_time === "number" && Date.now() - claims.auth_time * 1000 <= idleFor(true) * 1000;
+      if (!recent) {
+        if (tokens.refresh_token) await endAtIdp(idp, tokens.refresh_token).catch(() => undefined);
+        return start(reply, { purpose: "login", returnTo: flow.return_to ?? "/workspaces/", prompt: "login", again: "/api/auth/oidc/start", arabic: false });
+      }
     }
 
     // the authenticator code is each person's to turn on (the account page): Keycloak asks for it from everyone who has

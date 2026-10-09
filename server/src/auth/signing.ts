@@ -14,18 +14,27 @@ import { hit, LIMITS } from "./ratelimit";
 // and fields), hashed with who signs and when. A person in a seat signs by signing in again at Keycloak, for that
 // statement (routes/oidc.ts: the nonce is made from its digest, and the ID token Keycloak returns is the evidence);
 // someone on a request link types their name. A bank on its link also types the code Sila e-mails to the bank's own
-// address, so that holding the link (as the importer who sent it does) is not enough to sign for the bank. The
-// signature is used once, by the next command from the same signer, inside that command's transaction, and the ledger
-// event of the command names it.
+// address, so that holding the link (as the importer who sent it does) is not enough to sign for the bank; so does any
+// party acting on an eBL's title from its link. A signature is for one act (the command, and the file or subject it is
+// on, for the company signing): it is used once, by that command from the same signer, inside that command's
+// transaction, and the ledger event of the command names it.
 
 export type Statement = { title: string; fields: { label: string; value: string }[] };
+/** The act a signature is for: the signed command, and what it acts on (its file, the broker, the paper, the post). */
+export type Act = { name: string; subject?: string };
 export type Method = "idp" | "name" | "code";
+/** What a signed command acts on, from its arguments: the first, when it names something. */
+export const subjectOf = (args: unknown[]) => (typeof args[0] === "string" ? args[0] : undefined);
+/** The act bound to a signature: the command, its subject, and the company signing; one act's signature is no other's. */
+export const actDigest = (act: Act, org: string) => createHash("sha256").update(`sila/act/v1\n${canonical({ name: act.name, subject: act.subject ?? null, org })}`).digest("hex");
+/** Acts on an eBL's title: on a request link they take the code Sila e-mails to the party's own address, as a bank's do. */
+const TITLE = new Set(["issueBl", "endorseEbl", "surrenderEbl", "eblToPaper", "sendEblAway", "surrenderElsewhere", "askSurrender"]);
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 const TAG = "sila/sign/v1\n";
 
-/** The statement's digest: what the signer saw, who they are and when, in canonical JSON. */
-export const statementDigest = (s: Statement, signer: { org: string; person: string | null }, at: string) =>
-  createHash("sha256").update(TAG + canonical({ title: s.title, fields: s.fields, org: signer.org, person: signer.person, at })).digest("hex");
+/** The statement's digest: what the signer saw, the act it is for, who they are and when, in canonical JSON. */
+export const statementDigest = (s: Statement, signer: { org: string; person: string | null }, at: string, act: Act) =>
+  createHash("sha256").update(TAG + canonical({ title: s.title, fields: s.fields, act: act.name, subject: act.subject ?? null, org: signer.org, person: signer.person, at })).digest("hex");
 
 type Row = { id: string; user_id: string | null; session_id: string | null; request: string | null; person: string | null; org: string; digest: string; nonce: string; state: string; method: string | null; evidence: Pending | null; created_at: string };
 /** a signature waiting for the code Sila e-mailed: the code's keyed hash, where it went, and the tries at it */
@@ -40,22 +49,31 @@ async function bankOn(pool: Pool, org: string) {
   const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
   return o?.kind === "bank" && o.email ? o : null;
 }
+/** Where a link party's code goes for an act on title: the company's address on record, or its contact's. */
+async function mailboxOf(pool: Pool, org: string) {
+  const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
+  if (!o) return null;
+  const contact = (await pool.query<{ email: string | null }>("select email from people where org = $1 and not \"left\" and email is not null order by (data->>'admin')::boolean is not true, id limit 1", [org])).rows[0]?.email;
+  const email = o.email || contact;
+  return email ? { email, name: o.name, country: o.country } : null;
+}
 const codeHash = (config: Config, id: string, code: string) => createHmac("sha256", config.APP_SECRET).update(`sila/sign-code/v1\n${id}\n${code}`).digest("hex");
 /** "tr•••@bank.com": enough for the signer to know which mailbox to look in */
 export const masked = (email: string) => { const [local, host] = email.split("@"); return `${local.slice(0, 2)}•••@${host}`; };
 
 /** Start a signature: the statement is fixed and hashed now; the answer says how this signer signs it. */
-export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statement, meta: { ip: string; userAgent?: string }) {
+export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statement, act: Act, meta: { ip: string; userAgent?: string }) {
   const signer = signerOf(w);
   const id = randomUUID(), nonce = b64u(randomBytes(16)), at = new Date().toISOString();
-  const digest = statementDigest(s, signer, at);
-  const bank = signer.userId ? null : await bankOn(pool, signer.org);
+  const digest = statementDigest(s, signer, at, act);
+  // on a link: a bank always signs with a code from its mailbox, and any party does for an act on an eBL's title
+  const bank = signer.userId ? null : await bankOn(pool, signer.org) ?? (TITLE.has(act.name) ? await mailboxOf(pool, signer.org) : null);
   // a code to the bank's mailbox, at most a few an hour for each link
   if (bank && !(await hit(pool, LIMITS.signCode(signer.request!)))) throw new HttpError(429, "too_many_attempts");
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
-  await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14)",
+  await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at, act, act_digest) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15, $16)",
     [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
-      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at]);
+      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at, act.name, actDigest(act, signer.org)]);
   if (bank && code) {
     // an account e-mail, not one of the bank's workflow e-mails: those show on the link, and so would the code
     await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, bank.country === "KW" ? "ar" : "en");
@@ -91,7 +109,7 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   // a bank signs with the code from its mailbox, never with a name alone
   const pending = row.evidence ?? {};
   if (proof.method === "name") {
-    if (pending.code || (await bankOn(pool, signer.org))) throw new HttpError(422, "code_needed", "type the code Sila e-mailed to the bank");
+    if (pending.code || (await bankOn(pool, signer.org))) throw new HttpError(422, "code_needed", "type the code Sila e-mailed");
     const done = await pool.query("update signatures set state = 'signed', method = 'name', evidence = $2, signed_at = now() where id = $1 and state = 'pending'", [id, { name }]);
     if (!done.rowCount) throw new HttpError(409, "already_signed");
     return { signature: id, method: "name" as const };
@@ -108,11 +126,19 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   return { signature: id, method: "code" as const };
 }
 
-/** Use a signature for the command it was made for (in the command's transaction): once, by its signer, while fresh. */
-export async function useSignature(q: Q, id: string, by: { userId: string | null; request: string | null }, command: string) {
+/**
+ * Use a signature for the command it was made for (in the command's transaction): once, by its signer, while fresh,
+ * and only for the act it was begun for (the same command, on the same file or subject, for the same company).
+ */
+export async function useSignature(q: Q, id: string, by: { userId: string | null; request: string | null; org: string }, command: string, act: Act) {
   const r = (await q.query<{ id: string; digest: string; method: string }>(
-    "update signatures set state = 'used', command = $2, used_at = now() where id = $1 and state = 'signed' and signed_at > now() - interval '10 minutes' and (user_id = $3 or request = $4) returning id, digest, method",
-    [id, command, by.userId, by.request])).rows[0];
+    "update signatures set state = 'used', command = $2, used_at = now() where id = $1 and state = 'signed' and signed_at > now() - interval '10 minutes' and (user_id = $3 or request = $4) and org = $5 and act = $6 and act_digest = $7 returning id, digest, method",
+    [id, command, by.userId, by.request, by.org, act.name, actDigest(act, by.org)])).rows[0];
   if (!r) throw new HttpError(428, "signature_required", "sign again: the signature was used, expired or isn't yours");
   return r;
+}
+
+/** Signatures started and never signed are gone after an hour; signed and used ones are evidence, kept. */
+export async function sweepSignatures(pool: Pool) {
+  await pool.query("delete from signatures where state = 'pending' and created_at < now() - interval '1 hour'");
 }

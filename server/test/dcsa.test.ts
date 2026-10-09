@@ -153,6 +153,23 @@ describe("eBLs between platforms (DCSA PINT 3.0)", () => {
     expect((await call("POST", "/receiver-validation", { codeListProvider: PLATFORM, partyCode: "nobody" })).statusCode).toBe(404);
   });
 
+  it("delivers title only to a company that may hold it, and turns a suspended one away with its signed answer", async () => {
+    await pool.query(`update orgs set data = data || '{"suspended": {"at": "2026-09-30T08:00:00.000Z", "reason": "test"}}'::jsonb where id = 'gulf'`);
+    const r = await call("POST", "/envelopes", await envelope([e1]));
+    expect(r.statusCode).toBe(422);
+    expect(await answer(r.body)).toMatchObject({ responseCode: "BENV", reason: expect.stringMatching(/recipient/) });
+    await pool.query("update orgs set data = data - 'suspended' where id = 'gulf'");
+  });
+
+  it("counts a document as here only when this platform delivered it, not because its bytes are on Sila", async () => {
+    const other = Buffer.from("%PDF-1.7\n% another company's file\n%%EOF\n");
+    await pool.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, 'application/pdf', 'gulf') on conflict do nothing", [sha256(other), other.length]);
+    const manifest = { transportDocumentChecksum: tdSum, lastEnvelopeTransferChainEntrySignedContentChecksum: sha256(e1), eBLVisualisationByCarrier: { name: "bl.pdf", size: other.length, mediaType: "application/pdf", documentChecksum: sha256(other) } };
+    const r = await call("POST", "/envelopes", { transportDocument: td, envelopeManifestSignedContent: await wave.sign(manifest), envelopeTransferChain: [e1] });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().missingAdditionalDocumentChecksums).toEqual([sha256(other)]);
+  });
+
   let ebl = "";
   it("receives an eBL: the missing document first, then the signed RECE, and the eBL is with its holder", async () => {
     const env = await envelope([e1]);

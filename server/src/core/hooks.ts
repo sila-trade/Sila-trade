@@ -36,6 +36,14 @@ async function newInvite(c: HookCtx) {
   await c.q.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1", [c.args[0]]);
   await companyInvite(c);
 }
+/**
+ * An importer invited a brokerage: when the brokerage was invited by another importer before (one record per
+ * brokerage), the links an importer copied to pass on stop working; the brokerage registers from Sila's e-mail.
+ */
+async function brokerInvite(c: HookCtx) {
+  if (c.result) await c.q.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1 and data->>'via' = 'link'", [c.result]);
+  await companyInvite(c);
+}
 /** ...and nothing still waiting to go out leaves for the old address. */
 async function emailChanged({ q, args }: HookCtx) {
   await q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [args[0], String(args[1]).trim()]);
@@ -78,6 +86,6 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
 /** What the server adds to a command's result before it is written: one-time links in the e-mails it sends. */
 export const PREPARE: Partial<Record<CommandName, Hook>> = {
   inviteClient: companyInvite,
-  inviteBroker: companyInvite,
+  inviteBroker: brokerInvite,
   changeEmail: newInvite,
 };

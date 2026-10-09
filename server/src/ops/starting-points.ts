@@ -75,16 +75,20 @@ export async function saveStartingPoint(pool: Pool, name: string, by: string): P
  * checks, and e-mail still to go out. Copied aside before the tables are cleared; `putBack` returns them after.
  */
 const KEPT = "keep__";
+/** The append-only evidence: its guards refuse a truncate, a delete or a change outside a reset. */
+export const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 async function keepReal(c: PoolClient): Promise<string[]> {
   // no real world before the rule came in: then the whole state is the simulation's
   if (!(await c.query("select 1 from pg_tables where schemaname = 'public' and tablename = 'sila_simulation'")).rowCount) return [];
   await c.query(`create temp table real_orgs on commit drop as select id from orgs where ${REAL_ORG()}`);
-  // real officers at customs and the agencies, and Sila's people added since the start
+  // real officers at customs and the agencies, and Sila's own people whenever they were added (one removed stays removed)
   await c.query(`create temp table real_people on commit drop as select id from people where ${REAL_GOV_PERSON()}
-    or (org in (select id from orgs where kind = 'operator') and created_at >= (select real_since from sila_simulation where id = 1))`);
+    or org in (select id from orgs where kind = 'operator')`);
   if (!(await c.query("select 1 from real_orgs union all select 1 from real_people limit 1")).rowCount) return [];
   await c.query("create temp table real_files on commit drop as select id from shipments where importer in (select id from real_orgs)");
-  await c.query("create temp table real_chains on commit drop as select 'org:' || id as chain from real_orgs union select 'file:' || id from real_files");
+  // Sila's own history too: its rules and its decisions on companies are no part of the simulation
+  await c.query(`create temp table real_chains on commit drop as select 'org:' || id as chain from real_orgs union select 'file:' || id from real_files
+    union select 'org:' || id from orgs where kind = 'operator'`);
   // every row the real histories record, by its last word on it
   await c.query(`create temp table real_rows on commit drop as
     select distinct on (r->>'t', r->>'id') r->>'t' as t, r->>'id' as id, r->>'op' as op
@@ -112,7 +116,12 @@ async function keepReal(c: PoolClient): Promise<string[]> {
     notices: "org in (select id from real_orgs)",
     messages: "shipment in (select id from real_files) or (from_org in (select id from real_orgs) and to_org in (select id from real_orgs))",
     mails: "shipment in (select id from real_files) or (shipment is null and to_org in (select id from real_orgs))",
-    audit: "org in (select id from real_orgs)",
+    // with Sila's own trail: seat openings, resets, its decisions
+    audit: "org in (select id from real_orgs) or org in (select id from orgs where kind = 'operator')",
+    // Sila's rules, the posts' settings and the regulation changes are the real world's, whoever changed them
+    rules: "true",
+    posts: "true",
+    reg_changes: "true",
   };
   for (const coll of COLLS) await keep(coll.table, [own[coll.table], recorded(coll.table)].filter(Boolean).map((w) => `(${w})`).join(" or "));
   // what the ledger doesn't hold
@@ -120,7 +129,9 @@ async function keepReal(c: PoolClient): Promise<string[]> {
   await keep("passkeys", "user_id in (select id from keep__users)");
   await keep("auth_tokens", "user_id in (select id from keep__users) or person in (select id from keep__people) or data->>'org' in (select id from real_orgs)");
   await keep("signatures", "user_id in (select id from keep__users) or org in (select id from real_orgs)");
-  await keep("commands", "org in (select id from real_orgs)");
+  await keep("commands", "org in (select id from real_orgs) or org in (select id from orgs where kind = 'operator') or user_id in (select user_id from keep__people where user_id is not null and org in (select id from orgs where kind = 'operator'))");
+  // what the simulation never owns: partner platforms and their keys, eBLs on their way, Sila's settings and sources
+  for (const t of ["dcsa_partners", "dcsa_envelopes", "dcsa_requests", "settings", "reg_sources"]) await keep(t, "true");
   await keep("chain_companies", "org in (select id from real_orgs)");
   await keep("chain_keys", "org in (select id from real_orgs)");
   await keep("chain_acts", "from_org in (select id from real_orgs) or shipment in (select id from real_files)");
@@ -131,7 +142,7 @@ async function keepReal(c: PoolClient): Promise<string[]> {
   await keep("blobs", "sha256 in (select blob from keep__docs where blob is not null) or sha256 in (select data->'file'->>'sha256' from keep__docs) or created_by in (select id from real_orgs) or created_by in (select id from keep__people)");
   await keep("blob_chunks", "sha256 in (select sha256 from keep__blobs)");
   await keep("blob_uploads", "sha256 in (select sha256 from keep__blobs)");
-  await keep("outbox", "(kind = 'mail' and ref in (select id from keep__mails)) or (kind = 'account' and lower(payload->>'to') in (select lower(email) from keep__people where email is not null))");
+  await keep("outbox", "(kind = 'mail' and ref in (select id from keep__mails)) or (kind = 'account' and lower(payload->>'to') in (select lower(email) from keep__people where email is not null)) or kind in ('pint', 'dcsa')");
   return kept;
 }
 
@@ -141,11 +152,7 @@ async function putBack(c: PoolClient, kept: string[]) {
     const pk = (await c.query<{ col: string }>(
       `select a.attname as col from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
         where i.indrelid = $1::regclass and i.indisprimary`, [`public.${table}`])).rows.map((r) => ident(r.col));
-    if (pk.length) {
-      if (table === "audit") await c.query("alter table audit disable trigger audit_append_only");
-      await c.query(`delete from public.${ident(table)} p using ${KEPT}${table} k where ${pk.map((k) => `p.${k} = k.${k}`).join(" and ")}`);
-      if (table === "audit") await c.query("alter table audit enable trigger audit_append_only");
-    }
+    if (pk.length) await c.query(`delete from public.${ident(table)} p using ${KEPT}${table} k where ${pk.map((k) => `p.${k} = k.${k}`).join(" and ")}`);
     await c.query(`insert into public.${ident(table)} select * from ${KEPT}${table}`);
   }
   if (!kept.length) return;
@@ -175,14 +182,10 @@ export async function restoreStartingPoint(pool: Pool, config: Config, id: strin
     const tables = await silaTables(c);
     const saved = new Set(await silaTables(c, SCHEMA(sp.id)));
     const kept = await keepReal(c);
-    // the audit refuses being emptied any other way: its guard is lifted for this one statement
-    const plain = tables.filter((t) => t !== "audit");
-    if (plain.length) await c.query(`truncate ${plain.map((t) => `public.${ident(t)}`).join(", ")} restart identity`);
-    if (tables.includes("audit")) {
-      await c.query("alter table audit disable trigger audit_append_only");
-      await c.query("delete from audit");
-      await c.query("alter table audit enable trigger audit_append_only");
-    }
+    // the evidence refuses being emptied or changed any other way: its guards are lifted inside this transaction only
+    const guarded = GUARDED.filter((t) => tables.includes(t));
+    for (const t of guarded) await c.query(`alter table public.${ident(t)} disable trigger user`);
+    if (tables.length) await c.query(`truncate ${tables.map((t) => `public.${ident(t)}`).join(", ")} restart identity`);
     for (const t of tables.filter((x) => saved.has(x))) {
       const cols = (await c.query<{ column_name: string }>(
         `select a.column_name from information_schema.columns a join information_schema.columns b on b.column_name = a.column_name and b.table_schema = $2 and b.table_name = a.table_name
@@ -196,6 +199,7 @@ export async function restoreStartingPoint(pool: Pool, config: Config, id: strin
       else await c.query(`select setval('public.${ident(s.name)}', $1, true)`, [s.last_value]);
     }
     await putBack(c, kept);
+    for (const t of guarded) await c.query(`alter table public.${ident(t)} enable trigger user`);
     // sessions: an account gone takes its sessions with it; the rest go back to their own seat
     await c.query("delete from sessions where user_id not in (select id from users)");
     await c.query("update sessions set sandbox_by = null, person = (select p.id from people p where p.user_id = sessions.user_id and not p.\"left\" order by p.id limit 1)");

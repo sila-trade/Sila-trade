@@ -10,7 +10,9 @@ import { api, ApiError } from "./api";
 export type Method = "idp" | "name" | "code";
 /** `to`: the mailbox a code went to, masked */
 export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string };
-export type Statement = { title: string; fields: { label: string; value: string }[] };
+/** `act`: the signed command it is for and what it acts on (the file, the broker, the paper, the post): the server
+ * takes the signature for that act only */
+export type Statement = { title: string; fields: { label: string; value: string }[]; act: { name: string; subject?: string } };
 
 export const beginSigning = (s: Statement) => api<Begun>("POST", "/api/sign/begin", s);
 

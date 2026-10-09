@@ -11,9 +11,9 @@ import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
 import { oidcRoutes } from "./routes/oidc";
 import { keycloakOn } from "./auth/accounts";
-import { idpCheck } from "./auth/kc-session";
+import { idpCheck, idpEnd } from "./auth/kc-session";
 import { wakeIdp, wakeUrlOf } from "./auth/oidc";
-import { checkSessionsWith } from "./auth/sessions";
+import { checkSessionsWith, endSessionsWith } from "./auth/sessions";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
@@ -43,6 +43,10 @@ const csp = (rpc?: string, secure = false, idp?: string) => [
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
+/** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
+export const logReq = (r: { method: string; url: string; ip?: string }) =>
+  ({ method: r.method, url: String(r.url).replace(/([?&][^=&#]*=)[^&#]*/g, "$1-"), remoteAddress: r.ip });
+
 /**
  * TRUST_PROXY as Fastify takes it: every proxy, the trusted proxies' addresses, or a hop count (the nearest n hops
  * trusted, counted from the socket; Fastify refuses a bare number, so it goes as a function)
@@ -55,10 +59,21 @@ export function proxies(v: string): boolean | string[] | ((address: string, hop:
 
 export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null, diligence?: DiligenceCtx | null): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
+    // a request is logged by its method, its path and the names of its query values, never the values: links,
+    // invitations and resets carry their one-time tokens there
+    logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, serializers: { req: logReq } },
     bodyLimit: 1024 * 1024,
     trustProxy: proxies(config.TRUST_PROXY),
+    // a request has five minutes to arrive (a 25 MB upload over a slow line), so a trickled body can't hold a socket
+    requestTimeout: 300_000,
     logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
+  });
+  // anything the routes didn't answer themselves: Fastify's own refusals as they are, everything else a plain 500 with
+  // the detail in the log, not in the answer
+  app.setErrorHandler((e: Error & { statusCode?: number; code?: string }, req, reply) => {
+    const status = typeof e.statusCode === "number" && e.statusCode >= 400 && e.statusCode < 500 ? e.statusCode : 500;
+    if (status === 500) { req.log.error({ err: e }, "unhandled"); return reply.code(500).send({ error: "internal" }); }
+    return reply.code(status).send({ error: e.code ?? "invalid", message: e.message });
   });
   await app.register(cookie);
   // the workflow simulation and the real world, in a sandbox (core/world.ts)
@@ -98,6 +113,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   authRoutes(app, pool, config, bus);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
+  endSessionsWith(keycloakOn(config) ? idpEnd(config) : null);
   // Keycloak's back channel posts a form: only these routes read one, so a form posted anywhere else is still refused
   await app.register(async (kc) => {
     kc.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 16 * 1024 }, (_req, body, done) => done(null, body));

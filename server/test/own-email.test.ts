@@ -3,14 +3,16 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
+import { emailChangeAfterReauth } from "../src/auth/email-change";
 import { createSession, csrfFor } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
 import { freshDb } from "./db";
 
-// A person's e-mail is theirs alone: they ask for a new one from their account, it changes only once the link sent to
-// the new address is opened, and then it is what Sila writes to at every company they work for. Nobody else sets it.
+// A person's e-mail is theirs alone: they ask for a new one from their account and sign in again (an open browser isn't
+// them), it changes only once the link sent to the new address is opened, and then it is what Sila writes to at every
+// company they work for. The old address can take the account back for a week. Nobody else sets it.
 
 let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
 const config = { ...loadConfig(), LOG_LEVEL: "silent" as const };
@@ -38,6 +40,12 @@ describe("a person's own e-mail", () => {
     expect((await post("/api/auth/email", { email: "khalid@own.example" })).json()).toMatchObject({ error: "same_email" });
     const asked = await post("/api/auth/email", { email: "Khalid.New@Own.Example" });
     expect(asked.statusCode, asked.body).toBe(200);
+    // first the person signs in again: until then nothing goes to the new address
+    const reauth = asked.json().reauth as string;
+    expect(reauth).toMatch(/^\/api\/auth\/oidc\/reauth\?t=/);
+    expect(await lastMail("khalid.new@own.example")).toBeUndefined();
+    // signed in again (routes/oidc.ts): the link goes out
+    expect(await emailChangeAfterReauth(pool, config, user, new URL(reauth, "http://x").searchParams.get("t")!)).toBe("sent");
     // nothing changes until the link is opened
     expect((await pool.query("select email from users where id = $1", [user])).rows[0].email).toBe("khalid@own.example");
     const mail = await lastMail("khalid.new@own.example");
@@ -48,17 +56,43 @@ describe("a person's own e-mail", () => {
     expect(done.statusCode, done.body).toBe(200);
     expect((await pool.query("select email from users where id = $1", [user])).rows[0].email).toBe("khalid.new@own.example");
     expect((await person("p-khalid")).email).toBe("khalid.new@own.example");
-    expect(await lastMail("khalid@own.example")).toMatchObject({ template: "emailChanged", data: { to: "khalid.new@own.example" } });
+    const told = await lastMail("khalid@own.example");
+    expect(told).toMatchObject({ template: "emailChanged", data: { to: "khalid.new@own.example" } });
     // the link works once
     expect((await app.inject({ method: "POST", url: "/api/auth/email/confirm", payload: { token } })).statusCode).toBe(410);
+
+    // it wasn't them: the old address takes the account back, every session ends, a reset link goes there
+    const revert = new URL(told.data.url!).searchParams.get("revert")!;
+    const back = await app.inject({ method: "POST", url: "/api/auth/email/revert", payload: { token: revert } });
+    expect(back.statusCode, back.body).toBe(200);
+    expect((await pool.query("select email from users where id = $1", [user])).rows[0].email).toBe("khalid@own.example");
+    expect((await person("p-khalid")).email).toBe("khalid@own.example");
+    expect((await pool.query("select count(*)::int as n from sessions where user_id = $1", [user])).rows[0].n).toBe(0);
+    expect((await lastMail("khalid@own.example")).template).toBe("reset");
+    expect((await app.inject({ method: "POST", url: "/api/auth/email/revert", payload: { token: revert } })).statusCode).toBe(410);
   });
 
-  it("is never another account's address", async () => {
+  it("only the newest link works: an earlier change or reset ends when a newer one is asked for", async () => {
+    const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('hind@own.example', 'Hind', now()) returning id")).rows[0].id;
+    const s = await createSession(pool, user, { mfaDone: true });
+    const post = (body: unknown) => app.inject({ method: "POST", url: "/api/auth/email", payload: body as object, cookies: { sila_session: s.token }, headers: { "x-sila-csrf": csrfFor(config.APP_SECRET, s.id) } });
+    const t = async (email: string) => new URL((await post({ email })).json().reauth, "http://x").searchParams.get("t")!;
+    const first = await t("hind.typo@own.example"), second = await t("hind.right@own.example");
+    expect(await emailChangeAfterReauth(pool, config, user, first)).toBe("expired");
+    expect(await emailChangeAfterReauth(pool, config, user, second)).toBe("sent");
+    // and someone else's pending address is never spent by another person
+    const other = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('nora@own.example', 'Nora', now()) returning id")).rows[0].id;
+    expect(await emailChangeAfterReauth(pool, config, other, await t("hind.again@own.example"))).toBe("expired");
+  });
+
+  it("never becomes another account's address, and says the same as for any other", async () => {
     const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('reem@own.example', 'Reem', now()) returning id")).rows[0].id;
     await pool.query("insert into users (email, name, email_verified_at) values ('taken@own.example', 'Taken', now())");
     const s = await createSession(pool, user, { mfaDone: true });
     const r = await app.inject({ method: "POST", url: "/api/auth/email", payload: { email: "taken@own.example" }, cookies: { sila_session: s.token }, headers: { "x-sila-csrf": csrfFor(config.APP_SECRET, s.id) } });
-    expect(r.statusCode).toBe(409);
+    expect(r.statusCode).toBe(200);
+    expect(await emailChangeAfterReauth(pool, config, user, new URL(r.json().reauth, "http://x").searchParams.get("t")!)).toBe("sent");
+    expect(await lastMail("taken@own.example")).toBeUndefined();
   });
 
   it("is set by no one else: the command is the system's, after the link", async () => {

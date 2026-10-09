@@ -5,7 +5,7 @@ import { open as unseal } from "../auth/crypto";
 import { execute } from "../core/execute";
 import { Slice } from "../core/slice";
 import type { Q } from "../db/q";
-import { sniff } from "../lib/sniff";
+import { admissible } from "../lib/scan";
 import { checksum, publicKeyFrom, sha256, verify, type Alg } from "./jws";
 import { ours, Retry, SYSTEM, tdFields, type DcsaCtx, type Partner, type Reply } from "./pint";
 import { queueJob } from "./queue";
@@ -40,7 +40,7 @@ async function post(fetcher: typeof fetch, url: string, token: string, body: unk
  * signature on its manifest, the checksums of the document, the party and the visualisation); the eBL is then issued
  * by the worker and the carrier told the outcome on its /v3/ebl-issuance-responses.
  */
-export async function issuanceRequest(pool: Pool, partner: Partner, body: unknown): Promise<Reply> {
+export async function issuanceRequest(pool: Pool, partner: Partner, body: unknown, clamav?: string): Promise<Reply> {
   if (partner.kind !== "carrier" || !partner.org) return { status: 403, error: "only a carrier issues eBLs" };
   const bad = check("issuance", "IssuanceRequest", body);
   if (bad.length) return { status: 400, error: bad.slice(0, 5).map((p) => `${p.path} ${p.message}`).join("; ") };
@@ -55,10 +55,13 @@ export async function issuanceRequest(pool: Pool, partner: Partner, body: unknow
   const visual = req.eBLVisualisationByCarrier ? Buffer.from(req.eBLVisualisationByCarrier.content, "base64") : undefined;
   if ((visual ? sha256(visual) : undefined) !== manifest.eBLVisualisationByCarrierChecksum) return { status: 400, error: "the visualisation doesn't match the issuance manifest" };
   if (visual && visual.length > MAX_VISUAL) return { status: 400, error: "the visualisation is larger than this platform takes (25 MB)" };
+  // checked as any upload is: a plain PDF or image, and the antivirus's word when there is one
+  const ok = visual ? await admissible(visual, clamav) : undefined;
+  if (ok && !ok.ok) return ok.code === "scan_unavailable" ? { status: 503, error: "the visualisation can't be scanned right now; send it again shortly" } : { status: 400, error: "the visualisation isn't a plain PDF or image, or the antivirus refused it" };
 
   const id = randomUUID();
   const { eBLVisualisationByCarrier: v, ...kept } = req;
-  const meta = v && visual ? { name: v.name.slice(0, 255), size: visual.length, sha256: sha256(visual), mime: sniff(visual) ?? "application/octet-stream" } : undefined;
+  const meta = v && visual && ok?.ok ? { name: v.name.slice(0, 255), size: visual.length, sha256: sha256(visual), mime: ok.mime } : undefined;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -69,6 +72,7 @@ export async function issuanceRequest(pool: Pool, partner: Partner, body: unknow
     if (visual && meta) {
       const blob = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [meta.sha256, meta.size, meta.mime, `dcsa:${partner.id}`]);
       if (blob.rowCount) for (let i = 0, seq = 0; i < visual.length; i += 512 * 1024, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [meta.sha256, seq, visual.subarray(i, i + 512 * 1024)]);
+      await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [meta.sha256, `dcsa:${partner.id}`]);
     }
     await queueJob(client as unknown as Q, "issue", id);
     await client.query("COMMIT");

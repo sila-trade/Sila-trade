@@ -1,5 +1,6 @@
 import net from "node:net";
 import zlib from "node:zlib";
+import { pngTooBig, sniff } from "./sniff";
 
 // What an upload may carry. A trade document is a page to read: a PDF that runs code (JavaScript), starts a program
 // (Launch), carries other files (embedded files), submits or imports data, or holds rich media or an XFA form is refused,
@@ -98,4 +99,55 @@ export function clamScan(c: Clamd, bytes: Buffer): Promise<{ clean: true } | { c
       sock.end(Buffer.alloc(4));
     });
   });
+}
+
+/**
+ * Whether a PDF's compressed parts stay within reason when read: a part may grow to 16 MB, or to 100 times its own
+ * size, and all of them together to 1.5 GB. A part that grows past that is a bomb (a little compressed data made to
+ * fill the memory of whatever opens it), never a document. Read one part at a time, each stopped at its own limit.
+ */
+export function pdfExpands(bytes: Buffer): boolean {
+  const raw = bytes.toString("latin1");
+  const re = /stream\r?\n/g;
+  let m: RegExpExecArray | null, total = 0, i = 0;
+  while ((m = re.exec(raw))) {
+    const end = raw.indexOf("endstream", re.lastIndex);
+    if (end < 0) break;
+    const dict = raw.slice(Math.max(i, m.index - 4096), m.index);
+    const data = bytes.subarray(re.lastIndex, end);
+    if (/\/FlateDecode/.test(dict.slice(dict.lastIndexOf("obj")))) {
+      const most = Math.max(16 * 1024 * 1024, data.length * 100);
+      try { total += zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: most }).length; }
+      catch (e) { if ((e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") return true; }
+      if (total > 1536 * 1024 * 1024) return true;
+    }
+    i = re.lastIndex = end + 9;
+  }
+  return false;
+}
+
+/** Why a file isn't kept: a type Sila doesn't take, a PDF that does something, or what the antivirus says. */
+export type Refusal = { code: "unsupported_file" | "active_content" | "too_complex" | "image_too_large" | "infected" | "scan_unavailable"; status: number; message: string; signature?: string };
+
+/**
+ * Whether a file may be kept, wherever it comes from (an upload, a partner platform's eBL, a carrier's issuance): what
+ * its bytes are, never what it claims; a PDF with active content refused; the antivirus, when configured, has the
+ * last word and refuses when it can't be reached.
+ */
+export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: true; mime: string } | ({ ok: false } & Refusal)> {
+  const mime = sniff(bytes);
+  if (!mime) return { ok: false, code: "unsupported_file", status: 415, message: "PDF, PNG, JPEG, TIFF or WebP" };
+  if (mime === "application/pdf") {
+    const active = await activePdf(bytes);
+    if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
+    if (pdfExpands(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
+  }
+  if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "Images up to 25 megapixels. Save it smaller, or as a JPEG." };
+  if (clamav) {
+    const [host, port] = clamav.split(":");
+    const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, bytes).catch(() => null);
+    if (!v) return { ok: false, code: "scan_unavailable", status: 503, message: "The file can't be scanned right now. Try again in a moment." };
+    if (!v.clean) return { ok: false, code: "infected", status: 422, message: "The antivirus found something in this file; it wasn't kept.", signature: v.signature };
+  }
+  return { ok: true, mime };
 }

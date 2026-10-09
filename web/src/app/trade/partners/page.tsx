@@ -141,7 +141,7 @@ export default function Partners() {
           </ol>
         </Card>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, pick, share); setPick(""); }} />
     </>

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
 import type { Actor } from "@core/policy";
@@ -8,7 +9,7 @@ import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
 import { openedBy } from "../auth/sandbox";
-import { useSignature } from "../auth/signing";
+import { subjectOf, useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
 import { queueWorkflowMails } from "../mail/burst";
 import { queueMeasure } from "../reader/queue";
@@ -23,7 +24,8 @@ import { checkWorlds } from "./world";
 export type Caller =
   /** `sandbox`: a Sila admin in this seat in a sandbox (docs/adr/0017), recorded with what they do */
   | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor; sandbox?: { person: string; name: Bi; org: Bi } }
-  | { kind: "link"; requestId: string; shipment: string; actor: Actor }
+  /** `sandbox` and `userId`: a Sila admin acting through the party's link in a sandbox, recorded as at the keys */
+  | { kind: "link"; requestId: string; shipment: string; actor: Actor; sandbox?: { person: string; name: Bi; org: Bi }; userId?: string }
   /** the server itself, for what accounts do through the rules (a company registering) */
   | { kind: "system"; actor: Actor };
 
@@ -99,6 +101,14 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await slice.load(spec.need(args as never[], caller.actor, caller.kind === "link" ? caller.shipment : undefined), caller.actor);
         checkActor(slice.st, caller);
         checkLinkScope(slice, caller);
+        // a customs or agency officer works in one world (core/world.ts): the simulation's files or the real ones
+        if (caller.kind === "seat") {
+          const o = slice.st.orgs[caller.actor.org], p = slice.st.people[caller.actor.person];
+          if ((o?.kind === "customs" || o?.kind === "agency") && p)
+            for (const s of slice.st.shipments)
+              if (!slice.readonly.has(`shipments:${s.id}`) && !!p.sim !== !!slice.st.orgs[s.importer]?.sim)
+                throw new Refused("other_world", { en: "The workflow simulation and real companies don't deal with each other", ar: "لا تتعامل محاكاة سير العمل والشركات الحقيقية مع بعضها" });
+        }
         const ref = name === "createShipment" ? await nextFileRef(q) : undefined;
         const fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
 
@@ -106,7 +116,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         // again from the start (the duplicate check compares against them)
         // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011): before the act,
         // so the act's own history names them
-        const typed = caller.kind === "link" && opts.signature
+        const typed = caller.kind === "link" && !caller.sandbox && opts.signature
           ? (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method in ('name', 'code')", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim()
           : undefined;
         let pristine = structuredClone(slice.st), work: State, result: unknown;
@@ -124,7 +134,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         }
 
         // a Sila admin in this seat in a sandbox: the audit says who was at the keys (docs/adr/0017)
-        if (caller.kind === "seat" && caller.sandbox) {
+        if (caller.kind !== "system" && caller.sandbox) {
           const had = new Set(pristine.audit.map((x) => x.id));
           for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
         }
@@ -133,10 +143,10 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         // the workflow simulation and the real world never deal with each other (core/world.ts)
         if (!(await checkWorlds(q, work!, changes))) throw new Refused("other_world", { en: "The workflow simulation and real companies don't deal with each other", ar: "لا تتعامل محاكاة سير العمل والشركات الحقيقية مع بعضها" });
         // the signature the act was signed with, used once, here (docs/adr/0011)
-        const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
+        const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null, org: caller.actor.org }, cmdId, { name, subject: subjectOf(args) }) : undefined;
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
-        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "seat" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}) }, changes });
+        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind !== "system" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}) }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
@@ -144,7 +154,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await queueWorkflowMails(q, written.mails, caller.kind === "seat" ? `org:${caller.actor.org}` : caller.kind === "link" ? `link:${caller.requestId}` : null);
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-          [cmdId, name, caller.kind === "seat" ? caller.userId : null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
+          [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
             JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
             { orgs: written.orgs, shipments: written.shipments, rows: changes.length }, Date.now() - started],
         );
@@ -158,8 +168,10 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
       if (e instanceof Refused) {
         await pool.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, 'refused', null, $9) on conflict (id) do nothing",
-          [cmdId, name, caller.kind === "seat" ? caller.userId : null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
-            JSON.stringify(args), JSON.stringify({ code: e.code, reason: e.reason }), Date.now() - started],
+          [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
+            // a refused command changed nothing: what it carried is kept by its fingerprint and size, not in full
+            (() => { const a = JSON.stringify(args); return JSON.stringify({ sha256: createHash("sha256").update(a).digest("hex"), bytes: Buffer.byteLength(a) }); })(),
+            JSON.stringify({ code: e.code, reason: e.reason }), Date.now() - started],
         );
         throw refusedError(e.code, e.reason);
       }

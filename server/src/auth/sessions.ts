@@ -32,6 +32,10 @@ export async function createSession(pool: Pool, userId: string, opts: { mfaDone:
 export type IdpCheck = (s: { id: string; kcRefresh: string | null; kcCheckedAt: string | null }) => Promise<boolean>;
 let idpCheck: IdpCheck | null = null;
 export const checkSessionsWith = (f: IdpCheck | null) => { idpCheck = f; };
+/** A session that ran out (idle or expired) ends at Keycloak too: its single sign-on can't sign the browser straight back in. */
+export type IdpEnd = (kcRefresh: string) => Promise<void>;
+let idpEnd: IdpEnd | null = null;
+export const endSessionsWith = (f: IdpEnd | null) => { idpEnd = f; };
 
 /**
  * The live session for a cookie's token, or null (expired, idle too long, unknown, or ended at Keycloak). Touches it at
@@ -45,8 +49,10 @@ export async function readSession(pool: Pool, token: string | undefined): Promis
   const r = rows[0];
   if (!r) return null;
   const now = Date.now();
-  if (Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at })))) {
+  const ranOut = Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now;
+  if (ranOut || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at })))) {
     await pool.query("delete from sessions where id = $1", [id]);
+    if (ranOut && r.kc_refresh && idpEnd) await idpEnd(r.kc_refresh).catch(() => undefined);
     return null;
   }
   if (now - Date.parse(r.last_seen_at) > 60_000) await pool.query("update sessions set last_seen_at = now() where id = $1", [id]);

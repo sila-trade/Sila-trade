@@ -1,6 +1,8 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import { DOC } from "@core/catalog";
 import type { Doc, State } from "@core/types";
+import { pdfExpands } from "../lib/scan";
+import { pngTooBig } from "../lib/sniff";
 
 // What Sila's PDFs are drawn with (ADR 0020): A4 pages, the standard PDF fonts, text that flows down pages, rows of
 // cells, and a document's own pages as its sender uploaded it.
@@ -20,19 +22,26 @@ export function plain(f: PDFFont, x: string) {
   return [...t].map((c) => (ok.has(c.codePointAt(0)!) ? c : "?")).join("");
 }
 
+/** the most a cell says: a longer text is cut, so one row never outgrows a page */
+const CELL = 600;
 function wrap(f: PDFFont, size: number, text: string, width: number): string[] {
   const out: string[] = [];
-  for (const para of plain(f, text).split("\n")) {
+  for (const para of plain(f, text.length > CELL ? `${text.slice(0, CELL)}...` : text).split("\n")) {
     let line = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const next = line ? `${line} ${word}` : word;
       if (f.widthOfTextAtSize(next, size) <= width) { line = next; continue; }
       if (line) out.push(line);
       line = word;
-      while (f.widthOfTextAtSize(line, size) > width && line.length > 1) {
-        let cut = line.length - 1;
-        while (cut > 1 && f.widthOfTextAtSize(line.slice(0, cut), size) > width) cut--;
-        out.push(line.slice(0, cut)); line = line.slice(cut);
+      // a word wider than the cell breaks where it reaches the edge, measured one character at a time (linear)
+      if (f.widthOfTextAtSize(line, size) > width) {
+        let cur = "", w = 0;
+        for (const ch of line) {
+          const cw = f.widthOfTextAtSize(ch, size);
+          if (cur && w + cw > width) { out.push(cur); cur = ""; w = 0; }
+          cur += ch; w += cw;
+        }
+        line = cur;
       }
     }
     out.push(line);
@@ -73,7 +82,8 @@ export function writer(pdf: PDFDocument, f: Fonts) {
 export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Doc, bytes: Bytes): Promise<number> {
   const sha = d.file?.sha256;
   const file = sha ? await bytes(sha) : null;
-  if (file?.mime === "application/pdf") {
+  // a PDF opened only when its parts read within reason (one stored before the upload check was there may not)
+  if (file?.mime === "application/pdf" && !pdfExpands(file.bytes)) {
     try {
       const src = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false });
       const pages = await out.copyPages(src, src.getPageIndices());
@@ -81,12 +91,15 @@ export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Do
       if (pages.length) return pages.length;
     } catch { /* not a PDF we can open: its details instead */ }
   }
-  if (file && (file.mime === "image/png" || file.mime === "image/jpeg")) {
-    const img = file.mime === "image/png" ? await out.embedPng(file.bytes) : await out.embedJpg(file.bytes);
-    const page = out.addPage([A4.w, A4.h]);
-    const scale = Math.min((A4.w - 2 * M) / img.width, (A4.h - 2 * M) / img.height, 1);
-    page.drawImage(img, { x: (A4.w - img.width * scale) / 2, y: (A4.h - img.height * scale) / 2, width: img.width * scale, height: img.height * scale });
-    return 1;
+  // an image too large to include safely, or one that doesn't read, gets its details page instead
+  if (file && (file.mime === "image/jpeg" || (file.mime === "image/png" && !pngTooBig(file.bytes)))) {
+    try {
+      const img = file.mime === "image/png" ? await out.embedPng(file.bytes) : await out.embedJpg(file.bytes);
+      const page = out.addPage([A4.w, A4.h]);
+      const scale = Math.min((A4.w - 2 * M) / img.width, (A4.h - 2 * M) / img.height, 1);
+      page.drawImage(img, { x: (A4.w - img.width * scale) / 2, y: (A4.h - img.height * scale) / 2, width: img.width * scale, height: img.height * scale });
+      return 1;
+    } catch { /* its details instead */ }
   }
   const w = writer(out, f);
   w.text(DOC[d.type]?.name.en ?? d.type, { size: 15, font: f.b, gap: 4 });

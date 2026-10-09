@@ -3,20 +3,21 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { lineOf } from "@core/tariff";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { hit, hitBy, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
+import { awaitsVerification } from "@core/policy";
 import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief } from "@core/types";
-import { readBlob, storeBlob } from "../core/blobs";
+import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
 import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
-import { sendError, who, type Who } from "../http/caller";
-import { sniff } from "../lib/sniff";
-import { activePdf, clamScan } from "../lib/scan";
+import { liveLink, sendError, who, type Who } from "../http/caller";
+import { admissible } from "../lib/scan";
+import { PNG_MAX_PIXELS, pngSize, pngTooBig } from "../lib/sniff";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
 import { createAuthToken } from "../auth/tokens";
@@ -26,12 +27,48 @@ import { PDFDocument } from "pdf-lib";
 // tariff for look-ups.
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
+/** what one person (or one request link) may upload in a day */
+const UPLOAD_BYTES = { seat: 2 * 1024 ** 3, link: 1024 ** 3 } as const;
+/** live streams open, by session or link */
+const streams = new Map<string, number>();
+/** downloads under way */
+let downloads = 0;
+/** state reads under way, by viewer and what they ask */
+const reading = new Map<string, ReturnType<typeof projection>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
   // Sila's seal on the PDFs it makes, when a key and certificate are set (SEAL_KEY, SEAL_CERT); without, unsealed
   const seal = sealFrom(config);
+  /**
+   * A PDF Sila makes from many files (a bank set, a filing package): one built at a time, a second request for the
+   * same one waiting for it, and none from more than the server can hold at once.
+   */
+  const builds = new Map<string, Promise<string>>();
+  let queue: Promise<unknown> = Promise.resolve();
+  const building = (key: string, make: () => Promise<string>) => {
+    let b = builds.get(key);
+    if (!b) {
+      b = queue.then(make, make).finally(() => builds.delete(key));
+      queue = b.catch(() => undefined);
+      builds.set(key, b);
+    }
+    return b;
+  };
+  const JOIN_BYTES = 150 * 1024 * 1024;
+  const joinable = async (docs: string[]) => {
+    const n = Number((await pool.query<{ n: string }>("select coalesce(sum(b.size), 0) as n from docs d join blobs b on b.sha256 = d.blob where d.id = any($1)", [docs])).rows[0].n);
+    if (n > JOIN_BYTES) throw new HttpError(413, "too_large", "These documents are too large to join into one PDF. Download them one by one.");
+  };
+  /** A PDF Sila keeps, streamed to whoever may have it. */
+  const servePdf = async (reply: FastifyReply, sha: string, name: string) => {
+    const meta = (await pool.query<{ size: number }>("select size from blobs where sha256 = $1", [sha])).rows[0];
+    if (!meta) throw new HttpError(404, "not_found");
+    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${name}"`).header("content-length", String(meta.size))
+      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
+    return reply.send(blobStream(pool, sha));
+  };
 
   // the database is asked only while Sila is awake: the host's checks every few seconds don't keep it from sleeping
   route("GET", "/api/health", async () => {
@@ -45,7 +82,12 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional() }).safeParse(req.query);
     const files = (q.success ? q.data.files ?? "" : "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9-]{1,40}$/.test(x)).slice(0, 100);
     const history = q.success && q.data.history === "1";
-    const st = await projection(pool, w.viewer, { files, history });
+    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
+    const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}`;
+    let run = reading.get(key);
+    if (!run) { run = projection(pool, w.viewer, { files, history }).finally(() => reading.delete(key)); reading.set(key, run); }
+    const st = await run;
     reply.header("cache-control", "no-store");
     return {
       state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer),
@@ -58,7 +100,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100), signature: z.string().uuid().optional() }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
+    if (!(await hitBy(pool, LIMITS.commandBytes(uploader(w)), Buffer.byteLength(JSON.stringify(b.data.args))))) throw new HttpError(429, "too_many_attempts");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
+    // a file's dates change a few times as a shipment moves, not hundreds of times an hour
+    if (name === "updateDates" && !(await hit(pool, LIMITS.fileDates(String(args[0]))))) throw new HttpError(429, "too_many_attempts");
     // an uploaded file named in a command must be one this caller uploaded
     if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
       // the file's place among the arguments (a supplier's verification carries its bank's letter too)
@@ -99,52 +144,86 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   route("POST", "/api/invitations/:org/link", async (req) => {
     const w = await who(pool, config, req, { write: true, link: false });
     if (w.kind !== "seat") throw new HttpError(403, "not_from_a_link");
+    // the gates every command has: a suspended company or one Sila hasn't verified invites no one
+    if (w.org.suspended && w.org.kind !== "operator") throw new HttpError(403, "company_suspended");
+    if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(403, "not_verified");
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const org = (req.params as { org: string }).org;
+    // a brokerage invited by more than one importer is one record: its link then goes only to its own mailbox, in
+    // Sila's e-mail, never to one importer to pass on (who could register as the brokerage another importer invited)
     const { rows } = await pool.query<{ email: string }>(
       `select o.email from orgs o join mandates m on m.data->>'state' = 'pending'
-         and ((m.importer = o.id and m.broker = $2 and m.data->>'invitedBy' = $2) or (m.broker = o.id and m.importer = $2))
+         and ((m.importer = o.id and m.broker = $2 and m.data->>'invitedBy' = $2)
+           or (m.broker = o.id and m.importer = $2 and not exists (select 1 from mandates x where x.broker = o.id and x.importer <> $2 and x.data->>'state' <> 'ended')))
        where o.id = $1 and not o.member and o.email is not null limit 1`, [org, w.org.id]);
     if (!rows[0]) throw new HttpError(404, "not_found");
-    const token = await createAuthToken(pool, "client-invite", { email: rows[0].email, data: { org } });
+    // one live copied link per invitee, besides the one Sila e-mailed; who made it is kept with it
+    await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1 and data->>'via' = 'link'", [org]);
+    const token = await createAuthToken(pool, "client-invite", { email: rows[0].email, data: { org, via: "link", by: w.person.id, from: w.org.id } });
     return { url: `${config.PUBLIC_URL}/register/?invite=${encodeURIComponent(token)}` };
   });
 
   // live notice of changes: the screen refetches its state when something it shows changed
+  // a few streams for each session or link (a browser opens one a tab), each dropped when it stops reading, ended when
+  // its session or link no longer holds, and renewed every hour (the browser reconnects, through who() again)
   route("GET", "/api/events", async (req, reply) => {
     const w = await who(pool, config, req);
+    const key = w.kind === "seat" ? `s:${w.session.id}` : `l:${w.requestId}`;
+    if ((streams.get(key) ?? 0) >= 8) throw new HttpError(429, "too_many_attempts");
+    streams.set(key, (streams.get(key) ?? 0) + 1);
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
-    res.write(": connected\n\n");
-    const off = bus.subscribe(w.viewer, (e) => res.write(`event: changed\ndata: ${JSON.stringify(e)}\n\n`));
-    const beat = setInterval(() => res.write(": beat\n\n"), 25_000);
-    req.raw.on("close", () => { clearInterval(beat); off(); });
+    const send = (x: string) => { if (res.writableLength > 64 * 1024) res.destroy(); else res.write(x); };
+    send(": connected\n\n");
+    // only that something it shows changed: which files and companies is for /api/state to say, as the viewer may see
+    const off = bus.subscribe(w.viewer, () => send("event: changed\ndata: {}\n\n"));
+    // still signed in (read without touching the session), or the link still there
+    const holds = async () => (w.kind === "seat"
+      ? (await pool.query(`select 1 from sessions s join people p on p.id = s.person and not p."left" where s.id = $1 and s.expires_at > now() and s.last_seen_at + make_interval(secs => s.idle_seconds) > now()`, [w.session.id])).rowCount
+      : await liveLink(pool, w.token).then((r) => !!r, () => false));
+    const beat = setInterval(() => { void holds().then((ok) => (ok ? send(": beat\n\n") : res.end()), () => send(": beat\n\n")); }, 25_000);
+    const life = setTimeout(() => res.end(), 60 * 60_000);
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true; clearInterval(beat); clearTimeout(life); off();
+      const n = (streams.get(key) ?? 1) - 1;
+      if (n > 0) streams.set(key, n); else streams.delete(key);
+    };
+    req.raw.on("close", close); res.on("close", close);
   });
 
   // ---------------------------------------------------------------- uploads
 
-  app.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
-
-  route("POST", "/api/blobs", async (req, reply) => {
-    const w = await who(pool, config, req, { write: true });
-    if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+  // uploads have a corner of their own: whoever uploads is known, and within their limits, before the body is read
+  // (anywhere else a file's bytes are no body at all)
+  void app.register(async (up) => {
+    up.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
+    const known = new WeakMap<FastifyRequest, Who>();
+    up.addHook("onRequest", async (req, reply) => {
+      try {
+        const w = await who(pool, config, req, { write: true });
+        if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+        known.set(req, w);
+      } catch (e) { return sendError(reply, e); }
+    });
+    up.route({ method: "POST", url: "/api/blobs", bodyLimit: MAX_UPLOAD, handler: async (req, reply) => { try {
+    const w = known.get(req)!;
     const buf = req.body as Buffer;
     if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(422, "empty_file");
-    const mime = sniff(buf);
-    if (!mime) throw new HttpError(415, "unsupported_file", "PDF, PNG, JPEG, TIFF or WebP");
     // a document is a page to read: one that runs code, starts a program or carries other files is refused
-    if (mime === "application/pdf") {
-      const active = await activePdf(buf);
-      if (active.length) throw new HttpError(422, "active_content", `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.`);
+    const ok = await admissible(buf, config.CLAMAV);
+    if (!ok.ok) {
+      if (ok.code === "infected") req.log.warn({ signature: ok.signature, by: uploader(w) }, "upload refused by the antivirus");
+      throw new HttpError(ok.status, ok.code, ok.message);
     }
-    if (config.CLAMAV) {
-      const [host, port] = config.CLAMAV.split(":");
-      const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, buf).catch(() => null);
-      if (!v) throw new HttpError(503, "scan_unavailable", "The file can't be scanned right now. Try again in a moment.");
-      if (!v.clean) { req.log.warn({ signature: v.signature, by: uploader(w) }, "upload refused by the antivirus"); throw new HttpError(422, "infected", "The antivirus found something in this file; it wasn't kept."); }
-    }
+    const mime = ok.mime;
     const sha = createHash("sha256").update(buf).digest("hex");
+    // what one uploader may store in a day: far above a working day's documents, short of filling Sila's storage
+    const used = Number((await pool.query<{ n: string }>(
+      "select coalesce(sum(b.size), 0) as n from blob_uploads u join blobs b using (sha256) where u.by = $1 and u.created_at > now() - interval '1 day' and u.sha256 <> $2", [uploader(w), sha])).rows[0].n);
+    if (used + buf.length > UPLOAD_BYTES[w.kind]) throw new HttpError(429, "upload_budget", "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to sila.team.kw@gmail.com.");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -162,7 +241,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     } catch (e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
     reply.code(201);
     return { sha256: sha, size: buf.length, mime };
-  }, { bodyLimit: MAX_UPLOAD });
+    } catch (e) { return sendError(reply, e); } } });
+  });
 
   // a paper document photographed page by page (on a phone): its photos, uploaded each as above, joined into one PDF in
   // the order given, a page each at A4 width, kept as the document's file
@@ -171,16 +251,28 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const b = z.object({ pages: z.array(z.string().regex(/^[0-9a-f]{64}$/)).min(2).max(30) }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { pages: [sha256, ...] }, 2 to 30 photos");
+    // what the pages are and come to, known before any is read: the caller's own uploads, photos, 25 MB together
+    const meta = new Map((await pool.query<{ sha256: string; size: number; mime: string }>(
+      "select b.sha256, b.size, b.mime from blobs b join blob_uploads u on u.sha256 = b.sha256 and u.by = $2 where b.sha256 = any($1)", [b.data.pages, uploader(w)])).rows.map((r) => [r.sha256, r]));
+    if (meta.size !== new Set(b.data.pages).size) throw new HttpError(422, "unknown_file");
+    if ([...meta.values()].some((m) => m.mime !== "image/jpeg" && m.mime !== "image/png")) throw new HttpError(415, "unsupported_file", "Photos as JPEG or PNG");
+    if (b.data.pages.reduce((n, sha) => n + Number(meta.get(sha)!.size), 0) > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
     const pdf = await PDFDocument.create();
+    let pixels = 0;
     for (const sha of b.data.pages) {
-      if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2", [sha, uploader(w)])).rowCount) throw new HttpError(422, "unknown_file");
       const f = await readBlob(pool, sha);
-      if (!f || (f.mime !== "image/jpeg" && f.mime !== "image/png")) throw new HttpError(415, "unsupported_file", "Photos as JPEG or PNG");
+      if (!f) throw new HttpError(422, "unknown_file");
+      // a PNG is decoded to be included: its pixels are counted first, the photos' together kept within reason
+      if (f.mime === "image/png") {
+        const s = pngSize(f.bytes);
+        if (!s || pngTooBig(f.bytes) || (pixels += s.w * s.h) > 3 * PNG_MAX_PIXELS) throw new HttpError(422, "image_too_large", "Photos up to 25 megapixels, 75 together");
+      }
       const img = f.mime === "image/png" ? await pdf.embedPng(f.bytes) : await pdf.embedJpg(f.bytes);
       const h = (img.height * 595) / img.width;
       pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
     }
-    const bytes = Buffer.from(await pdf.save());
+    const saved = await pdf.save();
+    const bytes = Buffer.from(saved.buffer, saved.byteOffset, saved.byteLength);
     if (bytes.length > MAX_UPLOAD) throw new HttpError(413, "too_large", "The pages come to more than 25 MB together");
     const sha = createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, sha, bytes, "application/pdf", uploader(w));
@@ -193,11 +285,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const sha = (req.params as { sha: string }).sha;
     if (!/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(404, "not_found");
     if (!(await seesBlob(pool, w.viewer as Viewer, sha, uploader(w)))) throw new HttpError(404, "not_found");
+    if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const meta = await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [sha]);
     if (!meta.rows[0]) throw new HttpError(404, "not_found");
-    const chunks = await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha]);
-    reply.header("content-type", meta.rows[0].mime).header("cache-control", "private, max-age=86400, immutable").header("x-content-type-options", "nosniff").header("content-disposition", "inline");
-    return Buffer.concat(chunks.rows.map((r) => r.bytes));
+    // a few downloads at once, each streamed chunk by chunk; the browser keeps no copy of a document after the page
+    if (downloads >= 16) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
+    downloads++;
+    const body = blobStream(pool, sha);
+    let done = false;
+    const free = () => { if (!done) { done = true; downloads--; } };
+    body.on("end", free); body.on("close", free); body.on("error", free);
+    reply.header("content-type", meta.rows[0].mime).header("content-length", String(meta.rows[0].size)).header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("content-disposition", "inline");
+    return reply.send(body);
   });
 
   // a bank document set as one PDF, made by Sila from the documents' own files (server/src/pdf/bank-set.ts). Whoever
@@ -212,23 +311,20 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const mine = (await projection(pool, w.viewer as Viewer, { files: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
     let sha = mine.pdf?.sha256;
-    if (!sha) {
+    if (!sha) sha = await building(`set:${id}`, async () => {
       const all = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
+      await joinable(set.docs);
       const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", "sila");
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
       const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
-      sha = out.result as string;
       if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
-    }
-    const file = await readBlob(pool, sha);
-    if (!file) throw new HttpError(404, "not_found");
-    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}.pdf"`)
-      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
-    return file.bytes;
+      return out.result as string;
+    });
+    return servePdf(reply, sha, `${id}.pdf`);
   });
 
   // the filing package the broker attaches in MicroClear, as one PDF made by Sila (server/src/pdf/filing.ts): for the
@@ -245,20 +341,17 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
     let sha = s.declaration.package?.report === report ? s.declaration.package.sha256 : undefined;
-    if (!sha) {
+    if (!sha) sha = await building(`pkg:${id}:${report}`, async () => {
+      await joinable(s.docs);
       const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", "sila");
       const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
-      sha = out.result as string;
       if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
-    }
-    const file = await readBlob(pool, sha);
-    if (!file) throw new HttpError(404, "not_found");
-    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${report}.pdf"`)
-      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
-    return file.bytes;
+      return out.result as string;
+    });
+    return servePdf(reply, sha, `${report}.pdf`);
   });
 
   // a post's integrity brief for a month, kept by Sila (server/src/ops/briefs.ts): for those whose state carries it
@@ -268,11 +361,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!/^BRF-[A-Z]{2,20}-\d{4}-\d{2}$/.test(id)) throw new HttpError(404, "not_found");
     const seen = await briefsSeen(pool, w.viewer as Viewer);
     const brief = seen ? (await pool.query<{ data: Brief }>(`select data from briefs where id = $${seen[1].length + 1} and (${seen[0]})`, [...seen[1], id])).rows[0]?.data : undefined;
-    const file = brief && await readBlob(pool, brief.pdf.sha256);
-    if (!brief || !file) throw new HttpError(404, "not_found");
-    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}.pdf"`)
-      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", brief.pdf.sha256);
-    return file.bytes;
+    if (!brief) throw new HttpError(404, "not_found");
+    return servePdf(reply, brief.pdf.sha256, `${id}.pdf`);
   });
 
   // ---------------------------------------------------------------- reference data

@@ -33,6 +33,8 @@ let n = 0;
     const mail = s.mails.find((m) => m.to === org.id);
     ok(org && !org.member && mail && mail.href === `/register/?invite=${org.id}`, "invitation e-mailed with a sign-up link");
     await go(`/broker/clients/?id=${org.id}`); await shot("brk-client-invited");
+    // a new one-time link is made only when the broker asks for it, not each time the profile opens
+    await p.getByRole("button", { name: "Send the link yourself" }).click(); await p.waitForTimeout(300);
     const wa = await p.getByRole("link", { name: "WhatsApp" }).getAttribute("href").catch(() => "");
     ok(await p.getByText("Invited", { exact: true }).isVisible() && wa.includes(encodeURIComponent(`/register/?invite=${org.id}`)), "client profile: invited, their invitation link to send");
     // 2. the client opens the invitation and registers

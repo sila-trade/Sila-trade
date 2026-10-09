@@ -201,8 +201,8 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
     await pool.query(`insert into screened (subject, org, name, lists, matches, at) values ($1, $2, $3, $4, $5, now())
       on conflict (subject) do update set org = $2, name = $3, lists = $4, matches = $5, at = now()`, [s.subject, s.org, s.names.join(" | "), version, hits.length]);
   }
-  // everyone's screens show when the companies in view were last screened
-  publish?.({ orgs: ["*"], shipments: [] });
+  // the screens that show these companies (theirs, and Sila's) hear they were screened; nobody else refetches for it
+  publish?.({ orgs: ["sila", ...new Set(due.map((s) => s.org))], shipments: [] });
   return { screened: due.length, raised };
 }
 

@@ -23,6 +23,10 @@ concurrency:
   group: scenario-${{ github.ref }}
   cancel-in-progress: true
 
+# the token reads the repository and nothing more
+permissions:
+  contents: read
+
 jobs:
   scenario:
     runs-on: ubuntu-latest
@@ -39,15 +43,16 @@ jobs:
           --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_scenario
-      APP_SECRET: ci-only-secret-ci-only-secret-0123456789abcdef
+      APP_SECRET: ci-only-secret-ci-only-secret-0123456789abcdef  # secret-scan: test
       PUBLIC_URL: http://localhost:8080
       TEST_ROUTES: "true"
       NODE_ENV: development
       KEYCLOAK_URL: http://localhost:8180
-      KEYCLOAK_CLIENT_SECRET: sila-test-client-secret-0001
-      KEYCLOAK_ADMIN_CLIENT_SECRET: sila-test-admin-secret-0001
+      KEYCLOAK_CLIENT_SECRET: sila-test-client-secret-0001  # secret-scan: test
+      KEYCLOAK_ADMIN_CLIENT_SECRET: sila-test-admin-secret-0001  # secret-scan: test
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: 22

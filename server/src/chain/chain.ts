@@ -66,6 +66,9 @@ export const docId = (id: string): Hex => keccak256(stringToHex(`sila:doc:${id}`
 export const blId = (stay: string): Hex => keccak256(stringToHex(`sila:ebl:${stay}`));
 /** The file's SHA-256 (a document's fingerprint is one), or the SHA-256 of what Sila recorded when there was no file. */
 export const digestOf = (fp: string): Hex => (/^[0-9a-f]{64}$/i.test(fp) ? `0x${fp.toLowerCase()}` : `0x${createHash("sha256").update(fp).digest("hex")}`);
+/** What the public chain carries for a document: never the file's own SHA-256 (the key to its details on Sila's
+ *  verifier), but SHA-256("sila:chain:doc:v1" || SHA-256(file)), which whoever holds the file can still work out. */
+export const chainDigest = (fp: string): Hex => `0x${createHash("sha256").update("sila:chain:doc:v1").update(Buffer.from(digestOf(fp).slice(2), "hex")).digest("hex")}`;
 const docType = (t: string): Hex => stringToHex(t, { size: 16 });
 const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 const ZERO32 = `0x${"0".repeat(64)}` as Hex;
@@ -135,7 +138,7 @@ async function queue(pool: Pool, ch: Records): Promise<number> {
           if (!d?.fingerprint) continue;
           const token = tokenOf(ch, x.doc, act.from, x.to);
           if ((await client.query("select 1 from chain_tokens where token = $1", [token])).rowCount) continue;
-          fresh.push({ doc: x.doc, to: x.to, digest: digestOf(d.fingerprint), type: d.type });
+          fresh.push({ doc: x.doc, to: x.to, digest: chainDigest(d.fingerprint), type: d.type });
         }
         if (!fresh.length) continue;
         // an act that reached more companies later (the importer appointed a broker) is sent again with the new ones
@@ -151,7 +154,7 @@ async function queue(pool: Pool, ch: Records): Promise<number> {
         for (const m of titleMoves(st, s, id)) {
           const r = await client.query("insert into chain_acts (id, kind, shipment, ref, from_org, by_person, payload) values ($1, 'title', $2, $3, $4, $5, $6) on conflict do nothing",
             [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : "sila", m.kind === "arrive" ? null : m.person ?? null,
-              { move: m, ...(m.kind !== "move" || m.amended ? { digest: digestOf(st.docs[id].fingerprint) } : {}) }]);
+              { move: m, ...(m.kind !== "move" || m.amended ? { digest: chainDigest(st.docs[id].fingerprint) } : {}) }]);
           n += r.rowCount ?? 0;
         }
       }

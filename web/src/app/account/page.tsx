@@ -126,7 +126,7 @@ export default function Account() {
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <h2 className="text-[15px] font-semibold">{tx("Your data", "بياناتك")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{tx("Everything Sila holds about you, in one file: your account, sessions, signatures, the documents you sent and your messages.", "كل ما تحتفظ به صلة عنك في ملف واحد: حسابك وجلساتك وتوقيعاتك والمستندات التي أرسلتها ورسائلك.")}</p>
+            <p className="mt-1 text-[13px] text-muted">{tx("What Sila holds about you, in one file: your account and how you sign in, sessions, signatures, the documents you sent, your messages and notices, what you did in Sila and the e-mails it sent you.", "ما تحتفظ به صلة عنك في ملف واحد: حسابك وطريقة دخولك وجلساتك وتوقيعاتك والمستندات التي أرسلتها ورسائلك وإشعاراتك وما قمت به في صلة والرسائل التي أرسلتها إليك.")}</p>
           </div>
           <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّل")}</a>
         </Card>
@@ -146,10 +146,13 @@ function EmailCard({ current }: { current: string }) {
   const [sent, setSent] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const ok = !!v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) && v.trim().toLowerCase() !== current.toLowerCase();
+  // back from signing in again: the link went to the new address, or why not
+  const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("email")));
   const send = async () => {
     if (!v) return;
     setProblem(null);
-    try { await api("POST", "/api/auth/email", { email: v.trim() }); setSent(v.trim()); setV(null); }
+    // the person signs in again first (an open browser isn't them); the link goes out once they have
+    try { const r = await api<{ reauth: string }>("POST", "/api/auth/email", { email: v.trim() }); window.location.assign(r.reauth); }
     catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? tx("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان.") : problemText(e, tx)); }
   };
   return (
@@ -171,7 +174,8 @@ function EmailCard({ current }: { current: string }) {
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </div>
       )}
-      {sent && <div className="mt-3"><Done title={tx(`Open the link sent to ${sent}`, `افتح الرابط المرسل إلى ${sent}`)}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلك صلة على ${current}.`)}</p></Done></div>}
+      {(sent || back === "sent") && <div className="mt-3"><Done title={sent ? tx(`Open the link sent to ${sent}`, `افتح الرابط المرسل إلى ${sent}`) : tx("Open the link sent to the new address", "افتح الرابط المرسل إلى العنوان الجديد")}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلك صلة على ${current}.`)}</p></Done></div>}
+      {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّل الدخول مجدداً بحسابك لتغييره.")} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
     </Card>
   );

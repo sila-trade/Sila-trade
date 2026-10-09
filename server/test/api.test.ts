@@ -68,11 +68,16 @@ describe("registration", () => {
     const q = (await admin.call("GET", "/api/state")).json().state.verifications.filter((v: { org: string }) => v.org === org.id);
     expect(q.length).toBe(1);
   });
-  it("refuses a weak password and a taken e-mail", async () => {
+  it("refuses a weak password, and says nothing about whether an address has an account", async () => {
     const b = new Browser();
     const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "", email: "x@x.example", licence: "IL-1" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
-    expect((await b.call("POST", "/api/auth/register", { ...base, person: { ...base.person, email }, password: "another-long-password" })).json().error).toBe("email_taken");
+    // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
+    const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;
+    const taken = await b.call("POST", "/api/auth/register", { ...base, person: { ...base.person, email }, password: "another-long-password" });
+    expect([taken.statusCode, taken.json()]).toEqual([201, { verify: true }]);
+    expect((await pool.query("select count(*)::int as n from users")).rows[0].n).toBe(users);
+    expect((await pool.query("select payload->>'template' as t from outbox where kind = 'account' and ref = $1 order by id desc limit 1", [email])).rows[0].t).toBe("registerExisting");
     // nothing was left at Keycloak for the refused ones
     expect((await allKcUsers(config)).some((u) => u.email === "xavier@x.example")).toBe(false);
   });
@@ -239,6 +244,24 @@ describe("invitations", () => {
     // registered: there is no invitation left to send
     expect((await imp.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
   });
+  it("a brokerage two importers invited registers only from Sila's e-mail to its own mailbox, never from one importer's copied link", async () => {
+    const a = new Browser();
+    await a.login("fatima@gulfhorizon.com.kw");
+    const broker = (await a.cmd("inviteBroker", ["Ahmadi Clearing", "desk@ahmadi-clearing.example"])).json().result as string;
+    const copied = await a.call("POST", `/api/invitations/${broker}/link`);
+    expect(copied.statusCode, copied.body).toBe(200);
+    const copiedToken = decodeURIComponent(new URL(copied.json().url).searchParams.get("invite") ?? "");
+    // another importer invites the same brokerage: one record, and neither importer holds a link to it any more
+    const b = new Browser();
+    await b.login("talal@kap.com.kw");
+    expect((await b.cmd("inviteBroker", ["Ahmadi Clearing", "desk@ahmadi-clearing.example"])).json().result).toBe(broker);
+    expect((await new Browser().call("GET", `/api/auth/invite?token=${encodeURIComponent(copiedToken)}`)).statusCode).toBe(410);
+    expect((await b.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
+    expect((await a.call("POST", `/api/invitations/${broker}/link`)).statusCode).toBe(404);
+    // the e-mail Sila sent to the brokerage's own address still registers it
+    const href = (await pool.query<{ href: string }>("select data->>'href' as href from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].href;
+    expect((await new Browser().call("GET", `/api/auth/invite?token=${href.replace("/register/?invite=", "")}`)).json().kind).toBe("broker");
+  });
   it("an account someone made with an address but never confirmed doesn't catch that address's invitation", async () => {
     // someone registers with an address Sila will later invite, and never confirms it
     const squat = new Browser();
@@ -304,6 +327,40 @@ describe("request links", () => {
     expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
     expect((await s.call("GET", "/api/state")).statusCode).toBe(404);
+  });
+  it("someone signed in at another company only looks through a party's link: what they send from it isn't taken", async () => {
+    const imp = new Browser();
+    await imp.login("fatima@gulfhorizon.com.kw");
+    imp.link = "t-0412";
+    expect((await imp.call("GET", "/api/state")).statusCode).toBe(200);
+    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-9", issuedIn: "CN", form: "general" }]);
+    expect([sent.statusCode, sent.json().error]).toEqual([403, "preview_only"]);
+  });
+  it("a link stops working once its party is off the file, the file is cancelled, or a bank's space has closed", async () => {
+    const imp = new Browser();
+    await imp.login("talal@kap.com.kw");
+    const first = (await imp.cmd("inviteOrg", ["Chonburi Rubber Ltd", "TH", "sales@chonburi-rubber.example", "exporter"])).json().result as string;
+    const next = (await imp.cmd("inviteOrg", ["Rayong Rubber Ltd", "TH", "sales@rayong-rubber.example", "exporter"])).json().result as string;
+    const file = (await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: first, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }])).json().result as string;
+    const linkOf = async (org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string; state: string }[]).find((r) => r.shipment === file && r.to === org && r.state === "open")!.token;
+    const s = new Browser();
+    s.link = await linkOf(first);
+    expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
+    // the importer changes supplier: the first one's link opens nothing
+    expect((await imp.cmd("correctDetails", [file, { exporter: next }])).json().changed).toBe(true);
+    expect((await s.call("GET", "/api/state")).statusCode).toBe(404);
+    expect((await new Browser().call("POST", "/api/auth/claim", { link: s.link, name: "Someone" })).statusCode).toBe(404);
+    // the new supplier's works until the file is cancelled
+    s.link = await linkOf(next);
+    expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
+    expect((await imp.cmd("cancelShipment", [file, "The order fell through"])).json().changed).toBe(true);
+    expect((await s.call("GET", "/api/state")).json().error).toBe("file_cancelled");
+    // a bank's exchange space: open until the importer closes it
+    const bank = new Browser();
+    bank.link = "t-0415-bank";
+    expect((await bank.call("GET", "/api/state")).statusCode).toBe(200);
+    expect((await imp.cmd("closeBankSpace", ["SF-26-0415", "qibla"])).json().changed).toBe(true);
+    expect((await bank.call("GET", "/api/state")).json().error).toBe("link_closed");
   });
   it("an address guessing at links is held off; one working on real links is not", async () => {
     const s = new Browser();
@@ -498,6 +555,14 @@ describe("ledger", () => {
     const stranger = new Browser();
     await stranger.login("talal@kap.com.kw");
     expect((await stranger.call("GET", "/api/ledger/history/file:SF-26-0412")).statusCode).toBe(404);
+    // one document is no key to the rest of the story: the event before it is the file's parties' to read
+    const prev = proofs[0].event.body.prev as string;
+    expect((await anyone.call("GET", `/api/ledger/event/${prev}`)).statusCode).toBe(401);
+    expect((await stranger.call("GET", `/api/ledger/event/${prev}`)).statusCode).toBe(404);
+    expect((await imp.call("GET", `/api/ledger/event/${prev}`)).statusCode).toBe(200);
+    // a company's own history is its own seat's: not through a link it was sent
+    expect((await s.call("GET", "/api/ledger/history/org:ningbo")).statusCode).toBe(404);
+    expect((await imp.call("GET", "/api/ledger/history/org:gulf")).statusCode).toBe(200);
     expect((await admin.call("GET", "/api/ledger/check")).json().problems).toEqual([]);
     expect((await imp.call("GET", "/api/ledger/check")).statusCode).toBe(403);
   });

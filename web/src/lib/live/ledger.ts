@@ -50,18 +50,31 @@ export type HistoryCheck = {
 
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
-export async function checkHistory(history: string, shown: { seq: number; at: string; action: { en: string }; hash: string }[]): Promise<HistoryCheck> {
+export async function checkHistory(history: string, shown: { seq: number; at: string; action: { en: string }; hash: string; withheld?: boolean }[]): Promise<HistoryCheck> {
   const base = { shown: shown.length, recorded: 0, anchored: 0, waiting: 0 };
-  // the steps on screen: each one's fingerprint is SHA-256 of the one before, its time and what happened
+  // the steps on screen: each one's fingerprint is SHA-256 of the one before, its time and what happened (a step whose
+  // words are the sale's and its banks' alone is shown without them: its own fingerprint is taken as kept, and the
+  // next step's still links to it)
   for (let i = 0; i < shown.length; i++) {
     const e = shown[i];
     if (i === 0 && e.seq !== 1) continue; // a history that starts on another platform: checked from its next step
+    if (e.withheld) continue;
     const prev = i === 0 ? "0".repeat(64) : shown[i - 1].hash;
     if (hexOf(sha256(new TextEncoder().encode(prev + e.at + e.action.en))) !== e.hash) return { ok: false, ...base, why: `step ${e.seq} doesn't give its fingerprint` };
   }
   // the evidence ledger's events for the file, link by link
+  // the history comes in pages: all of them, then checked link by link from its first event
+  const pages = async () => {
+    const all: { hash: string; body: EventBody; batch: number | null }[] = [];
+    for (let after = 0; ;) {
+      const p = await api<{ events: typeof all; next: number | null }>("GET", `/api/ledger/history/${encodeURIComponent(history)}?after=${after}`);
+      all.push(...p.events);
+      if (p.next === null || p.next === undefined) return { events: all };
+      after = p.next;
+    }
+  };
   const [{ events }, chain] = await Promise.all([
-    api<{ events: { hash: string; body: EventBody; batch: number | null }[] }>("GET", `/api/ledger/history/${encodeURIComponent(history)}`),
+    pages(),
     api<{ rpc: string | null; explorer: string | null }>("GET", "/api/ledger/chain"),
   ]);
   const linked = verifyChain(events);

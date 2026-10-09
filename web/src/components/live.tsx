@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { CircleAlert, LoaderCircle, X } from "lucide-react";
 import { LIVE } from "@/lib/mode";
 import { ensureState, stateReady, subscribeReady } from "@/lib/live/state";
-import { setLink } from "@/lib/live/api";
+import { ApiError, setLink } from "@/lib/live/api";
 import { PROBLEM } from "@/lib/problems";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "./i18n-provider";
@@ -47,11 +47,12 @@ export function LiveErrors() {
 /** Live mode on a request link's page: the link's one file, loaded as that party. True once it is here. */
 export function useLinkState(token: string) {
   const ready = useLiveReady();
-  const [failed, setFailed] = useState(false);
+  // why the link opened nothing: the server's code (a link that ended, a cancelled shipment), or "failed"
+  const [failed, setFailed] = useState<string | false>(false);
   useEffect(() => {
     if (!LIVE || !token) return;
     setLink(token);
-    void ensureState().catch(() => setFailed(true));
+    void ensureState().catch((e: unknown) => setFailed(e instanceof ApiError ? e.code : "failed"));
   }, [token]);
   return { ready: !LIVE || ready, failed };
 }

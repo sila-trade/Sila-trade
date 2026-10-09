@@ -6,6 +6,8 @@ import { keycloakOn } from "../auth/accounts";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
 import { loadScenario } from "../core/fixtures";
+import { tx } from "../db/q";
+import { GUARDED } from "../ops/starting-points";
 
 // Test-only routes, for the end-to-end suite against a live server: put the database back to a scenario, and read the
 // last e-mail sent to an address (there is no mailbox in tests). Refused in production (config.ts).
@@ -19,11 +21,13 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       staff: z.object({ email: z.string().email(), name: z.string().min(1), username: z.string().optional(), password: z.string().min(12) }).optional(),
     }).parse(req.body ?? {});
     // the tariff stays: it is what production starts from too, not part of a scenario
-    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'audit' and tablename not like 'ref\\_tariff\\_%'")).rows.map((r) => r.tablename);
-    await pool.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
-    await pool.query("alter table audit disable trigger audit_append_only");
-    await pool.query("delete from audit");
-    await pool.query("alter table audit enable trigger audit_append_only");
+    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename not like 'ref\\_tariff\\_%'")).rows.map((r) => r.tablename);
+    // the evidence's guards are lifted for this one transaction
+    await tx(pool, async (c) => {
+      for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
+      await c.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
+      for (const t of GUARDED) await c.query(`alter table "${t}" enable trigger user`);
+    });
     await pool.query("alter sequence file_seq restart with 1001");
     // and every sign-in at Keycloak, but Sila's own clients' service accounts
     if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);

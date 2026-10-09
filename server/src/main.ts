@@ -12,9 +12,11 @@ import { benchmarksFrom, refreshBenchmarks } from "./reference/comtrade";
 import { importTariff } from "./reference/tariff";
 import { fxFrom, installRates, refreshRates } from "./reference/fx";
 import { publishRules } from "./reference/rules";
-import { drainOutbox } from "./mail/outbox";
+import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
+import { sweepSignatures } from "./auth/signing";
+import { sweepBlobs } from "./core/blobs";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
@@ -215,7 +217,10 @@ if (config.ROLE !== "web") {
   void round();
   bus.onMail(() => { void work(); void transfers(); void reads(); });
   const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); } }, 5_000);
-  const sweep = setInterval(() => { if (awake()) { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); } }, 3_600_000);
+  const sweep = setInterval(() => {
+    if (!awake()) return;
+    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs]) void f(pool).catch(() => {});
+  }, 3_600_000);
   // resting, the day's jobs still run: a short window every six hours, each job once as it opens
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
     if (!windowOpens() || awake()) return;

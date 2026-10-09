@@ -8,7 +8,7 @@
 #
 # Uploaded files are untrusted: at most MAX_BYTES and MAX_PAGES, one file at a time, and only the bearer of OCR_TOKEN
 # (when set) is served.
-import json, os, sys, threading, time
+import hmac, io, json, math, os, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -19,6 +19,8 @@ MAX_BYTES = int(os.environ.get("OCR_MAX_BYTES", 25 * 1024 * 1024))
 MAX_PAGES = int(os.environ.get("OCR_MAX_PAGES", 12))
 DPI = int(os.environ.get("OCR_DPI", 200))
 TOKEN = os.environ.get("OCR_TOKEN", "")
+# what one page is rendered at, at most: a page of any size reads at about 200 dpi on A3, never a vast canvas
+MAX_PIXELS = int(os.environ.get("OCR_MAX_PIXELS", 16_000_000))
 engine = RapidOCR()
 one_at_a_time = threading.Semaphore(1)
 
@@ -27,13 +29,20 @@ def read(data: bytes, pages: list[int] | None):
     doc = pymupdf.open(stream=data)
     image = not doc.is_pdf
     if image:
+        # an image's declared size, read from its header before anything is decoded
+        from PIL import Image
+        w, h = Image.open(io.BytesIO(data)).size
+        if w * h > 4 * MAX_PIXELS:
+            raise ValueError("image too large")
         doc = pymupdf.open("pdf", doc.convert_to_pdf())
     words, n = [], doc.page_count
     for no in range(1, min(n, MAX_PAGES) + 1):
         if pages and no not in pages:
             continue
         page = doc[no - 1]
-        pix = page.get_pixmap(dpi=DPI)
+        r = page.rect
+        zoom = min(DPI / 72, math.sqrt(MAX_PIXELS / max(1.0, r.width * r.height)))
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
         out = engine(pix.tobytes("png"))
         if out.boxes is None:
             continue
@@ -67,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path != "/ocr":
             return self.reply(404, {"error": "not_found"})
-        if TOKEN and self.headers.get("Authorization") != f"Bearer {TOKEN}":
+        if TOKEN and not hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {TOKEN}".encode()):
             return self.reply(401, {"error": "unauthorized"})
         size = int(self.headers.get("Content-Length") or 0)
         if size <= 0 or size > MAX_BYTES:
@@ -92,4 +101,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8090))
-    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    # never open to anyone: a token always, unless the service listens only on this machine
+    bind = os.environ.get("OCR_BIND", "0.0.0.0")
+    if not TOKEN and bind != "127.0.0.1":
+        sys.exit("OCR_TOKEN is required (or OCR_BIND=127.0.0.1)")
+    ThreadingHTTPServer((bind, port), Handler).serve_forever()

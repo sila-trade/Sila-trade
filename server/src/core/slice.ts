@@ -203,7 +203,9 @@ export class Slice {
     if (need.digests) {
       const people = await this.rows("people", "not \"left\" and email is not null", []);
       await this.orgs([...new Set(people.map((r) => (r.data as { org: string }).org))]);
-      await this.rows("notices", "not read and at > now() - interval '3 days'", []);
+      // the newest unread of each recipient's (an e-mail lists twelve and says how many more), never every one there is
+      await this.rows("notices", `id in (select id from (select id, row_number() over (partition by org, ws, person, post order by at desc) as rn
+        from notices where not read and at > now() - interval '3 days') x where rn <= 50)`, []);
       await this.filesWhere("shared and not cancelled and eta > now() - interval '1 day' and eta < now() + interval '31 days'", []);
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);

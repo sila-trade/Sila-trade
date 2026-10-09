@@ -8,7 +8,8 @@ import { execute, type Caller } from "../core/execute";
 import { Slice } from "../core/slice";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
-import { sniff } from "../lib/sniff";
+import { admissible } from "../lib/scan";
+import { eblReady } from "@core/policy";
 import { checksum, publicKeyFrom, sha256, signerFrom, verify, type Alg, type Signer } from "./jws";
 import { check } from "./schema";
 import { silaCodes, transportDocument, type IdentifyingCode, type TD } from "./td";
@@ -20,7 +21,8 @@ import { silaCodes, transportDocument, type IdentifyingCode, type TD } from "./t
 // status. Sila is a receiver (/v3/envelopes) and a sender (deliver).
 
 export type Partner = { id: string; kind: string; name: string; platform: string | null; org: string | null; baseUrl: string | null; keys: { kid: string; jwk: Record<string, unknown> }[]; outboundSealed: string | null };
-export type DcsaCtx = { platform: string; signer: Signer; secret: string; publish?: (c: Change) => void };
+/** `clamav`: the antivirus every file a partner sends goes through, as an upload does */
+export type DcsaCtx = { platform: string; signer: Signer; secret: string; publish?: (c: Change) => void; clamav?: string };
 type Envelope = { transportDocument: TD; envelopeManifestSignedContent: string; envelopeTransferChain: string[] };
 type DocMeta = { name: string; size: number; mediaType: string; documentChecksum: string };
 type Manifest = { transportDocumentChecksum: string; lastEnvelopeTransferChainEntrySignedContentChecksum: string; eBLVisualisationByCarrier?: DocMeta; supportingDocuments?: DocMeta[] };
@@ -45,7 +47,7 @@ const MAX_DOCUMENT = 25 * 1024 * 1024;
 export async function dcsaFrom(config: Config, publish?: (c: Change) => void): Promise<DcsaCtx | null> {
   if (!config.DCSA_PLATFORM || !config.DCSA_SIGNING_KEY) return null;
   const raw = config.DCSA_SIGNING_KEY.includes("BEGIN") ? config.DCSA_SIGNING_KEY : Buffer.from(config.DCSA_SIGNING_KEY, "base64").toString("utf8");
-  return { platform: config.DCSA_PLATFORM, signer: await signerFrom(raw.replace(/\\n/g, "\n"), config.DCSA_SIGNING_ALG as Alg), secret: config.APP_SECRET, publish };
+  return { platform: config.DCSA_PLATFORM, signer: await signerFrom(raw.replace(/\\n/g, "\n"), config.DCSA_SIGNING_ALG as Alg), secret: config.APP_SECRET, publish, clamav: config.CLAMAV };
 }
 
 const partnerRow = (r: Record<string, unknown>): Partner => ({ id: r.id as string, kind: r.kind as string, name: r.name as string, platform: (r.platform as string) ?? null, org: (r.org as string) ?? null, baseUrl: (r.base_url as string) ?? null, keys: (r.keys as Partner["keys"]) ?? [], outboundSealed: (r.outbound_sealed as string) ?? null });
@@ -71,14 +73,18 @@ function keysOf(pool: Pool, ctx: DcsaCtx) {
     return k ? (await publicKeyFrom(k.jwk as never, ((k.jwk as { alg?: Alg }).alg ?? "RS256"))).key : null;
   };
 }
-/** Any registered key by its id: the platform's own first, then the carriers registered with Sila. */
+/**
+ * An issuance manifest's key by its id: the issuing platform's own, or a carrier's registered with Sila. `by` names
+ * the carrier on Sila whose own key it was, the only case where the manifest speaks for a carrier Sila knows.
+ */
 class Unknown extends Error {}
-function anyKey(pool: Pool, ctx: DcsaCtx, platform: string) {
+function manifestKey(pool: Pool, ctx: DcsaCtx, platform: string, by: { carrier?: string }) {
   return async (kid: string) => {
     const own = await keysOf(pool, ctx)(platform)(kid);
     if (own) return own;
-    const r = (await pool.query<{ jwk: Record<string, unknown> }>("select k->'jwk' as jwk from dcsa_partners p, jsonb_array_elements(p.keys) k where k->>'kid' = $1 limit 1", [kid])).rows[0];
+    const r = (await pool.query<{ org: string | null; jwk: Record<string, unknown> }>("select p.org, k->'jwk' as jwk from dcsa_partners p, jsonb_array_elements(p.keys) k where k->>'kid' = $1 and p.kind = 'carrier' limit 1", [kid])).rows[0];
     if (!r) throw new Unknown(kid);
+    if (r.org) by.carrier = r.org;
     return (await publicKeyFrom(r.jwk as never, ((r.jwk as { alg?: Alg }).alg ?? "RS256"))).key;
   };
 }
@@ -165,6 +171,8 @@ export async function startTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner, 
   // every entry, signed by the platform that wrote it, linked to the one before and to this transport document
   let prev: string | undefined, entry: Entry | undefined;
   const sums: string[] = [];
+  // the carrier on Sila the transport document names, when its own key signed the issuance manifest
+  const signedBy: { carrier?: string } = {};
   for (const [i, jws] of env.envelopeTransferChain.entries()) {
     let e: Entry;
     try {
@@ -178,7 +186,7 @@ export async function startTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner, 
       if (!e.issuanceManifestSignedContent || e.transactions[0]?.actionCode !== "ISSUE") return reject("BENV", "the first entry must carry the issuance manifest and start with ISSUE");
       // the issuance manifest is the carrier's: checked against its key when the carrier is registered here
       if (payloadOf<{ documentChecksum?: string }>(e.issuanceManifestSignedContent).documentChecksum !== tdSum) return reject("BENV", "the issuance manifest is for another transport document");
-      try { await verify(e.issuanceManifestSignedContent, anyKey(pool, ctx, e.eblPlatform)); }
+      try { await verify(e.issuanceManifestSignedContent, manifestKey(pool, ctx, e.eblPlatform, signedBy)); }
       catch (err) { if (!(err instanceof Unknown)) return reject("BSIG", `issuance manifest: ${(err as Error).message}`); }
     } else if (e.transactions.some((t) => t.actionCode === "ISSUE")) return reject("BENV", `transfer chain entry ${i + 1} issues the eBL again`);
     prev = sha256(jws); sums.push(prev); entry = e;
@@ -187,8 +195,11 @@ export async function startTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner, 
   const odd = entry!.transactions.find((t) => !TAKEN.has(t.actionCode));
   if (odd) return reject("BENV", `${odd.actionCode} isn't taken over PINT on this platform`);
   const holder = possessor(ctx, entry!);
-  const org = holder ? (await pool.query<{ ok: boolean }>("select coalesce((data->>'suspended')::boolean, false) = false as ok from orgs where id = $1 and kind = 'trading'", [holder])).rows[0] : undefined;
-  if (!org?.ok) return reject("BENV", "the recipient isn't a company that can receive eBLs on this platform");
+  // the same test as receiver validation: a verified trading company, not suspended or held
+  const org = holder ? (await pool.query<{ data: Org }>("select data from orgs where id = $1 and kind = 'trading'", [holder])).rows[0]?.data : undefined;
+  if (!org || !eblReady({ orgs: { [org.id]: org } }, org.id)) return reject("BENV", "the recipient isn't a company that can receive eBLs on this platform");
+  const code = String((env.transportDocument as { carrierCode?: unknown }).carrierCode ?? "");
+  const carrierOrg = signedBy.carrier && code && (await pool.query("select 1 from orgs where id = $1 and data->'carrier'->>'code' = $2", [signedBy.carrier, code])).rowCount ? signedBy.carrier : undefined;
 
   // the same envelope again
   const seen = (await pool.query("select 1 from dcsa_envelopes where last_entry_checksum = $1 and direction = 'in' and state = 'accepted'", [lastSum])).rowCount;
@@ -200,15 +211,16 @@ export async function startTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner, 
   await pool.query("update dcsa_envelopes set state = 'superseded', updated_at = now() where direction = 'in' and partner = $1 and td_checksum = $2 and state = 'started'", [partner.id, tdSum]);
   if (docsOf(manifest).some((d) => d.size > MAX_DOCUMENT)) return reject("BENV", "a document is larger than this platform takes (25 MB)");
   const wanted = docsOf(manifest).map((d) => d.documentChecksum);
-  const have = new Set((await pool.query<{ sha256: string }>("select sha256 from blobs where sha256 = any($1)", [wanted])).rows.map((r) => r.sha256));
+  // only what this partner itself delivered before counts as here: a checksum is no proof of holding the file
+  const have = new Set((await pool.query<{ sha256: string }>("select sha256 from blob_uploads where sha256 = any($1) and by = $2", [wanted, `dcsa:${partner.id}`])).rows.map((r) => r.sha256));
   const missing = [...new Set(wanted.filter((c) => !have.has(c)))];
   const reference = randomUUID();
   await pool.query("insert into dcsa_envelopes (reference, direction, partner, td_checksum, last_entry_checksum, envelope, missing, state) values ($1, 'in', $2, $3, $4, $5, $6, 'started')",
-    [reference, partner.id, tdSum, lastSum, { ...env, manifest }, missing]);
+    [reference, partner.id, tdSum, lastSum, { ...env, manifest, ...(carrierOrg ? { carrierOrg } : {}) }, missing]);
   return { status: 201, json: { envelopeReference: reference, transportDocumentChecksum: tdSum, lastEnvelopeTransferChainEntrySignedContentChecksum: lastSum, missingAdditionalDocumentChecksums: missing } };
 }
 
-type InRow = { envelope: Envelope & { manifest: Manifest }; missing: string[]; state: string; last_entry_checksum: string; td_checksum: string; response: { signed?: string; code?: Code } | null };
+type InRow = { envelope: Envelope & { manifest: Manifest; carrierOrg?: string }; missing: string[]; state: string; last_entry_checksum: string; td_checksum: string; response: { signed?: string; code?: Code } | null };
 const inbound = async (pool: Pool, partner: Partner, reference: string) => (await pool.query<InRow>(
   "select envelope, missing, state, last_entry_checksum, td_checksum, response from dcsa_envelopes where reference = $1 and partner = $2 and direction = 'in'", [reference, partner.id])).rows[0];
 
@@ -222,14 +234,17 @@ export async function putDocument(pool: Pool, ctx: DcsaCtx, partner: Partner, re
   if (typeof body !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(body)) return { status: 400, error: "the body is the document in base64, as a JSON string" };
   const bytes = Buffer.from(body, "base64");
   if (bytes.length !== meta.size || sha256(bytes) !== sum) return incd("the document doesn't match its checksum or size");
-  // kept as what its bytes are, never as the media type it claims: anything else is only ever downloaded
-  const mime = sniff(bytes) ?? "application/octet-stream";
+  // kept as what its bytes are, never as the media type it claims, and checked as any upload is
+  const ok = await admissible(bytes, ctx.clamav);
+  if (!ok.ok) return ok.code === "scan_unavailable" ? { status: 503, error: "the document can't be scanned right now; send it again shortly" } : incd("the document isn't a plain PDF or image, or the antivirus refused it");
+  const mime = ok.mime;
   const CHUNK = 512 * 1024;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sum, bytes.length, mime, `dcsa:${partner.id}`]);
     if (ins.rowCount) for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sum, seq, bytes.subarray(i, i + CHUNK)]);
+    await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [sum, `dcsa:${partner.id}`]);
     await client.query("update dcsa_envelopes set missing = array_remove(missing, $2), updated_at = now() where reference = $1", [reference, sum]);
     await client.query("COMMIT");
   } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
@@ -262,13 +277,14 @@ export async function finishTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner,
     at: new Date(Number.isNaN(Date.parse(t.actionDateTime)) ? Date.now() : t.actionDateTime).toISOString(),
   }))).slice(-200);
   const visual = env.manifest.eBLVisualisationByCarrier;
-  const blob = visual ? (await pool.query<{ mime: string }>("select mime from blobs where sha256 = $1", [visual.documentChecksum])).rows[0] : undefined;
+  const blob = visual ? (await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [visual.documentChecksum])).rows[0] : undefined;
   const td = env.transportDocument as Record<string, any>;
   const out = await execute(pool, SYSTEM, "receiveEbl", [{
     ...tdFields(ctx, env.transportDocument), holder, platform: entries[0].eblPlatform, td: row.td_checksum,
-    carrier: { name: String(td.documentParties?.issuingParty?.partyName ?? td.carrierCode ?? "").slice(0, 70), code: td.carrierCode ? String(td.carrierCode).slice(0, 4) : undefined, provider: td.carrierCodeListProvider === "NMFTA" ? "NMFTA" : "SMDG" },
+    // a carrier on Sila only when its own key signed the issuance; otherwise one known by the name the document gives
+    carrier: { name: String(td.documentParties?.issuingParty?.partyName ?? td.carrierCode ?? "").slice(0, 70), code: env.carrierOrg && td.carrierCode ? String(td.carrierCode).slice(0, 4) : undefined, provider: td.carrierCodeListProvider === "NMFTA" ? "NMFTA" : "SMDG" },
     history, ...(carrierParty(entries) ? { carrierParty: carrierParty(entries) } : {}),
-    ...(visual && blob ? { file: { name: visual.name.slice(0, 255), size: visual.size, sha256: visual.documentChecksum, mime: blob.mime } } : {}),
+    ...(visual && blob && Number(blob.size) === visual.size ? { file: { name: visual.name.slice(0, 255), size: visual.size, sha256: visual.documentChecksum, mime: blob.mime } } : {}),
   }], `pint-in:${reference}`);
   if (out.changed) ctx.publish?.({ orgs: out.orgs, shipments: out.shipments });
   const docId = out.result as string | null;
@@ -435,13 +451,13 @@ export async function deliver(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: 
   };
   const signedIn = async (res: Response) => {
     if (![200, 409, 422].includes(res.status)) return undefined;
-    const t = (await res.text()).trim();
+    const t = (await small(res)).trim();
     try { const v = JSON.parse(t); return typeof v === "string" ? v : undefined; } catch { return /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? t : undefined; }
   };
 
   let res = await call("POST", "/v3/envelopes", row.envelope);
   if (res.status === 201) {
-    const started = (await res.json()) as { envelopeReference?: string; missingAdditionalDocumentChecksums?: string[] };
+    const started = JSON.parse(await small(res)) as { envelopeReference?: string; missingAdditionalDocumentChecksums?: string[] };
     if (!started.envelopeReference) throw new Retry("the start had no envelope reference");
     const theirs = encodeURIComponent(started.envelopeReference);
     for (const sum of started.missingAdditionalDocumentChecksums ?? []) {
@@ -469,6 +485,23 @@ export async function deliver(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: 
   return end("rejected", false, code, { signed, response });
 }
 
+/** A partner's answer, read up to 1 MB: anything longer is no answer this platform takes. */
+async function small(res: Response, max = 1024 * 1024): Promise<string> {
+  if (Number(res.headers.get("content-length") ?? 0) > max) throw new Retry("the answer is larger than this platform reads");
+  const reader = res.body?.getReader();
+  if (!reader) return "";
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) { await reader.cancel(); throw new Retry("the answer is larger than this platform reads"); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts).toString("utf8");
+}
+
 /** Ask another platform for the name behind a party code before sending an eBL there. */
 export async function askReceiver(pool: Pool, ctx: DcsaCtx, platform: string, code: IdentifyingCode, fetcher: typeof fetch = fetch): Promise<{ partyName: string } | null> {
   const partner = await partnerByPlatform(pool, platform);
@@ -479,7 +512,7 @@ export async function askReceiver(pool: Pool, ctx: DcsaCtx, platform: string, co
     body: JSON.stringify(code),
   }).catch(() => null);
   if (!res || res.status !== 200) return null;
-  const body = await res.json().catch(() => null);
+  const body = await small(res).then((t) => JSON.parse(t) as unknown, () => null);
   return body && !check("pint", "ReceiverValidationResponse", body).length ? { partyName: (body as { partyName: string }).partyName } : null;
 }
 

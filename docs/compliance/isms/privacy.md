@@ -28,7 +28,7 @@ period customs and AML law ask of the parties for their records, unless a compan
 
 | Right | How |
 |---|---|
-| Access and portability (Art. 15, 20) | Self-service: Account → Your data → Download (`GET /api/auth/my-data`): the account, seats, sessions, signatures, passkeys, in JSON. Anything more on request |
+| Access and portability (Art. 15, 20) | Self-service: Account → Your data → Download (`GET /api/auth/my-data`), in JSON: the account, seats, sessions, signatures, documents sent, messages written, the chain signing keys of their seats, how they sign in (kinds and names from Keycloak, never a secret), notices addressed to them, the commands they sent (without their contents) and the e-mails Sila sent them (what and when, without links). Anything more on request |
 | Rectification (Art. 16) | Name and language in the account; a seat's role by the company's admin; anything else on request |
 | Erasure (Art. 17) | On request. The account is closed and the person's name and e-mail removed wherever they are not part of a trade record; what is part of one is kept for its period (Art. 17(3)(b), (e)) and the person is told so. The chain holds no personal data |
 | Objection and restriction (Art. 18, 21) | On request, to screening and due diligence included; weighed against the users' legal obligations |

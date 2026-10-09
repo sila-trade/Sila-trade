@@ -6,7 +6,7 @@ import { clients } from "../ledger/anchor";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
 import { opsStatus, type Jobs } from "../ops/status";
-import { connectGmail, consentState, consentUrl, gmailLink, stateOk } from "../mail/gmail";
+import { connectGmail, consentUrl, gmailLink, pendingConsent, spendConsent, stateOk } from "../mail/gmail";
 
 // Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and the names of what is stuck);
 // Sila's admin sees each check in detail at `/api/ops`, and how Sila's e-mail goes out at `/api/admin/mail`, where it
@@ -16,8 +16,19 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   const route = (method: "GET", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
 
+  // the public probe answers from one look every 30 seconds, however often it is asked (and never wakes the database
+  // more often than that); Sila's own view below looks each time
+  let probed: { at: number; p: ReturnType<typeof opsStatus> } | null = null;
+  const probe = () => {
+    if (!probed || Date.now() - probed.at > 30_000) {
+      const p = opsStatus(pool, config, jobs);
+      probed = { at: Date.now(), p };
+      p.catch(() => { if (probed?.p === p) probed = null; });
+    }
+    return probed.p;
+  };
   route("GET", "/api/health/jobs", async (_req, reply) => {
-    const s = await opsStatus(pool, config, jobs);
+    const s = await probe();
     reply.header("cache-control", "no-store");
     if (!s.ok) reply.code(503);
     return { ok: s.ok, stuck: s.checks.filter((c) => !c.ok).map((c) => c.name) };
@@ -68,7 +79,8 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
 
   // connecting the Gmail account: to Google's consent page and back. Signed out, the link signs in first and comes back
   // here; the return from Google is the admin's by the state it signed when it left (a browser that drops the session
-  // cookie on the way back, or another browser altogether, still connects it, within the state's fifteen minutes)
+  // cookie on the way back, or another browser altogether, still connects it, within the state's fifteen minutes and
+  // once)
   route("GET", "/api/admin/gmail/start", async (req, reply) => {
     let v;
     try { v = await admin(req); } catch (e) {
@@ -76,14 +88,16 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
       throw e;
     }
     if (!config.GMAIL_CLIENT_ID || !config.GMAIL_CLIENT_SECRET) throw new HttpError(409, "gmail_not_configured", "Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET first");
-    return reply.redirect(consentUrl(config, consentState(config, v.person)));
+    return reply.redirect(consentUrl(config, await pendingConsent(pool, config, v.person)));
   });
   route("GET", "/api/admin/gmail/callback", async (req, reply) => {
     const q = req.query as { code?: string; state?: string; error?: string };
     const person = q.state?.split(".")[0] ?? "";
     // the state names the admin who asked; it still has to be one of Sila's admins
     const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = 'sila' and not \"left\" and (data->>'admin')::boolean", [person])).rowCount;
-    if (q.error || !q.code || !q.state || !isAdmin || !stateOk(config, q.state, person)) return reply.redirect("/admin/?mail=refused");
+    // the state works once, for the round trip the admin started last (spent even when Google answers with an error)
+    const spent = !!q.state && stateOk(config, q.state, person) && (await spendConsent(pool, q.state, person));
+    if (q.error || !q.code || !isAdmin || !spent) return reply.redirect("/admin/?mail=refused");
     try { await connectGmail(pool, config, q.code); } catch (e) { req.log.warn({ err: (e as Error).message }, "gmail connection failed"); return reply.redirect("/admin/?mail=failed"); }
     return reply.redirect("/admin/?mail=connected");
   });

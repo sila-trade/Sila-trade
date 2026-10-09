@@ -95,6 +95,19 @@ describe("a sandbox", () => {
     expect((await b.call("GET", "/api/state")).json().state.verifications.length).toBeGreaterThan(0);
   });
 
+  it("records the admin at the keys when they act through a party's link", async () => {
+    const b = new On();
+    await b.login("mariam@sila.kw");
+    b.link = "t-0412";
+    const r = await b.cmd("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-SBX", issuedIn: "CN", form: "general" }]);
+    expect(r.statusCode, r.body).toBe(200);
+    const cmd = (await pool.query<{ user_id: string | null; person: string; request: string | null }>("select user_id, person, request from commands where name = 'submitDocument' order by created_at desc limit 1")).rows[0];
+    expect(cmd.request).toBe("REQ-0412");
+    expect(cmd.user_id).toBe((await pool.query<{ id: string }>("select id from users where lower(email) = 'mariam@sila.kw'")).rows[0].id);
+    const ev = (await pool.query<{ body: { by: { via: string; sandbox?: string } } }>("select body from ledger_events where cmd = 'submitDocument' order by seq desc limit 1")).rows[0];
+    expect(ev.body.by).toMatchObject({ via: "link", sandbox: "p-mariam" });
+  });
+
   it("stops at the seat once the deployment isn't a sandbox any more", async () => {
     const b = new On();
     await b.login("mariam@sila.kw");
@@ -106,10 +119,24 @@ describe("a sandbox", () => {
   it("shows the mail Sila sent, with its links", async () => {
     const b = new On();
     await b.login("mariam@sila.kw");
-    await pool.query("insert into outbox (kind, ref, payload, status) values ('account', 'x@y.example', $1, 'sent')",
-      [{ to: "x@y.example", template: "invite", data: {}, lang: "en", rendered: { to: "x@y.example", subject: "You're invited", text: "Accept: http://localhost:8080/accept/?token=abc\n" } }]);
+    const to = "fatima@gulfhorizon.com.kw";
+    await pool.query("insert into outbox (kind, ref, payload, status) values ('account', $1, $2, 'sent')",
+      [to, { to, template: "invite", data: {}, lang: "en", rendered: { to, subject: "You're invited", text: "Accept: http://localhost:8080/accept/?token=abc\n" } }]);
     const m = (await b.call("GET", "/api/sandbox/mail")).json();
-    expect(m.mails[0]).toMatchObject({ to: "x@y.example", subject: "You're invited", links: ["http://localhost:8080/accept/?token=abc"] });
+    expect(m.mails[0]).toMatchObject({ to, subject: "You're invited", links: ["http://localhost:8080/accept/?token=abc"] });
+  });
+
+  it("keeps Sila's own people out of it: no colleague's seat, no colleague's mail, no mail to an address on no seat", async () => {
+    const b = new On();
+    await b.login("mariam@sila.kw");
+    expect((await b.call("POST", "/api/sandbox/open", { person: "p-omar" })).json().error).toBe("real_company");
+    expect(((await b.call("GET", "/api/sandbox/parties")).json().orgs as { id: string; people: { id: string }[] }[]).flatMap((o) => o.people.map((p) => p.id))).not.toContain("p-omar");
+    expect((await b.call("POST", "/api/auth/password/forgot", { email: "omar@sila.kw" })).statusCode).toBe(200);
+    for (const to of ["omar@sila.kw", "someone.new@else.example"]) await pool.query("insert into outbox (kind, ref, payload, status) values ('account', $1, $2, 'sent')",
+      [to, { to, template: "reset", data: {}, lang: "en", rendered: { to, subject: "Reset", text: "http://localhost:8080/reset-password/?token=x\n" } }]);
+    const tos = ((await b.call("GET", "/api/sandbox/mail")).json().mails as { to: string }[]).map((m) => m.to);
+    expect(tos).not.toContain("omar@sila.kw");
+    expect(tos).not.toContain("someone.new@else.example");
   });
 
   it("resets the workflow simulation with one button: back to its parties, nothing else", async () => {
@@ -209,6 +236,9 @@ describe("a sandbox", () => {
     const client = (await real.cmd("inviteClient", ["Real Trading Co.", "info@real-trading.example"])).json().result as string;
     expect(await count("select count(*) as n from orgs where id = $1 and data->>'sim' is null", [client])).toBe(1);
 
+    // the real company's history is in a batch before the reset (a reset never touches a batched event)
+    expect((await admin.call("POST", "/api/ledger/batch")).statusCode).toBe(200);
+
     // the reset puts the simulation back and leaves the real world as it is
     const reset = await admin.call("POST", "/api/sandbox/simulation/reset");
     expect(reset.statusCode, reset.body).toBe(200);
@@ -217,6 +247,13 @@ describe("a sandbox", () => {
     expect(await count("select count(*) as n from mandates where broker = $1 and importer = $2", [org.id, client])).toBe(1);
     expect(await count("select count(*) as n from orgs where id = $1", [sim])).toBe(0);
     expect((await new On().login(email, pw)).ok).toBe(true);
+    expect((await admin.call("GET", "/api/ledger/check")).json().problems).toEqual([]);
+
+    // again: the admin's trail (each seat opened, each reset) outlives every reset
+    expect((await admin.call("POST", "/api/sandbox/simulation/reset")).statusCode).toBe(200);
+    const trail = (await pool.query<{ en: string }>("select data->'what'->>'en' as en from audit where ws = 'admin' and org = 'sila'")).rows.map((r) => r.en);
+    expect(trail.filter((t) => /^Opened .*'s seat/.test(t ?? "")).length).toBeGreaterThan(0);
+    expect(trail.filter((t) => t === "Reset the workflow simulation to its start").length).toBeGreaterThanOrEqual(2);
     expect((await admin.call("GET", "/api/ledger/check")).json().problems).toEqual([]);
   });
 });

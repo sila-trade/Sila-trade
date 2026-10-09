@@ -34,12 +34,18 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return { file, proofs: await proofsForFile(pool, file) };
   });
 
+  /**
+   * One event with its proof, for whoever sees the history it is in (its file's parties, the company itself, Sila):
+   * an event names the one before it, so from one document nobody else walks a file's or a company's story. The same
+   * answer whether the event is there or not.
+   */
   route("GET", "/api/ledger/event/:hash", async (req) => {
     await limited(req);
     const hash = (req.params as { hash: string }).hash;
     if (!isHex32(hash)) throw new HttpError(404, "not_found");
+    const v = (await who(pool, config, req)).viewer;
     const p = await proofForEvent(pool, hash);
-    if (!p) throw new HttpError(404, "not_found");
+    if (!p || !(await seesChain(v, p.event.body.chain))) throw new HttpError(404, "not_found");
     return p;
   });
 
@@ -52,7 +58,9 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   /** The batches, newest first: their roots, links and anchors. */
   route("GET", "/api/ledger/batches", async (req) => {
     await limited(req);
-    const before = Number((req.query as { before?: string }).before) || undefined;
+    const raw = (req.query as { before?: string }).before, n = Number(raw);
+    if (raw !== undefined && !(Number.isInteger(n) && n > 0 && n <= 2_147_483_647)) throw new HttpError(422, "invalid", "before is a batch number");
+    const before = raw === undefined ? undefined : n;
     return { batches: await listBatches(pool, before) };
   });
 
@@ -96,19 +104,29 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return out;
   });
 
+  /**
+   * Who reads a history: a file's, its own parties (each on its link, a link only its file); a company's, the company
+   * itself signed in at its own seat (never through a link it was sent); every one, Sila.
+   */
+  async function seesChain(v: Viewer, chain: string) {
+    if (v.kind === "seat" && v.ws === "admin") return true;
+    const m = /^(file|org):([\w.-]{1,80})$/.exec(chain);
+    if (!m) return false;
+    return m[1] === "org" ? v.kind === "seat" && v.org === m[2] : seesFile(v, m[2]);
+  }
+
   /** A file's (or company's) history, link by link, for its own parties and Sila. */
   route("GET", "/api/ledger/history/:chain", async (req) => {
     const chain = (req.params as { chain: string }).chain;
-    const m = /^(file|org):([\w.-]{1,80})$/.exec(chain);
-    if (!m) throw new HttpError(404, "not_found");
+    if (!/^(file|org):([\w.-]{1,80})$/.test(chain)) throw new HttpError(404, "not_found");
     const w = await who(pool, config, req);
-    const v = w.viewer;
-    let ok = v.kind === "seat" && v.ws === "admin";
-    if (!ok && m[1] === "org") ok = v.org === m[2];
-    if (!ok && m[1] === "file") ok = await seesFile(v, m[2]);
-    if (!ok) throw new HttpError(404, "not_found");
-    const events = (await pool.query<{ hash: string; body: EventBody; batch: number | null }>("select hash, body, batch from ledger_events where chain = $1 order by n", [chain])).rows;
-    return { chain, events, verified: verifyChain(events) };
+    if (!(await seesChain(w.viewer, chain))) throw new HttpError(404, "not_found");
+    if (!(await hit(pool, LIMITS.history(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
+    // in pages of 500, from after event `after`; `next` says where the next page starts
+    const after = Math.max(0, Number((req.query as { after?: string }).after) | 0);
+    const rows = (await pool.query<{ hash: string; body: EventBody; batch: number | null }>("select hash, body, batch from ledger_events where chain = $1 and n > $2 order by n limit 501", [chain, after])).rows;
+    const events = rows.slice(0, 500);
+    return { chain, events, next: rows.length > 500 ? events[499].body.n : null, verified: verifyChain(events, { n: after, prev: events[0]?.body.prev ?? "" }) };
   });
 
   route("GET", "/api/ledger/check", async (req) => {

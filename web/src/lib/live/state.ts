@@ -32,6 +32,8 @@ let loadedFor: string | null = null;
 let current: State | null = null;
 let events: EventSource | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** a refetch under way, a change heard meanwhile, and when the last one started */
+let fetching = false, dirty = false, lastFetch = 0;
 const subs = new Set<() => void>();
 
 export const stateReady = () => loaded;
@@ -74,9 +76,17 @@ const subscribeAnswered = (f: () => void) => { answeredSubs.add(f); return () =>
 function listen() {
   if (events || typeof EventSource === "undefined" || linkToken()) return;
   events = new EventSource("/api/events");
+  // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile
   events.addEventListener("changed", () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { void refetch().catch(() => {}); }, 250);
+    if (fetching) { dirty = true; return; }
+    if (timer) return;
+    timer = setTimeout(function again() {
+      timer = null; fetching = true; dirty = false; lastFetch = Date.now();
+      void refetch().catch(() => {}).finally(() => {
+        fetching = false;
+        if (dirty) timer = setTimeout(again, Math.max(0, 2000 - (Date.now() - lastFetch)));
+      });
+    }, Math.max(250, 2000 - (Date.now() - lastFetch)));
   });
   events.onerror = () => { /* the browser reconnects by itself */ };
 }
@@ -98,6 +108,14 @@ const SAID: Record<string, Bi> = {
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلب رابطاً جديداً من المرسل." },
+  preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "أنت مسجّل الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
+  image_too_large: { en: "Images up to 25 megapixels. Save it smaller, or as a JPEG.", ar: "الصور حتى 25 ميغابكسل. احفظها بحجم أصغر أو بصيغة JPEG." },
+  too_complex: { en: "This PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that.", ar: "لا يمكن قراءة ملف PDF هذا بأمان. احفظه كملف PDF عادي (طباعة إلى PDF) وارفعه." },
+  upload_budget: { en: "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to sila.team.kw@gmail.com.", ar: "رفعت أقصى ما تقبله صلة في يوم. حاول غداً أو راسلنا على sila.team.kw@gmail.com." },
+  busy: { en: "Sila is busy for a moment. Try again.", ar: "صلة مشغولة للحظة. حاول مجدداً." },
+  too_large: { en: "These files are too large together. Send them one by one.", ar: "هذه الملفات كبيرة معاً. أرسلها واحداً واحداً." },
+  link_closed: { en: "This link no longer works: you are no longer on this shipment, or its exchange space has closed.", ar: "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل." },
+  file_cancelled: { en: "This shipment was cancelled.", ar: "أُلغيت هذه الشحنة." },
   signature_required: { en: "Sign this step, then send it.", ar: "وقّع هذه الخطوة ثم أرسلها." },
   too_many_attempts: { en: "Too many tries. Wait a minute and try again.", ar: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً." },
   conflict: { en: "Someone changed this at the same time. Look again and repeat the change.", ar: "غيّر شخص آخر هذا في الوقت نفسه. راجع الصفحة وأعد التغيير." },

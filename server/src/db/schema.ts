@@ -61,6 +61,7 @@ export const shipments = pgTable("shipments", {
   index("shipments_post_shared").on(t.post, t.shared),
   index("shipments_importer").on(t.importer, t.declState),
   index("shipments_eta").on(t.eta),
+  index("shipments_package_sha256").on(sql`(${t.data}->'declaration'->'package'->>'sha256')`),
 ]);
 
 export const docs = pgTable("docs", {
@@ -73,7 +74,9 @@ export const docs = pgTable("docs", {
   supersedes: text("supersedes"),
   /** the SHA-256 of the uploaded file, when there is one */
   blob: text("blob"),
-}, (t) => [index("docs_shipment").on(t.shipment), index("docs_type_number").on(t.type, t.number), index("docs_fingerprint").on(t.fingerprint), index("docs_blob").on(t.blob)]);
+}, (t) => [index("docs_shipment").on(t.shipment), index("docs_type_number").on(t.type, t.number), index("docs_fingerprint").on(t.fingerprint), index("docs_blob").on(t.blob),
+  // the public verifier looks documents up by number, whatever its case
+  index("docs_number_lower").on(sql`lower(${t.number})`)]);
 
 export const papers = pgTable("papers", { ...aggregate<Paper>(), org: text("org").notNull(), type: text("type").notNull() },
   (t) => [index("papers_org").on(t.org)]);
@@ -102,10 +105,10 @@ export const posts = pgTable("posts", { ...aggregate<PostConfig>() });
 export const measures = pgTable("measures", { ...aggregate<Measure>(), org: text("org").notNull(), hs: text("hs").notNull() },
   (t) => [index("measures_org").on(t.org)]);
 export const bankSets = pgTable("bank_sets", { ...aggregate<BankSet>(), shipment: text("shipment").notNull(), org: text("org").notNull() },
-  (t) => [index("bank_sets_shipment").on(t.shipment)]);
+  (t) => [index("bank_sets_shipment").on(t.shipment), index("bank_sets_id_lower").on(sql`lower(${t.id})`), index("bank_sets_pdf_sha256").on(sql`(${t.data}->'pdf'->>'sha256')`)]);
 /** Each post's integrity brief for each month, made by Sila. */
 export const briefs = pgTable("briefs", { ...aggregate<Brief>(), post: text("post").notNull() },
-  (t) => [index("briefs_post").on(t.post)]);
+  (t) => [index("briefs_post").on(t.post), index("briefs_pdf_sha256").on(sql`(${t.data}->'pdf'->>'sha256')`)]);
 /** What the regulation watcher found at a source, for Sila's reviewer (ADR 0016). */
 export const regChanges = pgTable("reg_changes", { ...aggregate<RegChange>(), source: text("source").notNull(), state: text("state").notNull(), at: ts("at").notNull() },
   (t) => [index("reg_changes_state").on(t.state)]);
@@ -259,6 +262,9 @@ export const signatures = pgTable("signatures", {
   userAgent: text("user_agent"),
   /** the command it went with: `<user or link>:<key>` */
   command: text("command"),
+  /** the act it is for: the command's name, and the SHA-256 of that command, its arguments and the company signing */
+  act: text("act"),
+  actDigest: text("act_digest"),
   createdAt: created(),
   signedAt: ts("signed_at"),
   usedAt: ts("used_at"),

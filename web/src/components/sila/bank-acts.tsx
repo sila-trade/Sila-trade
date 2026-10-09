@@ -105,7 +105,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
             : <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", subject: s.id }}
         title={tx(`Present document set ${set.id} to ${bank}`, `تقديم مجموعة المستندات ${set.id} إلى ${bank}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
@@ -165,7 +165,7 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
         </fieldset>
       )}
       <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجع ووقّع")}</button>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", subject: s.id }}
         title={tx(`${L(actName(s, pick))}: set ${set.id}`, `${L(actName(s, pick))}: المجموعة ${set.id}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
@@ -236,7 +236,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
           <p className="text-muted">{tx(`Release them to ${imp} once it has paid or accepted. ${s.mode === "sea" ? "You endorse the bill of lading to it" : "You give the carrier your release"}; its shipping agent issues the delivery order on it.`, `أفرجوا عنها إلى ${imp} بعد السداد أو القبول. ${s.mode === "sea" ? "تظهّرون بوليصة الشحن إليه" : "تعطون الناقل إفراجكم"}، ويصدر وكيله الملاحي إذن التسليم بناءً عليه.`)}</p>
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference", "مرجعكم")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <button disabled={!ref.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{tx(`Release the goods to ${imp}`, `أفرجوا عن البضاعة إلى ${imp}`)}</button>
-          <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+          <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
             title={tx(`Release the goods on ${s.id} to ${imp}`, `الإفراج عن البضاعة في ${s.id} إلى ${imp}`)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },

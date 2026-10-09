@@ -17,7 +17,7 @@ const money = z.number().finite().min(0).max(1e12);
 /** an uploaded file, by the SHA-256 the upload returned */
 const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 1024 * 1024), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), mime: text(100).optional() }).strict();
 const line = z.object({
-  desc: bi, hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(30), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
+  desc: z.object({ en: text(500), ar: text(500) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(30), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
   origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
 }).strict();
 
@@ -244,9 +244,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (_a, actor, link) => (link ? { orgs: [actor.org], files: [link] } : { orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
   kybCarried: spec(t(id), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
-  sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  // the eBL's own file only, with the eBL: another file id finds nothing
+  sendEblAway: spec(t(id, id, otherParty), (a) => ({ docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),
-  surrenderElsewhere: spec(t(id, id), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  surrenderElsewhere: spec(t(id, id), (a) => ({ docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   askSurrender: spec(t(id, id, z.enum(["delivery", "paper"])), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   surrenderAnswered: spec(t(id, z.boolean(), text(255).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   eblAnswered: spec(t(id, z.boolean(), text(10), z.string().regex(/^[0-9a-f]{64}$/).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
@@ -270,13 +271,15 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     return { orgs: [a[0] as string, r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }] };
   }, { system: true }),
   editOrg: spec(t(id, z.object({
-    name: text(200), email: z.string().max(254), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(),
+    // one address (or none, to keep the one on record): never a list, never anything mail could read as more
+    name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(),
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
     layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent", "freight"]),
     due: z.enum(["before_shipping", "before_arrival", "before_declaration", "before_release"]),
-    when: z.object({ modes: z.array(z.enum(["sea", "air", "land"])).optional(), origin: z.enum(["gcc", "non_gcc", "arab", "other"]).optional(), goods: z.array(z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"])).optional(), agencies: z.array(z.number().int()).optional(), hs: z.array(z.string().max(12)).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).optional() }).strict(),
+    // each condition a short list: every rule is weighed on every file, so none may be made heavy
+    when: z.object({ modes: z.array(z.enum(["sea", "air", "land"])).min(1).max(3).optional(), origin: z.enum(["gcc", "non_gcc", "arab", "other"]).optional(), goods: z.array(z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"])).min(1).max(8).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional() }).strict(),
     source: bi, note: bi,
   }).strict()), () => ({}), { ws: ["admin"] }),
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),

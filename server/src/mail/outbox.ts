@@ -89,7 +89,7 @@ export const FRESH_FOR = "2 hours";
 
 /** Send what is due. Returns how many went out. */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
-  await pool.query(`update outbox set status = 'expired' where status = 'pending' and kind in ('account', 'mail') and created_at < now() - interval '${FRESH_FOR}'`);
+  await pool.query(`update outbox set status = 'expired', payload = case when kind = 'account' and not $1 then payload - 'data' else payload end where status = 'pending' and kind in ('account', 'mail') and created_at < now() - interval '${FRESH_FOR}'`, [c.SANDBOX === "on" || c.TEST_ROUTES]);
   // Gmail without an account connected yet: the e-mail waits, untouched, rather than spending its tries
   if (c.MAIL_TRANSPORT === "gmail" && !(await gmailLink(pool))) return 0;
   const client = await pool.connect();
@@ -98,19 +98,28 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
     await client.query("BEGIN");
     const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit $1 for update skip locked", [max]);
     const send = transport(c, pool);
+    // once an e-mail is out, its links (one-time tokens) aren't kept with it, but where something reads them back: the
+    // sandbox's mail view, and the test routes
+    const keepLinks = c.SANDBOX === "on" || c.TEST_ROUTES;
+    const kept = (text: string) => (keepLinks ? text : text.replace(/https?:\/\/\S+/g, "[link]"));
+    const done = async (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => {
+      const drop = !keepLinks && r.kind === "account" ? " - 'data'" : "";
+      await client.query(`update outbox set status = $2, sent_at = now()${status === "sent" ? ", attempts = attempts + 1" : ""}, payload = (payload${drop}) || $3 where id = $1`, [r.id, status, rendered ?? {}]);
+      // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
+      if (!keepLinks && r.kind === "mail" && r.ref) await client.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"') where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
+    };
     for (const r of rows) {
       try {
         const out = await renderRow(client, c, r);
-        if (!out) { await client.query("update outbox set status = 'skipped', sent_at = now() where id = $1", [r.id]); continue; }
-        const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: out.mail.text } };
+        if (!out) { await done(r, "skipped", null); continue; }
+        const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: kept(out.mail.text) } };
         // an address no mailbox can have (example.com, .example, .test): kept, for the sandbox's mail view, never sent
-        if (send && reserved(out.to)) {
-          await client.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [r.id, rendered]);
-          continue;
-        }
+        if (send && reserved(out.to)) { await done(r, "skipped", rendered); continue; }
+        // one recipient, exactly the address on record: never a list a mail library could read as several
+        if (!/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(out.to.trim())) { await done(r, "skipped", rendered); continue; }
         if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
         else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
-        await client.query("update outbox set status = 'sent', sent_at = now(), attempts = attempts + 1, payload = payload || $2 where id = $1", [r.id, rendered]);
+        await done(r, "sent", rendered);
         sent++;
       } catch (e) {
         const attempts = r.attempts + 1;
@@ -127,4 +136,13 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
     client.release();
   }
   return sent;
+}
+
+/**
+ * What isn't kept: one-time links used or expired more than a day ago, and e-mails older than the twelve months the
+ * privacy notice keeps them (isms/privacy.md).
+ */
+export async function sweepMail(pool: Pool) {
+  await pool.query("delete from auth_tokens where (used_at is not null and used_at < now() - interval '1 day') or expires_at < now() - interval '1 day'");
+  await pool.query("delete from outbox where kind in ('account', 'mail') and coalesce(sent_at, created_at) < now() - interval '12 months'");
 }

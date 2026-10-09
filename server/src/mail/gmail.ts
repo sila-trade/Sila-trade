@@ -38,16 +38,31 @@ async function refreshToken(q: Q, c: Config): Promise<string | null> {
 
 const redirectUri = (c: Config) => `${c.PUBLIC_URL.replace(/\/$/, "")}/api/admin/gmail/callback`;
 
-/** A state for the consent round trip: who asked and when, signed, so the callback is the same admin's, minutes later. */
-export function consentState(c: Config, user: string, at = Date.now()) {
-  const body = `${user}.${at}`;
+/**
+ * A state for the consent round trip: who asked, when, and a one-time value, signed, so the callback is the same
+ * admin's, minutes later, and only once (pendingConsent keeps the one-time value until the callback spends it).
+ */
+export function consentState(c: Config, user: string, at = Date.now(), nonce = randomBytes(12).toString("base64url")) {
+  const body = `${user}.${at}.${nonce}`;
   return `${body}.${createHmac("sha256", c.APP_SECRET).update(`gmail|${body}`).digest("base64url")}`;
 }
 export function stateOk(c: Config, state: string, user: string, now = Date.now()) {
-  const [u, at, sig] = state.split(".");
-  if (!u || !at || !sig || u !== user || now - Number(at) > 15 * 60_000) return false;
-  const want = Buffer.from(consentState(c, u, Number(at)).split(".")[2]), got = Buffer.from(sig);
+  const [u, at, nonce, sig] = state.split(".");
+  if (!u || !at || !nonce || !sig || u !== user || now - Number(at) > 15 * 60_000) return false;
+  const want = Buffer.from(consentState(c, u, Number(at), nonce).split(".")[3]), got = Buffer.from(sig);
   return want.length === got.length && timingSafeEqual(want, got);
+}
+/** A consent round trip started by this admin: its state, the one-time value kept until the callback spends it. */
+export async function pendingConsent(pool: Pool, c: Config, user: string) {
+  const state = consentState(c, user);
+  const nonce = state.split(".")[2];
+  await pool.query("insert into settings (key, value, updated_at) values ('gmail_pending', $1, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [{ nonce, person: user }]);
+  return state;
+}
+/** Spend the one-time value of a state: true once, for the round trip that was started last. */
+export async function spendConsent(pool: Pool, state: string, user: string) {
+  const nonce = state.split(".")[2] ?? "";
+  return !!(await pool.query("delete from settings where key = 'gmail_pending' and value->>'nonce' = $1 and value->>'person' = $2 returning 1", [nonce, user])).rowCount;
 }
 
 /** Google's consent page: offline access (a refresh token), asked every time so one comes back. */

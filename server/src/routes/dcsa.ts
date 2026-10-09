@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { eblReady } from "@core/policy";
 import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -23,11 +24,13 @@ const errorBody = (req: FastifyRequest, status: number, message: string) => ({
 
 export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx: DcsaCtx | null) {
   // ---------------------------------------------------------------- other platforms
-  void app.register(async (pint) => {
+  // open only when interop is: the calling platform or carrier is known before its body is read, and a body is small
+  // unless it carries a document (25 MB, in base64)
+  if (ctx) void app.register(async (pint) => {
     // DCSA's bodies are JSON (a document travels as a base64 JSON string), and a finish may come with the JSON content
     // type and no body at all
     pint.removeContentTypeParser("application/json");
-    pint.addContentTypeParser("application/json", { parseAs: "string", bodyLimit: 40 * 1024 * 1024 }, (_req, body, done) => {
+    pint.addContentTypeParser("application/json", { parseAs: "string", bodyLimit: 2 * 1024 * 1024 }, (_req, body, done) => {
       if (!body) return done(null, undefined);
       try { done(null, JSON.parse(body as string)); } catch { done(Object.assign(new Error("the body isn't JSON"), { statusCode: 400 }), undefined); }
     });
@@ -53,15 +56,21 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
       if (partner.kind !== kind) return { status: 403, error: `this is for ${kind === "platform" ? "eBL platforms" : "carriers"}` };
       return partner;
     };
-    const as = (handler: (req: FastifyRequest, p: Partner, c: DcsaCtx) => Promise<Reply>, kind: "platform" | "carrier" = "platform") => async (req: FastifyRequest, reply: FastifyReply) => {
+    const known = new WeakMap<FastifyRequest, Partner>();
+    pint.addHook("onRequest", async (req, reply) => {
+      const kind = (req.routeOptions.config as { kind?: "platform" | "carrier" } | undefined)?.kind ?? "platform";
       const p = await caller(req, kind);
       if ("status" in p) return send(req, reply, p);
-      return send(req, reply, await handler(req, p, ctx!));
-    };
+      known.set(req, p);
+    });
+    const as = (handler: (req: FastifyRequest, p: Partner, c: DcsaCtx) => Promise<Reply>) => async (req: FastifyRequest, reply: FastifyReply) =>
+      send(req, reply, await handler(req, known.get(req)!, ctx!));
+    /** a document in base64, with room for its JSON */
+    const DOCUMENT = { bodyLimit: 36 * 1024 * 1024 };
     const params = (req: FastifyRequest) => req.params as { ref: string; sum: string };
 
     pint.post("/api/dcsa/v3/envelopes", as((req, p, c) => startTransfer(pool, c, p, req.body)));
-    pint.put("/api/dcsa/v3/envelopes/:ref/additional-documents/:sum", as(async (req, p, c) => {
+    pint.put("/api/dcsa/v3/envelopes/:ref/additional-documents/:sum", DOCUMENT, as(async (req, p, c) => {
       const { ref, sum } = params(req);
       if (!/^[0-9a-f]{64}$/.test(sum)) return { status: 400, error: "documentChecksum is a SHA-256 in lower-case hex" };
       return putDocument(pool, c, p, ref.slice(0, 100), sum, req.body);
@@ -69,8 +78,8 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     pint.put("/api/dcsa/v3/envelopes/:ref/finish-transfer", as((req, p, c) => finishTransfer(pool, c, p, params(req).ref.slice(0, 100))));
     pint.post("/api/dcsa/v3/receiver-validation", as((req, _p, c) => validateReceiver(pool, c, req.body)));
     // carriers connected to Sila directly: DCSA's Issuance and Surrender APIs
-    pint.put("/api/dcsa/v3/ebl-issuance-requests", as((req, p) => issuanceRequest(pool, p, req.body), "carrier"));
-    pint.post("/api/dcsa/v3/ebl-surrender-responses", as((req, p, c) => surrenderResponse(pool, c, p, req.body), "carrier"));
+    pint.put("/api/dcsa/v3/ebl-issuance-requests", { ...DOCUMENT, config: { kind: "carrier" } }, as((req, p) => issuanceRequest(pool, p, req.body, config.CLAMAV)));
+    pint.post("/api/dcsa/v3/ebl-surrender-responses", { config: { kind: "carrier" } }, as((req, p, c) => surrenderResponse(pool, c, p, req.body)));
   });
 
   // ---------------------------------------------------------------- Sila's people
@@ -109,7 +118,10 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
   route("POST", "/api/dcsa/receiver", async (req) => {
     const c = on();
     const w = await member(req, true);
-    if (!(await hit(pool, LIMITS.commands(`user:${w.session.userId}`)))) throw new HttpError(429, "too_many_attempts");
+    // Sila asks the other platform in its own name: only for a company that holds an eBL it may send on
+    if (w.kind !== "seat" || !eblReady({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(403, "forbidden");
+    if (!(await pool.query("select 1 from docs where data->'ebl'->>'holder' = $1 and data->'ebl'->>'state' = 'active' limit 1", [w.org.id])).rowCount) throw new HttpError(403, "forbidden");
+    if (!(await hit(pool, LIMITS.receiver(w.org.id)))) throw new HttpError(429, "too_many_attempts");
     const b = z.object({ platform: z.string().regex(/^[A-Z0-9]{1,4}$/), code: z.string().trim().min(1).max(150), codeList: z.string().trim().min(1).max(100), codeListName: z.string().trim().min(1).max(100).optional() }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "platform, code and codeList");
     const found = await askReceiver(pool, c, b.data.platform, { codeListProvider: b.data.codeList, partyCode: b.data.code, ...(b.data.codeListName ? { codeListName: b.data.codeListName } : {}) });

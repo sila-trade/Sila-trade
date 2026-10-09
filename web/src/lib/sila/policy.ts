@@ -2,6 +2,7 @@ import { forAgency } from "./agency";
 import { papersFor } from "./catalog";
 import { isClosed, partiesOf } from "./engine";
 import { fabricating } from "./env";
+import { kybStatus } from "./kyb";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { CUSTOMS, seesDoc } from "./view";
@@ -81,8 +82,11 @@ export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s,
 /** Moving the dates: anyone on the file, until it is declared. */
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
-export const canAmend = (s: Shipment, a: Actor) =>
-  (a.org === s.importer || a.org === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
+/** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
+export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
+  a.org === s.importer || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
+export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
+  amends(st, s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
@@ -138,8 +142,10 @@ export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
 export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */
+/** A company title can go to or come from: verified by Sila, and not suspended or held on an open sanctions alert. */
+export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };
 export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
-  !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && st.orgs[a.org]?.verified === "verified";
+  !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && eblReady(st, a.org);
 /** A trading company's own people keep its papers. */
 export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && (st.orgs[a.org]?.kind === "trading" || st.orgs[a.org]?.kind === "broker");
 

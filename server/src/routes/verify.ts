@@ -30,7 +30,8 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
   const orgs = async (ids: string[]) => new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [ids])).rows.map((r) => [r.id, r.data]));
 
   async function describe(docs: Doc[], full: boolean): Promise<Found[]> {
-    const os = await orgs([...new Set(docs.flatMap((d) => [d.submittedBy, d.ebl?.holder].filter((x): x is string => !!x)))]);
+    // an eBL's holder only to whoever holds the file itself: a number alone says it came through Sila, and from whom
+    const os = await orgs([...new Set(docs.flatMap((d) => [d.submittedBy, full ? d.ebl?.holder : undefined].filter((x): x is string => !!x)))]);
     const people = full ? new Map((await pool.query<{ id: string; data: Person }>("select id, data from people where id = any($1)", [docs.map((d) => d.person)])).rows.map((r) => [r.id, r.data])) : new Map<string, Person>();
     const newer = new Map((await pool.query<{ supersedes: string; data: Doc }>("select supersedes, data from docs where supersedes = any($1)", [docs.map((d) => d.id)])).rows.map((r) => [r.supersedes, r.data]));
     const ids = docs.map((d) => d.id);
@@ -47,7 +48,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
         sender: { name: o?.short ?? { en: "", ar: "" }, verified: o?.verified === "verified" },
         ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
         ...(n ? { newer: { version: n.version, at: n.at } } : {}),
-        ...(d.ebl ? { ebl: { state: d.ebl.state, holder: os.get(d.ebl.holder)?.short ?? null } } : {}),
+        ...(full && d.ebl ? { ebl: { state: d.ebl.state, holder: os.get(d.ebl.holder)?.short ?? null } } : {}),
         ...(() => {
           const c = sent.get(d.id), t = moved.get(d.id);
           if (!c && !t) return {};

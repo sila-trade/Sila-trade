@@ -5,14 +5,25 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
 import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { btn, cx } from "@/components/ui";
 
 function Inner() {
   const tx = useTx();
   const params = useSearchParams();
-  const token = params.get("token") ?? "", change = params.get("change") ?? "";
+  const token = params.get("token") ?? "", change = params.get("change") ?? "", revert = params.get("revert") ?? "";
   const [problem, setProblem] = useState<string | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
+  const [back, setBack] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const once = useRef(false);
+  // the old address taking the account back: on a press, never by opening the link alone
+  const takeBack = () => {
+    setBusy(true); setProblem(null);
+    api<{ email: string }>("POST", "/api/auth/email/revert", { token: revert })
+      .then((r) => setBack(r.email))
+      .catch((e) => setProblem(problemText(e, tx)))
+      .finally(() => setBusy(false));
+  };
   useEffect(() => {
     if (once.current || (!token && !change)) return;
     once.current = true;
@@ -28,6 +39,16 @@ function Inner() {
       .then((r) => window.location.assign(r.signIn))
       .catch((e) => setProblem(problemText(e, tx)));
   }, [token, change, tx]);
+  if (revert) return (
+    <AuthPage title={tx("Take your account back", "استعد حسابك")}>
+      {back ? <Done title={tx(`Your account is back on ${back}`, `حسابك عاد إلى ${back}`)}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّن كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>
+        : <>
+          <p className="text-[13.5px] text-muted">{tx("Your Sila sign-in e-mail was changed. If it wasn't you, take the account back to this address: every session ends, and you set a new password.", "تغيّر بريد الدخول إلى صلة. إن لم تكن أنت فاستعد الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّن كلمة مرور جديدة.")}</p>
+          <button type="button" disabled={busy} onClick={takeBack} className={cx(btn.primary, "mt-4")}>{busy && <Loader2 className="size-4 animate-spin" />}{tx("Take the account back", "استعد الحساب")}</button>
+          <Problem text={problem} />
+        </>}
+    </AuthPage>
+  );
   return (
     <AuthPage title={tx("Confirming your e-mail", "تأكيد بريدك الإلكتروني")}>
       {moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدك الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّل الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتح حسابك")}</Link></p></>

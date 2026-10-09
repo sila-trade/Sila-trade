@@ -4,6 +4,7 @@ import type { Ws } from "./sila/types";
 import { LIVE, SHOWING } from "./mode";
 import { chooseSeat, currentMe, ensureMe, seatOf, signOut, subscribeMe, type Me } from "./live/session";
 import { resetLiveState } from "./live/state";
+import { clearAllDrafts } from "./drafts";
 
 export type Workspace = Ws;
 /**
@@ -135,6 +136,7 @@ export function enterAs(ws: Ws, org: string, person: string) {
 
 /** Sign out; in the live product, here and at Keycloak, before the page moves on (else Keycloak would sign them back in). */
 export async function logout() {
+  clearAllDrafts();
   if (LIVE) { resetLiveState(); await signOut(); return; }
   write(null);
 }

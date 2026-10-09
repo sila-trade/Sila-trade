@@ -9,7 +9,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { Slice } from "../src/core/slice";
 import type { Q } from "../src/db/q";
-import { blId, chainRound, companyKeys, digestOf, docId, personKey, type Chain } from "../src/chain/chain";
+import { blId, chainDigest, chainRound, companyKeys, docId, personKey, type Chain } from "../src/chain/chain";
 import { SILA_DOCUMENTS_ABI, SILA_TITLES_ABI } from "../src/chain/abi";
 import { clients } from "../src/ledger/anchor";
 import { buildApp } from "../src/app";
@@ -73,7 +73,7 @@ describe.skipIf(!RPC)("deliveries and titles on a chain", () => {
         const from = companyKeys(ch.seed, act.from).inbox, to = companyKeys(ch.seed, d.to).inbox;
         const token = await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "tokenIdOf", args: [docId(d.doc), from, to] });
         expect((await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "ownerOf", args: [token] })).toLowerCase()).toBe(to.toLowerCase());
-        expect(await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "digestOf", args: [token] })).toBe(digestOf(doc.fingerprint));
+        expect(await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "digestOf", args: [token] })).toBe(chainDigest(doc.fingerprint));
         checked++;
       }
     }

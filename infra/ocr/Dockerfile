@@ -1,4 +1,4 @@
-# Sila's OCR service (infra/ocr/README.md): docker build -t sila-ocr infra/ocr && docker run -p 8090:8090 sila-ocr
+# Sila's OCR service (infra/ocr/README.md): docker build -t sila-ocr infra/ocr && docker run -p 8090:8090 -e OCR_TOKEN=… sila-ocr
 FROM python:3.11-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*

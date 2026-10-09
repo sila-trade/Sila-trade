@@ -21,11 +21,13 @@ async function proxyAgent(host: string) {
 
 export const get: Getter = async (url, opts = {}) => {
   const max = opts.maxBytes ?? 64 * 1024 * 1024, timeout = opts.timeoutMs ?? 120_000;
+  // one deadline for the whole fetch (connecting, every redirect, the body), not only for a silent socket
+  const signal = AbortSignal.timeout(timeout);
   let at = new URL(url);
   for (let hop = 0; hop < 6; hop++) {
     const lib = at.protocol === "http:" ? http : https;
     const res = await new Promise<http.IncomingMessage>(async (resolve, reject) => {
-      const req = lib.get(at, { agent: at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined, headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout }, resolve);
+      const req = lib.get(at, { agent: at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined, headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout, signal }, resolve);
       req.on("timeout", () => req.destroy(new Error(`timed out after ${timeout} ms: ${at.host}`)));
       req.on("error", reject);
     });
@@ -36,6 +38,7 @@ export const get: Getter = async (url, opts = {}) => {
     }
     const chunks: Buffer[] = [];
     let size = 0;
+    signal.throwIfAborted();
     for await (const c of res) {
       size += (c as Buffer).length;
       if (size > max) { res.destroy(); throw new Error(`more than ${max} bytes from ${at.host}`); }

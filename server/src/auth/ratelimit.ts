@@ -22,10 +22,27 @@ export const LIMITS = {
   mailBy: (who: string): Limit => ({ key: `mailby:${who}`, max: who.startsWith("user:") ? 5 : 20, windowSeconds: 3600 }),
   /** an account asked for from a request link: the e-mail to the company's contact, a few times an hour at most */
   claim: (request: string): Limit => ({ key: `claim:${request}`, max: 3, windowSeconds: 3600 }),
+  /** a holder checking who a party code names on another platform, before sending an eBL there */
+  receiver: (org: string): Limit => ({ key: `receiver:${org}`, max: 60, windowSeconds: 3600 }),
+  /** sign-ins started, per address (a flow is kept ten minutes for each) */
+  oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 300, windowSeconds: 600 }),
   /** links that don't exist, per address */
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 30, windowSeconds: 900 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
-  commands: (who: string): Limit => ({ key: `cmd:${who}`, max: 600, windowSeconds: 60 }),
+  /** commands, per person (`user:`) or request link (`link:`): a link does one party's few acts on one file */
+  commands: (who: string): Limit => ({ key: `cmd:${who}`, max: who.startsWith("link:") ? 120 : 600, windowSeconds: 60 }),
+  /** what the commands carry, in bytes, per person or link: far above any day's real work */
+  commandBytes: (who: string): Limit => ({ key: `cmdb:${who}`, max: 50 * 1024 * 1024, windowSeconds: 3600 }),
+  /** state reads, per person or link (a screen reads it as it opens and when something it shows changes) */
+  state: (who: string): Limit => ({ key: `state:${who}`, max: 600, windowSeconds: 300 }),
+  /** signings started, per person or link */
+  signBegin: (who: string): Limit => ({ key: `signbegin:${who}`, max: 60, windowSeconds: 900 }),
+  /** changes to one file's dates */
+  fileDates: (file: string): Limit => ({ key: `dates:${file}`, max: 60, windowSeconds: 3600 }),
+  /** files downloaded, per person or link */
+  download: (who: string): Limit => ({ key: `download:${who}`, max: 1200, windowSeconds: 3600 }),
+  /** a history read link by link, per person or link */
+  history: (who: string): Limit => ({ key: `history:${who}`, max: 120, windowSeconds: 300 }),
   /** files read onto a form, per uploader */
   read: (who: string): Limit => ({ key: `read:${who}`, max: 60, windowSeconds: 3600 }),
   /** attempts to sign with a typed name, per request link */
@@ -39,6 +56,16 @@ export const LIMITS = {
   /** look-ups in Kuwait's tariff (public data), per address */
   tariff: (ip: string): Limit => ({ key: `tariff:${ip}`, max: 300, windowSeconds: 300 }),
 };
+
+/** Count `n` more (bytes, say) at once; true while still within the limit. */
+export async function hitBy(pool: Pool, { key, max, windowSeconds }: Limit, n: number): Promise<boolean> {
+  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const { rows } = await pool.query<{ count: number }>(
+    "insert into rate_limits (key, \"window\", count) values ($1, $2, $3) on conflict (key, \"window\") do update set count = rate_limits.count + $3 returning count",
+    [key, window, n],
+  );
+  return rows[0].count <= max;
+}
 
 /** Where a limit stands, without counting an attempt: true while more are allowed. */
 export async function within(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {

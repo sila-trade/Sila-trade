@@ -46,7 +46,7 @@ afterAll(async () => { await app.close(); await close(); });
 class Browser extends browsers(() => app, { password: PW }) {
   async upload(bytes: Buffer) { return (await this.call("POST", "/api/blobs", bytes, { "content-type": "application/pdf" })).json() as { sha256: string; size: number }; }
   async signed(name: string, args: unknown[]) {
-    const { id } = await this.begin(name, []);
+    const { id } = await this.begin(name, [], { name, ...(typeof args[0] === "string" ? { subject: args[0] } : {}) });
     if (this.link) await this.finish(id, { method: "name", name: "Chen Wei" });
     else { await this.signIdp(id); await this.finish(id, { method: "idp" }); }
     return this.call("POST", `/api/commands/${name}`, { args, key: `k-${randomBytes(6).toString("hex")}`, signature: id });

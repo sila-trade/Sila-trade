@@ -88,7 +88,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           </div>
         )}
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={title}
+      <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", subject: type }}
         fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
         onSigned={async () => {
           const out = entered ? entryOut(entered) : undefined;

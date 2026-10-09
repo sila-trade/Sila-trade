@@ -18,13 +18,20 @@ const RULES = [
   ["Brevo key", /\bxkeysib-[0-9a-f]{40,}\b/],
   ["an Ethereum key in an assignment", /\b(?:[A-Z_]*KEY|SEED|SECRET|PRIVATE)[A-Z_]*\s*[:=]\s*["']?0x[0-9a-fA-F]{64}\b/],
   ["a credential in a URL", /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp|https?):\/\/[^\s:/@"'`]+:[^\s@/"'`]{6,}@[^\s"'`]+/],
+  // Sila's own secrets, as an environment file or a workflow sets them
+  ["a secret in an assignment", /^\s*(?:export\s+|-\s+)?[A-Z][A-Z0-9_]*(?:SECRET|PASSWORD|PASSPHRASE|TOKEN|API_KEY|SIGNING_KEY|SEAL_KEY|KEY_SEED)\s*[=:]\s*["']?[A-Za-z0-9+/_.~=-]{16,}["']?\s*$/],
+  ["a private key in base64", /LS0tLS1CRUdJTi[A-Za-z0-9+/]{20,}/],
+  ["an Ethereum key in an assignment (any case)", /(?:private|anchor|signing)_?key["']?\s*[:=]\s*["']?0x[0-9a-fA-F]{64}\b/i],
 ];
+/** files that are secrets by their name, whatever they hold */
+const SECRET_FILE = /(^|\/)(?:[^/]*\.(?:pem|key|p12|pfx)|[^/]*\.env|\.(?:render|neon|hosted|gmail|proton|chain_seed|anchor|demo_pw|scenario_pw|admin_pw)[^/]*)$/;
 /** credentials in URLs that are local test databases, or placeholders in capitals (USER:PASSWORD), not secrets */
 const LOCAL = /:\/\/[^@]+@(?:127\.0\.0\.1|localhost|postgres|db)(?::\d+)?\/|:\/\/[A-Z_]+:[A-Z_]+@|:\/\/<[^>]+>:<[^>]+>@/;
 
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean)
   .filter((f) => !/\.(png|jpe?g|webp|gif|ico|mp4|webm|woff2?|ttf|otf|pdf|zip|gz|blend|glb|exr|hdr|svgz)$/i.test(f) && !f.endsWith("package-lock.json"));
 const found = [];
+for (const f of files) if (SECRET_FILE.test(f) && !f.endsWith(".env.example")) found.push(`${f}: a secret file by name`);
 for (const f of files) {
   let text;
   try { if (fs.statSync(f).size > 5_000_000) continue; text = fs.readFileSync(f, "utf8"); } catch { continue; }

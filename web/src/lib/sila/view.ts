@@ -1,9 +1,9 @@
 import { forAgency } from "./agency";
-import { isDeclared, isOpen, RELEASED_BY } from "./engine";
+import { isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
-import type { ChecklistItem, DocType, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -28,6 +28,20 @@ export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: strin
  */
 export const released = (s: Shipment, org: string, id: string) =>
   (s.releases ?? []).some((r) => r.docs.includes(id) && r.to.includes(org) && (!r.until || Date.parse(r.until) > clock()));
+
+/**
+ * Whether a request link still opens its file. A cancelled file's links stop. A bank's link (its exchange space) lives
+ * while the space is open, or while the goods are consigned to that bank and not yet released. Anyone else's lives while
+ * that party is still on the file: one of its parties, its line or bank, the bill of lading's issuer or shipper, a
+ * document it still owes, or documents sent to it that it still holds.
+ */
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock()): "live" | "cancelled" | "closed" {
+  if (s.cancelled) return "cancelled";
+  if (r.until) return (r.state === "open" && Date.parse(r.until) > at) || (s.bankHold?.bank === r.to && !s.bankHold.released) ? "live" : "closed";
+  const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, ...s.checklist.map((i) => i.owner),
+    ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
+  return on.includes(r.to) ? "live" : "closed";
+}
 
 /** A bank's exchange space on a file: the importer's open link to it, until it closes. */
 export const bankSpace = (st: Pick<State, "requests">, s: Pick<Shipment, "id">, bank: string) =>
@@ -204,6 +218,21 @@ export function viewFor(st: State, org: string): State {
   return releasedTo(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org);
 }
 
+/**
+ * Whether `org` reads what passed between the parties to the sale, the importer's broker and their banks on a file;
+ * customs, the agencies, the forwarder and the line never do (the agent reads a bank's release of the goods, which it
+ * delivers on).
+ */
+const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e: LedgerEvent) =>
+  org === s.importer || org === s.exporter || org === s.broker || st.orgs[org]?.kind === "bank" || (e.audience === "release" && org === s.agent);
+/** A step of that kind: marked when written, or (written before the mark) one that names the file's bank or credit. */
+function bankStep(st: Pick<State, "orgs">, s: Shipment, e: LedgerEvent) {
+  if (e.audience) return true;
+  const banks = [s.bank, s.bankHold?.bank].filter((x): x is string => !!x).map((id) => st.orgs[id]?.short.en).filter(Boolean) as string[];
+  return /letter of credit|document set|exchange space|space opened for/i.test(e.action.en) || banks.some((n) => e.action.en.includes(n) || e.actor.en === n);
+}
+const WITHHELD = { en: "Recorded between the parties to the sale and their banks", ar: "سُجّل بين طرفي البيع وبنوكهما" };
+
 function releasedTo(st: State, org: string): State {
   const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>();
   let changed = false;
@@ -215,7 +244,9 @@ function releasedTo(st: State, org: string): State {
     const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org));
     const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
     const gov = isGov(st, org);
-    if (!gov && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    // what passed with the banks is the sale's: anyone else reads that a step happened, not what it said
+    const kept = s.events.some((e) => bankStep(st, s, e) && !banking(st, s, org, e));
+    if (!gov && !kept && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
@@ -223,7 +254,10 @@ function releasedTo(st: State, org: string): State {
       ...s,
       docs: s.docs.filter(ok),
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice)
-      checklist: s.checklist.filter((i) => !govSkips(st, s, org, i.type, i.question)).map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i)),
+      checklist: s.checklist.filter((i) => !govSkips(st, s, org, i.type, i.question)).map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i))
+        // a bank's words on a document it sent back stay with the sale's parties; the others see it is being corrected
+        .map((i) => (i.returnedBy && st.orgs[st.people[i.returnedBy]?.org ?? ""]?.kind === "bank" && !banking(st, s, org, {} as LedgerEvent) ? { ...i, reason: undefined, returnedBy: undefined } : i)),
+      events: kept ? s.events.map((e) => (bankStep(st, s, e) && !banking(st, s, org, e) ? { ...e, action: WITHHELD, actor: { en: "Bank", ar: "بنك" }, withheld: true as const } : e)) : s.events,
       checks: s.checks.filter((c) => c.docs.every(ok)),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
       // the invoice's name for the goods, only where the invoice is seen

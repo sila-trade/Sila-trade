@@ -14,7 +14,7 @@ import { whoseTurn } from "@core/turn";
 import { sendError, wsOfKind } from "../http/caller";
 import { furnishSimulation } from "../ops/papers";
 import { getStartingPoint, restoreStartingPoint, saveStartingPoint, SIMULATION } from "../ops/starting-points";
-import { REAL_GOV_PERSON, REAL_ORG } from "../core/world";
+import { REAL_OFFICER, REAL_ORG } from "../core/world";
 
 // A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
 // the e-mails Sila sent, since the parties' mailboxes don't exist, and reset the workflow simulation: everything done
@@ -44,10 +44,11 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
 
   /** Every company and body in the simulation, its people (with whether they have an account), and a link-only party's open links. */
   route("GET", "/api/sandbox/parties", async (req) => {
-    await adminOf(req);
+    const { admin } = await adminOf(req);
     // the simulation's parties only (core/world.ts): a real company's people, and real officers, sign in themselves
     const orgs = (await pool.query<{ data: Org }>(`select o.data from orgs o where not ${REAL_ORG("o.")} order by o.id`)).rows.map((r) => r.data);
-    const people = (await pool.query<{ data: Person; user_id: string | null }>(`select p.data, p.user_id from people p where not p."left" and not ${REAL_GOV_PERSON("p.")} order by p.id`)).rows;
+    // Sila's own people are real too: an admin sees only their own seat among them
+    const people = (await pool.query<{ data: Person; user_id: string | null }>(`select p.data, p.user_id from people p where not p."left" and (not ${REAL_OFFICER("p.")} or p.id = $1) order by p.id`, [admin.person.id])).rows;
     const links = (await pool.query<{ data: { token: string; shipment: string; to: string; state: string } }>("select data from requests where state <> 'closed' order by id")).rows.map((r) => r.data);
     return {
       orgs: orgs.map((o) => ({
@@ -68,7 +69,7 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
       where not ${REAL_ORG("o.")} and not s.cancelled order by s.opened_at desc nulls last limit 200`)).rows.map((r) => r.id);
     if (!ids.length) return { files: [] };
     const st = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: ids });
-    const people = (await pool.query<{ data: Person }>(`select p.data from people p where not p."left" and not ${REAL_GOV_PERSON("p.")} order by p.id`)).rows.map((r) => r.data);
+    const people = (await pool.query<{ data: Person }>(`select p.data from people p where not p."left" and not ${REAL_OFFICER("p.")} order by p.id`)).rows.map((r) => r.data);
     const files = st.shipments.filter((s) => ids.includes(s.id) && !isDeclared(s)).map((s) => ({
       id: s.id, goods: s.goods, mode: s.mode, eta: s.eta ?? null, state: s.declaration.state,
       // shipped and not yet arrived: the simulation can move it to its arrival
@@ -100,11 +101,11 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
     const b = z.object({ person: z.string().max(120) }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const row = (await pool.query<{ p: Person; o: Org; real: boolean }>(
-      `select p.data as p, o.data as o, (${REAL_ORG("o.")} or ${REAL_GOV_PERSON("p.")}) as real from people p join orgs o on o.id = p.org where p.id = $1 and not p."left"`, [b.data.person])).rows[0];
+      `select p.data as p, o.data as o, (${REAL_ORG("o.")} or ${REAL_OFFICER("p.")}) as real from people p join orgs o on o.id = p.org where p.id = $1 and not p."left"`, [b.data.person])).rows[0];
     if (!row) throw new HttpError(404, "no_such_seat");
-    // a real company's or officer's seat is theirs alone
-    if (row.real) throw new HttpError(403, "real_company");
+    // a real company's or officer's seat is theirs alone, and so is each of Sila's own people's (the admin's own aside)
     const own = row.p.id === admin.person.id;
+    if (row.real && !own) throw new HttpError(403, "real_company");
     await pool.query("update sessions set person = $2, sandbox_by = $3, idle_seconds = least(idle_seconds, $4) where id = $1",
       [s.id, row.p.id, own ? null : admin.person.id, idleFor(strict(row.o))]);
     if (!own) await log(admin, { en: `Opened ${row.p.name.en}'s seat at ${row.o.short.en} in the sandbox`, ar: `فتح مقعد ${row.p.name.ar} في ${row.o.short.ar} في بيئة الاختبار` });
@@ -144,8 +145,11 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
       `select o.id, o.status, o.created_at, o.sent_at, o.payload from outbox o
         where o.kind in ('account', 'mail')
           and not exists (select 1 from mails m join orgs g on g.id = m.to_org where o.kind = 'mail' and m.id = o.ref and ${REAL_ORG("g.")})
-          and not exists (select 1 from people p join orgs g on g.id = p.org where (${REAL_ORG("g.")} or ${REAL_GOV_PERSON("p.")})
+          and not exists (select 1 from people p join orgs g on g.id = p.org where (${REAL_ORG("g.")} or ${REAL_OFFICER("p.")})
             and lower(p.email) = lower(coalesce(o.payload->'rendered'->>'to', o.payload->>'to')))
+          -- an account's mail only to someone of the simulation (a new address, or one on no seat, is nobody's to read)
+          and (o.kind <> 'account' or exists (select 1 from people p join orgs g on g.id = p.org where not ${REAL_ORG("g.")} and not ${REAL_OFFICER("p.")}
+            and lower(p.email) = lower(coalesce(o.payload->'rendered'->>'to', o.payload->>'to'))))
         order by o.id desc limit 500`);
     return {
       mails: rows.filter((r) => r.payload.rendered).map((r) => {

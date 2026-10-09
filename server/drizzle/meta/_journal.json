@@ -183,6 +183,13 @@
       "when": 1791422884193,
       "tag": "0025_blob_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1791554698779,
+      "tag": "0026_signature_act",
+      "breakpoints": true
     }
   ]
 }

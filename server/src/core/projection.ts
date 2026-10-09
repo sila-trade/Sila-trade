@@ -132,7 +132,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
       : v.ws === "customs" ? await rows(q, "audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null], `order by at desc limit ${RECENT.audit}`)
         : await rows(q, "audit", "org = $1", [v.org], "order by at desc limit 300");
   } else {
-    st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], "order by at");
+    st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], `order by at desc limit ${RECENT.messages}`);
   }
   // a broker's requests: what each shipment an appointment it hasn't answered was signed for is, and from whom
   if (v.kind === "seat" && v.ws === "broker") {
@@ -160,7 +160,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false)) or id = any($1)", [[...traders]]);
   // the directory of the viewer's own world (a government body is in both); those it deals with are its world's anyway
-  for (const o of orgs) if (admin || sim === null || traders.has(o.id) || shared(o) || !!o.sim === sim) st.orgs[o.id] = admin ? o : withoutMatches(o);
+  for (const o of orgs) if (admin || sim === null || traders.has(o.id) || shared(o) || !!o.sim === sim) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(files.map((s) => s.importer))];
@@ -203,9 +203,14 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
  * (the company itself included) sees that screening found a possible match, and its status.
  */
 const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "تطابق محتمل مع اسم في قائمة عقوبات" };
-function withoutMatches(o: Org): Org {
+function withoutMatches(o: Org, viewer: string): Org {
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
   if (o.dd) { o = { ...o }; delete o.dd; }
+  // who else Sila told of a refused application is Sila's to know
+  if (o.kyb?.refused && (o.kyb.refused.told || o.kyb.refused.importers)) o = { ...o, kyb: { ...o.kyb, refused: { ...o.kyb.refused, told: undefined, importers: undefined } } };
+  // a supplier's refused consignments: each agency reads its own refusals (its risk rule needs no one else's); the
+  // supplier reads its own without the buyers' files; nobody reads another buyer's
+  if (o.refused?.length) o = { ...o, refused: viewer === o.id ? o.refused.map(({ file: _file, ...r }) => r) : o.refused.filter((r) => r.org === viewer) };
   const trim = (a: KybAlert): KybAlert => (a.kind === "sanctions" ? { ...a, text: POSSIBLE, matches: undefined, ...(a.decided ? { decided: { ...a.decided, note: "" } } : {}) } : a);
   if (!o.kyb?.alerts.some((a) => a.kind === "sanctions") && !o.alerts?.length) return o;
   return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: o.kyb.alerts.map(trim) } } : {}), ...(o.alerts ? { alerts: o.alerts.map(trim) } : {}) };

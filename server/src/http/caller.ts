@@ -1,7 +1,8 @@
 import "@fastify/cookie";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import type { Org, Person, Ws } from "@core/types";
+import type { Org, Person, Request, Shipment, Ws } from "@core/types";
+import { linkLive } from "@core/view";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
 import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
@@ -19,6 +20,21 @@ export type Who =
   | { kind: "seat"; caller: Caller & { kind: "seat" }; viewer: Viewer; session: Session; person: Person; org: Org }
   | { kind: "link"; caller: Caller & { kind: "link" }; viewer: Viewer; requestId: string; token: string };
 
+/**
+ * The request a link token opens, while it still opens its file (linkLive): a cancelled file, a party no longer on it
+ * or a bank's closed space answers 410. Null when no request has this token.
+ */
+export async function liveLink(pool: Pool, token: string) {
+  const { rows } = await pool.query<{ id: string; state: Request["state"]; data: Pick<Request, "shipment" | "to" | "until">; file: Shipment | null }>(
+    "select r.id, r.state, r.data, s.data as file from requests r left join shipments s on s.id = r.shipment where r.token_hash = $1", [sha256hex(token)]);
+  const r = rows[0];
+  if (!r) return null;
+  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until }) : "closed";
+  if (live === "cancelled") throw new HttpError(410, "file_cancelled");
+  if (live !== "live") throw new HttpError(410, "link_closed");
+  return r;
+}
+
 export async function sessionOf(pool: Pool, req: FastifyRequest): Promise<Session | null> {
   return readSession(pool, req.cookies[COOKIE]);
 }
@@ -31,13 +47,21 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     // guessing at links is what's limited: an address with too many links that don't exist is held off for a while,
     // while one office working on many real links is not
     if (!(await within(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts");
-    const { rows } = await pool.query<{ id: string; data: { shipment: string; to: string } }>("select id, data from requests where token_hash = $1", [sha256hex(linkToken)]);
-    const r = rows[0];
+    const r = await liveLink(pool, linkToken);
     if (!r) { await hit(pool, LIMITS.link(req.ip)); throw new HttpError(404, "link_not_found"); }
     const people = await pool.query<{ data: Person }>("select data from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [r.data.to]);
     const person = people.rows[0]?.data;
     const actor = { org: r.data.to, person: person?.id ?? "" };
-    return { kind: "link", requestId: r.id, token: linkToken, caller: { kind: "link", requestId: r.id, shipment: r.data.shipment, actor }, viewer: { kind: "link", org: r.data.to, shipment: r.data.shipment, request: r.id } };
+    // who is at the keys: a Sila admin in a sandbox acts through the link and is recorded as such (docs/adr/0017);
+    // someone signed in at another company (the importer looking at what its supplier sees) only looks
+    const s = await sessionOf(pool, req);
+    const admin = s?.mfaAt && s.person && !s.sandboxBy && sandboxOn(config) ? await silaAdminSeat(pool, s.userId, s.person) : null;
+    if (!admin && opts.write && s?.person) {
+      const at = (await pool.query<{ org: string }>("select org from people where id = $1", [s.person])).rows[0]?.org;
+      if (at && at !== r.data.to) throw new HttpError(403, "preview_only");
+    }
+    const keys = admin ? { sandbox: { person: admin.person.id, name: admin.person.name, org: admin.org.short }, userId: s!.userId } : {};
+    return { kind: "link", requestId: r.id, token: linkToken, caller: { kind: "link", requestId: r.id, shipment: r.data.shipment, actor, ...keys }, viewer: { kind: "link", org: r.data.to, shipment: r.data.shipment, request: r.id } };
   }
   const session = await sessionOf(pool, req);
   if (!session) throw new HttpError(401, "signed_out");

@@ -29,7 +29,7 @@ export function ShareLink({ url, chat, mail, className }: {
         {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? tx("Link copied", "نُسخ الرابط") : tx("Copy link", "انسخ الرابط")}
       </button>
       <a href={`https://wa.me/?text=${encodeURIComponent(chat)}`} target="_blank" rel="noreferrer" className={item}><MessageCircle className="size-3.5" />WhatsApp</a>
-      {mail && <a href={`mailto:${mail.to}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`} className={item}><Mail className="size-3.5" />{tx("E-mail", "البريد")}</a>}
+      {mail && <a href={`mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`} className={item}><Mail className="size-3.5" />{tx("E-mail", "البريد")}</a>}
     </div>
   );
 }

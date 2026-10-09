@@ -293,8 +293,15 @@ injection on the signing window's last page; account takeover from a request lin
 invitation; links and e-mails between two parties seen by everyone on the file; the importer recording a bank's
 decisions (a bank is named by an address at its own domain and signs on its link with a code e-mailed there); a PDF
 that froze the active-content check; the reader's quadratic grouping and endless retries; the client choosing its own
-IP address (`TRUST_PROXY=2` on the hosted app); every command loading every non-trading company; e-mail bursts. What is
-still open, worst first, with the fix proposed for each: `docs/compliance/SECURITY_BACKLOG.md`.
+IP address (`TRUST_PROXY=2` on the hosted app); every command loading every non-trading company; e-mail bursts. A
+second batch the same day, on the owner's rulings: staff idle sign-out, e-mail change and old links; tokens out of the
+log and out of stored e-mails; links that stop when their request closes or their party leaves; a supplier's changed
+details re-checked and shown to its buyers; a brokerage's registration link only for the importer that alone invited
+it; who was at the keys on a link; a replaced broker no longer amending; eBL acts and DCSA exchanges bound to the
+eBL's own file, its bytes checked like uploads; bank decisions only to the importer and the bank; signatures bound to
+their act and file; the ledger's history for the file's parties only; resource limits that hold the server up without
+capping real work; the sandbox's reset and seats. Still open, with the fix proposed for each:
+`docs/compliance/SECURITY_BACKLOG.md` (naming any company as a party waits on the owner's decision).
 
 The live suites run locally on 9 October: the bank signs the credit with the e-mailed code through the screens
 (`everyone.cjs`), and a supplier and a forwarder get their accounts from the e-mailed link (`everyone-ebl.cjs`). Some of

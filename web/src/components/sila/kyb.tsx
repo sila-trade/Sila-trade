@@ -112,12 +112,24 @@ export function ExporterCard({ o, title, children }: { o?: Org; title?: React.Re
         : clear ? (
           <div className="px-5 py-3 text-[12.5px]">
             <p className="text-muted">{o.kyb.since ? tx(`Verified by Sila on ${fmtDate(o.kyb.since, "en")} · screened daily`, `وثّقتها صلة في ${fmtDate(o.kyb.since, "ar")} · تُفحص يومياً`) : tx("Verified by Sila · screened daily", "وثّقتها صلة · تُفحص يومياً")}</p>
+            <Changed o={o} />
             <More show={tx("Show the checks", "اعرض عمليات التحقق")} hide={tx("Hide the checks", "أخفِ عمليات التحقق")} className="mt-1"><div className="-mx-5 mt-2 border-y border-line py-1"><KybChecks o={o} /></div><Monitoring o={o} className="my-2" /></More>
           </div>
         ) : <><div className="py-1.5"><KybChecks o={o} /></div><Monitoring o={o} className="border-t border-line px-5 py-3" /></>}
       {children}
     </Card>
   );
+}
+
+/** What a verified supplier last changed in what verifies it, when and from where, and whether Sila is still checking it. */
+function Changed({ o }: { o: Org }) {
+  const tx = useTx();
+  const c = o.kyb?.changed;
+  if (!c) return null;
+  const what = (l: "en" | "ar") => c.what.map((k) => (l === "en" ? KYB_NAME[k].en.toLowerCase() : KYB_NAME[k].ar)).join(l === "ar" ? "، " : ", ");
+  const checking = c.what.some((k) => o.kyb!.checks[k].state !== "ok");
+  const from = c.from === "link" ? tx("from its request link", "من رابط الطلب") : tx("in its workspace", "من مساحة عملها");
+  return <p className="mt-1 text-[12px] text-muted">{tx(`Changed its ${what("en")} on ${fmtDate(c.at, "en")} ${from}`, `غيّرت ${what("ar")} في ${fmtDate(c.at, "ar")} ${from}`)}{checking ? tx(". Sila is checking the new details.", ". تتحقق صلة من البيانات الجديدة.") : "."}</p>;
 }
 
 /** For a buyer: where its supplier stands, in one line, with a warning when the bank account on its invoices changed. */
@@ -127,7 +139,7 @@ export function SupplierLine({ o }: { o: Org }) {
   if (!o.kyb) return null;
   const status = kybStatus(o);
   if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{L(openAlerts(o)[0]?.text ?? KYB_STATUS.hold)}</p>;
-  if (status === "verified") return <p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p>;
+  if (status === "verified") return <><p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p><Changed o={o} /></>;
   if (status === "refused") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Sila couldn't verify it", "تعذّر على صلة توثيقها")}: {o.kyb.refused?.reasons.map((r) => L(r)).join("; ")}</p>;
   return <p className="mt-1 text-[12px] text-warn">{status === "review" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
 }

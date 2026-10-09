@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -1048,7 +1048,7 @@ export function docNumber(s: Shipment, type: DocType) {
 }
 
 /** Events are hash-chained, as in the existing ledger component. */
-export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi) {
+export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi, audience?: LedgerEvent["audience"]) {
   const prev = s.events[s.events.length - 1]?.hash ?? "0".repeat(64);
-  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false });
+  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false, ...(audience ? { audience } : {}) });
 }

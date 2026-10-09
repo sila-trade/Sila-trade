@@ -9,3 +9,18 @@ export function sniff(b: Buffer): string | null {
   if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
   return null;
 }
+
+/**
+ * A PNG's pixels, read from its header without decoding it; null when it can't be read, or is an animated PNG (whose
+ * frames are decoded at sizes the header doesn't bound). Decoding costs several bytes a pixel, so a small file that
+ * declares a vast image could take the server's memory.
+ */
+export function pngSize(b: Buffer): { w: number; h: number } | null {
+  if (b.length < 33 || b.subarray(12, 16).toString("latin1") !== "IHDR") return null;
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  if (!w || !h || b.includes(Buffer.from("acTL")) || b.includes(Buffer.from("fcTL"))) return null;
+  return { w, h };
+}
+/** The most a PNG may be: 25 megapixels (a page scanned at 500 dpi), no side over 12,000 pixels. */
+export const PNG_MAX_PIXELS = 25_000_000;
+export const pngTooBig = (b: Buffer) => { const s = pngSize(b); return !s || s.w > 12_000 || s.h > 12_000 || s.w * s.h > PNG_MAX_PIXELS; };

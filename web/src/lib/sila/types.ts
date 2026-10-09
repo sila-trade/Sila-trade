@@ -83,7 +83,9 @@ export type SanctionMatch = { list: SanctionList; ref: string; listed: string; s
  * its link, for what verifies it, by `due` (`lapsed`: the day passed with nothing given, and Sila's reviewers were told).
  * `given`: what the supplier gave. `refused`: Sila's reviewer rejected its application, and why (it gives again).
  */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] } };
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] };
+  /** the last change a verified supplier made to what verifies it, from where, and whether its buyers were told */
+  changed?: { at: string; what: KybKey[]; from: "link" | "workspace"; told?: true } };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
 export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
@@ -459,7 +461,12 @@ export type AgencySide = {
 };
 export type AgencyPath = "documents" | "inspection" | "sample";
 
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean };
+/**
+ * `audience`: a step between the parties to the sale, the importer's broker and their banks ("banks"; "release" also
+ * the agent that delivers on it), whose words nobody else reads; `withheld`: its words left out for this reader (its
+ * fingerprint kept, so the history still checks).
+ */
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release"; withheld?: true };
 
 export type Request = {
   id: string;

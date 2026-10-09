@@ -124,7 +124,7 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
           </fieldset>
         </div>
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb" }} title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
         fields={[
           { label: tx("Company", "الشركة"), value: L(o.name) },
           { label: tx("Registry", "السجل"), value: `${f.authority} · ${f.registryNo}` },

@@ -5,6 +5,8 @@ import { beginSigning, finishSigning, type Proof } from "../auth/signing";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { HttpError } from "../core/execute";
+import { isSigned } from "../core/registry";
+import { hit, LIMITS } from "../auth/ratelimit";
 import { sendError, who } from "../http/caller";
 
 // Signing over HTTP: begin (the statement the screen shows, fixed and hashed) and finish (a typed name on a link, with
@@ -14,6 +16,8 @@ import { sendError, who } from "../http/caller";
 const statement = z.object({
   title: z.string().trim().min(1).max(300),
   fields: z.array(z.object({ label: z.string().max(100), value: z.string().max(2000) }).strict()).max(30),
+  // the act it is for: a signed command, and the file (or broker, paper, post) it acts on
+  act: z.object({ name: z.string().refine(isSigned, "not a signed act"), subject: z.string().max(120).optional() }).strict(),
 }).strict();
 const proof = z.discriminatedUnion("method", [
   z.object({ method: z.literal("idp") }),
@@ -31,7 +35,9 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   };
   route("POST", "/api/sign/begin", async (req) => {
     const w = await who(pool, config, req, { write: true });
-    const begun = await beginSigning(pool, config, w, parse(statement, req), { ip: req.ip, userAgent: req.headers["user-agent"] });
+    if (!(await hit(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
+    const { act, ...st } = parse(statement, req);
+    const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"] });
     // a bank's code goes out now, not with the mailer's next round
     if (begun.methods.includes("code")) bus?.wakeMailer();
     return begun;

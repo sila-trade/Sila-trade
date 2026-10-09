@@ -25,6 +25,8 @@ type Props = {
   confirmLabel?: string;
   /** who signs; defaults to the signed-in person (the request link has no session) */
   signer?: { name: Bi; role: Bi; org: Bi; unnamed?: boolean };
+  /** the act signed: its command and what it acts on (the file, the broker, the paper, the post); the signature is for it alone */
+  act: { name: string; subject?: string };
 };
 
 
@@ -32,7 +34,7 @@ type Props = {
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
   idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or your passkey, for this statement", ar: "كلمة المرور أو مفتاح المرور، لهذا البيان" }],
   name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
-  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمك الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to the bank's address", ar: "أُرسل إلى عنوان البنك" }],
+  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمك الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to your company's address on record", ar: "أُرسل إلى عنوان شركتكم المسجّل" }],
 };
 
 /**
@@ -44,7 +46,7 @@ export function SignDrawer(props: Props) {
   return props.open ? <Panel {...props} /> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer }: Props) {
+function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act }: Props) {
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const me = useMe();
@@ -81,7 +83,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
       if (e.code === "type_your_full_name") return tx("Type your full name.", "اكتب اسمك الكامل.");
       if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتب الرمز من آخر رسالة.");
-      if (e.code === "code_needed") return tx("Type the code Sila e-mailed to the bank.", "اكتب الرمز الذي أرسلته صلة إلى البنك.");
+      if (e.code === "code_needed") return tx("Type the code Sila e-mailed.", "اكتب الرمز الذي أرسلته صلة.");
     }
     return e instanceof Error ? e.message : String(e);
   };
@@ -90,7 +92,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   useEffect(() => {
     if (!LIVE) return;
     let on = true;
-    beginSigning({ title, fields: fields.map(({ label, value }) => ({ label, value })) })
+    beginSigning({ title, fields: fields.map(({ label, value }) => ({ label, value })), act })
       .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
       .catch((e) => { if (on) setError(message(e)); });
     return () => { on = false; };

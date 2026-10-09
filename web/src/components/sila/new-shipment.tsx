@@ -585,7 +585,7 @@ function Wizard() {
           </Card>
         </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { const state = await appointBroker(me.actor, signing, f.shareNew); await open(signing, state === "active"); }} />
     </>

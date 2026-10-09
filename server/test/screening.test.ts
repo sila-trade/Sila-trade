@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
@@ -261,6 +261,11 @@ describe("screening on Sila", () => {
     // the list comes back: all well again
     delete served.ofac;
     await refreshLists(pool, ctx, quiet, true);
-    expect((await new Browser().call("GET", "/api/health/jobs")).json()).toEqual({ ok: true, stuck: [] });
+    // the monitor's answer is a look at most 30 seconds old, however often it asks
+    expect((await new Browser().call("GET", "/api/health/jobs")).json()).toEqual({ ok: false, stuck: ["sanctions:ofac"] });
+    vi.setSystemTime(Date.now() + 31_000);
+    try {
+      expect((await new Browser().call("GET", "/api/health/jobs")).json()).toEqual({ ok: true, stuck: [] });
+    } finally { vi.useRealTimers(); }
   });
 });

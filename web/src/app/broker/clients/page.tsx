@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
 import { Thread } from "@/components/sila/messages";
-import { InvitationLink } from "@/components/sila/share-link";
+import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -69,7 +69,7 @@ function Profile() {
         {m?.state === "pending" && !org.member && (
           <div className="mt-3">
             <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send them their invitation link:", "لم يسجّلوا بعد. أرسل لهم رابط دعوتهم:")}</p>
-            <InvitationLink st={st} from={me.org.id} org={org.id} />
+            <InvitationShare st={st} from={me.org.id} org={org.id} />
           </div>
         )}
         <div className="mt-1.5 text-[13px] text-muted">

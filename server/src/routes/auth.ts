@@ -1,21 +1,22 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
-import { open, sha256hex } from "../auth/crypto";
-import { kcCredentialList } from "../auth/kc-admin";
+import { open } from "../auth/crypto";
+import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
-import { COOKIE, csrfFor, endSession, idleFor, readSession, type Session } from "../auth/sessions";
-import { createAuthToken, peekAuthToken, useAuthToken } from "../auth/tokens";
+import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
+import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
 import { tx } from "../db/q";
-import { sendError, wsOfKind } from "../http/caller";
+import { liveLink, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 
 // Accounts (docs/adr/0015). People sign in at Keycloak (routes/oidc.ts); what stays here is Sila's side: registering a
@@ -36,6 +37,18 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   const ipOf = (req: FastifyRequest) => req.ip;
   const userByEmail = async (e: string) => (await pool.query<User>("select * from users where lower(email) = lower($1)", [e])).rows[0];
   const userById = async (id: string) => (await pool.query<User>("select * from users where id = $1", [id])).rows[0];
+  /** an account nobody confirmed, taken over: nothing it set up comes with it (its sessions, its links, the seats it registered) */
+  const forgetUnconfirmed = async (userId: string) => {
+    await pool.query("delete from sessions where user_id = $1", [userId]);
+    await pool.query("update auth_tokens set used_at = now() where user_id = $1 and used_at is null", [userId]);
+    await pool.query("update people set user_id = null where user_id = $1", [userId]);
+  };
+  /** a person's address, at every company they work for */
+  const ownEmailEverywhere = async (userId: string, email: string, key: string) => {
+    for (const seat of await seatsOf(userId)) {
+      await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [email], `${key}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
+    }
+  };
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
     "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
   const strictSeat = (org: Org) => org.kind === "customs" || org.kind === "operator";
@@ -73,19 +86,34 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!b.company.licence) throw new HttpError(422, "licence_needed");
     const problem = passwordProblem(b.password, b.person.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
-    if (await userByEmail(b.person.email)) throw new HttpError(409, "email_taken");
+    // the same answer whether the address has an account or not: its owner hears of it, nothing else happens
+    const existing = await userByEmail(b.person.email);
+    if (existing?.email_verified_at) {
+      if (await hit(pool, LIMITS.mail(b.person.email))) await queueMail(pool, existing.email, "registerExisting", { signIn: `${config.PUBLIC_URL}/login/` }, (existing.lang as "en" | "ar") ?? "en");
+      reply.code(201);
+      return { verify: true };
+    }
+    await limited(LIMITS.mail(b.person.email));
     const invite = b.invite ? await peekAuthToken(pool, "client-invite", b.invite) : null;
     if (b.invite && !invite) throw new HttpError(410, "invitation_expired");
     const inviteOrg = invite?.data?.org as string | undefined;
     // an invitation is for a kind of company: a brokerage registers as one, a client company as a trading company
     const invited = inviteOrg ? (await pool.query<{ kind: string }>("select kind from orgs where id = $1", [inviteOrg])).rows[0] : undefined;
     if (invited && invited.kind !== b.kind) throw new HttpError(422, "invitation_kind");
-    // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used
-    const { id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
+    // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used. An account made
+    // with this address but never confirmed is nobody's yet: this registration takes its place, and whoever opens the
+    // link in the mailbox is the one it ends up with
+    let userId: string, kcId: string | null = null;
+    if (existing) {
+      await giveSignIn(pool as never, config, existing.id, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
+      await forgetUnconfirmed(existing.id);
+      userId = existing.id;
+    } else ({ id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" }));
     try {
       const reg = { kind: b.kind, name: b.company.name, cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, person: { name: b.person.name, role: b.person.role, email: b.person.email } };
       const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
-      const out = await execute(pool, system, parsed.name, parsed.args, `register:${userId}`, { publicUrl: config.PUBLIC_URL });
+      // each registration is its own: one that takes over an unconfirmed account makes a new company, not the earlier one again
+      const out = await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL });
       const made = out.result as { org: string; person: string };
       await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
       // a new company: its screening and due diligence start now
@@ -96,8 +124,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       reply.code(201);
       return { verify: true };
     } catch (e) {
-      await pool.query("delete from users where id = $1", [userId]);
-      await import("../auth/kc-admin").then((k) => k.deleteKcUser(config, kcId)).catch(() => undefined);
+      if (kcId) {
+        await pool.query("delete from users where id = $1", [userId]);
+        await import("../auth/kc-admin").then((k) => k.deleteKcUser(config, kcId!)).catch(() => undefined);
+      }
       throw e;
     }
   });
@@ -128,10 +158,13 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/auth/logout", async (req, reply) => {
     const s = await readSession(pool, req.cookies[COOKIE]);
     if (s) {
-      // signing out of Sila signs out of Keycloak too
+      // Sila's session ends first, whatever Keycloak says; then Keycloak's, as far as it can be reached
       const r = (await pool.query<{ kc_refresh: string | null }>("select kc_refresh from sessions where id = $1", [s.id])).rows[0];
-      if (r?.kc_refresh && keycloakOn(config)) await endAtIdp(await idpOf(config), open(config.APP_SECRET, "kc-refresh", r.kc_refresh)).catch(() => undefined);
       await endSession(pool, s.id);
+      if (r?.kc_refresh && keycloakOn(config)) {
+        try { await endAtIdp(await idpOf(config), open(config.APP_SECRET, "kc-refresh", r.kc_refresh)); }
+        catch (e) { req.log.warn({ err: (e as Error).message }, "keycloak sign-out skipped"); }
+      }
     }
     reply.clearCookie(COOKIE, { path: "/" });
     return { ok: true };
@@ -164,18 +197,30 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
    */
   route("GET", "/api/auth/my-data", async (req, reply) => {
     const s = await sessionFor(req);
-    const u = (await pool.query("select id, email, username, name, lang, email_verified_at, last_login_at, mfa_on, created_at from users where id = $1", [s.userId])).rows[0];
+    const u = (await pool.query("select id, email, username, name, lang, email_verified_at, last_login_at, mfa_on, created_at, kc_id from users where id = $1", [s.userId])).rows[0];
     const people = (await pool.query<{ id: string; org: string; data: Person; left: boolean }>("select id, org, data, \"left\" from people where user_id = $1", [s.userId])).rows;
     const ids = people.map((p) => p.id);
     const q = async (sql: string, args: unknown[]) => (await pool.query(sql, args)).rows;
     const out = {
       exportedAt: new Date().toISOString(),
-      account: u,
+      account: { ...u, kc_id: undefined },
       seats: people.map((p) => ({ person: p.id, company: p.org, name: p.data.name, role: p.data.role, email: p.data.email, admin: !!p.data.admin, left: p.left })),
       sessions: await q("select created_at, last_seen_at, expires_at, ip, user_agent from sessions where user_id = $1 order by created_at", [s.userId]),
       signatures: await q("select title, method, state, signed_at, ip, user_agent, digest from signatures where user_id = $1 order by created_at", [s.userId]),
       documentsSent: await q("select id, data->>'type' as type, data->>'number' as number, shipment, data->>'at' as at from docs where data->>'person' = any($1) order by created_at", [ids]),
       messagesWritten: await q("select id, data->'text' as text, from_org, to_org, shipment, at from messages where data->>'by' = any($1) order by at", [ids]),
+      // the key each seat signs on the public chain with (only Sila holds that it is this person's)
+      signingKeys: await q("select signer, org, state, at from chain_keys where person = any($1) order by at", [ids]),
+      // how they sign in, as Keycloak holds it: the kinds and names, never a secret
+      signIn: u?.kc_id && keycloakOn(config)
+        ? await kcCredentialList(config, u.kc_id).then((l) => l.map((c) => ({ type: c.type, name: c.userLabel ?? null, createdAt: c.createdDate ? new Date(c.createdDate).toISOString() : null })), () => null)
+        : null,
+      notices: await q("select id, org, data->'title' as title, at, read from notices where person = any($1) order by at", [ids]),
+      // what they did in Sila, without what it carried (that can name other parties)
+      commands: await q("select name, org, person, status, created_at as at from commands where user_id = $1 order by created_at", [s.userId]),
+      // the e-mails Sila sent them: what and when, never the links in them
+      emails: await q(`select data->>'kind' as kind, data->'subject' as subject, data->>'at' as at from mails where data->>'person' = any($1) or lower(data->>'email') = lower($2)
+        union all select payload->>'template', null, created_at::text from outbox where kind = 'account' and lower(ref) = lower($2) order by at`, [ids, u?.email ?? ""]),
     };
     reply.header("cache-control", "no-store").header("content-disposition", `attachment; filename="sila-my-data-${out.exportedAt.slice(0, 10)}.json"`);
     return out;
@@ -186,7 +231,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const s = await sessionFor(req);
     const u = await userById(s.userId);
     if (!u.kc_id || !keycloakOn(config)) return { password: false, codes: [], recovery: false, passkeys: [] };
-    const list = await kcCredentialList(config, u.kc_id).catch((e) => { throw new HttpError(502, "sign_in_unavailable", String(e)); });
+    const list = await kcCredentialList(config, u.kc_id).catch((e) => { req.log.warn({ err: (e as Error).message }, "keycloak credential list"); throw new HttpError(502, "sign_in_unavailable", "sign-in settings are unavailable"); });
     const when = (d?: number) => (d ? new Date(d).toISOString() : null);
     return {
       password: list.some((c) => c.type === "password"),
@@ -207,7 +252,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   // ---------------------------------------------------------------- the person's own e-mail
 
-  /** A new address for the signed-in person, theirs alone to give: a link goes to it, and nothing changes until it's opened. */
+  /**
+   * A new address for the signed-in person, theirs alone to give. They sign in again first (an open browser isn't
+   * them): the address waits ten minutes for it (routes/oidc.ts, purpose "reauth"), then a link goes to it, and nothing
+   * changes until that is opened.
+   */
   route("POST", "/api/auth/email", async (req) => {
     const s = await sessionFor(req);
     const b = body(z.object({ email }), req);
@@ -215,10 +264,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await limited(LIMITS.mail(b.email));
     const u = await userById(s.userId);
     if (u.email.toLowerCase() === b.email) throw new HttpError(422, "same_email");
-    if (await userByEmail(b.email)) throw new HttpError(409, "email_taken");
-    const token = await createAuthToken(pool, "email", { userId: u.id, email: b.email });
-    await queueMail(pool, b.email, "emailChange", { url: `${config.PUBLIC_URL}/verify-email/?change=${encodeURIComponent(token)}`, name: u.name }, u.lang as "en" | "ar");
-    return { ok: true };
+    const pending = await createAuthToken(pool, "email-pending", { userId: u.id, email: b.email, data: { session: s.id } });
+    return { reauth: `/api/auth/oidc/reauth?t=${encodeURIComponent(pending)}` };
   });
 
   /** The link opened: the address is the person's, at Keycloak, on the account, and at every company they work for. */
@@ -232,11 +279,34 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (other && other.id !== u.id) throw new HttpError(409, "email_taken");
     if (!(await useAuthToken(pool, "email", b.token))) throw new HttpError(410, "link_expired");
     await moveEmail(pool as never, config, u.id, t.email);
-    for (const seat of await seatsOf(u.id)) {
-      await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [t.email], `own-email:${t.id}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
-    }
-    // the old address hears of it, in case it wasn't them
-    await queueMail(pool, u.email, "emailChanged", { to: t.email }, u.lang as "en" | "ar");
+    // the links sent to the old address, and any other change waiting, end here
+    await revokeAuthTokens(pool, u.id, ["reset", "email", "email-pending", "verify"]);
+    await ownEmailEverywhere(u.id, t.email, `own-email:${t.id}`);
+    // the old address hears of it, with a week to take the account back if it wasn't them
+    const back = await createAuthToken(pool, "email-revert", { userId: u.id, email: u.email });
+    await queueMail(pool, u.email, "emailChanged", { to: t.email, url: `${config.PUBLIC_URL}/verify-email/?revert=${encodeURIComponent(back)}` }, u.lang as "en" | "ar");
+    return { ok: true, email: t.email };
+  });
+
+  /**
+   * The old address takes the account back: the address returns, every session ends, here and at Keycloak, and the
+   * person sets a new password from a reset link sent there.
+   */
+  route("POST", "/api/auth/email/revert", async (req) => {
+    const b = body(z.object({ token: z.string().max(100) }), req);
+    const t = await useAuthToken(pool, "email-revert", b.token);
+    if (!t?.user_id || !t.email) throw new HttpError(410, "link_expired");
+    const u = await userById(t.user_id);
+    if (!u) throw new HttpError(410, "link_expired");
+    const other = await userByEmail(t.email);
+    if (other && other.id !== u.id) throw new HttpError(409, "email_taken");
+    await moveEmail(pool as never, config, u.id, t.email);
+    await revokeAuthTokens(pool, u.id, ["reset", "email", "email-pending", "verify", "email-revert"]);
+    await endAllSessions(pool, u.id);
+    if (u.kc_id && keycloakOn(config)) await signOutKcUser(config, u.kc_id).catch((e) => req.log.warn({ err: (e as Error).message }, "keycloak sign-out skipped"));
+    await ownEmailEverywhere(u.id, t.email, `own-email-back:${t.id}`);
+    const reset = await createAuthToken(pool, "reset", { userId: u.id, email: t.email });
+    await queueMail(pool, t.email, "reset", { url: `${config.PUBLIC_URL}/reset-password/?token=${encodeURIComponent(reset)}` }, u.lang as "en" | "ar");
     return { ok: true, email: t.email };
   });
 
@@ -262,6 +332,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const problem = passwordProblem(b.password, u.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     if (!(await useAuthToken(pool, "reset", b.token))) throw new HttpError(410, "link_expired");
+    // any other reset link, and any address change waiting, ends with this one
+    await revokeAuthTokens(pool, u.id, ["reset", "email", "email-pending"]);
     // at Keycloak, which signs the person out everywhere; the link proves the address
     await setPassword(pool as never, config, u.id, b.password);
     await confirmEmail(pool as never, config, u.id);
@@ -310,10 +382,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       // an account made with this address but never confirmed: whoever made it chose its password, and this invitation
       // is the first proof of the mailbox. Its sign-in is replaced by one the invitee sets, then the address confirmed
       await giveSignIn(pool as never, config, u.id, { email: t.email, name: person.name.en, password: fresh(), emailVerified: true });
-      // nothing it set up unconfirmed comes with it: its sessions, its links, the seats it registered
-      await pool.query("delete from sessions where user_id = $1", [u.id]);
-      await pool.query("update auth_tokens set used_at = now() where user_id = $1 and used_at is null", [u.id]);
-      await pool.query("update people set user_id = null where user_id = $1", [u.id]);
+      await forgetUnconfirmed(u.id);
       await confirmEmail(pool as never, config, u.id);
     }
     await tx(pool, async (q) => {
@@ -340,8 +409,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/auth/claim", async (req) => {
     const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200) }), req);
     await limited(LIMITS.register(ipOf(req)));
-    const r = await pool.query<{ id: string; data: { to: string; shipment: string } }>("select id, data from requests where token_hash = $1", [sha256hex(b.link)]);
-    const request = r.rows[0];
+    // a link that no longer opens its file claims nothing either
+    const request = await liveLink(pool, b.link);
     if (!request) throw new HttpError(404, "link_not_found");
     await limited(LIMITS.claim(request.id));
     const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [request.data.to])).rows[0]?.data;

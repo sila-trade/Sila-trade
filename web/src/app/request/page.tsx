@@ -64,8 +64,9 @@ function Inner() {
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
   const person = org ? Object.values(st.people).find((p) => p.org === org.id) : undefined;
-  // the first time the party itself opens it (not the importer or broker looking at what they see)
-  const preview = !!session?.org && (session.org === req?.from || session.org === s?.importer || session.org === s?.broker);
+  // someone signed in at another company (the importer or broker looking at what the party sees) only looks: the server
+  // takes nothing they send from here, and the link isn't marked opened (a Sila admin in a sandbox acts, as themselves)
+  const preview = !!session?.org && !!req && session.org !== req.to && session.ws !== "admin";
   useEffect(() => { if (req && !req.opened && session !== undefined && !preview) openedLink(req.token); }, [req, session, preview]);
 
   const frame = (body: React.ReactNode) => (
@@ -81,6 +82,8 @@ function Inner() {
   );
 
   if (LIVE && !link.ready && !link.failed) return <Loading />;
+  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={tx("This shipment was cancelled", "أُلغيت هذه الشحنة")} sub={tx("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة.")} /></Card>);
+  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصلوا مع صلة لإعادة تفعيله.`)} /></Card>);
   if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
@@ -122,9 +125,9 @@ function Inner() {
   };
 
   return frame(
-    <>
+    <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
       <div className="rise">
-        {(session?.ws === "trade" || session?.ws === "broker") && (
+        {preview && (session?.ws === "trade" || session?.ws === "broker") && (
           <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
             <ArrowLeft className="size-4 rtl:-scale-x-100" />{tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)}
           </Link>
@@ -253,7 +256,7 @@ function Inner() {
       </Card>}
       <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحققوا من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
-    </>,
+    </fieldset>,
   );
 }
 
@@ -469,7 +472,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
         <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلوها إلى ${buyer}`)}</button>
         {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّقوا شركتكم أولاً (أدناه).")}</p>}
       </div>}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "endorseEbl", subject: s.id }} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
         fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدروها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
         confirmLabel={tx("Endorse and transfer", "ظهّروا وانقلوا")}

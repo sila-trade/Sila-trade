@@ -15,7 +15,9 @@ and the cost of each chain, is research/24.
 
 - **Two contracts, beside SilaAnchor** (`contracts/`, Solidity 0.8.28, OpenZeppelin 5.6, not upgradeable):
   - `SilaDocuments`: a token per document per recipient, held by the recipient company's inbox address, carrying the
-    file's SHA-256; Sila's document type code in ASCII; the sender's key in the event. Tokens never move. The sender
+    file's digest (SHA-256("sila:chain:doc:v1" || SHA-256(file)), never the file's own SHA-256, which is the key to its
+    details on Sila's verifier; whoever holds the file can still work it out); Sila's document type code in ASCII; the
+    sender's key in the event. Tokens never move. The sender
     can revoke one (it stays on record, marked). It also registers companies' inboxes and approves or disables their
     keys, as CargoX does.
   - `SilaTitles`: a token per eBL (per stay on Sila), held by the company that holds the bill, moved only on that

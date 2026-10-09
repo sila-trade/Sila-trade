@@ -271,7 +271,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const askedNow = !!awaited && me.st.mandates.some((m) => m.importer === s.importer && m.broker === awaited.id && m.state === "requested");
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
-  const canAmend = mayAmend(s, me.actor);
+  const canAmend = mayAmend(me.st, s, me.actor);
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), s.etd ? fmtDate(s.etd, lang) : tx("With the booking", "مع الحجز")],
@@ -484,7 +484,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : "" }, { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : "" },
           { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, signing, share, s.id); onClose(); }} />
