@@ -415,7 +415,8 @@ function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
   // a document isn't dated after today (a day's grace for an issuer whose day is ahead of Kuwait's)
   // (the demo's made-up papers date themselves from the file's dates, which may be ahead)
-  need(fabricating() || !e.date || new Date(e.date).getTime() <= clock() + DAY, "dated_ahead", "The date on the document is after today: check it", "تاريخ المستند بعد اليوم: راجعه");
+  // (Kuwait's calendar days, as the sender's form counts them: not hours, which refused a document dated tomorrow at night)
+  need(fabricating() || !e.date || kwDay(e.date) <= kwDay(new Date(clock() + DAY).toISOString()), "dated_ahead", "The date on the document is after today: check it", "تاريخ المستند بعد اليوم: راجعه");
   // an incoterm is one of Incoterms 2020's rules with its place
   need(!e.incoterm?.trim() || !!incotermOf(e.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
   const { issuingBody, pol, pod, polCode, podCode, ...rest } = e;

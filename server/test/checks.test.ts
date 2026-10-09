@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
 import { runChecks } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -149,5 +149,13 @@ describe("the checks on a file's documents", () => {
     expect(REGISTRY.submitDocument!.args.safeParse(args([plLine])).success).toBe(true);
     expect(REGISTRY.submitDocument!.args.safeParse(args([{ ...plLine, hs: "94" }])).success).toBe(false);
     expect(REGISTRY.submitDocument!.args.safeParse(args([{ ...plLine, origin: "China" }])).success).toBe(false);
+  });
+
+  it("a document dated tomorrow in Kuwait is taken at any hour, as the sender's form allows; two days ahead is not", () => {
+    // half past midnight in Kuwait: tomorrow is the 11th
+    setEnv({ now: () => Date.parse("2026-10-09T21:30:00.000Z") });
+    send("INV", { ...INV, date: "2026-10-11T06:00:00.000Z" });
+    expect(docOf("INV").date).toBe("2026-10-11T06:00:00.000Z");
+    expect(() => send("PL", { ...PL, date: "2026-10-12T06:00:00.000Z" })).toThrow(/after today/);
   });
 });
