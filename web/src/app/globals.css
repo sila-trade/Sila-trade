@@ -77,6 +77,19 @@ body {
 html[lang="ar"] body {
   font-family: var(--font-arabic);
 }
+/* iOS Safari draws a date field at its own width, past the edge of the form, and centres its date: there it takes the
+   field's width and height and starts its text where every other field does */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    min-height: calc(1.5em + 1rem + 2px);
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
+}
 
 /* Headings: the body sans, semibold, slightly tight. No serif, no uppercase, no italics. */
 .title {
