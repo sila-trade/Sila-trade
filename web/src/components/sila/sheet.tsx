@@ -130,7 +130,12 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // the deadline, once the file's dates give it one
   const by = it.dueAt ? { en: ` by ${day(it.dueAt)}`, ar: ` بحلول ${day(it.dueAt)}` } : { en: "", ar: "" };
   // what happens now, for the person reading
-  const nowText = appoint ? appointNow : !open
+  // an approval already applied for: with the agency now; its certificate is what's left to send
+  const applied = isApproval(it.type) && open && it.progress && it.state !== "needs_correction" ? it.progress : undefined;
+  const appliedNow = applied && (mine
+    ? tx(`Applied on ${day(applied.appliedAt)}${applied.ref ? `, reference ${applied.ref}` : ""}. Submit the certificate once it's approved${by.en}.`, `قُدّم في ${day(applied.appliedAt)}${applied.ref ? `، المرجع ${applied.ref}` : ""}. قدّم الشهادة بعد الموافقة${by.ar}.`)
+    : tx(`${ownerName} applied on ${day(applied.appliedAt)}. Waiting for the agency's decision. Nothing for you to do.`, `تقدّمت ${ownerName} في ${day(applied.appliedAt)}، وبانتظار قرار الجهة. لا شيء مطلوب منك.`));
+  const nowText = appoint ? appointNow : applied ? appliedNow : !open
     ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
@@ -153,7 +158,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           <div className="mt-3 flex flex-wrap gap-2">
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>}
-            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || applied ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتح")}</button>}

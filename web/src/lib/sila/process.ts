@@ -31,7 +31,20 @@ export const AGENCY: Partial<Record<DocType, Bi>> = {
 /** Who grants an approval: the agencies Kuwait's tariff names for the goods, or the usual one for its type. */
 export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | undefined {
   if (it.agencies?.length) {
-    const names = it.agencies.map(agencyRef);
+    // one body's departments named once: "the Ministry of Health (drug registration and radiation protection)", not
+    // the ministry three times over
+    const groups = new Map<string, { base: Bi; en: string[]; ar: string[]; all: Bi[] }>();
+    for (const n of it.agencies.map(agencyRef)) {
+      const m = /^(.*?)\s*\((.+)\)$/.exec(n.en), key = m ? m[1] : n.en;
+      const [arBase, ...arPart] = n.ar.split(/\s+[-–]\s+/);
+      const g = groups.get(key) ?? { base: { en: key, ar: arBase }, en: [], ar: [], all: [] };
+      g.all.push(n);
+      if (m) { g.en.push(m[2]); g.ar.push(arPart.join(" – ") || n.ar); } else g.base = { en: key, ar: n.ar };
+      groups.set(key, g);
+    }
+    const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+    // a body named once stays as the tariff names it ("the Public Authority for Food and Nutrition (PAFN)")
+    const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? { en: `${g.base.en} (${and(g.en)})`, ar: `${g.base.ar} (${g.ar.join("، ")})` } : g.base));
     return { en: names.map((n) => n.en).join(" and "), ar: names.map((n) => n.ar).join(" و") };
   }
   return AGENCY[it.type];
