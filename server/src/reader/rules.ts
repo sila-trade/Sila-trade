@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r5";
+export const RULES_VERSION = "r6";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -640,8 +640,14 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   }
   if (kind === "transport" && tb) {
     for (const k of ["packages", "grossKg"] as const) {
-      // the first figure in the column: a weight in kilograms, not the volume printed in the same column ("10.33 M3")
+      // the table's total, where it prints one; else the first figure in the column: a weight in kilograms, not the
+      // volume printed in the same column ("10.33 M3"). A note listing several goods, each on its row with its own
+      // figure and no total under them, states their sum: read as that, for the sender to confirm.
+      const total = tb.total?.cells.filter((x) => colOf(tb.cols, x)?.k === k).pop(), t = total && amountIn(total.s);
+      if (t !== undefined) { put(k, t, Math.min(0.9, total!.c)); continue; }
       const cells = tb.body.flatMap((row) => row.cells.filter((x) => colOf(tb.cols, x)?.k === k)).filter((x) => k !== "grossKg" || !/m3|cbm|m³/i.test(x.s));
+      const each = tb.body.map((row) => row.cells.find((x) => colOf(tb.cols, x)?.k === k && (k !== "grossKg" || !/m3|cbm|m³/i.test(x.s)))).map((x) => x && amountIn(x.s));
+      if (each.length > 1 && each.every((n) => n !== undefined)) { put(k, each.reduce((a, n) => a! + n!, 0)!, 0.8); continue; }
       const c = (k === "grossKg" ? cells.find((x) => /kg/i.test(x.s)) : undefined) ?? cells[0], n = c && amountIn(c.s);
       if (n !== undefined) put(k, n, Math.min(0.9, c!.c));
     }

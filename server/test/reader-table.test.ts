@@ -21,6 +21,23 @@ const PACKING: TextLine[] = [
   line(551.4, 9.1, [["Total", 45, 66], ["16", 280, 292], ["1,920", 302, 328], ["2,010", 343, 369]]),
 ];
 
+describe("a consignment note listing several goods", () => {
+  // two goods rows, each with its packages and gross weight, no total printed under them: the note's packages and
+  // weight are their sum, read for the sender to confirm
+  const CMR: TextLine[] = [
+    line(710.1, 7.5, [["CMR no.", 46, 80], ["Date", 174, 190]]),
+    line(699.0, 9.1, [["BRK-CMR-26-1407", 46, 130], ["2026-10-10", 174, 228]]),
+    line(604.5, 7.5, [["Marks", 45, 70], ["Goods", 160, 185], ["Packages", 380, 416], ["Gross kg", 460, 495]]),
+    line(581.7, 9.1, [["WAFRAH / KUWAIT", 45, 130], ["Dates, Khalas, pitted, 1 kg boxes", 160, 300], ["900", 400, 416], ["11,700", 470, 495]]),
+    line(566.2, 9.1, [["WAFRAH / KUWAIT", 45, 130], ["Omani halwa with saffron, 500 g tubs", 160, 310], ["250", 400, 416], ["3,350", 474, 495]]),
+  ];
+  it("states their sum, not the first row's", () => {
+    const r = readRows("transport", CMR);
+    expect([r.packages?.value, r.grossKg?.value]).toEqual([1150, 15050]);
+    expect(r.packages!.confidence).toBeLessThan(0.9);
+  });
+});
+
 describe("a tight goods table", () => {
   it("reads each figure under its own heading, and the batch and dates the cells wrap", () => {
     const r = readRows("packing", PACKING);

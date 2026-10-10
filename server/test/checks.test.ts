@@ -79,6 +79,17 @@ describe("the checks on a file's documents", () => {
     expect(c.docs).toContain(docOf("PL").id);
   });
 
+  it("weights and packages, two documents that differ: the one that came in last goes back, not the other", () => {
+    send("PL", PL);
+    send("INV", { ...INV, lines: GOODS.map((g, i) => line(g, { grossKg: i === 0 ? g.grossKg + 400 : g.grossKg, packages: i === 0 ? g.packages + 10 : g.packages })) });
+    expect(check("weights").state).toBe("fail");
+    expect(itemOf("INV").state).toBe("needs_correction");
+    expect(itemOf("PL").state).toBe("checked");
+    // a document stating no weights is no party to it: an invoice without them leaves the packing list checked
+    resend("INV", { ...INV, lines: GOODS.map((g) => line(g, { grossKg: 0, netKg: 0, packages: 0 })) });
+    expect(itemOf("PL").state).toBe("checked");
+  });
+
   it("invoice arithmetic: a line or a total that doesn't add up fails", () => {
     send("INV", INV);
     expect(check("math").state).toBe("pass");

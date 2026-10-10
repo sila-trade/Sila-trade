@@ -111,7 +111,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 try {
                   // a correction starts from the version it replaces; so does a document asked for again in a question
                   const was = it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
-                  const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id), was) : startEntry(it.type, s, me.st, me.org.id);
+                  const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id, it.rule), was) : startEntry(it.type, s, me.st, me.org.id, it.rule);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
                 }

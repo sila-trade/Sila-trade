@@ -34,12 +34,13 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  * papers, the bank issuing a credit). The file's goods, parties, ports and dates, and other documents' figures, stay
  * out: the sender types or confirms what this document says.
  */
-export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string): Entered {
+export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string, rule?: string): Entered {
   const e: Entered = { number: "" };
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
-  if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "" });
+  // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
+  if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
   if (TRANSPORT.includes(type)) Object.assign(e, {
     container: "", pol: "", pod: "",
     ...(SEA.includes(type) ? { vessel: "", voyage: "" } : {}), ...(AIR.includes(type) ? { flight: "" } : {}), ...(ROAD.includes(type) ? { plate: "" } : {}),

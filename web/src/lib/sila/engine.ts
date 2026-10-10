@@ -319,20 +319,23 @@ export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(s
  * A weight or package mismatch in plain words: the document that disagrees with the others and by how much,
  * or, with only two documents, what each one says.
  */
+// what a document doesn't state (0) is neither a match nor a difference
+const kgOf = (d: Doc) => d.grossKg ?? 0, pkOf = (d: Doc) => d.packages ?? 0;
+const sameWeights = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || Math.abs(kgOf(x) - kgOf(y)) <= Math.max(kgOf(x), kgOf(y)) * 0.005) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
+/** The one document that disagrees with every other, while those agree with each other (none with two documents). */
+const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
+  const rest = ds.filter((e) => e !== d);
+  return rest.every((e) => !sameWeights(d, e)) && rest.every((e) => rest.every((f) => sameWeights(e, f)));
+}) : undefined;
+
 function weightMismatch(ds: Doc[]): Bi {
-  // what a document doesn't state (0) is neither a match nor a difference
-  const kgOf = (d: Doc) => d.grossKg ?? 0, pkOf = (d: Doc) => d.packages ?? 0;
-  const same = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || Math.abs(kgOf(x) - kgOf(y)) <= Math.max(kgOf(x), kgOf(y)) * 0.005) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
   const says = (d: Doc) => ({
     en: [kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
     ar: [kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean).join(" و"),
   });
   const name = (d: Doc) => ({ en: DOC[d.type].name.en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: DOC[d.type].name.ar });
   // the odd one out: matches none of the others, while the others all match each other
-  const odd = ds.length > 2 ? ds.find((d) => {
-    const rest = ds.filter((e) => e !== d);
-    return rest.every((e) => !same(d, e)) && rest.every((e) => rest.every((f) => same(e, f)));
-  }) : undefined;
+  const odd = oddWeights(ds);
   if (!odd) {
     return {
       en: ds.map((d) => `the ${name(d).en} says ${says(d).en}`).join("; ").replace(/^t/, "T") + ".",
@@ -735,11 +738,13 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // the invoice states less than the goods were declared for export at
   if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
-    // the document that disagrees with the others
-    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter(Boolean) as Doc[];
-    const kg = ds.map((d) => d.grossKg ?? 0);
-    const odd = ds.filter((d) => kg.filter((k) => Math.abs(k - (d.grossKg ?? 0)) <= k * 0.005).length === 1);
-    return (odd.length === 1 ? odd : ds.slice(1, 2)).map((d) => d.type);
+    // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), the
+    // latest to come in, as each is checked against the others as it arrives. A document that states neither weight
+    // nor packages is no party to it.
+    const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
+    const order = (d: Doc) => s.docs.indexOf(d.id);
+    const odd = oddWeights(ds) ?? [...ds].sort((x, y) => (x.at ?? "").localeCompare(y.at ?? "") || order(x) - order(y)).at(-1);
+    return odd ? [odd.type] : [];
   }
   return [];
 }
