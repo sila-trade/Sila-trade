@@ -30,7 +30,7 @@ export const PENDING: Pending[] = [
   { name: b("Company registries abroad", "سجلات الشركات في الخارج"),
     gives: b("A foreign supplier's registration number looked up at its country's registry (Saudi Arabia's Wathq, Qatar's Ministry of Commerce and Industry, the UK's Companies House), and refused at once when the registry doesn't hold it", "البحث عن رقم تسجيل المورد الأجنبي لدى سجل بلده (منصة واثق في السعودية، وزارة التجارة والصناعة في قطر، دار الشركات في المملكة المتحدة)، ورفضه فوراً إذا لم يكن في السجل"),
     needs: b("A subscription to each registry's service, or to a company-data provider covering the suppliers' countries", "اشتراك في خدمة كل سجل، أو لدى مزوّد بيانات شركات يغطي بلدان الموردين") },
-  { name: b("Politically exposed people and sanctions, commercial", "الأشخاص المعرّضون سياسياً والعقوبات، تجارياً"),
+  { name: b("Politically exposed people and sanctions, commercial", "الأشخاص المعرّضون سياسياً والعقوبات، من مصدر تجاري"),
     gives: b("Wider coverage than Wikidata's office holders and the public lists, with relatives and close associates", "تغطية أوسع من أصحاب المناصب في ويكي بيانات والقوائم العامة، مع الأقارب والمقرّبين"),
     needs: b("A subscription", "اشتراك") },
   { name: b("Account ownership with the banks", "ملكية الحسابات لدى البنوك"),

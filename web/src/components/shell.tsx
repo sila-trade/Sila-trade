@@ -83,7 +83,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },
     { title: b("Post", "المركز"), items: [
-      { href: "/customs/brief", label: b("Integrity brief", "التقرير الرقابي"), icon: BarChart3, show: (me) => me.admin },
+      { href: "/customs/brief", label: b("Integrity brief", "تقرير النزاهة"), icon: BarChart3, show: (me) => me.admin },
       { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog, show: (me) => me.admin },
       { href: "/customs/post", label: b("Post settings", "إعدادات المركز"), icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
     ] },

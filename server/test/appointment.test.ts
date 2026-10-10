@@ -101,6 +101,23 @@ describe("a broker's appointment, answered by the broker", () => {
     expect(notice.body.en).toMatch(new RegExp(`Choose another broker for shipment ${f2}`));
     expect(notice.body.en).toMatch(/We don't clear furniture this season/);
   });
+
+  it("the consent to send the file to customs on acceptance is withdrawn before the broker accepts: it stays with the importer", async () => {
+    const st0 = await dbState(pool);
+    const sa = Object.values(st0.people).find((p) => p.org === "sahara" && !p.left)!;
+    const sahara = seat("trade", "sahara", sa.id);
+    const f3 = await made(sahara, "createShipment", [NEW_FILE]);
+    await run(sahara, "appointBroker", ["bahar", true, f3]);
+    expect((await dbState(pool)).shipments.find((x) => x.id === f3)!.customs.shareOnAccept).toBe(true);
+    await run(sahara, "setShared", [f3, false]);
+    const s1 = (await dbState(pool)).shipments.find((x) => x.id === f3)!;
+    expect(s1.customs.shareOnAccept).toBeUndefined();
+    expect(s1.events.some((e) => /Not to go to customs when the broker accepts/.test(e.action.en))).toBe(true);
+    await run(bahar, "acceptAppointment", ["sahara"]);
+    const s2 = (await dbState(pool)).shipments.find((x) => x.id === f3)!;
+    expect(s2.broker).toBe("bahar");
+    expect(s2.customs.shared).toBeFalsy();
+  });
 });
 
 /** Sila's reviewer verifies a company that registered: until then it acts on no shipment. */

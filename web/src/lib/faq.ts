@@ -28,7 +28,7 @@ export const FAQ: FaqItem[] = [
     q: b("Which modes and ports does Sila cover?", "ما وسائل النقل والمنافذ التي تغطيها صلة؟"),
     a: b("Sea, air and land, from any origin. In Kuwait: Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, including Nuwaiseeb.", "البحر والجو والبر، ومن أي منشأ. وفي الكويت: ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، ومنها النويصيب.") },
   { id: "ebl-valid", for: ["general", "logistics"],
-    q: b("Is an electronic bill of lading valid in Kuwait?", "هل بوليصة الشحن الإلكترونية معترف بها في الكويت؟"),
+    q: b("Is an electronic bill of lading valid in Kuwait?", "هل بوليصة الشحن الإلكترونية صالحة في الكويت؟"),
     a: b("Sea waybills, electronic records and electronic delivery orders are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025. A negotiable eBL relies on the issuing platform's rulebook, with paper as the fallback.", "تعترف بالبوالص البحرية غير القابلة للتداول والسجلات الإلكترونية وأذونات التسليم الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025. وتعتمد البوليصة القابلة للتداول على قواعد المنصة المُصدِرة، مع الورق بديلاً."),
     link: { href: "/platform/ebl/", label: b("Electronic bills of lading", "بوالص الشحن الإلكترونية") } },
   { id: "leave", for: ["general", "importers"],

@@ -118,7 +118,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتك، وتنبّهك صلة قبل انتهائه."),
   },
   MANDATE: {
-    what: b("Your appointment of the broker. It replaces the paper letter of representation and the end-user letter.", "تفويضك للمخلّص، ويحل محل كتاب التفويض الورقي وإقرار المستخدم النهائي."),
+    what: b("Your appointment of the broker. It replaces the paper letter of representation and the end-user letter.", "تفويضك للمخلّص، ويحل محل خطاب التمثيل الورقي وإقرار المستخدم النهائي."),
     who: b("You sign it in Sila as you choose your broker, and the broker accepts it there. Nothing is uploaded.", "توقّعه في صلة عند اختيار مخلّصك، ويقبله المخلّص فيها، دون رفع أي مستند."),
     when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
   },

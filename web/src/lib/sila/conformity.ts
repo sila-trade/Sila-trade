@@ -86,7 +86,7 @@ export const GROUPS: Group[] = [
       { what: b("Pesticide residues", "متبقيات المبيدات"), basis: "GSO 382" },
       LABEL,
     ], inspect: FOOD_INSPECT, sources: [SRC.pafn, SRC.gso656, SRC.gso382] },
-  { id: "syrups", agency: "pafn", scheme: "food", hs: ["2009", "1702", "2106"], goods: b("Fruit syrups and molasses", "دبس وعصائر الفاكهة"),
+  { id: "syrups", agency: "pafn", scheme: "food", hs: ["2009", "1702", "2106"], goods: b("Fruit syrups and molasses", "شراب الفاكهة والدبس"),
     tests: [
       { what: b("Yeasts, moulds and the other microbiological limits", "الخمائر والفطريات وبقية الحدود الميكروبيولوجية"), basis: "GSO 1016" },
       { what: b("Contaminants", "الملوّثات"), basis: "GSO 193" },

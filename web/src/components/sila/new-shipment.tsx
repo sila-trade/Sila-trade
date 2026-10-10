@@ -137,7 +137,7 @@ function Wizard() {
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
   // appointment waits for the importer's signature), or one it appointed before; each is signed anew as the file opens
-  const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && (m.state === "pending" || m.state === "ended") && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
+  const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && (m.state === "pending" || (m.state === "ended" && !m.declined)) && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
     .sort((x, y) => (x.state === y.state ? 0 : x.state === "pending" ? 1 : -1)).map((m) => [m.broker, m])).values()];
   // any other brokerage registered on Sila, picked from the list only when asked for (the shortlist is the importer's own)
   const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !brokers.some((m) => m.broker === o.id) && !ownBrokers.some((m) => m.broker === o.id));
@@ -302,8 +302,8 @@ function Wizard() {
   else if (f.payment) means.push(forBroker ? tx("No bank handles the documents: the supplier sends them to the client.", "لا يتولى بنكٌ المستندات: يرسلها المورد إلى العميل.") : tx("No bank handles the documents: the supplier sends them to you.", "لا يتولى بنكٌ المستندات: يرسلها المورد إليك."));
   if (f.payment && mode === "sea") means.push(f.payment === "lc" || f.payment === "cad"
     ? tx("A paper bill of lading's originals travel through the banks.", "تمر أصول بوليصة الشحن الورقية عبر البنوك.")
-    : forBroker ? tx("A paper bill of lading's originals come to the client by courier; an eBL or a sea waybill needs none.", "تصل أصول بوليصة الشحن الورقية إلى العميل بالبريد السريع، ولا تحتاج البوليصة الإلكترونية أو بوليصة الشحن البحري إلى أصول.")
-    : tx("A paper bill of lading's originals come to you by courier; an eBL or a sea waybill needs none.", "تصلك أصول بوليصة الشحن الورقية بالبريد السريع، ولا تحتاج البوليصة الإلكترونية أو بوليصة الشحن البحري إلى أصول."));
+    : forBroker ? tx("A paper bill of lading's originals come to the client by courier; an eBL or a sea waybill needs none.", "تصل أصول بوليصة الشحن الورقية إلى العميل بالبريد السريع، ولا تحتاج البوليصة الإلكترونية أو البوليصة البحرية غير القابلة للتداول إلى أصول.")
+    : tx("A paper bill of lading's originals come to you by courier; an eBL or a sea waybill needs none.", "تصلك أصول بوليصة الشحن الورقية بالبريد السريع، ولا تحتاج البوليصة الإلكترونية أو البوليصة البحرية غير القابلة للتداول إلى أصول."));
 
   return (
     <>
@@ -403,7 +403,7 @@ function Wizard() {
               {mode && <>
                 <div>
                   <h2 className="text-[17px] font-semibold">{tx("Delivery terms", "شروط التسليم")}</h2>
-                  <p className="mt-1 text-[13px] text-muted">{forBroker ? tx("As on the supplier's proforma or the client's contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقد العميل (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه.") : tx("As on the supplier's proforma or your contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقدكم (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه.")}</p>
+                  <p className="mt-1 text-[13px] text-muted">{forBroker ? tx("As on the supplier's proforma or the client's contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقد العميل (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه.") : tx("As on the supplier's proforma or your contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقدك (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه.")}</p>
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{forBroker ? tx(`${clientName} books the transport`, `يحجز ${clientName} النقل`) : tx("You book the transport", "تحجز أنت النقل")}</h3>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => youBook(t.k)).map(termButton)}</div>
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{tx("The supplier books the transport", "يحجز المورد النقل")}</h3>
@@ -509,7 +509,7 @@ function Wizard() {
               <div className="rounded-xl bg-ice-100/70 px-4 py-4">
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`${forBroker ? "The" : "Your"} supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل مورّدك ${supplierName} طلب واحد فيه ${arDocs(fromSupplier)}${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`${forBroker ? "The" : "Your"} supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل مورّدك طلب واحد فيه ${arDocs(fromSupplier)}.`)}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`${forBroker ? "The" : "Your"} supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل ${forBroker ? "المورد" : "مورّدك"} ${supplierName} طلب واحد فيه ${arDocs(fromSupplier)}${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`${forBroker ? "The" : "Your"} supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل ${forBroker ? "المورد" : "مورّدك"} طلب واحد فيه ${arDocs(fromSupplier)}.`)}</li>
                   {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for ${fwdAsk(mode)}.`, `يصل وكيل الشحن ${fwdName} طلب ${fwdAsk(mode)}.`)}</li>}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${clientName}'s company papers come from their account; nothing to send for them.`, `أوراق شركة ${clientName} من حسابها، ولا حاجة لإرسالها.`) : tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}; nothing to send for them.`, `أوراق شركتك من حسابك${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker

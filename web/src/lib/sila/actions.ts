@@ -545,7 +545,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
   if (!failed) shareOwn(st, a, s, doc.id);
   tellImporterOf(st, s, a,
-    failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[type].name.ar} · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `مستند جديد: ${DOC[type].name.ar} · ${s.id}`),
+    failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `${DOC[type].name.ar} يحتاج تصحيحاً · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `قُدّم ${DOC[type].name.ar} · ${s.id}`),
     failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
   tellBrokerIfReady(st, s);
   audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
@@ -1170,7 +1170,7 @@ export function confirmCodes(st: State, a: Actor, shipId: string) {
   s.codes = { by: a.person, at: now() };
   addEvent(s, now(), b("HS codes confirmed against Kuwait's tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة الكويتية"), nameOf(st, a));
   tellParties(st, s, a.org, b(`Codes confirmed · ${s.id}`, `أُكّدت الرموز · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
-  audit(st, a, wsOf(st, a.org), b(`Confirmed the HS codes on ${s.id}`, `أكّد رموز ${s.id}`));
+  audit(st, a, wsOf(st, a.org), b(`Confirmed the HS codes on ${s.id}`, `أكّد رموز النظام المنسق في ${s.id}`));
 }
 
 /** Ask the party who owes items to submit them (inside Sila, or by request link if they are not a member). */
@@ -1417,6 +1417,12 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   const s = ship(st, shipId);
   stillOpen(s);
   need(canShare(st, a, s), "not_consented", "Only the importer, or its broker where the appointment consents, sends a file to customs", "لا يرسل الملف إلى الجمارك إلا المستورد، أو مخلّصه إن أجاز التفويض ذلك");
+  // the consent given as the file opened, to send it as the broker accepts, withdrawn before they do
+  if (!shared && s.customs.shareOnAccept && !s.customs.shared) {
+    delete s.customs.shareOnAccept;
+    addEvent(s, now(), b("Not to go to customs when the broker accepts", "لن يُرسل إلى الجمارك عند قبول المخلّص"), nameOf(st, a));
+    return;
+  }
   if (s.customs.shared === shared) return;
   s.customs.shared = shared;
   if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
@@ -2174,7 +2180,7 @@ function checkLicence(st: State, p: Person) {
     { label: b("Added by", "أضافه"), ok: true, note: b(`An admin of ${o.short.en}`, `مسؤول في ${o.short.ar}`) },
   ] });
   p.checking = id;
-  notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en}: ${p.name.en}'s broker licence`, `${o.short.ar}: رخصة ${p.name.ar}`), "/admin/verifications/");
+  notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en}: ${p.name.en}'s broker licence`, `${o.short.ar}: رخصة ${p.name.ar} للتخليص الجمركي`), "/admin/verifications/");
 }
 /** Drop a licence check that no longer applies. */
 function dropCheck(st: State, p: Person) {
@@ -2273,7 +2279,7 @@ export function setAccess(st: State, a: Actor, personId: string, change: { admin
     dropCheck(st, p);
     p.licence = change.licence?.trim() || undefined;
     if (p.licence) checkLicence(st, p);
-    audit(st, a, ws, p.licence ? b(`Added ${p.name.en}'s broker licence ${p.licence}`, `أضاف رخصة ${p.name.ar} ${p.licence}`) : b(`${p.name.en} no longer approves declarations`, `لم يعد ${p.name.ar} يعتمد البيانات`));
+    audit(st, a, ws, p.licence ? b(`Added ${p.name.en}'s broker licence ${p.licence}`, `أضاف رخصة ${p.name.ar} للتخليص الجمركي ${p.licence}`) : b(`${p.name.en} no longer approves declarations`, `لم يعد ${p.name.ar} يعتمد البيانات`));
   }
 }
 
@@ -2311,7 +2317,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(reason.en.trim(), "no_reason", "Say what to correct", "اذكر ما يجب تصحيحه");
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
-  notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[it.type].short.ar} · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
+  notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
 }
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
@@ -2377,7 +2383,7 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
   const where = POSTS[post].name;
   for (const p of Object.values(st.people)) {
     if (!customs || p.org !== customs.id || !isAdmin(p) || (p.post && p.post !== post)) continue;
-    notify(st, "customs", customs.id, b(`Integrity brief for ${monthName(month)}`, `التقرير الرقابي لشهر ${monthName(month, "ar")}`),
+    notify(st, "customs", customs.id, b(`Integrity brief for ${monthName(month)}`, `تقرير النزاهة لشهر ${monthName(month, "ar")}`),
       b(`${where.en}: ${figures.files} file${figures.files === 1 ? "" : "s"} sent in during the month, ${figures.caught} problem${figures.caught === 1 ? "" : "s"} caught.`,
         `${where.ar}: ${arN(figures.files, ["ملف واحد أُرسل", "ملفان أُرسلا", "ملفات أُرسلت", "ملفاً أُرسلت"])} خلال الشهر، و${arN(figures.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}.`), "/customs/brief/#months", { post: p.post, person: p.id });
   }
@@ -3231,7 +3237,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     // not confirmed: they keep working on files, without approving declarations
     if (!approve) p.licence = undefined;
     const ws = wsOf(st, v.org);
-    notify(st, ws, v.org, approve ? b(`${p.name.en}'s broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar}`) : b(`${p.name.en}'s broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar}`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
+    notify(st, ws, v.org, approve ? b(`${p.name.en}'s broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar} للتخليص الجمركي`) : b(`${p.name.en}'s broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar} للتخليص الجمركي`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
     audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en}'s licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
     return;
   }

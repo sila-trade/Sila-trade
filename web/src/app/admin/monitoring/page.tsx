@@ -190,7 +190,7 @@ function Lists() {
         <ul className="divide-y divide-line">
           {(s?.lists ?? []).map((l) => (
             <li key={l.id} className="px-5 py-3.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-semibold">{L(SANCTION_LIST[l.id])}{l.entries ? <span className="text-[12px] font-normal text-muted">{tx(`${l.entries.toLocaleString("en")} listed`, `${l.entries.toLocaleString("ar")} مدرجاً`)}</span> : null}</div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-semibold">{L(SANCTION_LIST[l.id])}{l.entries ? <span className="text-[12px] font-normal text-muted">{tx(`${l.entries.toLocaleString("en")} listed`, `القيود المدرجة: ${l.entries.toLocaleString("ar")}`)}</span> : null}</div>
               <div className="mt-0.5 text-[12px] text-muted">
                 {l.published ? <>{tx("Published", "نُشرت")} {fmtDate(l.published, lang)}</> : tx("Never fetched", "لم تُجلب قط")}
                 {l.checked_at ? <> · {tx("checked", "فُحصت")} {fmtDate(l.checked_at, lang, true)}</> : null}

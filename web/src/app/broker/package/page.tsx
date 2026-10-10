@@ -54,7 +54,7 @@ function Inner() {
     pass: { icon: CircleCheck, cls: "text-ok", label: tx("Matches", "مطابق") },
     fail: { icon: CircleX, cls: "text-bad", label: tx("Mismatch", "غير مطابق") },
     warn: { icon: ShieldAlert, cls: "text-warn", label: tx("To review", "للمراجعة") },
-    pending: { icon: ShieldAlert, cls: "text-faint", label: tx("Waiting", "بانتظار") },
+    pending: { icon: ShieldAlert, cls: "text-faint", label: tx("Waiting", "قيد الانتظار") },
   } as const;
   const facts: [string, React.ReactNode][] = [
     [tx("Shipment file", "ملف الشحنة"), <span key="f" className="ltr font-mono">{s.id}</span>],

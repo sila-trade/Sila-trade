@@ -292,7 +292,7 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx(`It says ${r.read}`, `نعم، ${r.read}`)}</button>
+          <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx(`It says ${r.read}`, `يذكر ${r.read}`)}</button>
           <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Correct it", "صحّحه")}</button>
         </div>
       )}

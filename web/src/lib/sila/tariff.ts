@@ -318,16 +318,36 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
 export function goodsName(kw: KwLine[]): Bi {
   // a name's first clause ("Long life milk", not its containers and fat content), without a botanical name in
   // brackets or a qualifier that only narrows it; a long clause to its first comma
-  const short = (x: string) => {
-    let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|بما في|عدا)[^)]*\)?/g, "")
+  // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first
+  // item is the English name keeps that item, "تمر" of "تمر وتين وأناناس…" as "Dates" of "Dates, figs, pineapples…")
+  const short = (x: string, first = 0) => {
+    let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|عدا|باستثناء)[^)]*\)?/g, "")
       .replace(/,\s*(other than|whether or not|not |excluding|except|including|of a kind|in containers|in packings|in immediate)[^,]*.*$/i, "")
-      .replace(/\s+including\b.*$/i, "").replace(/ (Pieces|Powder|Bulk|Packages|Containers|Bags|Cans|Bottles)\b/g, (w) => w.toLowerCase());
+      .replace(/،\s*(عدا|باستثناء|بخلاف|سواء|وإن|لا |بما في)[^،]*.*$/, "")
+      .replace(/\s+including\b.*$/i, "").replace(/(?<!\()\s+بما (فيها|فيه|في ذلك)\s.*$/, "").replace(/ (Pieces|Powder|Bulk|Packages|Containers|Bags|Cans|Bottles)\b/g, (w) => w.toLowerCase());
     if (t.length > 48) t = t.split(/[,،]\s?/)[0];
+    if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
-    return t.length > 48 ? `${t.slice(0, 48).replace(/[\s,،]+\S*$/, "")}…` : t;
+    const cut = t.length > 48 ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
+    // never a bracket left open ("Fruits waste (shells", where a comma or the cut fell inside it)
+    const open = (cut.match(/\(/g) ?? []).length > (cut.match(/\)/g) ?? []).length ? cut.slice(0, cut.lastIndexOf("(")).replace(/[\s,،]+$/, "") : cut;
+    return `${open || cut}${t.length > 48 ? "…" : ""}`;
+  };
+  // an Arabic list's first item: up to the first word joined by "و" ("and"), outside brackets; a word that only starts
+  // with the letter ("وزناً", "ورق", "وحدات") is no "and"
+  // (`items`: as many as the English name joins with "and", "ألبان وقشدة" for "Milk and cream")
+  const firstItem = (t: string, items: number) => {
+    const words = t.split(" ");
+    let depth = 0;
+    for (let i = 1; i < words.length; i++) {
+      depth += (words[i - 1].match(/\(/g) ?? []).length - (words[i - 1].match(/\)/g) ?? []).length;
+      if (depth <= 0 && /^و\S{2,}/.test(words[i]) && !/^و(زن|رق|بر|سائ|سيل|حد|قود|صل|ثائ|ساد|عاء|جه|سط|قت|ضع|ظيف|ظائ|فق|لاد|ريد|راث)/.test(words[i]) && --items === 0)
+        return words.slice(0, i).join(" ");
+    }
+    return t;
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
-  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
+  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|يحتوي|تحتوي|مقاسها|بعرض|بطول|بوزن|بسعة|مصبوغ|مبيض|غير مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
   // a line the tariff writes in title case ("Blood Pressure Monitors") reads as a name in a sentence: "Blood pressure
   // monitors"; acronyms and single words stay as written
   const sentence = (x: string) => {
@@ -339,7 +359,12 @@ export function goodsName(kw: KwLine[]): Bi {
     const n = lineName(l);
     // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
     const a = l.desc.ar.trim().replace(/^من\s+(?=\S{3,})/, "");
-    return { en: sentence(short(n.en)), ar: short(arVague(a) ? l.heading.ar : a) };
+    const en = sentence(short(n.en));
+    // the English named by the first item of the list the Arabic comes from
+    const from = arVague(a) ? l.heading.en : l.desc.en;
+    const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
+    const first = /,/.test(from) && en.toLowerCase() === head(from) ? 1 + (en.match(/ and /g) ?? []).length : 0;
+    return { en, ar: short(arVague(a) ? l.heading.ar : a, first) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

@@ -61,7 +61,7 @@ export default function Measures() {
         footer={<><button onClick={() => setAdding(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={save} className={btn.primary}>{tx("Add the measure", "أضف الإجراء")}</button></>}>
         <div className="space-y-3 text-[12.5px]">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <div><label htmlFor="m-product" className={label}>{tx("Product", "المنتج")}</label><input id="m-product" value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} className={field} placeholder={tx("e.g. Dried chillies and peppers", "مثال: الفلفل المجفف")} /></div>
+            <div><label htmlFor="m-product" className={label}>{tx("Product", "المنتج")}</label><input id="m-product" value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} className={field} placeholder={tx("e.g. Dried chillies and peppers", "مثال: الفلفل الحار والفلفل المجففان")} /></div>
             <div><label htmlFor="m-hs" className={label}>{tx("HS code (4 or 6 digits)", "الرمز (4 أو 6 أرقام)")}</label><input id="m-hs" value={f.hs} onChange={(e) => setF({ ...f, hs: e.target.value })} inputMode="numeric" className={cx(field, "ltr")} /></div>
           </div>
           {/* what the code is in Kuwait's tariff, so the measure covers what the agency means */}

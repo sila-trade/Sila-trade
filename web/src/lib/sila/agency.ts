@@ -116,7 +116,7 @@ function riskByType(hs: string): { risk: Risk; kind: Bi } {
   if (/^(02|03|04|160[1-5])/.test(c)) return { risk: "high", kind: b("meat, poultry, fish or dairy", "لحوم أو دواجن أو أسماك أو ألبان") };
   if (/^(07|08)/.test(c) && !/^(0801|0802|0804|0806|0813)/.test(c)) return { risk: "medium", kind: b("fresh or frozen fruit and vegetables", "خضار وفواكه طازجة أو مجمدة") };
   if (/^1806/.test(c)) return { risk: "medium", kind: b("chocolate", "الشوكولاتة") };
-  return { risk: "low", kind: b("dry, shelf-stable food", "أغذية جافة ثابتة") };
+  return { risk: "low", kind: b("dry, shelf-stable food", "أغذية جافة طويلة الصلاحية") };
 }
 
 /**
@@ -266,7 +266,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const notCovered = r?.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
   out.push({ key: "tir-covers", doc: "KTIR", rule: kucas("§3, §4"), label: b("Report covers this consignment: its models and quantity", "التقرير يشمل هذه الشحنة: طرازاتها وكميتها"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : other ? { state: "fail" as const, detail: b(`${r.number} was already used on ${forAgency(st, other, o) ? other.id : "another consignment"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`, `${r.number} استُخدم سابقاً في ${forAgency(st, other, o) ? other.id : "شحنة أخرى"}`) }
+      : other ? { state: "fail" as const, detail: b(`${r.number} was already used on ${forAgency(st, other, o) ? other.id : "another consignment"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`, `${r.number} استُخدم سابقاً في ${forAgency(st, other, o) ? other.id : "شحنة أخرى"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`) }
         : notCovered.length ? { state: "fail" as const, detail: b(`Not covered: ${notCovered.join(", ")}`, `غير مشمول: ${notCovered.join("، ")}`) }
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: b(`Covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")} والفاتورة ${qty.toLocaleString("en")}`) }
             : { state: "pass" as const, detail: b(`${models.length ? models.join(", ") : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? models.join("، ") : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });

@@ -498,7 +498,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
       </div>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "endorseEbl", subject: s.id }} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
-        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدروها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
         confirmLabel={tx("Endorse and transfer", "ظهّروا وانقلوا")}
         onSigned={() => endorseEbl(me.actor, s.id, doc.id, terms)} />
     </Card>

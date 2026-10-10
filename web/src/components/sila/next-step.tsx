@@ -201,7 +201,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const f = L(readField(read.field)), on = L(DOC[st.docs[read.doc].type].name);
     return { tone: "do", title: tx(`Confirm the ${f} on your ${lowerFirst(on)}`, `أكّد ${f} في ${on}`),
       body: tx(`Sila read it as "${read.read}" (${read.confidence}% sure). If your document says something else, correct it in Documents.`, `قرأته صلة على أنه «${read.read}» (بثقة ${read.confidence}%). إن كان مستندك يقول غير ذلك فصحّحه في المستندات.`),
-      primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `نعم، ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
+      primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `يذكر ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
   }
 
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting

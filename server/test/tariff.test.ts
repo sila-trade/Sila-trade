@@ -147,6 +147,19 @@ describe("lines shown together read apart", () => {
   it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
     expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscope and blood pressure monitors");
   });
+  it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
+    expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490109999" }])!)).toEqual({ en: "Dates and sugar confectionery (including white chocolate)", ar: "تمر ومصنوعات سكرية (بما فيها الشوكلاته البيضاء)" });
+    // figs aren't the heading's first item ("Dates, figs, …"): the Arabic keeps the list, not "تمر"
+    expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toMatch(/^تمر وتين/);
+    expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة");
+  });
+  it("never leaves a bracket open where a name is cut", () => {
+    const open = (x: string) => (x.match(/\(/g) ?? []).length > (x.match(/\)/g) ?? []).length;
+    for (const hs of ["230800500000", "930110100000", "030482000000", "730669100000"]) {
+      const n = goodsName(tariffLines([{ hs }])!);
+      expect(open(n.en) || open(n.ar), `${hs}: ${n.en} · ${n.ar}`).toBe(false);
+    }
+  });
 
   it("reads without the published text's stray closing bracket", () => {
     expect(lineOf("853952000001")?.desc.en).toBe("Light-emitting diode (LED) lamps 60 watts or less");

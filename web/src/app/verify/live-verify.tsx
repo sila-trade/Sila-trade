@@ -216,7 +216,7 @@ function LiveMade({ res }: { res: Resp }) {
   return (
     <div className="rise">
       <div className="flex items-center gap-2 text-[13px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</div>
-      <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "ملف التقديم") : tx("Integrity brief", "التقرير الرقابي")}</div>
+      <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "ملف التقديم") : tx("Integrity brief", "تقرير النزاهة")}</div>
       <div className="mt-1 text-[12px] text-muted">
         <span className="ltr font-mono">{p ? p.report : br!.id}</span>
         {br && <> · {L(POSTS[br.post]?.name ?? { en: br.post, ar: br.post })} · {monthName(br.month, lang)}</>}

@@ -29,8 +29,8 @@ import { PDFDocument } from "pdf-lib";
 const MAX_UPLOAD = 25 * 1024 * 1024;
 /** what one person (or one request link) may upload in a day */
 const UPLOAD_BYTES = { seat: 2 * 1024 ** 3, link: 1024 ** 3 } as const;
-/** live streams open, by session or link */
-const streams = new Map<string, number>();
+/** live streams open, by session or link: each one's end, oldest first */
+const streams = new Map<string, (() => void)[]>();
 /** downloads under way */
 let downloads = 0;
 /** state reads under way, by viewer and what they ask */
@@ -165,12 +165,13 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   // live notice of changes: the screen refetches its state when something it shows changed
   // a few streams for each session or link (a browser opens one a tab), each dropped when it stops reading, ended when
-  // its session or link no longer holds, and renewed every hour (the browser reconnects, through who() again)
+  // its session or link no longer holds, and renewed every hour (the browser reconnects, through who() again). A page
+  // left behind can hold its stream until the next beat finds it gone: past the few, the oldest one ends, never the new
   route("GET", "/api/events", async (req, reply) => {
     const w = await who(pool, config, req);
     const key = w.kind === "seat" ? `s:${w.session.id}` : `l:${w.requestId}`;
-    if ((streams.get(key) ?? 0) >= 8) throw new HttpError(429, "too_many_attempts");
-    streams.set(key, (streams.get(key) ?? 0) + 1);
+    const open = streams.get(key) ?? [];
+    while (open.length >= 8) open.shift()!();
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
@@ -188,9 +189,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const close = () => {
       if (closed) return;
       closed = true; clearInterval(beat); clearTimeout(life); off();
-      const n = (streams.get(key) ?? 1) - 1;
-      if (n > 0) streams.set(key, n); else streams.delete(key);
+      const left = (streams.get(key) ?? []).filter((x) => x !== end);
+      if (left.length) streams.set(key, left); else streams.delete(key);
     };
+    const end = () => { close(); res.end(); };
+    streams.set(key, [...(streams.get(key) ?? []), end]);
     req.raw.on("close", close); res.on("close", close);
   });
 

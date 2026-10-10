@@ -151,6 +151,8 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const [asking, setAsking] = useState(false);
   if (!mayShare(me.st, me.actor, s)) return null;
+  // consented as the file opened, with its broker still to accept: it goes to customs as they do
+  const pending = !s.customs.shared && !!s.customs.shareOnAccept;
   const post = L(POSTS[s.post].name);
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(o.short));
   const who = agencies.length ? tx(`Customs at ${post} and ${agencies.join(" and ")}`, `جمارك ${post} و${agencies.join(" و")}`) : tx(`Customs at ${post}`, `جمارك ${post}`);
@@ -166,15 +168,17 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
         <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
         <div className="text-muted">{s.customs.shared
           ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : pending ? tx(`Once the broker accepts, ${who} see it and the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
           : tx("Off: customs sees the goods only when the broker declares them in MicroClear.", "متوقف: لا ترى الجمارك البضاعة إلا عند تقديم المخلّص البيان في مايكروكلير.")}</div>
       </div>
-      <Switch checked={s.customs.shared} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
+      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
         footer={<>
           <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقِه مفعّلاً")}</button>
           <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقف")}</button>
         </>}>
-        <p className="text-[13px] text-muted">{tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)}</p>
+        <p className="text-[13px] text-muted">{pending ? tx(`${who} won't see the file when the broker accepts, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف عند قبول المخلّص، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)
+          : tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)}</p>
       </Modal>
     </div>
   );
@@ -278,7 +282,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
     [tx("Approvals", "الموافقات"), approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name)],
-    [<>{tx("Terms", "شرط التسليم")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
+    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
@@ -388,7 +392,8 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   // registered and waiting for the importer's signature, or its broker before: signed again here
   // asked: signed, waiting for the broker's answer
   const asked = changing ? [] : [...new Set(mine.filter((m) => m.state === "requested").map((m) => m.broker))].filter(usable);
-  const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || m.state === "ended") && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
+  // (one that declined is no broker before: it is on Sila's list, to ask again)
+  const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || (m.state === "ended" && !m.declined)) && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
   const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
   const onSila = changing ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !known.has(o.id) && o.id !== s.broker);

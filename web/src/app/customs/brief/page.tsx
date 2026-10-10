@@ -48,10 +48,10 @@ export default function Brief() {
 
   return (
     <>
-      <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
+      <PageHeader title={tx("Integrity brief", "تقرير النزاهة")}
         sub={tx(`${L(POSTS[post].name)} · the last 8 weeks`, `${L(POSTS[post].name)} · آخر 8 أسابيع`)}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
-      <TabBar barRef={bar} label={tx("Integrity brief", "التقرير الرقابي")} value={tab} onChange={go} items={[
+      <TabBar barRef={bar} label={tx("Integrity brief", "تقرير النزاهة")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },
         { value: "files", label: tx("Files sent in", "الملفات المرسلة"), count: live },
         { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught, tone: totalCaught ? "warn" : undefined },

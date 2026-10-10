@@ -207,7 +207,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
               <div>
                 <div className="mb-2 text-[13px] font-semibold">{t("signWith")}</div>
-                {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{tx("Preparing the statement…", "جارٍ تجهيز البيان…")}</p>}
+                {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{tx("Preparing the statement…", "جارٍ تجهيز الإقرار…")}</p>}
                 <div className="grid gap-2">
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const

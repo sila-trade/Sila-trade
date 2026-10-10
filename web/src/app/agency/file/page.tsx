@@ -41,7 +41,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتخضع بضائعها لاعتمادكم. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },
@@ -94,7 +94,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   return (
     <Card>
-      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsIn(s.incoterm, "en")}`, `شرط التسليم: ${termsIn(s.incoterm, lang)}`)} />
+      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsIn(s.incoterm, "en")}`, `شروط البيع: ${termsIn(s.incoterm, lang)}`)} />
       <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
     </Card>
   );
