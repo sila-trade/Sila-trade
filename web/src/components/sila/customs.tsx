@@ -17,6 +17,9 @@ import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bi
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { sharedAt } from "@/lib/sila/brief";
+import { dutyEstimate } from "@/lib/sila/tariff";
+import { customsValue, valueUplift } from "@/lib/sila/value";
+import { ValueAndDuty } from "./goods";
 
 /** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
 export const postsOf = (me: Me) => (me.person.post ? [me.person.post] : Object.keys(POSTS));
@@ -153,6 +156,11 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
           </div>
         ))}
       </div>
+      {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
+      {(() => {
+        const v = customsValue(st, s);
+        return <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>;
+      })()}
       <div className="border-t border-line px-5 py-3">
         <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
           <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتح الفاتورة كما وُقّعت")}

@@ -32,10 +32,13 @@ export const FN: Record<Mode, string> = { sea: "s", air: "a", land: "r" };
 
 /** A place by its words or code: those that serve the mode first, then the rest of the country's. */
 export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): Place[] {
-  const s = q.trim().toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
-  if (!s) return [];
   const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
-  const hit = (p: Place) => p.code.toLowerCase() === s || p.code.slice(2).toLowerCase() === s || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s));
+  // a place as documents print it, its code in brackets ("Frankfurt (FRA)", "Kuwait (KWI)"): by its name or that code
+  const coded = /\(([A-Za-z]{3})\)/.exec(q)?.[1]?.toLowerCase();
+  const s = fold(q.replace(/\s*\([^)]*\)\s*/g, " ").trim());
+  if (!s && !coded) return [];
+  const code = (p: Place, c: string) => p.code.toLowerCase() === c || p.code.slice(2).toLowerCase() === c;
+  const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s))));
   const found = list.filter(hit);
   const starts = (p: Place) => fold(p.name).startsWith(s);
   return found.sort((a, b) => Number(b.fn.includes(FN[mode])) - Number(a.fn.includes(FN[mode])) || Number(starts(b)) - Number(starts(a)) || a.name.length - b.name.length).slice(0, limit);

@@ -1746,7 +1746,12 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   // in the same signed step, or wait for its answer. The broker hears it once
   const files = [...new Set([file, ...st.shipments.filter((x) => x.importer === a.org && x.awaitingBroker === broker && !x.broker && !x.cancelled).map((x) => x.id)].filter((x): x is string => !!x))];
   if (inForce) {
-    for (const f of files) correctDetails(st, a, f, { broker }, "appointed");
+    for (const f of files) {
+      correctDetails(st, a, f, { broker }, "appointed");
+      // to customs as the file was opened to go once it had its broker, or as signed from it, where the appointment consents
+      const s = ship(st, f);
+      if (s.customs.shareOnAccept || (f === file && shareWithCustoms)) { if (shareWithCustoms && !s.customs.shared) shareOpened(st, s, a); else delete s.customs.shareOnAccept; }
+    }
     if (!files.length) notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers sent", "تفويض موقّع؛ أُرسلت أوراق الشركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
     return "active";
   }
@@ -1754,6 +1759,8 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   for (const s of asked) {
     needAmend(st, s, a);
     need(!s.broker, "has_broker", "This shipment has its broker", "لهذه الشحنة مخلّصها");
+    // signed from this file, consenting: it goes to customs once the broker accepts
+    if (s.id === file && shareWithCustoms && !s.customs.shared) s.customs.shareOnAccept = true;
     if (s.awaitingBroker === broker) continue;
     s.awaitingBroker = broker;
     addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));

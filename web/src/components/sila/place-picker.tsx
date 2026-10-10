@@ -26,6 +26,9 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
   const serves = useServes();
   // a name already read off the document starts the search, for the sender to pick its place
   const [q, setQ] = useState(seed ?? "");
+  // and one Autofill reads after the form opened starts it too
+  const [seeded, setSeeded] = useState(seed);
+  if (seed !== seeded) { setSeeded(seed); if (seed) setQ(seed); }
   useEffect(() => { loadPlaces(country); }, [country]);
   useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
   const list = placesOf(country);

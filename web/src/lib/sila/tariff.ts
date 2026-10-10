@@ -328,11 +328,18 @@ export function goodsName(kw: KwLine[]): Bi {
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
   const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
+  // a line the tariff writes in title case ("Blood Pressure Monitors") reads as a name in a sentence: "Blood pressure
+  // monitors"; acronyms and single words stay as written
+  const sentence = (x: string) => {
+    const w = x.split(" ");
+    return w.length > 1 && w.filter((v) => /^[A-Za-z]{3,}/.test(v)).every((v) => /^[A-Z][a-z]/.test(v))
+      ? w.map((v, i) => (i && /^[A-Z][a-z]+$/.test(v.replace(/[^A-Za-z]/g, "")) ? v.toLowerCase() : v)).join(" ") : x;
+  };
   const name = (l: KwLine): Bi => {
     const n = lineName(l);
     // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
     const a = l.desc.ar.trim().replace(/^من\s+(?=\S{3,})/, "");
-    return { en: short(n.en), ar: short(arVague(a) ? l.heading.ar : a) };
+    return { en: sentence(short(n.en)), ar: short(arVague(a) ? l.heading.ar : a) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

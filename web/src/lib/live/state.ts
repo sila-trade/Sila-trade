@@ -88,8 +88,18 @@ function listen() {
       });
     }, Math.max(250, 2000 - (Date.now() - lastFetch)));
   });
-  events.onerror = () => { /* the browser reconnects by itself */ };
+  // a dropped connection the browser reconnects by itself; one the server refused (too many open, signed out) stays
+  // closed: it is tried again later, more slowly each time, and what changed meanwhile is fetched once it is back
+  const mine = events;
+  events.onopen = () => { if (retries) { retries = 0; void refetch().catch(() => {}); } };
+  events.onerror = () => {
+    if (mine.readyState !== EventSource.CLOSED || events !== mine) return;
+    events = null;
+    retryTimer = setTimeout(() => { retryTimer = null; retries++; listen(); }, Math.min(60_000, 5_000 * 2 ** retries));
+  };
 }
+let retries = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** A problem the screen should show (a command the server refused, the connection lost). */
 export const reportError = reportProblem;
@@ -170,7 +180,7 @@ export function ensureState(force = false): Promise<void> {
 }
 
 export function resetLiveState() {
-  events?.close(); events = null; ready = null; loaded = false; current = null; loadedFor = null;
+  events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
   wanted.clear(); answered.clear(); history = false; older = 0;
   subs.forEach((f) => f());
 }

@@ -35,6 +35,28 @@ function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: s
   );
 }
 
+/**
+ * The value customs charges duty on (the invoice, with the freight and insurance its terms leave out) and the duty it
+ * comes to, at approximate rates: the same figures for the trader and for customs; only the trader is told what it can add.
+ */
+export function ValueAndDuty({ v, est, trader }: { v: ReturnType<typeof customsValue>; est: ReturnType<typeof dutyEstimate>; trader?: boolean }) {
+  const { lang } = useT();
+  const tx = useTx();
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
+      <ul className="mt-1 space-y-0.5 text-muted">
+        {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{fmtFils(v.invoice.kwd, lang)}</span></li>}
+        <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" />
+        <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
+      </ul>
+      <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
+      <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
+        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضف شهادة التأمين مع قسطها. ")}{tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+    </>
+  );
+}
+
 export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -88,15 +110,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
-        <ul className="mt-1 space-y-0.5 text-muted">
-          {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{fmtFils(v.invoice.kwd, lang)}</span></li>}
-          <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" />
-          <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
-        </ul>
-        <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
-          : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضف شهادة التأمين مع قسطها. ")}{tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+        <ValueAndDuty v={v} est={est} trader />
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

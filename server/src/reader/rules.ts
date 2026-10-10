@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r4";
+export const RULES_VERSION = "r5";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -91,7 +91,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l)$/,
+  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
@@ -542,14 +542,22 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   // a government office or chamber in the letterhead ("Ministry of Commerce and Industry", "Kuwait Chamber of Commerce
   // and" over "Industry"): the issuer of a licence or a certificate, its name run on where the line broke it
   if (asked("issuingBody") && !r.issuingBody) {
-    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission)\b/i;
+    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
+    // a name, not a line saying what it was issued under: most of its words start with a capital ("Kuwait Chamber of
+    // Commerce and"), where "Issued under the international convention on customs formalities" doesn't
+    const nameLike = (s: string) => {
+      const w = s.split(/\s+/).filter((x) => /^\p{L}{3,}/u.test(x));
+      return w.length > 0 && w.filter((x) => /^\p{Lu}/u.test(x)).length / w.length >= 0.6 && !/^(issued|certified|under|in accordance|pursuant)\b/i.test(s);
+    };
+    const issuer = (c: { s: string }) => AUTHORITY.test(c.s) && nameLike(c.s) && !/[:：]/.test(c.s) && !known(c.s);
     const top = rows.slice(0, 6);
-    const at = top.findIndex((x) => x.cells.some((c) => AUTHORITY.test(c.s) && !/[:：]/.test(c.s) && !known(c.s)));
+    const at = top.findIndex((x) => x.cells.some(issuer));
     if (at >= 0) {
-      const c = top[at].cells.find((x) => AUTHORITY.test(x.s) && !/[:：]/.test(x.s) && !known(x.s))!;
+      const c = top[at].cells.find(issuer)!;
       const on = /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
-      const name = c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
+      // (a chamber's own initials, "IHK", "CCI", are its name)
+      const name = AUTHORITY.test(c.s.split(/\s+/)[0]) ? c.s : c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
       put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(0.85, c.c));
     }
   }
@@ -571,7 +579,12 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     if (found.length) put("container", found.join(", "), found.every(containerOk) ? 1 : 0.6);
     else { const f = labeled(rows, /^(container|container no\.?|container number|container nos?\.?|cntr no\.?|ctnr no\.?)$/, false, (x) => /^[A-Z]{4}\s?\d{6,7}$/.test(x.trim())); if (f) put("container", f.s.replace(/\s/g, ""), 0.6); }
   }
-  // a transport document's number: an air waybill's by its check digit
+  // a transport document's number: an air waybill's by its check digit, found by its shape (three digits, a dash,
+  // eight digits whose last checks the seven before) where no heading names it
+  if (kind === "transport" && !r.number && asked("number")) {
+    const m = [...text.matchAll(/\b(\d{3})-(\d{4})\s?(\d{4})\b/g)].find((x) => awbOk(x[2] + x[3]));
+    if (m) r.number = rv(`${m[1]}-${m[2]}${m[3]}`, 0.9);
+  }
   if (kind === "transport" && r.number) {
     const m = /^(\d{3})[-\s]?(\d{4})\s?(\d{4})$/.exec(String(r.number.value).trim());
     if (m) r.number = rv(`${m[1]}-${m[2]}${m[3]}`, awbOk(m[2] + m[3]) ? 1 : 0.8);
@@ -583,6 +596,11 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     if (n !== undefined) put("total", n, f!.conf);
     const cur = f && /\b([A-Z]{3})\b/.exec(f.s)?.[1];
     if (cur && CURRENCIES.has(cur)) { delete r.currency; put("currency", cur, 1); }
+    // no heading names it: a charges table's last "Total" row ("Total", "Total (EUR)") and its amount
+    if (!r.total) {
+      const row = [...rows].reverse().find((x) => x.cells.length >= 2 && /^total(\s*\(?[A-Z]{3}\)?)?:?$/i.test(x.cells[0].s.trim()) && amountIn(x.cells[x.cells.length - 1].s) !== undefined);
+      if (row) put("total", amountIn(row.cells[row.cells.length - 1].s)!, Math.min(0.9, row.cells[row.cells.length - 1].c));
+    }
   }
   if (asked("premium")) { const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s); if (n !== undefined) put("premium", n, f!.conf); }
 

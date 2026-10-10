@@ -16,10 +16,10 @@ export type MailTemplate = { ask?: Bi; cta: Bi };
 export const MAIL: Record<MailKind, MailTemplate> = {
   request: { ask: b("Open your link to see what is asked of you and send it there. You don't need an account.", "افتحوا رابطكم لتروا ما يُطلب منكم وأرسلوه من خلاله. لا تحتاجون إلى حساب."), cta: b("Open the request", "افتحوا الطلب") },
   invite_client: { ask: b("Register your company on Sila, then sign the appointment. Your broker sees your files once you appoint them.", "سجّلوا شركتكم في صلة ثم وقّعوا التفويض. يرى مخلّصكم ملفاتكم بعد أن تفوّضوه."), cta: b("Register and appoint", "سجّلوا وفوّضوا") },
-  invite_broker: { ask: b("Register your brokerage on Sila. Your client then signs your appointment, and its files and company papers reach you in Sila. Sila is free for customs brokers.", "سجّلوا مكتبكم في صلة، ثم يوقّع عميلكم تفويضكم وتصلكم ملفاته وأوراق شركته في صلة. صلة مجانية للمخلّصين الجمركيين."), cta: b("Register your brokerage", "سجّلوا مكتبكم") },
+  invite_broker: { ask: b("Register your brokerage on Sila. Your client then signs your appointment, and once you accept it, its files and company papers reach you in Sila. Sila is free for customs brokers.", "سجّلوا مكتبكم في صلة، ثم يوقّع عميلكم تفويضكم، وعند قبولكم له تصلكم ملفاته وأوراق شركته في صلة. صلة مجانية للمخلّصين الجمركيين."), cta: b("Register your brokerage", "سجّلوا مكتبكم") },
   registered: { cta: b("Sign the appointment", "وقّعوا التفويض") },
   appointed: { ask: b("Your client's company papers are in Sila, and its shipment files reach you there.", "أوراق شركة عميلكم في صلة، وتصلكم ملفات شحناته من خلالها."), cta: b("Open your client", "افتحوا ملف العميل") },
-  appointment_asked: { ask: b("Accept or decline it in Sila. Your client hears your answer.", "اقبلوه أو اعتذروا عنه في صلة، ويصل ردّكم إلى عميلكم."), cta: b("Answer the request", "أجيبوا عن الطلب") },
+  appointment_asked: { ask: b("Your client hears your answer.", "يصل ردّكم إلى عميلكم."), cta: b("Answer the request", "أجيبوا عن الطلب") },
   appointment_answered: { cta: b("Open Sila", "افتحوا صلة") },
   new_file: { ask: b("Open the file to see its documents and what is still to come.", "افتحوا الملف لتروا مستنداته وما بقي منها."), cta: b("Open the file", "افتحوا الملف") },
   documents_asked: { ask: b("Upload them to the file in Sila. Sila checks each one as it comes in.", "ارفعوها إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },

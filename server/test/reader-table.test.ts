@@ -45,6 +45,30 @@ describe("a tight goods table", () => {
     expect(chamber.issuingBody?.value).toBe("Kuwait Chamber of Commerce and Industry");
   });
 
+  it("reads a chamber's certificate of origin: the chamber at the head, not the line saying what it's issued under", () => {
+    const coo = [line(790.6, 12, [["IHK Schwarzwald-Baar-Heuberg", 83, 250]]),
+      line(779.5, 8, [["CO", 46, 60], ["Issued under the international convention on customs formalities", 83, 330]]), line(768.4, 8, [["Germany", 83, 120]]),
+      line(710.1, 7.5, [["Certificate no.", 46, 90], ["Date of issue", 174, 220]]), line(699.0, 9.1, [["IHK-SBH-26-0418823", 46, 140], ["2026-10-10", 174, 228]])];
+    expect(readRows("certificate", coo).issuingBody?.value).toBe("IHK Schwarzwald-Baar-Heuberg");
+  });
+
+  it("reads an air waybill's number under a bare AWB heading, and by its check digit where nothing names it", () => {
+    const awb = [line(699.8, 7, [["AWB", 46, 60], ["Flight", 174, 190], ["Airport of departure", 303, 360]]),
+      line(688.7, 9, [["020-61742284", 46, 110], ["LH 8446 / 2026-10-11", 174, 260], ["Frankfurt (FRA)", 303, 370]])];
+    expect(readRows("transport", awb).number?.value).toBe("020-61742284");
+    const loose = [line(699.8, 9, [["Air waybill 020-6174 2284, issued by the carrier's agent", 46, 330]])];
+    expect(readRows("transport", loose).number?.value).toBe("020-61742284");
+    // a number that fails the check digit isn't taken by its shape alone
+    expect(readRows("transport", [line(699.8, 9, [["Reference 020-61742280", 46, 200]])]).number).toBeUndefined();
+  });
+
+  it("reads a freight invoice's total from its charges table's Total row", () => {
+    const fi = [line(710.1, 7.5, [["Invoice no.", 46, 90], ["Date", 174, 190], ["Currency", 432, 470]]), line(699.0, 9.1, [["TAC-FI-26-0911", 46, 130], ["2026-10-10", 174, 228], ["EUR", 432, 450]]),
+      line(640, 7.5, [["Charge", 46, 80], ["Amount (EUR)", 480, 540]]), line(628, 9.1, [["Air freight FRA–KWI, 478 kg chargeable", 46, 250], ["1,243.00", 500, 540]]),
+      line(616, 9.1, [["Fuel and security surcharge", 46, 200], ["167.30", 510, 540]]), line(604, 9.1, [["Total", 46, 70], ["1,495.30", 500, 540]])];
+    expect(readRows("charges", fi).total?.value).toBe(1495.3);
+  });
+
   it("keeps a document number that only starts with the letters of \"No\" or \"Nr\"", () => {
     const cmr = [line(710.1, 7.5, [["CMR no.", 46, 75], ["Date", 174, 190]]), line(699.0, 9.1, [["NRT-CMR-26-55120", 46, 135], ["2026-10-09", 174, 228]])];
     expect(readRows("transport", cmr).number?.value).toBe("NRT-CMR-26-55120");

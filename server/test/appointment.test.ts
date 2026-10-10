@@ -70,6 +70,9 @@ describe("a broker's appointment, answered by the broker", () => {
     expect(s.broker).toBe("bahar");
     expect(s.awaitingBroker).toBeUndefined();
     expect(s.checklist.find((i) => i.type === "MANDATE")).toMatchObject({ state: "checked" });
+    // signed from the file with consent to send files to customs: it goes to the arrival post as the broker accepts
+    expect(s.customs).toMatchObject({ shared: true });
+    expect(s.customs.shareOnAccept).toBeUndefined();
     expect(st.notices.find((n) => n.org === "gulf" && /accepted your appointment/.test(n.title.en))).toMatchObject({ href: `/trade/shipment/?id=${file}` });
     const seen = await projection(pool, { kind: "seat", ws: "broker", org: "bahar", person: "p-ali" });
     expect(seen.shipments.some((x) => x.id === file)).toBe(true);

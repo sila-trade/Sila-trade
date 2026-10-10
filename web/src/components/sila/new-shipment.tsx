@@ -242,7 +242,8 @@ function Wizard() {
       mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(place ? { termsCode: place.code } : arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
-      share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      // (a broker invited now: its appointment, signed once it registers, carries the consent)
+      share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
     });

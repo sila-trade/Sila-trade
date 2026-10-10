@@ -144,6 +144,10 @@ describe("lines shown together read apart", () => {
     expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Rods of high-speed steel", "Sticks of high-speed steel", "Rods of silico-manganese steel", "Sticks of silico-manganese steel", "Other"]);
     expect(namesOf(linesUnder("1006"), true).map((n) => n.en)).toContain("Broken rice");
   });
+  it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
+    expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscope and blood pressure monitors");
+  });
+
   it("reads without the published text's stray closing bracket", () => {
     expect(lineOf("853952000001")?.desc.en).toBe("Light-emitting diode (LED) lamps 60 watts or less");
   });
