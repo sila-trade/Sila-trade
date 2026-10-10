@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { stage } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { filingDocs } from "@core/filing";
 import { govNeeds } from "@core/gov";
@@ -89,6 +90,22 @@ describe("what customs and the agencies get from a file", () => {
     expect(viewFor(st, CUSTOMS).shipments.find((s) => s.id === id)!.checklist.some((i) => i.key === row!.key)).toBe(true);
     const pafn = viewFor(st, "pafn").shipments.find((s) => s.id === id);
     if (pafn) expect(pafn.checklist.some((i) => i.key === row!.key)).toBe(false);
+  });
+
+  it("an agency's view isn't ready to declare while an item it doesn't see is still to come", () => {
+    const { id } = opened();
+    COMMANDS.setShared(st, imp, id, true);
+    // everything in but the agriculture permit, which PAFN doesn't use
+    for (const i of file(id).checklist) if (i.type !== "PAAF") i.state = "checked";
+    expect(file(id).checklist.some((i) => i.type === "PAAF" && i.state !== "checked")).toBe(true);
+    const seen = viewFor(st, "pafn").shipments.find((s) => s.id === id)!;
+    expect(seen.checklist.some((i) => i.type === "PAAF")).toBe(false);
+    expect(stage(seen)).toBe("collecting");
+    expect(stage(file(id))).toBe("collecting");
+    // once it is in, nothing it doesn't see holds the file back (what it waits for then is the importer sending it on)
+    for (const i of file(id).checklist) i.state = "checked";
+    expect(viewFor(st, "pafn").shipments.find((s) => s.id === id)!.openElsewhere).toBeUndefined();
+    expect(stage(file(id))).toBe("ready");
   });
 
   it("the filing package for MicroClear carries customs' documents only", () => {

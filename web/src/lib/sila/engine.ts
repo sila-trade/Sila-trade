@@ -271,8 +271,9 @@ export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
-  // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014)
-  if (s.checklist.some((i) => i.held)) return "collecting";
+  // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014), or (customs' and an
+  // agency's) an item it doesn't see that is still to come
+  if (s.checklist.some((i) => i.held) || s.openElsewhere) return "collecting";
   // ready to declare: everything the declaration is made from (an agency's release follows the declaration)
   if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release" || fromFiling(i))) return "ready";
   return "collecting";

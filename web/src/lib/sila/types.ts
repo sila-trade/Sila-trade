@@ -568,6 +568,8 @@ export type Shipment = {
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */
   openedGoods?: Bi;
+  /** in customs' or an agency's view: items it doesn't see are still to come, so the file isn't ready to declare */
+  openElsewhere?: boolean;
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
   /**
