@@ -90,6 +90,19 @@ describe("the checks on a file's documents", () => {
     expect(itemOf("PL").state).toBe("checked");
   });
 
+  it("weights and packages: the document already back stays back when the other is corrected for something else", () => {
+    // the invoice is in; the packing list comes in heavier and goes back
+    send("INV", INV);
+    send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
+    expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["checked", "needs_correction"]);
+    // a new version of the invoice (a different number, the same weights) doesn't take the packing list's place
+    resend("INV", { ...INV, number: "NB-INV-26-0091-B" });
+    expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["checked", "needs_correction"]);
+    // the packing list corrected: both pass
+    send("PL", PL);
+    expect([itemOf("INV").state, itemOf("PL").state, check("weights").state]).toEqual(["checked", "checked", "pass"]);
+  });
+
   it("invoice arithmetic: a line or a total that doesn't add up fails", () => {
     send("INV", INV);
     expect(check("math").state).toBe("pass");

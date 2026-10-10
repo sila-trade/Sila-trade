@@ -517,6 +517,14 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     applyTariff(st, s);
   }
   if (type === "DO") s.refs.do ??= doc.number;
+  // the transport document's numbers find the file (customs looks it up by them); a corrected one's replace its own
+  const ref = (k: "bl" | "awb" | "cmr" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
+    if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
+  };
+  if (["BL", "EBL", "SWB"].includes(type)) ref("bl", doc.number);
+  if (type === "AWB") ref("awb", doc.number);
+  if (type === "CMR" || type === "CIM") ref("cmr", doc.number);
+  if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
   // goods consigned to a bank wait for its release
   if (["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"].includes(type)) holdFor(st, s, doc.consignee);
   // a credit the bank uploaded itself: that bank is the file's
@@ -2497,7 +2505,7 @@ export function assignFile(st: State, a: Actor, shipId: string, officer: string 
   need(s.customs.shared && s.post === by.post, "not_at_post", "The file isn't sent to your post", "الملف غير مرسل إلى مركزك");
   need(!officer || (p && !p.left && p.post === by.post), "not_here", "That officer doesn't work at your post", "هذا الموظف لا يعمل في مركزك");
   s.customs.assignee = officer ?? undefined;
-  if (p && p.id !== a.person) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
+  if (p && p.id !== a.person) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${fmtDate(s.eta, "en")}. From ${by.name.en}.`, `${s.goods.ar}، تصل ${fmtDate(s.eta, "ar")}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
   audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
 }
 
@@ -2687,7 +2695,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   const again = !!side.plan;
   side.plan = { path, by: a.person, at: now() };
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
-  const what = b(`${o.short.en} plans: ${pathName(o.id, path).en}${booking ? `, expected ${kwDay(booking.on)}, ${booking.place.en}` : ""}`, `خطة ${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، المتوقع ${kwDay(booking.on)}، ${booking.place.ar}` : ""}`);
+  const what = b(`${o.short.en} plans: ${pathName(o.id, path).en}${booking ? `, expected ${fmtDate(booking.on, "en")}, ${booking.place.en}` : ""}`, `خطة ${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، المتوقع ${fmtDate(booking.on, "ar")}، ${booking.place.ar}` : ""}`);
   addEvent(s, now(), again ? b(`${what.en} (changed)`, `${what.ar} (معدّل)`) : what, o.short);
   tellImporter(st, s, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what, "update");
   audit(st, a, "agency", what);

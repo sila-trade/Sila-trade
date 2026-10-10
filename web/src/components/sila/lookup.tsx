@@ -39,7 +39,9 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
   const st = me.st;
   const k = ran.trim().toLowerCase();
   const shared = visible;
-  const match = (s: Shipment) => [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.refs.do, s.refs.container, s.refs.plate, s.declaration.tempNo, s.declaration.finalNo]
+  // the file's own references, and the numbers of its documents this desk sees (a road note, a certificate)
+  const match = (s: Shipment) => [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.refs.do, s.refs.container, s.refs.plate, s.declaration.tempNo, s.declaration.finalNo,
+    ...s.docs.map((id) => st.docs[id]?.number)]
     .some((x) => x?.toLowerCase().replace(/\s/g, "").includes(k.replace(/\s/g, "")));
   const files = k ? shared.filter(match) : [];
   const docs = k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];

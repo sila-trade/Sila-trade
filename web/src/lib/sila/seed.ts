@@ -1,4 +1,4 @@
-import { kwDay } from "../format";
+import { fmtDate } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
 import { type Bi, arDocsOf } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
@@ -460,7 +460,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
     a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${kwDay(a.booked.on)}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${kwDay(a.booked.on)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
+    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${fmtDate(a.booked.on, "en")}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${fmtDate(a.booked.on, "ar")}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
     addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
   });
   side("SF-26-0398", "pafn", (x) => {
@@ -469,7 +469,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${kwDay(a.booked.on)}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${kwDay(a.booked.on)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${fmtDate(a.booked.on, "en")}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${fmtDate(a.booked.on, "ar")}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its

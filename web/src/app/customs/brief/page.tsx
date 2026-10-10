@@ -3,7 +3,7 @@ import { useState } from "react";
 import { FileDown, Printer } from "lucide-react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
-import { postOf } from "@/components/sila/customs";
+import { postsOf } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { download } from "@/lib/live/api";
@@ -30,8 +30,9 @@ export default function Brief() {
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
-  const post = postOf(me);
-  const files = sharedAt(st, post);
+  // the head of a post: its files; the pre-arrival desk, which covers every post: all of them
+  const posts = postsOf(me);
+  const files = sharedAt(st, posts);
   const g = briefOf(st, files, now);
   const live = g.files, reviewed = g.reviewed, avg = g.noticeDays, totalCaught = g.caught, stake = g.stake, staked = g.staked;
   const counts = (Object.keys(PROBLEMS) as Problem[]).map((k) => ({ k, n: g.problems[k] }));
@@ -49,7 +50,7 @@ export default function Brief() {
   return (
     <>
       <PageHeader title={tx("Integrity brief", "تقرير النزاهة")}
-        sub={tx(`${L(POSTS[post].name)} · the last 8 weeks`, `${L(POSTS[post].name)} · آخر 8 أسابيع`)}
+        sub={posts.length === 1 ? tx(`${L(POSTS[posts[0]].name)} · the last 8 weeks`, `${L(POSTS[posts[0]].name)} · آخر 8 أسابيع`) : tx("All posts · the last 8 weeks", "كل المراكز · آخر 8 أسابيع")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <TabBar barRef={bar} label={tx("Integrity brief", "تقرير النزاهة")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },

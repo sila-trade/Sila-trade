@@ -739,11 +739,13 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
     // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), the
-    // latest to come in, as each is checked against the others as it arrives. A document that states neither weight
-    // nor packages is no party to it.
+    // one already back with its sender stays back (a corrected other one doesn't take its place), else the latest to
+    // come in, as each is checked against the others as it arrives. A document that states neither weight nor
+    // packages is no party to it.
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
     const order = (d: Doc) => s.docs.indexOf(d.id);
-    const odd = oddWeights(ds) ?? [...ds].sort((x, y) => (x.at ?? "").localeCompare(y.at ?? "") || order(x) - order(y)).at(-1);
+    const back = ds.filter((d) => s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction"));
+    const odd = oddWeights(ds) ?? (back.length === 1 ? back[0] : undefined) ?? [...ds].sort((x, y) => (x.at ?? "").localeCompare(y.at ?? "") || order(x) - order(y)).at(-1);
     return odd ? [odd.type] : [];
   }
   return [];
