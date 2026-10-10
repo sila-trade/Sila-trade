@@ -254,8 +254,9 @@ function releasedTo(st: State, org: string): State {
       ...s,
       docs: s.docs.filter(ok),
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice)
-      // (what it doesn't see still counts toward the file's stage: not ready to declare while one of those is to come)
-      openElsewhere: (gov && s.checklist.some((i) => govSkips(st, s, org, i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
+      // (what it doesn't see still counts toward the file's stage: not ready to declare while one of those is to come;
+      // a view made again from this one, as the browser makes it, keeps what the server found)
+      openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => govSkips(st, s, org, i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,
       checklist: s.checklist.filter((i) => !govSkips(st, s, org, i.type, i.question)).map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i))
         // a bank's words on a document it sent back stay with the sale's parties; the others see it is being corrected
         .map((i) => (i.returnedBy && st.orgs[st.people[i.returnedBy]?.org ?? ""]?.kind === "bank" && !banking(st, s, org, {} as LedgerEvent) ? { ...i, reason: undefined, returnedBy: undefined } : i)),

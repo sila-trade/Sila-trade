@@ -102,6 +102,8 @@ describe("what customs and the agencies get from a file", () => {
     expect(seen.checklist.some((i) => i.type === "PAAF")).toBe(false);
     expect(stage(seen)).toBe("collecting");
     expect(stage(file(id))).toBe("collecting");
+    // the browser makes the view again from the server's: it still isn't ready
+    expect(stage(viewFor(viewFor(st, "pafn"), "pafn").shipments.find((s) => s.id === id)!)).toBe("collecting");
     // once it is in, nothing it doesn't see holds the file back (what it waits for then is the importer sending it on)
     for (const i of file(id).checklist) i.state = "checked";
     expect(viewFor(st, "pafn").shipments.find((s) => s.id === id)!.openElsewhere).toBeUndefined();
