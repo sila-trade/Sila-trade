@@ -1,5 +1,5 @@
 import { fmtDate, kwDay, kwDays } from "../format";
-import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arN } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
 import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
@@ -379,7 +379,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   }
   if (d.broker && d.broker !== a.org) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/broker/file/?id=${id}`, { mail: "new_file" });
   if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you`, `فتح ${orgName(st, a.org).ar} ملفاً لكم`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "new_file" });
-  audit(st, a, wsOf(st, a.org), b(`Opened ${id}${importer !== a.org ? ` for ${orgName(st, importer).en}` : ""}`, `فتح الملف ${id}${importer !== a.org ? ` لـ${orgName(st, importer).ar}` : ""}`));
+  audit(st, a, wsOf(st, a.org), b(`Opened ${id}${importer !== a.org ? ` for ${orgName(st, importer).en}` : ""}`, `فتح الملف ${id}${importer !== a.org ? ` ${arFor(orgName(st, importer).ar)}` : ""}`));
   return id;
 }
 
@@ -1160,7 +1160,7 @@ export function trackApproval(st: State, a: Actor, shipId: string, key: string, 
     need(it.progress, "not_applied", "Record the application first", "سجّل تقديم الطلب أولاً");
     it.progress.inspectionOn = step.inspectionOn;
     const day = kwDay(step.inspectionOn);
-    addEvent(s, t, b(`Inspection or sample for the ${lowerFirst(name.en)} booked for ${day}`, `حُدد موعد المعاينة أو العينة لـ${name.ar} في ${day}`), nameOf(st, a));
+    addEvent(s, t, b(`Inspection or sample for the ${lowerFirst(name.en)} booked for ${day}`, `حُدد موعد المعاينة أو العينة ${arFor(name.ar)} في ${day}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Inspection booked · ${s.id}`, `موعد معاينة · ${s.id}`), b(`${name.en}: ${day}`, `${name.ar}: ${day}`), "update", true);
   } else {
     it.progress = { appliedAt: t, ref: step.ref || undefined };
@@ -1642,8 +1642,8 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   s.bank = id;
   spaceFor(st, s, a.org, id);
   const what = s.payment === "lc" ? b("the letter of credit", "الاعتماد المستندي") : b("the collection", "التحصيل المستندي");
-  addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً لـ${what.ar}`), nameOf(st, a), "banks");
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً لـ${what.ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً ${arFor(what.ar)}`), nameOf(st, a), "banks");
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   // the seller presents to it: it hears which bank that is
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en}'s bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), s.payment === "lc" ? b("The documents under the credit are presented to it.", "تُقدَّم إليه المستندات بموجب الاعتماد.") : b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "bank" });
   audit(st, a, "trade", b(`Named ${orgName(st, id).en} as the bank on ${s.id}`, `سمّى ${orgName(st, id).ar} بنكاً في ${s.id}`));
@@ -1732,7 +1732,7 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
   for (const r of spaces) { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
   for (const r of s.releases ?? []) if (r.to.includes(bank) && (!r.until || r.until > t)) r.until = t;
   for (const i of owed) i.owner = s.importer;
-  addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة لـ${orgName(st, bank).ar}`), nameOf(st, a), "banks");
+  addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة ${arFor(orgName(st, bank).ar)}`), nameOf(st, a), "banks");
   audit(st, a, "trade", b(`Closed ${orgName(st, bank).en}'s space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
 }
 
@@ -2593,7 +2593,7 @@ export function approvePostRules(st: State, a: Actor, post: string) {
   // the rules that apply at this post: active, not turned off, and for its mode of transport
   const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
   st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
-  audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات لـ${POSTS[post].name.ar} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}، والإشعار قبل ${arDaysOf(cur.notice)})`), post);
+  audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}، والإشعار قبل ${arDaysOf(cur.notice)})`), post);
 }
 
 export function markReviewed(st: State, a: Actor, shipId: string) {

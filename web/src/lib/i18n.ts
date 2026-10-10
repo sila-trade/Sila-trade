@@ -162,6 +162,8 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 
 /** A name inside an English sentence: "Regulated products (KUCAS)" → "regulated products (KUCAS)", acronyms kept. */
 export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+/** "for" in Arabic before a noun: "للاعتماد" before the article, "لميناء" before an Arabic word, "لـWafrah" before a Latin name. */
+export const arFor = (x: string) => (x.startsWith("ال") ? `لل${x.slice(2)}` : /^[\u0600-\u06ff]/.test(x) ? `ل${x}` : `لـ${x}`);
 
 const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "الشعيبة", Kuwait: "الكويت", Nuwaiseeb: "النويصيب", Abdali: "العبدلي" };
 /** Terms of sale with a Kuwaiti place in Arabic ("CFR Shuwaikh" → "CFR الشويخ"); foreign places stay as written. */

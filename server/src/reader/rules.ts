@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r6";
+export const RULES_VERSION = "r7";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -284,6 +284,8 @@ function column(s: string): keyof ReadLine | undefined {
 }
 
 type Col = { k: keyof ReadLine; cell: Cell };
+/** a cell that is a figure alone, with its unit if it prints one ("900", "11,700 kg", "45 CTNS", "10.33 M3") */
+const FIGURE = /^\d[\d.,\s]*(\s*[a-z³]{1,8}\.?)?$/i;
 /** The goods table: its headings (a heading split over two lines taken whole), its rows, and its total row. */
 function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefined {
   let cols: Col[] = [], best = -1;
@@ -646,7 +648,10 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
       const total = tb.total?.cells.filter((x) => colOf(tb.cols, x)?.k === k).pop(), t = total && amountIn(total.s);
       if (t !== undefined) { put(k, t, Math.min(0.9, total!.c)); continue; }
       const cells = tb.body.flatMap((row) => row.cells.filter((x) => colOf(tb.cols, x)?.k === k)).filter((x) => k !== "grossKg" || !/m3|cbm|m³/i.test(x.s));
-      const each = tb.body.map((row) => row.cells.find((x) => colOf(tb.cols, x)?.k === k && (k !== "grossKg" || !/m3|cbm|m³/i.test(x.s)))).map((x) => x && amountIn(x.s));
+      // the goods rows: those holding a figure under the packages or the weight (a description's wrapped line, or a line
+      // of prose under the table, holds none)
+      const at = (row: Row, c: "packages" | "grossKg") => row.cells.find((x) => colOf(tb.cols, x)?.k === c && FIGURE.test(x.s.trim()) && (c !== "grossKg" || !/m3|cbm|m³/i.test(x.s)));
+      const each = tb.body.filter((row) => at(row, "packages") || at(row, "grossKg")).map((row) => at(row, k)).map((x) => x && amountIn(x.s));
       if (each.length > 1 && each.every((n) => n !== undefined)) { put(k, each.reduce((a, n) => a! + n!, 0)!, 0.8); continue; }
       const c = (k === "grossKg" ? cells.find((x) => /kg/i.test(x.s)) : undefined) ?? cells[0], n = c && amountIn(c.s);
       if (n !== undefined) put(k, n, Math.min(0.9, c!.c));

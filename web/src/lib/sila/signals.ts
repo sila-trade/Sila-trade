@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { fmtDate } from "../format";
 import { clock } from "./env";
 import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
@@ -106,7 +107,13 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : b(`the goods arrive in ${count(days).en}`, `والبضاعة تصل خلال ${count(days).ar}`);
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
-  for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) out.push({ key: `approval-${it.type}`, level: "medium", text: b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
+  // (one the broker applied for says so, with the agency's reference)
+  for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
+    const ap = it.progress, ref = ap?.ref ? ` (${ap.ref})` : "";
+    out.push({ key: `approval-${it.type}`, level: "medium", text: ap
+      ? b(`${it.label.en} applied for on ${fmtDate(ap.appliedAt, "en")}${ref}, not in yet; ${when.en}`, `قُدّم طلب ${it.label.ar} في ${fmtDate(ap.appliedAt, "ar")}${ref} ولم يصل بعد، ${when.ar}`)
+      : b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
+  }
   // less notice than the post asks for
   const want = st.posts?.[s.post]?.notice;
   const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY) : Infinity;

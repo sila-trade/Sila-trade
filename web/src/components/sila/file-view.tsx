@@ -24,7 +24,7 @@ import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
-import { GoodsPicker } from "./tariff-codes";
+import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
@@ -249,6 +249,8 @@ const HISTORY = ["history", "details"];
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide. */
 function Facts({ s, me }: { s: Shipment; me: Me }) {
+  // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
+  useTariff();
   const { L, lang } = useT();
   const tx = useTx();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;

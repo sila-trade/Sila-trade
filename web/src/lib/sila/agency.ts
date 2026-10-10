@@ -186,7 +186,7 @@ export type AgencyCheck = { key: string; label: Bi; state: "pass" | "warn" | "fa
 
 const de = (iso?: string) => (iso ? fmtDate(iso, "en") : ""), da = (iso?: string) => (iso ? fmtDate(iso, "ar") : "");
 const res = (art: string) => b(`Resolution 6/2023, Art. ${art}`, `القرار 6/2023، المادة ${art}`);
-const kucas = (sec: string) => b(`KUCAS guidelines, ${sec}`, `دليل KUCAS، ${sec}`);
+const kucas = (sec: string) => b(`KUCAS guidelines, ${sec}`, `دليل KUCAS، ${sec.replace(/, /g, "، ")}`);
 const waiting = (d: Bi): Bi => b(`Waiting for the ${d.en.toLowerCase()}`, `بانتظار ${d.ar}`);
 
 function pafnChecks(st: State, s: Shipment): AgencyCheck[] {

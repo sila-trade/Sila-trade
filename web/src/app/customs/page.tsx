@@ -38,7 +38,7 @@ function QuickLookup() {
 /** Customs overview: the post's numbers, what lands next, what to look at first and the open questions, on one screen. */
 export default function CustomsHome() {
   const me = useMe();
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
   const covered = me ? postsOf(me) : [];
@@ -79,7 +79,7 @@ export default function CustomsHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Files due", "ملفات قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
-        <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${arFilesOf(staked.length)}، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
+        <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> د.ك</span></> : <><span className="text-[18px] text-muted">KWD </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${arFilesOf(staked.length)}، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
         {/* the files listed under "Look at first": how many, and how many of them are serious */}
         <Stat label={tx("To look at first", "يُنظر فيها أولاً")} value={flagged.length} hint={close ? tx(`${close} to look at closely`, `${close} تستحق التدقيق`) : flagged.length ? tx("worth a check, none serious", "تستحق المراجعة، ولا شيء خطير") : tx("nothing flagged", "لا ملفات مُعلَّمة")} tone={close ? "bad" : flagged.length ? "warn" : "ok"} />
       </div>

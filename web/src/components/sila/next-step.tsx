@@ -20,7 +20,7 @@ import { canMakeBankSet, canNameBank, canSetDistribution, canShare, releaseTarge
 import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { NameBank } from "./bank-space";
-import { type Bi, lowerFirst, owns, tidy, arDocs, arDocsOf } from "@/lib/i18n";
+import { type Bi, lowerFirst, owns, tidy, arDocs, arDocsOf, arFor } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
@@ -269,8 +269,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       return { tone: "fix", title: tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`),
         body: `${sentence(lastAct.note ?? "")}${back.length ? tx(`It returned the ${back.map(lowerFirst).join(", ")} to ${name(s.exporter)} for correction. `, `وأعاد ${back.join("، ")} إلى ${name(s.exporter)} للتصحيح. `) : ""}${tx(`Tell your bank whether you accept the documents as they are, or wait for ${name(s.exporter)} to present corrected ones; the bank records what it decides here${ref}.`, `أبلغ بنكك إن كنت تقبل المستندات كما هي، أو انتظر أن تقدّم ${name(s.exporter)} مستندات مصحّحة، ويسجّل البنك قراره هنا${ref}.`)}`, primary: message(s.bank) };
     }
-    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد لـ${bankName}`), body: tx(`The documents comply${ref}. Pay or accept as your credit says; the bank then releases them${s.bankHold ? " and the goods consigned to it" : ""} to you and records it here.`, `المستندات مطابقة${ref}. سدّد أو اقبل كما ينص اعتمادك، فيفرج البنك عنها${s.bankHold ? " وعن البضاعة المرسلة إليه" : ""} إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
-    return { tone: "do", title: tx(`Pay ${bankName} against the documents`, `ادفع لـ${bankName} مقابل المستندات`), body: tx(`${lastAct.kind === "unpaid" ? "Recorded unpaid" : "Presented to you for payment"}${ref}. The bank hands you the documents once you pay, and records it here.`, `${lastAct.kind === "unpaid" ? "سُجّلت غير مسددة" : "قُدّمت إليك للسداد"}${ref}. يسلّمك البنك المستندات عند السداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد ${arFor(bankName)}`), body: tx(`The documents comply${ref}. Pay or accept as your credit says; the bank then releases them${s.bankHold ? " and the goods consigned to it" : ""} to you and records it here.`, `المستندات مطابقة${ref}. سدّد أو اقبل كما ينص اعتمادك، فيفرج البنك عنها${s.bankHold ? " وعن البضاعة المرسلة إليه" : ""} إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    return { tone: "do", title: tx(`Pay ${bankName} against the documents`, `ادفع ${arFor(bankName)} مقابل المستندات`), body: tx(`${lastAct.kind === "unpaid" ? "Recorded unpaid" : "Presented to you for payment"}${ref}. The bank hands you the documents once you pay, and records it here.`, `${lastAct.kind === "unpaid" ? "سُجّلت غير مسددة" : "قُدّمت إليك للسداد"}${ref}. يسلّمك البنك المستندات عند السداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
   };
   // the agent issues the delivery order in Sila: as a member, or from its request link
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && isActionable(dlv, s, now);
@@ -354,7 +354,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const bankToName = isImporter && !s.bank && canNameBank(st, s, me.actor);
   const nameBankPlan = (): Plan => {
     const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
-    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك لـ${what}`),
+    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك ${arFor(what)}`),
       body: s.payment === "lc" ? tx(`It uploads the credit through its own link. ${name(s.exporter)} then presents the documents under it, and the bank records its decision here with its reference.`, `يرفع البنك الاعتماد عبر رابطه الخاص، ثم تقدّم ${name(s.exporter)} المستندات بموجبه، ويسجّل البنك قراره هنا بمرجعه.`)
         : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
       primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };

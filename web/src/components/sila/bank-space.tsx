@@ -1,4 +1,5 @@
 "use client";
+import { arFor } from "@/lib/i18n";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="bank">
       <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
-        sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنكك لـ${what}: تقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
+        sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنكك ${arFor(what)}: تقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
           : unnamed ? tx(`Name the bank your ${what} goes through. ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} presents the documents to it in Sila.`, `سمِّ البنك الذي يمر عبره ${what}، وتقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه في صلة.`)
           : tx("Send documents to your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "أرسل المستندات إلى بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمِّ بنكك")}</button>

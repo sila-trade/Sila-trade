@@ -19,16 +19,18 @@ export function useAutofill() {
   const reading = useRef<Promise<ReadForForm> | null>(null);
   const [filled, setFilled] = useState<string[]>([]);
   const [doubt, setDoubt] = useState<string[]>([]);
+  // what the reading stated: on a corrected version, a form already holding the same details is filled by none of it
+  const [stated, setStated] = useState(0);
   const [fill, setFill] = useState<Fill>("idle");
   const [view, setView] = useState<{ url: string; image: boolean; name: string } | null>(null);
   const [showDoc, setShowDoc] = useState(true);
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
-    filled, doubt, fill, view, showDoc, setShowDoc,
+    filled, doubt, stated, fill, view, showDoc, setShowDoc,
     /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;
-      setFilled([]); setDoubt([]); setFill("idle");
+      setFilled([]); setDoubt([]); setStated(0); setFill("idle");
       setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name });
       // beside the form on a wide screen; on a phone, one tap away so the form comes first
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
@@ -39,7 +41,8 @@ export function useAutofill() {
       const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
       const read = withReading(entered, r, parties);
       if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
-      set(read.entered); setDoubt(read.doubt); setFilled(changedFields(entered, read.entered)); setFill("done");
+      set(read.entered); setDoubt(read.doubt); setFilled(changedFields(entered, read.entered));
+      setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
     /** the sender changed the form: what they changed is theirs now, no longer tinted or marked */
     edit(prev: Entered, next: Entered) {
@@ -71,9 +74,12 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title }
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
       </div>
       <p className="mb-3 text-[12px] text-muted">
-        {a.fill === "done" ? (n || m
+        {a.fill === "done" ? (n
           ? tx(`Sila filled ${n} ${n === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
             `ملأت صلة ${n} من الحقول من المستند. راجع كل حقل مقابله وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          : a.stated || m
+          ? tx(`What Sila read matches the form. Check each field against the document and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
+            `ما قرأته صلة يطابق النموذج. راجع كل حقل مقابل المستند وعدّل ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
           : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتب بياناته."))
           : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتب بياناته منه.")
           : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتب بياناته.")
