@@ -48,7 +48,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   let s = await ship("SF-26-0412");
   ok(s.agencies?.pai?.plan?.path === "inspection" && s.agencies.pai.booked?.on.startsWith("2026-10-23") && s.agencies.pai.booked.kind === "inspection", `planned, expected 23 Oct (${s.agencies?.pai?.booked?.on})`);
   ok(s.agencies.pai.views.some((v) => v.by === "p-sara"), "the agency's view is logged on the file");
-  ok(s.events.some((e) => /PAI plans: Technical inspection at the port, expected 2026-10-23/.test(e.action.en)), "the plan is on the file's history");
+  ok(s.events.some((e) => /PAI plans: Technical inspection at the port, expected 23 Oct 2026/.test(e.action.en)), "the plan is on the file's history");
   ok((await page.getByText("the importer and broker see it").count()) === 1, "the plan shows with who sees it");
 
   // the tiles: the inspection report was already used on the earlier shipment; ask for a correction

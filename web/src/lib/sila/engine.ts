@@ -632,7 +632,9 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const cautions: Bi[] = [];
   // a producer whose registration Sila hasn't read yet: whether it makes the goods isn't known, so it's worth a check,
   // not a correction the sender could make
-  if (coo && producer && !problems.length && producer.activity !== "maker") cautions.push(b(`Sila hasn't confirmed yet that ${producer.short.en} makes them: its registration isn't verified`, `لم تؤكّد صلة بعد أن ${producer.short.ar} تصنعها: تسجيلها لم يُتحقق منه`));
+  if (coo && producer && !problems.length && producer.activity !== "maker") cautions.push(producer.verified === "verified"
+    ? b(`Sila hasn't confirmed that ${producer.short.en} makes them: its registry extract doesn't say so`, `لم تؤكّد صلة أن ${producer.short.ar} تصنعها: مستخرج سجلّها التجاري لا يذكر ذلك`)
+    : b(`Sila hasn't confirmed yet that ${producer.short.en} makes them: its registration isn't verified`, `لم تؤكّد صلة بعد أن ${producer.short.ar} تصنعها: تسجيلها لم يُتحقق منه`));
   if (coo && zone) problems.push(b(`goods from the ${zone.en} count as foreign goods (GCC Common Customs Law, Art. 85 and 88)`, `البضائع الخارجة من ${zone.ar} تُعامل معاملة البضائع الأجنبية (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 85 و88)`));
   else if (coo && exp?.freeZone && producer) cautions.push(b(`${exp.short.en} sells them from the ${exp.freeZone.en}: goods that come out of a free zone count as foreign, so they must ship straight from ${producer.short.en}'s factory (GCC Common Customs Law, Art. 88)`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: البضائع الخارجة من منطقة حرة تُعامل معاملة الأجنبية، فيجب شحنها مباشرة من مصنع ${producer.short.ar} (قانون الجمارك الموحد لدول مجلس التعاون، المادة 88)`));
   return { country, group, lines, stake, producer, problems, cautions,
@@ -739,13 +741,17 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
     // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), the
-    // one already back with its sender stays back (a corrected other one doesn't take its place), else the latest to
-    // come in, as each is checked against the others as it arrives. A document that states neither weight nor
-    // packages is no party to it.
+    // one whose figures came in last, as each is checked against the others as it arrives. A new version stating the
+    // same figures as the one it replaces (corrected for something else) keeps that one's time. A document that states
+    // neither weight nor packages is no party to it.
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
     const order = (d: Doc) => s.docs.indexOf(d.id);
-    const back = ds.filter((d) => s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction"));
-    const odd = oddWeights(ds) ?? (back.length === 1 ? back[0] : undefined) ?? [...ds].sort((x, y) => (x.at ?? "").localeCompare(y.at ?? "") || order(x) - order(y)).at(-1);
+    const since = (d: Doc) => {
+      let x = d;
+      for (let p = d.supersedes ? st.docs[d.supersedes] : undefined; p && kgOf(p) === kgOf(d) && pkOf(p) === pkOf(d); p = p.supersedes ? st.docs[p.supersedes] : undefined) x = p;
+      return x.at ?? "";
+    };
+    const odd = oddWeights(ds) ?? [...ds].sort((x, y) => since(x).localeCompare(since(y)) || order(x) - order(y)).at(-1);
     return odd ? [odd.type] : [];
   }
   return [];

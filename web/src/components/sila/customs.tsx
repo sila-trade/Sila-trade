@@ -235,7 +235,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
-        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : tx("Registered to trade goods", "مسجّلة للتجارة")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
+        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? tx("Registered to trade goods", "مسجّلة للتجارة") : tx("Activity not stated", "النشاط غير مذكور")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
         {claim && (
           <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>

@@ -90,6 +90,17 @@ describe("the checks on a file's documents", () => {
     expect(itemOf("PL").state).toBe("checked");
   });
 
+  it("weights and packages: the invoice back for its codes doesn't take the blame for the packing list's weights", () => {
+    // the invoice comes in with a 10-digit code and goes back for it; the packing list comes in heavier
+    send("INV", { ...INV, lines: [line(GOODS[0], { hs: "9405420000" }), ...INV.lines!.slice(1)] });
+    expect(itemOf("INV").state).toBe("needs_correction");
+    send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 400 : g.grossKg })) });
+    expect(itemOf("PL").state).toBe("needs_correction");
+    // the invoice corrected (its code), its weights as before: the packing list stays back, the invoice passes
+    send("INV", INV);
+    expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["checked", "needs_correction"]);
+  });
+
   it("weights and packages: the document already back stays back when the other is corrected for something else", () => {
     // the invoice is in; the packing list comes in heavier and goes back
     send("INV", INV);
