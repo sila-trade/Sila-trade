@@ -165,7 +165,13 @@ export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) ? `${name.
 
 const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "الشعيبة", Kuwait: "الكويت", Nuwaiseeb: "النويصيب", Abdali: "العبدلي" };
 /** Terms of sale with a Kuwaiti place in Arabic ("CFR Shuwaikh" → "CFR الشويخ"); foreign places stay as written. */
-export const termsIn = (terms: string, lang: Lang) => (lang === "ar" ? terms.replace(/\b(Shuwaikh|Shuaiba|Kuwait|Nuwaiseeb|Abdali)\b/g, (m) => PLACE_AR[m]) : terms);
+const PLACES_AR: [RegExp, string][] = [
+  [/\bShuwaikh Port\b/g, "ميناء الشويخ"], [/\bShuaiba Port\b/g, "ميناء الشعيبة"], [/\bKuwait (International )?Airport\b/g, "مطار الكويت الدولي"],
+  [/\bNuwaiseeb border\b/gi, "منفذ النويصيب"], [/\bAbdali border\b/gi, "منفذ العبدلي"],
+];
+export const termsIn = (terms: string, lang: Lang) => (lang === "ar"
+  ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(/\b(Shuwaikh|Shuaiba|Kuwait|Nuwaiseeb|Abdali)\b/g, (m) => PLACE_AR[m])
+  : terms);
 const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: "كرتونة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
 export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);

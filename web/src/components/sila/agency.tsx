@@ -205,9 +205,9 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
-    : before && !side?.plan ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`)
+    : before && !side?.plan ? (s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
-    : tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`);
+    : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
   const allChecks = <More show={tx(`Show all ${checks.length} checks`, `اعرض كل الفحوصات (${checks.length})`)} hide={tx("Hide the checks", "أخفِ الفحوصات")}><div className="my-2"><CheckRows s={s} me={me} checks={checks} before={before} /></div></More>;
   const steps: Step[] = [

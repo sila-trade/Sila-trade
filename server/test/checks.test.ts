@@ -85,6 +85,8 @@ describe("the checks on a file's documents", () => {
     expect(check("weights").state).toBe("fail");
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(itemOf("PL").state).toBe("checked");
+    // the Arabic names what each document states without a verb that would have to agree with the document's name
+    expect(check("weights").detail.ar).toMatch(/^الوارد في الفاتورة التجارية .+، والوارد في قائمة التعبئة /);
     // a document stating no weights is no party to it: an invoice without them leaves the packing list checked
     resend("INV", { ...INV, lines: GOODS.map((g) => line(g, { grossKg: 0, netKg: 0, packages: 0 })) });
     expect(itemOf("PL").state).toBe("checked");

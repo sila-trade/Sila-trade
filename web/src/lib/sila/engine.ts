@@ -339,7 +339,8 @@ function weightMismatch(ds: Doc[]): Bi {
   if (!odd) {
     return {
       en: ds.map((d) => `the ${name(d).en} says ${says(d).en}`).join("; ").replace(/^t/, "T") + ".",
-      ar: ds.map((d) => `يذكر ${name(d).ar} ${says(d).ar}`).join("، و") + ".",
+      // "stated in": a document's name is masculine or feminine, the verb would have to agree
+      ar: ds.map((d) => `الوارد في ${name(d).ar} ${says(d).ar}`).join("، و") + ".",
     };
   }
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
@@ -348,7 +349,7 @@ function weightMismatch(ds: Doc[]): Bi {
   const diffAr = [dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean).join(" و");
   return {
     en: `The ${name(odd).en} says ${says(odd).en}; the ${rest.map((d) => name(d).en).join(" and ")} say ${says(ref).en}. That is ${diffEn}.`,
-    ar: `يذكر ${name(odd).ar} ${says(odd).ar}، بينما يذكر كلٌّ من ${rest.map((d) => name(d).ar).join(" و")} ${says(ref).ar}، أي ${diffAr}.`,
+    ar: `الوارد في ${name(odd).ar} ${says(odd).ar}، بينما الوارد في ${rest.map((d) => name(d).ar).join(" و")} ${says(ref).ar}، أي ${diffAr}.`,
   };
 }
 

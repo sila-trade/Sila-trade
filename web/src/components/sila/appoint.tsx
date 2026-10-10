@@ -67,16 +67,18 @@ export function AppointButton({ me, broker, file, className }: { me: Me; broker:
   );
 }
 
-/** A brokerage the importer invited with no file, waiting for its signature, on a line: who, and the button. */
+/** A brokerage waiting for the importer's signature with no file, on a line: who, how it came, and the button. */
 export function AppointRow({ me, broker }: { me: Me; broker: string }) {
   const { L } = useT();
   const tx = useTx();
   const name = L(me.st.orgs[broker].short);
+  // the brokerage that invited this client to Sila, or one the client invited that has registered since
+  const invitedUs = me.st.mandates.some((m) => m.importer === me.org.id && m.broker === broker && m.state === "pending" && m.invitedBy === broker);
   return (
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <span className="min-w-0 flex-1 basis-60">
           <span className="block text-[14px] font-semibold text-fg">{tx(`Sign ${name}'s appointment as your customs broker`, `وقّع تفويض ${name} مخلّصاً جمركياً لك`)}</span>
-          <span className="mt-0.5 block text-[12.5px] text-muted">{tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
+          <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("They invited you to Sila.", "دعوكم إلى صلة.") : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
         </span>
         <AppointButton me={me} broker={broker} />
       </li>

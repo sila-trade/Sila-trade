@@ -335,8 +335,11 @@ export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath;
     if (failed) return { path: "sample", why: b(`${st.orgs[s.exporter]?.short.en ?? "The supplier"} had a consignment refused on ${de(failed.at)}: inspection and testing at the port`, `رُفضت شحنة من ${st.orgs[s.exporter]?.short.ar ?? "المورد"} في ${da(failed.at)}: فحص واختبار في المنفذ`) };
     const cls = lines.some((l) => kucasClass(l.hs) === "process") ? "process" : "non_process";
     if (checks.some((c) => c.key === "gmark" && c.state !== "pass")) return { path: "inspection", why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها") };
-    if (checks.some((c) => c.state === "pending")) return { path: "inspection", why: b("No inspection report yet: local procedure at the port unless one arrives", "لا تقرير فحص بعد: الإجراء المحلي في المنفذ ما لم يصل التقرير") };
+    // a report that fails a check decides it, whatever is still to check on it
     if (checks.some((c) => c.state === "fail")) return { path: "sample", why: b("The inspection report doesn't stand: inspection and testing at the port", "تقرير الفحص لا يُعتد به: فحص واختبار في المنفذ") };
+    if (checks.some((c) => c.state === "pending")) return { path: "inspection", why: docOf(st, s, "KTIR")
+      ? b("The inspection report can't be fully checked yet: local procedure at the port unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: الإجراء المحلي في المنفذ ما لم يجتز الفحص")
+      : b("No inspection report yet: local procedure at the port unless one arrives", "لا تقرير فحص بعد: الإجراء المحلي في المنفذ ما لم يصل التقرير") };
     return cls === "process" ? { path: "sample", why: CLASS.process } : { path: "documents", why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`) };
   }
   return undefined;
