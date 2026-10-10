@@ -322,7 +322,7 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
             return (
               <li key={i} className="px-5 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span className="text-[13.5px] font-medium">{L(l.desc)}</span><span className="ltr font-mono text-[12px] text-muted">{l.hs}</span></div>
-                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit} · {l.grossKg.toLocaleString("en")} kg{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
+                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit}{l.grossKg > 0 ? ` · ${l.grossKg.toLocaleString("en")} kg` : ""}{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
                 {packed?.batch && <div className="text-[12px] text-muted">{tx("Batch", "التشغيلة")} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${tx("made", "الإنتاج")} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${tx("expires", "الانتهاء")} ${fmtDate(packed.expires, lang)}` : ""}</div>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
                   ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>

@@ -50,7 +50,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const open = s.checklist.filter(isOpen);
   const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
   // in, and with the importer until it releases them to this party (docs/adr/0014)
-  const held = s.checklist.filter((i) => i.held);
+  const held = s.checklist.filter((i) => i.held && !isOpen(i));
   const party = !readOnly;
   // a field Sila read with low confidence: the company that uploaded the document confirms it
   const uploader = (i: ChecklistItem) => (i.doc ? me.st.docs[i.doc]?.submittedBy : undefined);

@@ -42,16 +42,28 @@ describe("a document sent into a file", () => {
     const inv = itemOf("INV").doc!;
     const seen = viewFor(st, "mirqab");
     expect(seen.docs[inv]).toBeUndefined();
-    expect(itemOf("INV", seen)).toMatchObject({ held: true, state: "checked" });
+    // in, or back with the supplier where a check caught something (this invoice's codes are 10 digits)
+    expect(itemOf("INV", seen)).toMatchObject({ held: true, state: itemOf("INV").state === "needs_correction" ? "needs_correction" : "checked" });
     expect(itemOf("INV", seen).doc).toBeUndefined();
     expect(file(seen).docs).not.toContain(inv);
     expect(file(seen).checks.every((c) => !c.docs.includes(inv))).toBe(true);
     // waiting on the importer is not ready to declare
-    expect(stage(file(seen))).toBe("collecting");
+    expect(stage(file(seen))).not.toBe("ready");
     // the importer sees all of it
     const own = viewFor(st, "gulf");
     expect(own.docs[inv]).toBeDefined();
     expect(file(own)).toBe(file());
+  });
+
+  it("back with its sender for correction before it was sent on: the broker sees it being corrected, not in", () => {
+    send("INV");
+    COMMANDS.returnItem(st, imp, FILE, itemOf("INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+    const seen = viewFor(st, "mirqab");
+    expect(itemOf("INV", seen)).toMatchObject({ held: true, state: "needs_correction" });
+    // what the importer wrote stays between it and the supplier
+    expect(itemOf("INV", seen).reason).toBeUndefined();
+    expect(itemOf("INV", seen).returnedBy).toBeUndefined();
+    expect(stage(file(seen))).toBe("problems");
   });
 
   it("tells the broker what waits for the importer's release, and that the file is ready once it has it", () => {

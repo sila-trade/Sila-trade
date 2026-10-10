@@ -167,7 +167,7 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
   // with the importer, not released to this party: its heading says so
-  if (it.held) return null;
+  if (it.held && it.state !== "needs_correction") return null;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so
   if (it.state === "needs_correction" && it.returnedBy) return <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
   // an agency's release applied for: with the agency now, not waiting to be submitted

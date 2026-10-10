@@ -6,6 +6,7 @@ import { DOC, FROM_ABROAD } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, replyQuestion } from "@/lib/sila/store";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
+import { govUses } from "@/lib/sila/gov";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
@@ -27,8 +28,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [reply, setReply] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<string | null>(null);
   // the file's documents, and one from the exporting country it doesn't list yet: customs asks for the export
-  // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate)
-  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : me.ws === "agency" ? FROM_ABROAD.filter((t) => t !== "EXPORTDECL") : [])])];
+  // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate),
+  // only those it works with
+  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : me.ws === "agency" ? FROM_ABROAD.filter((t) => t !== "EXPORTDECL" && govUses(me.st, me.org.id).includes(t)) : [])])];
   const gov = me.ws === "customs" || me.ws === "agency";
   const held = (t: DocType) => s.checklist.some((i) => i.type === t && !!i.doc);
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();

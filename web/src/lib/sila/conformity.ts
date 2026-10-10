@@ -283,10 +283,16 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
     const testing = every ? b("Sample every shipment (a measure on these goods).", "عينة من كل شحنة (إجراء على هذه البضاعة).")
-      : top.risk === "high" ? b(`High risk: usually sampled. ${top.reason.en}.`, `خطورة عالية: تُسحب عينة عادة. ${top.reason.ar}.`)
+      : top.risk === "high" ? b(`High risk: usually sampled. ${sentence(top.reason.en)}`, `خطورة عالية: تُسحب عينة عادة. ${sentence(top.reason.ar)}`)
         : top.risk === "medium" ? b("Medium risk: sample if needed.", "خطورة متوسطة: عينة عند الحاجة.")
           : b("Low risk: a visual check can be enough.", "خطورة منخفضة: قد تكفي المعاينة.");
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const };
   });
   return { consignment, groups };
+}
+
+// a reason as its own sentence: capital first, one full stop
+function sentence(t: string): string {
+  const x = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(x) ? x : `${x}.`;
 }

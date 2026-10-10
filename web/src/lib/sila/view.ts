@@ -201,9 +201,9 @@ export function releasePlan(st: St, s: Shipment): { docs: string[]; to: string[]
   return { docs: plan.map((x) => x.doc), to: [...new Set(plan.flatMap((x) => x.to))], plan };
 }
 
-/** An item whose document `org` can't see: it is in, with the importer. */
+/** An item whose document `org` can't see: it is in, with the importer, or back with its sender for correction. */
 const heldItem = (i: ChecklistItem): ChecklistItem => ({
-  ...i, doc: undefined, held: true, state: "checked", returnedBy: undefined, progress: undefined,
+  ...i, doc: undefined, held: true, state: i.state === "needs_correction" ? "needs_correction" : "checked", returnedBy: undefined, progress: undefined,
   reason: i.addedBy === "customs" ? i.reason : undefined,
 });
 

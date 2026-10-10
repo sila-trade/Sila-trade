@@ -76,4 +76,16 @@ describe("on the example files", () => {
     expect(spices.tests).toBe("if-sampled");
     expect(spices.testing.en).toMatch(/risk|measure/i);
   });
+
+  it("says why a consignment is high risk as a sentence of its own: a capital first, one full stop", () => {
+    const s = structuredClone(st.shipments.find((x) => x.id === "SF-26-0398")!);
+    // a supplier's company name ending in a full stop, its first import of the goods
+    const st2 = structuredClone(st);
+    st2.orgs[s.exporter] = { ...st2.orgs[s.exporter], short: { en: "Spice Co. W.L.L.", ar: "شركة التوابل ذ.م.م." } };
+    st2.shipments = st2.shipments.filter((x) => x.id === s.id || x.importer !== s.importer);
+    st2.measures = [];
+    const [g] = standingOf(st2, s, st2.orgs.pafn).groups;
+    expect(g.testing.en).toMatch(/^High risk: usually sampled\. [A-Z]/);
+    for (const t of [g.testing.en, g.testing.ar]) expect(t).not.toMatch(/\.\.$/);
+  });
 });

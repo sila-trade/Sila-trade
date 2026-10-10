@@ -69,7 +69,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       {(() => {
         const it = s.checklist.find((i) => i.type === "INV");
         // in, but with the importer until it releases it (docs/adr/0014)
-        if (it?.held) {
+        if (it?.held && it.state !== "needs_correction") {
           const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
           return <Empty icon="documents" title={tx(`The invoice is with ${imp}`, `الفاتورة لدى ${imp}`)}
             sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${imp} إليك.`)} />;
