@@ -76,7 +76,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   lines.forEach((l, i) => v.row([
     { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: l.desc.en, x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
-    { t: num(pl?.lines?.[i]?.packages || l.packages), x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
+    { t: `${num(pl?.lines?.[i]?.packages || l.packages)}${pl?.lines?.[i]?.kind ? ` ${pl.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(pl?.lines?.[i]?.netKg ?? l.netKg), x: ic[6].x, w: ic[6].w },
     { t: num(pl?.lines?.[i]?.grossKg ?? l.grossKg), x: ic[7].x, w: ic[7].w }, { t: num(l.value), x: ic[8].x, w: ic[8].w },
     { t: est.each[i]?.gcc ? "0% GCC" : `${est.each[i]?.rate ?? 0}%`, x: ic[9].x, w: ic[9].w }, { t: num(est.each[i]?.kwd ?? 0), x: ic[10].x, w: ic[10].w },

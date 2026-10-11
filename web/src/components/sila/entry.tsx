@@ -5,7 +5,7 @@ import { kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, POSTS } from "@/lib/sila/catalog";
+import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POSTS } from "@/lib/sila/catalog";
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -39,6 +39,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
+  if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
   if (TRANSPORT.includes(type)) Object.assign(e, {
@@ -66,7 +67,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "marks"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -150,7 +151,7 @@ export function entryOut(e: Entered): Entered {
     else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
       ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
-      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }),
+      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }), ...(l.kind ? {} : { kind: undefined }),
     }));
     else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim() && t.tested) out.ter = { number: t.number.trim(), tested: iso(t.tested) }; }
     else if (k === "covers") {
@@ -254,6 +255,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
+        {/* the marks printed on the packages: the declaration's "marks and numbers" */}
+        {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
@@ -402,8 +405,15 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
                 {numIn(i, "unitPrice", tx("Unit price", "سعر الوحدة"))}
                 {numIn(i, "value", tx("Value", "القيمة"))}
               </div>}
-              {kind !== "origin" && <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {numIn(i, "packages", tx("Packages", "الطرود"), "1")}{numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
+              {kind !== "origin" && <div className={cx("mt-3 grid gap-3", kind === "packing" ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
+                {numIn(i, "packages", tx("Packages", "الطرود"), "1")}
+                {/* what the packages are, in the codes customs declarations use */}
+                {kind === "packing" && <div><label htmlFor={`l${i}-kind`} className={label}>{tx("Kind of packages", "نوع الطرود")}</label>
+                  <select id={`l${i}-kind`} value={l.kind ?? ""} onChange={(e) => put(i, { kind: e.target.value || undefined })} className={cx(field, mark(`lines.${i}.kind`))}>
+                    <option value="">—</option>
+                    {Object.entries(PACKAGE_KINDS).map(([code, k]) => <option key={code} value={code}>{L(k.name)}</option>)}
+                  </select><Check k={`lines.${i}.kind`} /></div>}
+                {numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
               {kind === "packing" && food(l.hs) && <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "التشغيلة")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr")} /></div>

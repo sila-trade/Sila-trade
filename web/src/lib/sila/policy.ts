@@ -63,6 +63,12 @@ export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
   return !!o?.member && !!p && p.org === a.org && !p.left && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier" || o.kind === "bank");
 }
 
+/** An importer gives its own customs code (its registration in Kuwait Customs' system): any of its people. */
+export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return !!o?.member && o.kind === "trading" && !!p && p.org === a.org && !p.left;
+}
+
 /** An appointment the importer signed is answered by the brokerage it names: any of its people. */
 export function canAnswerAppointment(st: Pick<State, "orgs" | "people" | "mandates">, a: Actor, importer: string) {
   const o = st.orgs[a.org], p = st.people[a.person];

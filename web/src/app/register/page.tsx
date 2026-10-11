@@ -58,7 +58,7 @@ function Inner() {
   // the kind the link decides (an invitation's, or the one asked for): no choosing then
   const fixed: Kind | "" = inv ? (inv.kind === "broker" ? "broker" : "trading") : asked;
   const [kind, setKind] = useState<Kind | "">(fixed);
-  const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", person: "", role: "", personEmail: "" });
+  const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", customsCode: "", person: "", role: "", personEmail: "" });
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -79,6 +79,7 @@ function Inner() {
     f.city.trim().length < 2 && tx("the registered address", "العنوان المسجّل"),
     kind === "broker" && !f.licence.trim() && tx("the customs broker licence number", "رقم رخصة التخليص الجمركي"),
     kind === "trading" && !f.licence.trim() && tx("the import licence number", "رقم رخصة الاستيراد"),
+    kind === "trading" && !f.customsCode.trim() && tx("the customs code", "الكود الجمركي"),
     !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
     !f.person.trim() && tx(kind === "broker" ? "the licensed broker's name" : "the signatory's name", kind === "broker" ? "اسم المخلّص المرخّص" : "اسم المفوض بالتوقيع"),
     !f.personEmail.includes("@") && tx("their e-mail", "بريده الإلكتروني"),
@@ -89,13 +90,13 @@ function Inner() {
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
-      await api("POST", "/api/auth/register", { kind, company: { name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence }, person: { name: f.person, role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
+      await api("POST", "/api/auth/register", { kind, company: { name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
       setSent(true);
     } catch (e) { setProblem(problemText(e, tx)); }
     setPending(false);
   };
   const submit = async () => {
-    const r = await registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
+    const r = await registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}), person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
     const ws = kind === "broker" ? "broker" : "trade";
     if (!r) return;
     enterAs(ws, r.org, r.person);
@@ -157,6 +158,7 @@ function Inner() {
                 <div className="sm:col-span-2">{input("name", tx("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"))}</div>
                 {input("cr", tx("Commercial registration number", "رقم السجل التجاري"), { ltr: true, placeholder: "CR 000000" })}
                 {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number", "رقم رخصة الاستيراد"), { ltr: true })}
+                {kind === "trading" && input("customsCode", tx("Customs code, from registering with Kuwait Customs", "الكود الجمركي، من التسجيل لدى الجمارك"), { ltr: true })}
                 {input("email", tx("Company e-mail", "بريد الشركة"), { ltr: true })}
                 <div className="sm:col-span-2">{input("city", tx("Registered address, as on the commercial registration", "العنوان المسجّل كما في السجل التجاري"), { placeholder: tx("Block 2, Street 21, Building 14, Shuwaikh Industrial", "قطعة 2، شارع 21، مبنى 14، الشويخ الصناعية") })}</div>
               </div>

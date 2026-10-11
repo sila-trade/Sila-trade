@@ -49,7 +49,7 @@ describe("registration", () => {
   const email = "owner@newco.example";
   it("registers a company, confirms the e-mail and signs in at Keycloak", async () => {
     const b = new Browser();
-    const r = await b.call("POST", "/api/auth/register", { kind: "trading", company: { name: "New Co Trading", cr: "CR-555123", city: "Kuwait City", email: "info@newco.example", licence: "IL-2026-77" }, person: { name: "Huda Al-Sabah", role: "Managing partner", email }, password: "a-long-new-password-1" });
+    const r = await b.call("POST", "/api/auth/register", { kind: "trading", company: { name: "New Co Trading", cr: "CR-555123", city: "Kuwait City", email: "info@newco.example", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Huda Al-Sabah", role: "Managing partner", email }, password: "a-long-new-password-1" });
     expect(r.statusCode, r.body).toBe(201);
     // Keycloak knows the password, but Sila hasn't seen the address confirmed
     expect((await b.login(email, "a-long-new-password-1")).error).toBe("email_not_verified");
@@ -70,7 +70,7 @@ describe("registration", () => {
   });
   it("refuses a weak password, and says nothing about whether an address has an account", async () => {
     const b = new Browser();
-    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-1" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
+    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-1", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
     const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;
@@ -235,7 +235,7 @@ describe("invitations", () => {
     const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
     expect(inv.kind).toBe("broker");
     expect(inv.by.en).toMatch(/Gulf Horizon/);
-    const reg = { company: { name: "Fahaheel Clearing", cr: "CR-881201", city: "Fahaheel", email: "ops@fahaheel-clearing.example", licence: "CB-2026-118" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel-clearing.example" }, password: "fahaheel-clearing-2026", invite: token };
+    const reg = { company: { name: "Fahaheel Clearing", cr: "CR-881201", city: "Fahaheel", email: "ops@fahaheel-clearing.example", licence: "CB-2026-118", customsCode: "100118" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel-clearing.example" }, password: "fahaheel-clearing-2026", invite: token };
     expect((await b.call("POST", "/api/auth/register", { ...reg, kind: "trading" })).json().error).toBe("invitation_kind");
     const ok = await b.call("POST", "/api/auth/register", { ...reg, kind: "broker" });
     expect(ok.statusCode, ok.body).toBe(201);
@@ -265,7 +265,7 @@ describe("invitations", () => {
   it("an account someone made with an address but never confirmed doesn't catch that address's invitation", async () => {
     // someone registers with an address Sila will later invite, and never confirms it
     const squat = new Browser();
-    const reg = await squat.call("POST", "/api/auth/register", { kind: "trading", company: { name: "Squat Trading", cr: "CR-990011", city: "Kuwait City", email: "info@squat.example", licence: "IL-2026-99" }, person: { name: "Not Hessa", role: "Owner", email: "hessa@gulfhorizon.com.kw" }, password: "squatters-password-2026" });
+    const reg = await squat.call("POST", "/api/auth/register", { kind: "trading", company: { name: "Squat Trading", cr: "CR-990011", city: "Kuwait City", email: "info@squat.example", licence: "IL-2026-99", customsCode: "100099" }, person: { name: "Not Hessa", role: "Owner", email: "hessa@gulfhorizon.com.kw" }, password: "squatters-password-2026" });
     expect(reg.statusCode, reg.body).toBe(201);
     // the company then invites its real colleague at that address
     const admin = new Browser();

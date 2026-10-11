@@ -119,6 +119,7 @@ stage("parties", async (k) => {
     await p.getByRole("button", { name: co.kind }).click();
     await p.fill("#r-name", co.name); await p.fill("#r-cr", co.cr); await p.fill("#r-city", co.city); await p.fill("#r-email", co.email);
     if (co.licence && (await p.locator("#r-licence").count())) await p.fill("#r-licence", co.licence);
+    if (await p.locator("#r-customsCode").count()) await p.fill("#r-customsCode", co.customsCode ?? `1${co.cr.replace(/\D/g, "").slice(-5)}`);
     await p.fill("#r-person", co.person); await p.fill("#r-role", co.role); await p.fill("#r-personEmail", co.personEmail);
     await p.fill("#r-pw", PW); await p.fill("#r-pw2", PW);
     await shot(p, `register-${co.name.split(" ")[0]}`);
@@ -255,7 +256,7 @@ stage("parties", async (k) => {
     if (m?.link) {
       const fan = await k.page(C.FANAR.personEmail);
       await go(fan, m.link, 1500);
-      for (const [id, v2] of [["#r-name", C.FANAR.name], ["#r-cr", C.FANAR.cr], ["#r-city", C.FANAR.city], ["#r-email", C.FANAR.email], ["#r-licence", C.FANAR.licence], ["#r-person", C.FANAR.person], ["#r-role", C.FANAR.role], ["#r-personEmail", C.FANAR.personEmail], ["#r-pw", PW], ["#r-pw2", PW]]) if (await fan.locator(id).count() && await fan.locator(id).isEditable()) await fan.fill(id, v2);
+      for (const [id, v2] of [["#r-name", C.FANAR.name], ["#r-cr", C.FANAR.cr], ["#r-city", C.FANAR.city], ["#r-email", C.FANAR.email], ["#r-licence", C.FANAR.licence], ["#r-customsCode", `1${C.FANAR.cr.replace(/\D/g, "").slice(-5)}`], ["#r-person", C.FANAR.person], ["#r-role", C.FANAR.role], ["#r-personEmail", C.FANAR.personEmail], ["#r-pw", PW], ["#r-pw2", PW]]) if (await fan.locator(id).count() && await fan.locator(id).isEditable()) await fan.fill(id, v2);
       await shot(fan, "client-registers-from-invitation");
       await fan.getByRole("button", { name: /Register|Accept|Join/ }).last().click(); await fan.waitForTimeout(1500);
       const conf = await mail(C.FANAR.personEmail, /confirm/i);

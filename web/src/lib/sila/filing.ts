@@ -1,6 +1,6 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
-import { COUNTRY, DOC, MODE, POSTS } from "./catalog";
+import { COUNTRY, DOC, MODE, packagesIn, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds } from "./gov";
 import type { Doc, Line, Org, Shipment, State } from "./types";
@@ -56,6 +56,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
+  // the packages' kind, where the packing list gives one kind for all of them
+  const kinds = [...new Set((pl?.lines ?? []).map((l) => l.kind))];
+  const kind = kinds.length === 1 ? kinds[0] : undefined;
   // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
   const papers = filingDocs(st, s).filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS"].includes(d.type));
   const rows: Omit<SheetRow, "group">[][] = [
@@ -69,6 +72,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Importer", "المستورد"), v: L(imp.name) },
       { k: tx("Commercial registration", "السجل التجاري"), v: imp.ids.cr ?? "—", id: true },
       { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: il, id: true },
+      // the code the declaration names the importer by in Kuwait Customs' system, from its account
+      { k: tx("Importer's customs code", "الكود الجمركي للمستورد"), v: imp.ids.customsCode ?? "—", id: true },
       { k: tx("Exporter", "المصدّر"), v: exp ? `${L(exp.name)} · ${country(exp.country)}` : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
@@ -90,7 +95,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       { k: tx("Country of origin", "بلد المنشأ"), v: country(s.origin.country), from: coo },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${packagesIn(n(pl.packages ?? 0), kind, L, lang)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+      { k: tx("Marks and numbers", "العلامات والأرقام"), v: pl?.marks || "—", from: pl?.marks ? pl : undefined, id: !!pl?.marks },
       { k: tx("Lines", "البنود"), v: String(inv?.lines?.length ?? 0), from: inv },
     ],
     [

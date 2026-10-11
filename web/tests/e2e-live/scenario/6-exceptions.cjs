@@ -162,7 +162,7 @@ stage("exceptions", async (k) => {
   const bad = await k.page("bad-registrant");
   await go(bad, "/register/", 800);
   await bad.getByRole("button", { name: /Trading company/ }).click();
-  for (const [sel, v] of [["#r-name", "Gulf Star General Trading"], ["#r-cr", "CR 600112"], ["#r-city", "Fahaheel"], ["#r-email", "info@gulfstartrading.example"], ["#r-licence", "IL-2026-999001"], ["#r-person", "Mubarak Al-Enezi"], ["#r-role", "Partner"], ["#r-personEmail", "mubarak@gulfstartrading.example"], ["#r-pw", k.PW], ["#r-pw2", k.PW]]) if (await bad.locator(sel).count()) await bad.fill(sel, v);
+  for (const [sel, v] of [["#r-name", "Gulf Star General Trading"], ["#r-cr", "CR 600112"], ["#r-city", "Fahaheel"], ["#r-email", "info@gulfstartrading.example"], ["#r-licence", "IL-2026-999001"], ["#r-customsCode", "160011"], ["#r-person", "Mubarak Al-Enezi"], ["#r-role", "Partner"], ["#r-personEmail", "mubarak@gulfstartrading.example"], ["#r-pw", k.PW], ["#r-pw2", k.PW]]) if (await bad.locator(sel).count()) await bad.fill(sel, v);
   await bad.getByRole("button", { name: /Register and start/ }).click(); await bad.waitForTimeout(1500);
   const conf = await mail("mubarak@gulfstartrading.example", /confirm/i);
   if (conf?.link) {

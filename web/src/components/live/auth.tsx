@@ -30,6 +30,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "email_taken": return tx("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلاً من ذلك.");
     case "link_expired": case "invitation_expired": return tx("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل.");
     case "licence_needed": return tx("Give the licence number: the import licence for a trading company, the customs broker licence for a brokerage.", "أدخل رقم الرخصة: رخصة الاستيراد للشركة التجارية، ورخصة التخليص الجمركي لمكتب التخليص.");
+    case "customs_code_needed": return tx("Give the company's customs code: the one Kuwait Customs issued when the company registered in its system.", "أدخل الكود الجمركي للشركة: الذي أصدرته الجمارك عند تسجيل الشركة في نظامها.");
     case "invitation_kind": return tx("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتح الرابط من البريد مجدداً.");
     case "already_claimed": return tx("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّل الدخول بدلاً من ذلك.");
     case "invalid": return tx("Some details are missing or not in the right form.", "بعض البيانات ناقصة أو بصيغة غير صحيحة.");

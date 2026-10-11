@@ -6,7 +6,7 @@ import { OwnChecks } from "@/components/sila/kyb";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
-import { ContactLine } from "@/components/sila/change-email";
+import { ContactLine, CustomsCodeLine } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -26,6 +26,8 @@ export default function Settings() {
     [tx("Profile", "النوع"), o.profile ? L(PROFILE[o.profile]) : "—"],
     ...(o.ids.cr ? [[tx("Commercial registration", "السجل التجاري"), o.ids.cr] as [string, string]] : []),
     ...(o.ids.importLicence ? [[tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence] as [string, string]] : []),
+    // the code its broker files its declarations under in Kuwait Customs' system
+    ...(o.kind === "trading" && o.country === "KW" ? [[tx("Customs code", "الكود الجمركي"), <CustomsCodeLine key="customs" me={me} />] as [string, React.ReactNode]] : []),
     ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), o.ids.chamber] as [string, string]] : []),
     [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)

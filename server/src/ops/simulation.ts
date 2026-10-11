@@ -37,7 +37,7 @@ export async function startSimulation(pool: Pool, config: Config) {
   const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
   for (const c of COMPANIES) {
     if (here.has(c.person.email)) continue;
-    await run(system, "registerCompany", [{ kind: c.kind, name: c.name, cr: c.cr, city: c.city, email: c.email, licence: c.licence, person: { ...c.person } }, undefined, true], c.person.email);
+    await run(system, "registerCompany", [{ kind: c.kind, name: c.name, cr: c.cr, city: c.city, email: c.email, licence: c.licence, ...("customsCode" in c ? { customsCode: c.customsCode } : {}), person: { ...c.person } }, undefined, true], c.person.email);
     added.push(`${c.person.name} (${c.name})`);
   }
   // Sila adds the heads at customs and the agencies, as its admin does from Organisations

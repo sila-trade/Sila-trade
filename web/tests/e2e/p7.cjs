@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.goto(B + "/workspaces/", { waitUntil: "networkidle" });
     await p.getByRole("link", { name: "Register your company" }).click(); await p.waitForURL(/register/);
     await p.getByRole("button", { name: /Trading company/ }).click();
-    await p.locator("#r-name").fill("Burgan Office Supplies Co."); await p.locator("#r-cr").fill("CR 501122"); await p.locator("#r-licence").fill("IL-2026-140221");
+    await p.locator("#r-name").fill("Burgan Office Supplies Co."); await p.locator("#r-cr").fill("CR 501122"); await p.locator("#r-licence").fill("IL-2026-140221"); await p.locator("#r-customsCode").fill("150112");
     await p.locator("#r-city").fill("Al-Rai"); await p.locator("#r-email").fill("info@burganoffice.com.kw");
     await p.locator("#r-person").fill("Noor Al-Sabah"); await p.locator("#r-role").fill("General manager"); await p.locator("#r-personEmail").fill("noor@burganoffice.com.kw");
     await p.screenshot({ path: `${OUT}/register.png`, fullPage: true });

@@ -149,7 +149,7 @@ describe("every party that comes into play", () => {
   beforeAll(async () => { await admin.login("mariam@sila.kw"); await imp.login("fatima@gulfhorizon.com.kw"); });
 
   it("is checked automatically: people, registry, ownership and domain, each with where the check was made", async () => {
-    const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
+    const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
     expect(reg.statusCode).toBe(201);
     const run = await diligenceDue(pool, ctx, quiet, undefined, 50);
     const st = await admin.state();
@@ -233,7 +233,7 @@ describe("a company that can't be what it says", () => {
   const admin = new Browser();
   beforeAll(async () => { await admin.login("mariam@sila.kw"); });
   const register = async (name: string, domain: string, cr: string) => {
-    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}` }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
+    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}`, customsCode: `C-${cr}` }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
     expect(r.statusCode).toBe(201);
     return Object.values((await admin.state()).orgs).find((x) => x.name.en === name)!.id;
   };

@@ -1,5 +1,5 @@
 import type { Entered } from "@core/actions";
-import { DOC, entryKind, type EntryKind } from "@core/catalog";
+import { DOC, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
 import type { DocType, Line } from "@core/types";
 
 // What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
@@ -8,11 +8,11 @@ import type { DocType, Line } from "@core/types";
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
-export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "origin" | "batch" | "produced" | "expires", ReadValue>>;
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium";
+  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -41,10 +41,11 @@ const F: Record<Scalar, Spec> = {
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
   latestShipment: { type: "string", format: "date", about: "the latest date the credit allows the goods to ship (YYYY-MM-DD)" },
+  marks: { type: "string", about: "the shipping marks printed on the packages (marks and numbers), as printed" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
-  packing: ["number", "date", "packages", "grossKg", "netKg"],
+  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
@@ -54,13 +55,14 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 };
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
-  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch", "produced", "expires"],
+  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
 const LINE_SPEC: Record<keyof ReadLine, Spec> = {
   desc: { type: "string", about: "the goods' description" }, hs: { type: "string", about: "the HS code, digits only" }, qty: { type: "number", about: "the quantity" },
   unit: { type: "string", about: "the unit of quantity" }, unitPrice: { type: "number", about: "the price per unit" }, value: { type: "number", about: "the line's amount" },
   netKg: { type: "number", about: "net weight, kg" }, grossKg: { type: "number", about: "gross weight, kg" }, packages: { type: "number", about: "packages" },
+  kind: { type: "string", about: "the kind of the line's packages as a UN/ECE Recommendation 21 code (CT cartons, BX boxes, CS cases, PX pallets, BG bags, SA sacks, DR drums, BA barrels, CR crates, BE bundles, RO rolls, TN tins, BO bottles, PK packages), only where the document says what they are" },
   origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
   produced: { type: "string", format: "date", about: "the date the line's goods were produced (YYYY-MM-DD)" }, expires: { type: "string", format: "date", about: "the line's expiry or best-before date (YYYY-MM-DD)" },
 };
@@ -141,7 +143,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   lines.forEach((l: Line, i) => {
     const rl = r.lines?.[i] ?? {};
     if (lineAsked.has("desc")) put(`lines.${i}.desc`, rl.desc, l.desc.en);
-    for (const k of ["hs", "qty", "unitPrice", "value", "netKg", "grossKg", "packages"] as const) if (lineAsked.has(k) && l[k]) put(`lines.${i}.${k}`, rl[k], l[k]);
+    for (const k of ["hs", "qty", "unitPrice", "value", "netKg", "grossKg", "packages", "kind"] as const) if (lineAsked.has(k) && l[k]) put(`lines.${i}.${k}`, rl[k], l[k]);
   });
   if (kind === "certificate" && stated.covers) {
     put("covers.packages", r.covers?.packages, stated.covers.packages);
@@ -164,6 +166,8 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? "pcs"),
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
+    const kind = l.kind?.value ? packageKindOf(String(l.kind.value)) : undefined;
+    if (kind) line.kind = kind;
     for (const k of ["produced", "expires"] as const) if (l[k]?.value) line[k] = String(l[k]!.value).slice(0, 10);
     for (const [k, v] of Object.entries(l)) if (v && v.confidence < threshold) doubt.push(`lines.${i}.${k}`);
     return line;

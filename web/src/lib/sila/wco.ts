@@ -1,6 +1,7 @@
 import { DOC, originGroup, POSTS } from "./catalog";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
+import { tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
 
 /**
@@ -44,7 +45,7 @@ export function wcoDataset(st: State, s: Shipment) {
       Declarant: party(s.broker),
       Agent: s.broker ? { ...party(s.broker), FunctionCode: "2" } : undefined,
       Exporter: party(s.exporter),
-      Importer: { ...party(s.importer), ImportLicenceID: st.orgs[s.importer]?.ids.importLicence },
+      Importer: { ...party(s.importer), ImportLicenceID: st.orgs[s.importer]?.ids.importLicence, CustomsCodeID: st.orgs[s.importer]?.ids.customsCode },
       BorderTransportMeans: { ModeCode: MODE[s.mode], ID: s.refs.vessel ?? s.refs.flight ?? s.refs.plate, JourneyID: s.refs.voyage },
       GoodsShipment: {
         ExportCountry: { ID: s.origin.from ?? s.origin.country },
@@ -65,11 +66,11 @@ export function wcoDataset(st: State, s: Shipment) {
           Commodity: {
             Description: l.desc.en,
             Classification: [{ ID: l.hs, IdentificationTypeCode: "TSP" }],
-            GoodsMeasure: { GrossMassMeasure: { value: l.grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: l.netKg, unitCode: "KGM" }, TariffQuantity: { value: l.qty, unitCode: l.unit } },
+            GoodsMeasure: { GrossMassMeasure: { value: l.grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: l.netKg, unitCode: "KGM" }, TariffQuantity: ((q) => (q ? { value: q.qty, unitCode: q.unit.en } : { value: l.qty, unitCode: l.unit }))(tariffQty(l, pl?.lines?.[i])) },
             InvoiceLine: { ItemChargeAmount: { value: l.value, currencyID: inv?.currency ?? s.currency } },
           },
           Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
-          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: l.packages }],
+          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: pl?.lines?.[i]?.packages || l.packages, TypeCode: pl?.lines?.[i]?.kind, MarksNumbersID: pl?.marks }],
           AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
         })),
       },

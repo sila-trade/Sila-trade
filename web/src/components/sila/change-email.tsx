@@ -4,8 +4,8 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canSetContact } from "@/lib/sila/policy";
-import { changeEmail, inviteBroker, requestItems, setContact } from "@/lib/sila/store";
+import { canChangeEmail, canSetContact, canSetCustomsCode } from "@/lib/sila/policy";
+import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
 import type { Org, Shipment } from "@/lib/sila/types";
 
@@ -27,6 +27,28 @@ export function ContactLine({ me }: { me: Me }) {
     <span className="flex flex-wrap items-center gap-2">
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("Contact e-mail", "بريد التواصل")} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+    </span>
+  );
+}
+
+/** An importer's code in Kuwait Customs' system, which its broker files declarations under: its own to give. */
+export function CustomsCodeLine({ me }: { me: Me }) {
+  const tx = useTx();
+  const [v, setV] = useState<string | null>(null);
+  const code = me.org.ids.customsCode ?? "";
+  const may = canSetCustomsCode(me.st, me.actor);
+  if (v === null) return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span className="ltr break-all">{code || (may ? tx("Not given yet", "لم يُقدَّم بعد") : "—")}</span>
+      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? tx("Change", "غيّر") : tx("Add", "أضف")}</button>}
+    </span>
+  );
+  const ok = v.trim().length >= 2 && v.trim() !== code;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={tx("Customs code", "الكود الجمركي")} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
+      <button type="button" disabled={!ok} onClick={async () => { await setCustomsCode(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
     </span>
   );

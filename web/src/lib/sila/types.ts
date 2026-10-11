@@ -22,7 +22,9 @@ export type Org = {
   verified: Verify;
   member: boolean; // false: reached only by request links so far
   email: string;
-  ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string };
+  ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string;
+    /** an importer's code in Kuwait Customs' system (MicroClear), from registering with customs before its first import */
+    customsCode?: string };
   /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
   eblTerms?: string;
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
@@ -200,6 +202,8 @@ export type Line = {
   netKg: number;
   grossKg: number;
   packages: number;
+  /** the kind of its packages, as a UN/ECE Recommendation 21 code (catalog: PACKAGE_KINDS) */
+  kind?: string;
   origin: string;
   /** food, as the packing list gives each item (PAFN Resolution 6/2023 Art. 15): its batch, production and expiry dates */
   batch?: string;
@@ -238,6 +242,8 @@ export type Doc = {
   packages?: number;
   grossKg?: number;
   netKg?: number;
+  /** the shipping marks printed on the packages, as a packing list gives them */
+  marks?: string;
   consignee?: string; // org id named as consignee on the transport document
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry

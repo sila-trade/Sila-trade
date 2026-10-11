@@ -16,7 +16,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -405,7 +405,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium" | "cover">> & {
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium" | "cover" | "marks">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -2105,6 +2105,17 @@ export function setContact(st: State, a: Actor, email: string) {
   audit(st, a, wsOf(st, a.org), b(`Set the company's contact e-mail to ${e}`, `حدّد بريد التواصل للشركة: ${e}`));
 }
 
+/** An importer gives its code in Kuwait Customs' system: the one its broker files its declarations under. */
+export function setCustomsCode(st: State, a: Actor, code: string) {
+  need(canSetCustomsCode(st, a), "not_yours", "Only the importer's own people give its customs code", "لا يقدّم الكود الجمركي إلا موظفو المستورد");
+  const c = code.trim();
+  need(c.length >= 2, "bad_customs_code", "Give the customs code as Kuwait Customs issued it", "أدخل الكود الجمركي كما أصدرته الجمارك");
+  const o = st.orgs[a.org];
+  if (o.ids.customsCode === c) return;
+  o.ids = { ...o.ids, customsCode: c };
+  audit(st, a, wsOf(st, a.org), b(`Set the company's customs code to ${c}`, `حدّد الكود الجمركي للشركة: ${c}`));
+}
+
 /**
  * A person's own address, once they opened the link Sila sent to it (routes/auth.ts): what Sila writes to them at, at
  * each company they work for. Nobody sets it for them.
@@ -2144,6 +2155,8 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
 /** A company registering itself: a trading company (importer) or a customs brokerage, with its signatory and papers. */
 export type Registration = {
   kind: "trading" | "broker"; name: string; cr: string; city: string; email: string; licence: string;
+  /** a trading company's code in Kuwait Customs' system (MicroClear) */
+  customsCode?: string;
   person: { name: string; role: string; email: string };
 };
 
@@ -2167,7 +2180,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: "KW", city: { en: r.city.trim() || "Kuwait", ar: r.city.trim() || "الكويت" },
       verified: "pending", member: true, email: r.email.trim(), ...world(inSim),
-      ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
+      ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined, customsCode: r.customsCode?.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
@@ -2177,6 +2190,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
       r.kind === "broker"
         ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${r.licence.trim()}: to be checked with customs`, `${r.licence.trim()}: للتحقق لدى الجمارك`) }
         : { label: b("Import licence", "رخصة الاستيراد"), ok: r.licence.trim() ? null : false, note: r.licence.trim() ? b(`${r.licence.trim()}: to be checked`, `${r.licence.trim()}: للتحقق`) : b("Not given yet", "لم تُقدَّم بعد") },
+      ...(r.kind === "trading" ? [{ label: b("Customs code", "الكود الجمركي"), ok: r.customsCode?.trim() ? null : false, note: r.customsCode?.trim() ? b(`${r.customsCode.trim()}: to be checked with customs`, `${r.customsCode.trim()}: للتحقق لدى الجمارك`) : b("Not given yet", "لم يُقدَّم بعد") }] : []),
       { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${r.person.name.trim()}, ${r.person.email.trim()}`, `${r.person.name.trim()}، ${r.person.email.trim()}`) },
       NOT_SCREENED(),
     ] });
@@ -3399,7 +3413,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
 }
 
 export type OrgDetails = {
-  name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string;
+  name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string; customsCode?: string;
   street?: string; postCode?: string; carrierCode?: string; carrierProvider?: "SMDG" | "NMFTA"; terms?: string;
 };
 
@@ -3414,7 +3428,8 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   o.email = d.email.trim() || o.email;
   // a company not on Sila yet: the contact Sila writes to is a placeholder, and takes the corrected address
   if (!o.member) for (const p of Object.values(st.people)) if (p.org === id && !p.left) p.email = o.email;
-  o.ids = { ...o.ids, cr: d.cr?.trim() || undefined, importLicence: d.importLicence?.trim() || undefined, brokerLicence: d.brokerLicence?.trim() || undefined };
+  o.ids = { ...o.ids, cr: d.cr?.trim() || undefined, importLicence: d.importLicence?.trim() || undefined, brokerLicence: d.brokerLicence?.trim() || undefined,
+    ...(d.customsCode !== undefined ? { customsCode: d.customsCode.trim() || undefined } : {}) };
   if (d.street !== undefined) o.address = d.street.trim() ? { street: d.street.trim(), postCode: d.postCode?.trim() || undefined } : undefined;
   if (o.kind === "carrier" && d.carrierCode !== undefined) o.carrier = d.carrierCode.trim() ? { code: d.carrierCode.trim().toUpperCase(), provider: d.carrierProvider ?? "SMDG", terms: d.terms?.trim() || undefined } : undefined;
   audit(st, a, "admin", b(`Corrected the details of ${o.short.en}`, `صحّح بيانات ${o.short.ar}`));
@@ -3601,7 +3616,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
@@ -3612,7 +3627,7 @@ const RAW = {
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts",
-  "setOwnEmail", "setContact", "addMember", "removeMember", "setAccess", "readMessages", "markRead", "setDigest"]);
+  "setOwnEmail", "setContact", "setCustomsCode", "addMember", "removeMember", "setAccess", "readMessages", "markRead", "setDigest"]);
 
 /**
  * Every command (refused to a company Sila hasn't verified yet, but for finishing its registration), and after it the

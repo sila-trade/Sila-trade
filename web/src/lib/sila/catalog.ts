@@ -78,6 +78,50 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
 
 export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
 
+/**
+ * The kinds of package goods are counted in, by their UN/ECE Recommendation 21 codes (the codes customs declarations
+ * use), with the words packing lists print for each.
+ */
+export const PACKAGE_KINDS: Record<string, { name: Bi; words: RegExp }> = {
+  CT: { name: b("Cartons", "كراتين"), words: /^(cartons?|cartoons?|ctns?|cnt?s)$/ },
+  BX: { name: b("Boxes", "صناديق"), words: /^(box|boxes|bx|bxs)$/ },
+  CS: { name: b("Cases", "صناديق شحن"), words: /^(cases?|cs|css)$/ },
+  PX: { name: b("Pallets", "منصات نقالة"), words: /^(pallets?|plts?|pll|pal)$/ },
+  SI: { name: b("Skids", "زلاجات تحميل"), words: /^skids?$/ },
+  BG: { name: b("Bags", "أكياس"), words: /^(bags?|bg|bgs)$/ },
+  SA: { name: b("Sacks", "شوالات"), words: /^sacks?$/ },
+  JB: { name: b("Jumbo bags", "أكياس جامبو"), words: /^(jumbo bags?|big bags?|bulk bags?|fibcs?)$/ },
+  DR: { name: b("Drums", "براميل"), words: /^(drums?|drm|drms)$/ },
+  BA: { name: b("Barrels", "براميل خشبية"), words: /^(barrels?|brls?)$/ },
+  WA: { name: b("Intermediate bulk containers", "حاويات سائبة وسيطة"), words: /^(ibcs?|ibc totes?|totes?)$/ },
+  CR: { name: b("Crates", "أقفاص"), words: /^(crates?|crt|crts)$/ },
+  BL: { name: b("Bales", "بالات"), words: /^bales?$/ },
+  BE: { name: b("Bundles", "حزم"), words: /^(bundles?|bdls?|bndls?)$/ },
+  RO: { name: b("Rolls", "لفائف"), words: /^rolls?$/ },
+  RL: { name: b("Reels", "بكرات"), words: /^reels?$/ },
+  CL: { name: b("Coils", "لفات معدنية"), words: /^coils?$/ },
+  TN: { name: b("Tins", "علب صفيح"), words: /^tins?$/ },
+  CA: { name: b("Cans", "علب معدنية"), words: /^cans?$/ },
+  TB: { name: b("Tubs", "علب بلاستيكية"), words: /^tubs?$/ },
+  JR: { name: b("Jars", "برطمانات"), words: /^jars?$/ },
+  BO: { name: b("Bottles", "زجاجات"), words: /^(bottles?|btls?)$/ },
+  PC: { name: b("Parcels", "طرود بريدية"), words: /^parcels?$/ },
+  PK: { name: b("Packages", "عبوات"), words: /^(packages?|pkgs?|pks?|packs?)$/ },
+  NE: { name: b("Unpacked", "غير معبأة"), words: /^(unpacked|loose|nude)$/ },
+};
+
+/** The kind of package a word on a document names ("CTNS", "Pallets", "carton"), if it names one. */
+export function packageKindOf(word: string): string | undefined {
+  const w = word.trim().toLowerCase().replace(/[.:]$/, "").replace(/\s+/g, " ");
+  if (!w) return undefined;
+  if (PACKAGE_KINDS[w.toUpperCase()] && w.length === 2) return w.toUpperCase();
+  return Object.entries(PACKAGE_KINDS).find(([, k]) => k.words.test(w))?.[0];
+}
+
+/** "900 cartons": a count of packages, with their kind when known. */
+export const packagesIn = (n: string, kind: string | undefined, L: (b: Bi) => string, lang: "en" | "ar") =>
+  kind && PACKAGE_KINDS[kind] ? `${n} ${lang === "en" ? L(PACKAGE_KINDS[kind].name).toLowerCase() : L(PACKAGE_KINDS[kind].name)}` : n;
+
 export const PROFILE: Record<Profile, Bi> = {
   importer: b("Importer", "مستورد"),
   exporter: b("Exporter", "مصدّر"),

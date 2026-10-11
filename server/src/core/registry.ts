@@ -19,6 +19,8 @@ const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 
 const line = z.object({
   desc: z.object({ en: text(500), ar: text(500) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(30), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
   origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
+  // the kind of its packages, a UN/ECE Recommendation 21 code
+  kind: z.string().regex(/^[A-Z]{2}$/).optional(),
 }).strict();
 /** a document's line: a packing list may give no code and no origin for a line, only what the document states */
 const docLine = line.extend({ hs: z.string().regex(/^(\d{4,12})?$/), origin: z.string().regex(/^([A-Z]{2})?$/) }).strict();
@@ -43,6 +45,7 @@ const enteredFields = {
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
   latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(),
+  marks: text(500).optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
@@ -75,7 +78,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
   claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
-    kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60),
+    kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
   }).strict(), id.optional(), z.boolean().optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
 
@@ -194,6 +197,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
+  setCustomsCode: spec(t(text(40)), () => ({}), { ws: ["trade"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
@@ -280,7 +284,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   }, { system: true }),
   editOrg: spec(t(id, z.object({
     // one address (or none, to keep the one on record): never a list, never anything mail could read as more
-    name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(),
+    name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(), customsCode: text(40).optional(),
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({

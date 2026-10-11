@@ -1,4 +1,4 @@
-import { COUNTRY, entryKind, type EntryKind } from "@core/catalog";
+import { COUNTRY, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
 import type { ReadLine, ReadValue, Reading } from "./fields";
@@ -87,6 +87,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
   produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on)$/,
+  marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
 const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
@@ -274,6 +275,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["netKg", /^(net|net kg|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)( \(kgs?\)| kgs?)?$/],
   ["grossKg", /^(gross|gross kg|gross weight|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)( \(kgs?\)| kgs?)?$/],
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
+  ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
@@ -352,9 +354,17 @@ function colOf(cols: Col[], c: Cell): Col | undefined {
 }
 const rv = <T>(value: T, confidence: number): ReadValue<T> => ({ value, confidence });
 
+/** The kind of package words name ("900 CTNS", "No. of cartons"): not "packages" alone, which doesn't say what they are. */
+function kindIn(s?: string): string | undefined {
+  const k = s ? packageKindOf(s.replace(/\s*[([].*$/, "").replace(/^[\d.,\s]+/, "").replace(/^(total |no\.? of |number of )/i, "")) : undefined;
+  return k === "PK" ? undefined : k;
+}
+
 /** The table's rows as goods lines; a row with only a description runs the line above on. */
 function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): ReadLine[] {
   const out: ReadLine[] = [];
+  // the kind the packages' heading names: "Cartons", "No. of cartons", "Ctns"
+  const headKind = kindIn(t.cols.find((c) => c.k === "packages")?.cell.s);
   // a line's batch and dates as printed, which a wrapped cell continues on the row under it, read once the rows are in
   const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
   for (const row of t.body) {
@@ -364,7 +374,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // "400 pcs" across the quantity and unit headings: the figure is the quantity
     if (!by.has("qty") && by.has("unit") && amountIn(by.get("unit")!) !== undefined) { by.set("qty", by.get("unit")!); by.delete("unit"); }
     // a row with no figures runs the line above on: its description, and a unit printed under the quantity
-    const figures = (["hs", "qty", "unitPrice", "value", "packages", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? ""));
+    const figures = (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? ""));
     if (out.length && !figures) {
       const prev = out[out.length - 1];
       // an HS code on the line under the description ("8512.40.4000.8") is the line's code
@@ -378,6 +388,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       }
       const u = by.get("unit") ?? by.get("qty");
       if (u && /^[A-Za-z]{1,8}$/.test(u) && prev.qty && !prev.unit) prev.unit = rv(u.toLowerCase(), 0.9);
+      const k = kindIn(by.get("kind") ?? by.get("packages"));
+      if (k && prev.packages && !prev.kind) prev.kind = rv(k, 0.9);
       continue;
     }
     const l: ReadLine = {};
@@ -402,6 +414,13 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       const n = by.has(k) ? amountIn(by.get(k)!) : undefined;
       if (n !== undefined) l[k] = rvc(k, n, 0.9);
     }
+    // the kind of its packages: its own column, the word printed with their count ("900 CTNS"), or the count's heading
+    // ("Cartons"); a count printed only in the kind's column ("900 CTNS" under "Packing") is the packages too
+    const kindText = by.get("kind");
+    if (kindText && !l.packages && /^\d/.test(kindText.trim())) { const n = amountIn(kindText); if (n !== undefined) l.packages = rvc("kind", n, 0.9); }
+    const kindOf = kindIn(kindText) ?? kindIn(by.get("packages"));
+    if (kindOf) l.kind = rvc(kindText ? "kind" : "packages", kindOf, 0.95);
+    else if (l.packages && headKind) l.kind = rv(headKind, 0.9);
     if (by.has("origin")) { const c = countryIn(by.get("origin")!); if (c) l.origin = rvc("origin", c, 0.95); }
     else if (origin) l.origin = rv(origin, 0.9);
     raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires") });
@@ -632,6 +651,19 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     }
     if (kind === "packing") for (const k of ["packages", "netKg", "grossKg"] as const) { const x = totalOf(k); if (x) put(k, x.n, x.conf); }
   }
+  if (kind === "packing" && asked("marks") && !r.marks) {
+    // the marks printed under or beside their label (a block's, or a "Marks & Nos." heading over the goods), over the
+    // lines the block runs on
+    const f = labeled(rows, LABEL.marks!, true, (x) => /[\p{L}\d]{2}/u.test(x));
+    if (f) put("marks", f.s, Math.min(0.9, f.conf));
+  }
+  // lines that don't say what their packages are, where the document's total does ("Total: 900 CARTONS")
+  if (kind === "packing" && r.lines?.length && r.lines.every((l) => !l.kind)) {
+    const total = tb?.total?.cells.find((c) => tb && colOf(tb.cols, c)?.k === "packages")?.s;
+    // (the table's own "Packages" heading is a label too: every one is looked at)
+    const k = [total, ...[...everyLabeled(rows, LABEL.packages!)].flatMap((f) => [f.s, f.label])].map(kindIn).find(Boolean);
+    if (k) for (const l of r.lines) if (l.packages) l.kind = rv(k, 0.85);
+  }
   // an invoice's total printed with its label below the goods ("Invoice total amount: 3,443.85", "Total due"): the
   // last one on the document, as freight, insurance and tax come before it; sure when it is the lines' sum
   if (kind === "invoice" && asked("total") && !r.total) {
@@ -672,7 +704,7 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
-  packing: ["number", "date", "packages", "grossKg", "netKg"],
+  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
@@ -682,7 +714,7 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
-  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch", "produced", "expires"],
+  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
 

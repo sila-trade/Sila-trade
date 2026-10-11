@@ -124,7 +124,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const reg = await page();
   await reg.goto(`${B}/register/`); await reg.waitForTimeout(800);
   await reg.getByRole("button", { name: /Trading company/ }).click();
-  await reg.fill("#r-name", "Bayan Foods Trading"); await reg.fill("#r-cr", "CR 412233"); await reg.fill("#r-city", "Shuwaikh"); await reg.fill("#r-email", "info@bayanfoods.example"); await reg.fill("#r-licence", "IL-2026-120044");
+  await reg.fill("#r-name", "Bayan Foods Trading"); await reg.fill("#r-cr", "CR 412233"); await reg.fill("#r-city", "Shuwaikh"); await reg.fill("#r-email", "info@bayanfoods.example"); await reg.fill("#r-licence", "IL-2026-120044"); await reg.fill("#r-customsCode", "141223");
   await reg.fill("#r-person", "Reem Al-Kandari"); await reg.fill("#r-role", "General manager"); await reg.fill("#r-personEmail", "reem@bayanfoods.example");
   await reg.fill("#r-pw", "harbour-lights-2026-x"); await reg.fill("#r-pw2", "harbour-lights-2026-x");
   await reg.getByRole("button", { name: /Register and start/ }).click(); await reg.waitForTimeout(1500);
