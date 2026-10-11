@@ -15,6 +15,7 @@ import { sendError, wsOfKind } from "../http/caller";
 import { furnishSimulation } from "../ops/papers";
 import { getStartingPoint, restoreStartingPoint, saveStartingPoint, SIMULATION } from "../ops/starting-points";
 import { REAL_OFFICER, REAL_ORG } from "../core/world";
+import { removeSimulation } from "../ops/remove-simulation";
 
 // A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
 // the e-mails Sila sent, since the parties' mailboxes don't exist, and reset the workflow simulation: everything done
@@ -135,6 +136,23 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, 
     if ((await furnishSimulation(pool)).length) await saveStartingPoint(pool, SIMULATION, admin.person.name.en);
     await log(admin, { en: "Reset the workflow simulation to its start", ar: "أعاد محاكاة سير العمل إلى بدايتها" });
     return { ok: true, start: { at: done.at }, signInsRemoved: done.removed };
+  });
+
+  /**
+   * Take the workflow simulation out of Sila for good (ops/remove-simulation.ts): `dryRun` says what would go and changes
+   * nothing. Anything real tied to the simulation stops it.
+   */
+  route("POST", "/api/sandbox/simulation/remove", async (req) => {
+    const { admin } = await adminOf(req);
+    const b = z.object({ dryRun: z.boolean() }).strict().safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const r = await removeSimulation(pool, config, { by: { org: admin.org.id, person: admin.person.id }, dryRun: b.data.dryRun || undefined });
+    if (r.anomalies.length) return { ...r, refused: "real_tied_to_simulation" };
+    if (!b.data.dryRun) {
+      await log(admin, { en: `Removed the workflow simulation: ${r.orgs.length} companies, ${r.people.length} people, ${r.files.length} files`, ar: `أزال محاكاة سير العمل: ${r.orgs.length} شركة، ${r.people.length} شخصاً، ${r.files.length} ملفاً` });
+      bus.publish({ orgs: r.orgs.map((x) => x.id), shipments: r.files });
+    }
+    return r;
   });
 
   /** The e-mails Sila sent, newest first, with the links in them: the parties' mailboxes, in a sandbox. */
