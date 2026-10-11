@@ -28,11 +28,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   t = await text();
   ok(/Saudi Arabia on the file, the invoice and the GCC certificate \(Federation of Saudi Chambers\); produced by Najd Food Industries, duty-free/.test(t) && /GCC customs union/.test(t) && /of duty waived/.test(t), "dates: Saudi produce, duty-free, backed");
   // (a factory registered to make goods inside the free zone fails the claim too: server/test/rules.test.ts, origin)
-  // the importer sees the check; the certificate goes back to the exporter
+  // the importer sees the check; the claim is customs' to decide: flagged, the certificate never sent back for it
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0418#checks");
   ok(/Origin agrees and is certified/.test(await text()) && /registered to trade goods, not make them/.test(await text()), "importer: the origin check on its checks");
   let s = await st();
-  ok(ship(s, "SF-26-0418").checklist.find((i) => i.type === "COO").state === "needs_correction", "desks: the certificate of origin goes back to Jebel Ali Distribution");
+  ok(ship(s, "SF-26-0418").checklist.find((i) => i.type === "COO").state !== "needs_correction" && ship(s, "SF-26-0418").checks.find((c) => c.key === "origin").state === "warn", "desks: the claim is flagged; the certificate of origin isn't sent back");
   ok(ship(s, "SF-26-0377").checks.find((c) => c.key === "origin").state === "pass" && ship(s, "SF-26-0389").checks.find((c) => c.key === "origin").state === "pass", "fridges and dates: origin passes");
   ok(!ship(s, "SF-26-0398").checks.find((c) => c.key === "declared").detail.en.includes("origin "), "the declared check is codes and quantities only");
 
@@ -62,7 +62,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const gi = j.Declaration.GoodsShipment.GovernmentAgencyGoodsItem;
   ok(dl.suggestedFilename() === "SF-26-0418-wco.json" && /WCO Data Model/.test(j.dataModel) && j.Declaration.FunctionalReferenceID === "SF-26-0418", "WCO: the file downloads as a goods declaration");
   ok(gi.length === 1 && gi[0].Commodity.Classification[0].ID === "940330100000" && gi[0].Origin.CountryCode === "AE" && gi[0].Origin.TypeCode === "2" && gi[0].AdditionalDocument[0].TypeCode === "861", "WCO: goods item with code, preferential origin, certificate");
-  ok(j.Declaration.DeclarationOffice.ID === "KWSWK" && j.Declaration.BorderTransportMeans.ModeCode === "1" && j.Declaration.GoodsShipment.TradeTerms.ConditionCode === "CFR" && j.sila.documents.length >= 4 && j.sila.checks.some((c) => c.result === "fail"), "WCO: office, mode, terms, Sila's documents and checks");
+  ok(j.Declaration.DeclarationOffice.ID === "KWSWK" && j.Declaration.BorderTransportMeans.ModeCode === "1" && j.Declaration.GoodsShipment.TradeTerms.ConditionCode === "CFR" && j.sila.documents.length >= 4 && j.sila.checks.some((c) => c.result === "warn" && /^Duty-free entry is claimed/.test(c.detail)), "WCO: office, mode, terms, Sila's documents and checks");
   await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0398");
   [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Declaration data (WCO)" }).click()]);
   j = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));

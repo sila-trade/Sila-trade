@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // a supplier in Thailand
     await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.waitForTimeout(300);
     t = await need();
-    ok(/Every import/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), transport and goods to come`);
+    ok(/Basic documents/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), transport and goods to come`);
     ok(/Certificate of origin legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-thailand.png`, fullPage: true });
     // goods made somewhere else: a GCC state, an Arab state

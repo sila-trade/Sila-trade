@@ -216,7 +216,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   return (
     <Card>
       <CardHeader title={tx("Origin", "المنشأ")}
-        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
+        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
       <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {file.map((l, i) => {
