@@ -31,7 +31,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/#all$/.test(p.url()) && (await screens()) <= 1.2, `desk: all posts on about one screen (${(await screens()).toFixed(2)})`);
 
   // tabs live in the address: links and reloads open them
-  for (const [u, want] of [["/customs/arrivals/#mine", "Assigned to you"], ["/customs/officers/#log", "Access log"], ["/customs/brief/#problems", "Problems and signals"], ["/customs/post/#origin", "Origin"], ["/customs/lookup/?scan=1", "Scan a QR"]]) {
+  for (const [u, want] of [["/customs/", "Pre-arrival"], ["/customs/officers/#log", "Access log"], ["/customs/brief/#problems", "Problems and signals"], ["/customs/post/#origin", "Origin"], ["/customs/lookup/?scan=1", "Scan a QR"]]) {
     await as("customs", "kgac", "p-fahad", u);
     ok((await sel()) === want, `${u} opens ${want}`);
   }

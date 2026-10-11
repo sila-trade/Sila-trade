@@ -39,7 +39,8 @@ describe("what each person reads", () => {
       const st = await projection(pool, { kind: "seat", ws, org: p.org, person: p.id, post: p.post });
       const mine = (id: string) => {
         const r = file.get(id)!;
-        if (ws === "customs") return r.shared && (!p.post || r.post === p.post);
+        // every officer sees every file sent in, whatever their post
+        if (ws === "customs") return r.shared;
         if (ws === "agency") return r.shared && !r.cancelled && r.agency_orgs.includes(p.org);
         return r.parties.includes(p.org);
       };

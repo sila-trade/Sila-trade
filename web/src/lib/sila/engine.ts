@@ -645,8 +645,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   // a producer whose registration Sila hasn't read yet: whether it makes the goods isn't known, so it's worth a check,
   // not a correction the sender could make
   if (coo && producer && !problems.length && producer.activity !== "maker") cautions.push(producer.verified === "verified"
-    ? b(`Sila hasn't confirmed that ${producer.short.en} makes them: its registry extract doesn't say so`, `لم تؤكّد صلة أن ${producer.short.ar} تصنعها: مستخرج سجلّها التجاري لا يذكر ذلك`)
-    : b(`Sila hasn't confirmed yet that ${producer.short.en} makes them: its registration isn't verified`, `لم تؤكّد صلة بعد أن ${producer.short.ar} تصنعها: تسجيلها لم يُتحقق منه`));
+    ? b(`${producer.short.en} is named as the producer, but its registry extract doesn't show that it makes them`, `تُذكر ${producer.short.ar} منتِجاً، لكن مستخرج سجلّها التجاري لا يُظهر أنها تصنعها`)
+    : b(`${producer.short.en} is named as the producer, but its registry extract isn't on Sila to show that it makes them`, `تُذكر ${producer.short.ar} منتِجاً، لكن مستخرج سجلّها التجاري ليس في صلة ليُظهر أنها تصنعها`));
   if (coo && zone) problems.push(b(`goods from the ${zone.en} count as foreign goods (GCC Common Customs Law, Art. 85 and 88)`, `البضائع الخارجة من ${zone.ar} تُعامل معاملة البضائع الأجنبية (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 85 و88)`));
   else if (coo && exp?.freeZone && producer) cautions.push(b(`${exp.short.en} sells them from the ${exp.freeZone.en}: goods that come out of a free zone count as foreign, so they must ship straight from ${producer.short.en}'s factory (GCC Common Customs Law, Art. 88)`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: البضائع الخارجة من منطقة حرة تُعامل معاملة الأجنبية، فيجب شحنها مباشرة من مصنع ${producer.short.ar} (قانون الجمارك الموحد لدول مجلس التعاون، المادة 88)`));
   return { country, group, lines, stake, producer, problems, cautions,

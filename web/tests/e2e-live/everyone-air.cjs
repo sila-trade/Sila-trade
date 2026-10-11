@@ -103,13 +103,13 @@ let t;
   const rel1 = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length === 0 && Object.values(st.docs).some((d) => d.type === "INV" && d.shipment === fileId));
   ok(!!rel1 && Object.values(rel1.docs).some((d) => d.type === "AWB" && d.shipment === fileId), "the importer's colleague releases what came in to the broker, customs and PAI, signed");
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
-  const checkDocs = pai.getByRole("button", { name: /Mark documents checked/ });
+  const checkDocs = pai.getByRole("button", { name: /Mark the documents checked/ });
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
   const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
   if (await docsOnly.count()) await docsOnly.click();
-  await pai.getByRole("button", { name: /Save the plan/ }).click().catch(() => {}); await pai.waitForTimeout(1500);
+  await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pai.waitForTimeout(1500);
   const paiSide = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan)).shipments.find((x) => x.id === fileId)?.agencies?.pai;
   ok(!!paiSide?.checked && paiSide?.plan?.path === "documents", `PAI checks the documents (signed) and plans clearance on the inspection report (${paiSide?.plan?.path})`);
 

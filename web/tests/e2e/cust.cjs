@@ -30,33 +30,23 @@ fs.mkdirSync("cust", { recursive: true });
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
   try {
 
-  // 1. the head of Shuwaikh: arrivals by day, the reused invoice first, assigned to Abdullah
-  await as("customs", "kgac", "p-fahad", "/customs/arrivals/");
-  ok(await p.getByRole("heading", { name: "Arrivals at Shuwaikh Port" }).isVisible(), "head sees his post's arrivals");
-  ok(await p.getByRole("tab", { name: /To review/ }).isVisible() && await p.getByRole("tab", { name: /Assigned to you/ }).isVisible() && await p.getByRole("tab", { name: /Declared or released/ }).isVisible(), "tabs: to review, assigned to you, reviewed, declared or released");
-  const week = p.locator("main div").filter({ has: p.locator("div", { hasText: /^This week/ }) }).last();
+  // 1. the head of Shuwaikh: the desk opens on the post, by arrival day, the reused invoice first; nobody assigns files
+  await as("customs", "kgac", "p-fahad", "/customs/");
+  ok(await p.getByRole("heading", { name: "Pre-arrival" }).isVisible(), "the pre-arrival desk");
+  ok(await p.getByRole("combobox").filter({ has: p.locator("option", { hasText: /^Shuwaikh Port/ }) }).inputValue() === "shuwaikh", "the location opens on the head's own post");
+  ok(await p.getByRole("tab", { name: /To review/ }).isVisible() && await p.getByRole("tab", { name: /Reviewed/ }).isVisible() && await p.getByRole("tab", { name: /Declared/ }).isVisible(), "tabs: to review, reviewed, declared");
   const ids = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => as.map((a) => a.getAttribute("href").split("id=")[1]));
   ok(ids.indexOf("SF-26-0416") >= 0 && ids.indexOf("SF-26-0416") < ids.indexOf("SF-26-0415"), "within the week, the reused invoice comes before the tyres (look closely first)");
-  const r416 = p.locator("main a[href*='SF-26-0416']");
-  ok(await r416.getByText(/Look closely/).isVisible() && await r416.getByText(/Abdullah/).isVisible(), "0416 row: Look closely, assigned to Abdullah");
-  ok(await p.locator("main a[href*='SF-26-0412']").getByText("No signals").isVisible(), "0412 row: no signals");
+  ok(await p.locator("main a[href*='SF-26-0416']").getByText(/Look closely/).isVisible(), "0416 row: Look closely");
   await p.screenshot({ path: "cust/1-head-arrivals.png", fullPage: true });
 
-  // 2. the pack: signals, assignment, declaration from what the broker recorded
+  // 2. the pack: signals, and the declaration from what the broker recorded
   await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
   const sigCard = p.locator("main").getByRole("heading", { name: "Signals" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
   ok(await sigCard.getByText(/Invoice CL-2026-0871 is also on file SF-26-0353/).isVisible() && await sigCard.getByText("Look closely", { exact: true }).first().isVisible(), "signals: the reused invoice, look closely");
   // PAI gives the certificate on the filed declaration, after arrival: not a missing document before it
   ok(!(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet/).count()), "signals: no 'not in yet' for the certificate PAI gives after the declaration");
-  const opts = await p.locator("#assign option").allTextContents();
-  ok(opts.includes("Abdullah Al-Enezi") && !opts.includes("Fahad Al-Rashidi") && !opts.includes("Noura Al-Mutairi") && !opts.includes("Mishari Al-Dousari"), "assign: only this post's officers, not the head");
-  ok(await p.locator("#assign").inputValue() === "p-enezi", "assigned to Abdullah");
-  await p.locator("#assign").selectOption(""); await p.waitForTimeout(300);
   let s = await st();
-  ok(!s.shipments.find((x) => x.id === "SF-26-0416").customs.assignee, "head takes the file back");
-  await p.locator("#assign").selectOption("p-enezi"); await p.waitForTimeout(300);
-  s = await st();
-  ok(s.shipments.find((x) => x.id === "SF-26-0416").customs.assignee === "p-enezi" && s.audit.some((a) => /Assigned SF-26-0416 to Abdullah Al-Enezi/.test(a.what.en) && a.post === "shuwaikh"), "assigned again, in the post's access log");
   ok(await p.getByText(/Not declared yet · Al-Bahar Clearing/).isVisible(), "declaration card: not declared yet");
   ok(!(await p.getByPlaceholder(/MicroClear/).count()), "no box for officers to retype MicroClear");
   await p.screenshot({ path: "cust/2-head-pack.png", fullPage: true });
@@ -121,18 +111,14 @@ fs.mkdirSync("cust", { recursive: true });
   f = await newFile();
   ok(f.checklist.some((c) => c.type === "INSCERT") && !f.checklist.some((c) => c.type === "COO"), "after signing, new files carry the new rule");
 
-  // 6. the officer: his own list, no settings, shift e-mail
-  await as("customs", "kgac", "p-enezi", "/customs/arrivals/");
-  await p.getByRole("tab", { name: /Assigned to you/ }).click(); await p.waitForTimeout(300);
-  const mine = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => as.map((a) => a.getAttribute("href").split("id=")[1]));
-  ok(mine.length === 1 && mine[0] === "SF-26-0416", "Assigned to you: the reused invoice");
+  // 6. the officer: the same desk, opening on the officer's post; no settings; shift e-mail
+  await as("customs", "kgac", "p-enezi", "/customs/");
+  ok((await p.locator("main a[href*='/customs/pack/']").count()) > 0, "the officer sees the files at the post without anyone assigning them");
   ok(!(await p.getByRole("link", { name: "Post settings" }).count()), "an officer has no Post settings");
-  await p.getByLabel(/E-mail me this list at the start of each shift/).check(); await p.waitForTimeout(300);
+  await p.getByLabel(/at the start of each shift/).check(); await p.waitForTimeout(300);
   s = await st();
   ok(s.people["p-enezi"].digest === true, "shift e-mail switched on");
   await p.screenshot({ path: "cust/4-officer-mine.png", fullPage: true });
-  await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
-  ok(await p.getByText("Assigned to you.").isVisible() && !(await p.locator("#assign").count()), "officer sees the file is his, can't reassign");
   await p.goto(base + "/customs/post/"); await p.waitForTimeout(800);
   ok(await p.getByText("For the head of the post.").isVisible(), "post settings are for the head only");
 

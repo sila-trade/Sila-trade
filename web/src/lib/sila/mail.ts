@@ -8,7 +8,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type MailKind =
   | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "documents_asked" | "reminder"
-  | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "customs_file" | "assigned"
+  | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "customs_file"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest";
 
 export type MailTemplate = { ask?: Bi; cta: Bi };
@@ -32,7 +32,6 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   ebl: { ask: b("Open it in Sila to see the title, its holder and what you can do with it.", "افتحوها في صلة لتروا الملكية وحائزها وما يمكنكم فعله بها."), cta: b("Open the eBL", "افتحوا البوليصة الإلكترونية") },
   bank: { ask: b("Open the exchange space to see what was shared with you and upload what is asked. It closes on its end date.", "افتحوا مساحة التبادل لتروا ما أُرسل إليكم وترفعوا المطلوب. تُغلق في تاريخ انتهائها."), cta: b("Open the exchange space", "افتحوا مساحة التبادل") },
   customs_file: { ask: b("Open the file at your post to see its documents and checks.", "افتح الملف في مركزك لترى مستنداته وفحوصه."), cta: b("Open the file", "افتح الملف") },
-  assigned: { ask: b("Review the file before the goods arrive.", "راجع الملف قبل وصول البضاعة."), cta: b("Open the file", "افتح الملف") },
   question: { ask: b("Answer in the file. A document asked for goes into the file like any other.", "أجيبوا في الملف، ويُرفع المستند المطلوب إلى الملف كأي مستند آخر."), cta: b("Answer the question", "أجيبوا عن السؤال") },
   answered: { cta: b("Read the answer", "اقرأ الإجابة") },
   agency_file: { ask: b("Open the file to check the goods your agency approves.", "افتح الملف لفحص البضاعة التي تعتمدها جهتكم."), cta: b("Open the file", "افتح الملف") },

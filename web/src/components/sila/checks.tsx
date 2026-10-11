@@ -12,7 +12,6 @@ import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
 import { OrgLine, useTx } from "./bits";
 import { DocInline } from "./doc-inline";
-import { postsOf } from "./customs";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
@@ -141,10 +140,10 @@ function otherFile(st: State, s: Shipment) {
   return st.shipments.find((o) => o.id !== s.id && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
 }
 
-/** Where the viewer could open a file, if they may see it at all (need to know: a party to it, or customs at a post it was shared with). */
+/** Where the viewer could open a file, if they may see it at all (need to know: a party to it, or customs once it's sent in). */
 function hrefFor(o: Shipment, me?: Me) {
   if (!me) return undefined;
-  if (me.ws === "customs") return o.customs.shared && postsOf(me).includes(o.post) ? `/customs/pack/?id=${o.id}` : undefined;
+  if (me.ws === "customs") return o.customs.shared ? `/customs/pack/?id=${o.id}` : undefined;
   if (me.ws === "broker") return o.broker === me.org.id ? `/broker/file/?id=${o.id}` : undefined;
   if (me.ws === "trade") return [o.importer, o.exporter, o.forwarder].includes(me.org.id) ? `/trade/shipment/?id=${o.id}` : undefined;
   return undefined;

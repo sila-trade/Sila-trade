@@ -2,15 +2,14 @@
 import { lowerFirst, arDocsOf, arN, arProblems } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert } from "lucide-react";
+import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
-import { POSTS } from "@/lib/sila/catalog";
+import { DOC, POSTS } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
-import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
@@ -20,7 +19,7 @@ import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipmen
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
-import { ItemBadge, OrgLine, useNow, useTx } from "./bits";
+import { useNow, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
@@ -43,7 +42,7 @@ const isolate = (t: string, lang: string) => (lang === "ar" ? t.replace(/[A-Za-z
 
 /**
  * A file as a row in the agency's lists, in three lines: the goods and when they land; who sends them and where they
- * arrive; and the one thing that matters now (a document problem, an exporter on hold, still to plan, or the plan).
+ * arrive; and the one thing that matters now (a document problem, still to plan, or the plan).
  */
 export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const me = useMe();
@@ -52,13 +51,11 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   if (!me) return null;
   const side = s.agencies?.[me.org.id];
   const exp = st.orgs[s.exporter];
-  const status = kybStatus(exp);
   const open = isOpenForAgency(s, me.org.id);
   const released = releaseOf(s, me.org);
   const c = checkSummary(agencyChecks(st, s, me.org));
   const marks: React.ReactNode[] = [
     open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
-    status !== "verified" && <Badge key="e" tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
       : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
       : open && suggestPath(st, s, me.org) ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
@@ -79,82 +76,24 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   );
 }
 
-/** One checklist item in the agency's view: what it is, who sends it and its number, where it stands; the row opens it. */
-function ItemLine({ it, s, me, onView, own }: { it: ChecklistItem; s: Shipment; me: Me; onView: (id: string) => void; own?: boolean }) {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const doc = it.doc ? me.st.docs[it.doc] : undefined;
-  // a corrected copy asked for: the request's own row carries the status
-  const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
-  const body = (
-    <>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-medium">{L(it.label)}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
-          <OrgLine org={me.st.orgs[it.owner]} />
-          {doc ? <span>· <span className="ltr font-mono">{doc.number}</span>{doc.issuingBody ? ` · ${L(doc.issuingBody)}` : ""}</span> : it.dueAt && <span>· {tx("due", "الموعد")} {fmtDate(it.dueAt, lang)}</span>}
-          {it.progress && isOpen(it) && <span className="text-sea-600">· {tx(`applied ${fmtDate(it.progress.appliedAt, "en")}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}`)}{it.progress.ref ? ` · ${it.progress.ref}` : ""}</span>}
-        </div>
-      </div>
-      {correcting ? <span className="shrink-0 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span> : own && !isOpen(it) ? <Badge tone="ok">{tx("Issued", "صدر")}</Badge> : <ItemBadge it={it} />}
-      {doc && <Eye className="size-4 shrink-0 text-faint" />}
-    </>
-  );
-  return (
-    <li>{doc
-      ? <button onClick={() => onView(doc.id)} aria-label={`${L(it.label)} · ${tx("View", "عرض")}`} className="flex w-full items-start gap-3 px-5 py-3 text-start hover:bg-surface-2">{body}</button>
-      : <div className="flex items-start gap-3 px-5 py-3">{body}</div>}
-    </li>
-  );
-}
-
-/** The certificates the agency reads, and its own release item. */
-export function AgencyItems({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
-  const tx = useTx();
-  const { approvals, certificates } = agencyItems(s, me.org);
-  return (
-    <Card>
-      <CardHeader title={tx("Certificates", "الشهادات")} count={certificates.length} />
-      {certificates.length ? <ul className="divide-y divide-line">{certificates.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} />)}</ul>
-        : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No certificates on the checklist yet.", "لا شهادات في القائمة بعد.")}</p>}
-      {approvals.length > 0 && <>
-        <div className="border-t border-line px-5 pb-1 pt-3.5 text-[13px] font-semibold">{tx("Your release", "إفراجكم")}</div>
-        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} own />)}</ul>
-      </>}
-    </Card>
-  );
-}
-
 const MARK = { pass: CircleCheck, fail: CircleX, warn: TriangleAlert, pending: CircleDashed } as const;
 const MARK_TONE = { pass: "text-ok", fail: "text-bad", warn: "text-warn", pending: "text-faint" } as const;
 
-/** The document checks as rows: what each is, what Sila found, the rule behind it, and asking for a correction. */
-function CheckRows({ s, me, checks, before }: { s: Shipment; me: Me; checks: AgencyCheck[]; before: boolean }) {
+/** Everything Sila checked on the documents, on demand: each check, what it found, and the rule behind it. */
+function CheckRows({ checks }: { checks: AgencyCheck[] }) {
   const { L, lang } = useT();
-  const tx = useTx();
-  // a correction already asked for: an open question from this agency about the same document
-  const asked = (c: AgencyCheck) => s.customs.questions.some((q) => q.org === me.org.id && q.state === "open" && q.type === c.doc);
-  // "before the goods arrive" only while they haven't
-  const now = useNow();
-  const ahead = before && !hasArrived(s, now);
-  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, ahead
-    ? { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
-    : { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة.` }, c.doc);
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface-solid">
       {checks.map((c) => {
         const Icon = MARK[c.state];
         return (
-          <li key={c.key} className="flex flex-wrap items-start gap-x-2.5 gap-y-2 px-3 py-2.5">
+          <li key={c.key} className="flex items-start gap-2.5 px-3 py-2.5">
             <Icon className={cx("mt-0.5 size-4 shrink-0", MARK_TONE[c.state])} />
-            <div className="min-w-0 flex-1 basis-52">
+            <div className="min-w-0 flex-1">
               <div className="font-medium text-fg">{L(c.label)}</div>
               <div className={c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted"}>{isolate(L(c.detail), lang)}</div>
               <div className="text-[12px] text-faint">{L(c.rule)}</div>
             </div>
-            {(c.state === "fail" || c.state === "warn") && before && c.doc && c.fixed !== false && (asked(c)
-              ? <span className="text-[12px] font-medium text-mark">{tx("Correction asked", "طُلب التصحيح")}</span>
-              : <button onClick={() => ask(c)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Ask for a correction", "اطلب التصحيح")}</button>)}
           </li>
         );
       })}
@@ -162,15 +101,73 @@ function CheckRows({ s, me, checks, before }: { s: Shipment; me: Me; checks: Age
   );
 }
 
-/** How the checks add up, in a few words: "5 agree · 1 problem". */
-function checkWords(sum: ReturnType<typeof checkSummary>, tx: (en: string, ar: string) => string) {
-  const ok = sum.total - sum.fail - sum.warn - sum.pending;
-  return [
-    ok && tx(`${ok} agree`, `${ok} مطابقة`),
-    sum.fail && tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${arProblems(sum.fail)}`),
-    sum.warn && tx(`${sum.warn} to look at`, `${sum.warn} للنظر`),
-    sum.pending && tx(`${sum.pending} to come`, `${sum.pending} قادمة`),
-  ].filter(Boolean).join(" · ");
+/** The checks by what they are about: each document in turn, then the goods themselves (shelf life, a measure). */
+type About = { key: string; name: Bi; doc?: DocType; checks: AgencyCheck[] };
+function byDocument(checks: AgencyCheck[]): About[] {
+  const out = new Map<string, About>();
+  for (const c of checks) {
+    const goods = !c.doc || c.fixed === false;
+    const key = goods ? "goods" : c.doc!;
+    const a = out.get(key) ?? { key, name: goods ? { en: "The goods", ar: "البضاعة" } : DOC[c.doc!].name, doc: goods ? undefined : c.doc, checks: [] };
+    a.checks.push(c);
+    out.set(key, a);
+  }
+  return [...out.values()];
+}
+const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "fail" : a.checks.some((c) => c.state === "warn") ? "warn" : a.checks.some((c) => c.state === "pending") ? "pending" : "pass");
+
+/**
+ * The documents as the agency needs to know them: what's wrong with each, in plain words, and one press that asks the
+ * importer's side for every correction (one question per document, onto the checklist of whoever sent it). What's still
+ * to come and what's in order are one line each; every check and its rule open on demand.
+ */
+function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: AgencyCheck[]; ahead: boolean }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const groups = byDocument(checks);
+  const wrong = groups.filter((g) => worst(g) === "fail" || worst(g) === "warn");
+  const coming = groups.filter((g) => worst(g) === "pending");
+  const fine = groups.filter((g) => worst(g) === "pass");
+  const asked = (g: About) => s.customs.questions.find((q) => q.org === me.org.id && q.state === "open" && q.type === g.doc);
+  const toAsk = wrong.filter((g) => g.doc && !asked(g));
+  const askAll = () => {
+    for (const g of toAsk) {
+      const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
+      const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
+      askQuestion(me.actor, s.id, ahead
+        ? { en: `${g.name.en}: ${en}. Please send a corrected one before the goods arrive.`, ar: `${g.name.ar}: ${ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
+        : { en: `${g.name.en}: ${en}. Please send a corrected one.`, ar: `${g.name.ar}: ${ar}. يرجى إرسال نسخة مصحّحة.` }, g.doc);
+    }
+  };
+  const names = (gs: About[]) => gs.map((g) => L(g.name)).join(tx(", ", "، "));
+  return (
+    <div className="space-y-3">
+      {wrong.length > 0 && (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface-solid">
+          {wrong.map((g) => {
+            const q = asked(g);
+            return (
+              <li key={g.key} className="px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  {worst(g) === "fail" ? <CircleX className="size-4 shrink-0 text-bad" /> : <TriangleAlert className="size-4 shrink-0 text-warn" />}
+                  <span className="min-w-0 flex-1 font-medium text-fg">{L(g.name)}</span>
+                  {q ? <span className="shrink-0 text-[12px] text-muted">{tx(`Correction asked ${fmtDate(q.at, "en")}`, `طُلب التصحيح ${fmtDate(q.at, "ar")}`)}</span>
+                    : !g.doc && <span className="shrink-0 text-[12px] text-muted">{tx("Can't be corrected on paper", "لا يُصحَّح بمستند")}</span>}
+                </div>
+                <ul className="mt-1 space-y-0.5 ps-6">
+                  {g.checks.filter((c) => c.state === "fail" || c.state === "warn").map((c) => <li key={c.key} className={c.state === "fail" ? "text-bad" : "text-warn"}>{isolate(L(c.detail), lang)}</li>)}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{tx("Not sent yet: ", "لم تُرسل بعد: ")}{names(coming)}</span></p>}
+      {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{tx("In order: ", "سليمة: ")}{names(fine)}</span></p>}
+      {toAsk.length > 0 && <button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for a corrected ${lowerFirst(L(toAsk[0].name))}`, `اطلب ${L(toAsk[0].name)} مصحّحة`) : tx(`Ask for the ${toAsk.length} corrections`, `اطلب التصحيحات (${toAsk.length})`)}</button>}
+      <More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>
+    </div>
+  );
 }
 
 /**
@@ -193,9 +190,6 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const toDecide = outcomeBlockers(st, s, me.org.id, "-");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const day = (iso: string) => fmtDate(iso, lang);
-  const problems = checks.filter((c) => c.state === "fail" || c.state === "warn"), fine = checks.filter((c) => c.state === "pass");
-  // checks still waiting, one line per document they wait for
-  const waits = [...checks.filter((c) => c.state === "pending").reduce((m, c) => m.set(c.detail.en, [c.detail, (m.get(c.detail.en)?.[1] ?? 0) + 1] as [Bi, number]), new Map<string, [Bi, number]>()).values()];
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && o.kind !== "retest" ? o : undefined;
@@ -204,31 +198,28 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
-    : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
+    : before && sum.fail ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
     : before && !side?.plan ? (s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
-  const allChecks = <More show={tx(`Show all ${checks.length} checks`, `اعرض كل الفحوصات (${checks.length})`)} hide={tx("Hide the checks", "أخفِ الفحوصات")}><div className="my-2"><CheckRows s={s} me={me} checks={checks} before={before} /></div></More>;
+  const now = useNow();
+  const ahead = before && !hasArrived(s, now);
+  const allChecks = <More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>;
   const steps: Step[] = [
     side?.checked ? {
       name: tx("Check the documents", "مراجعة المستندات"), done: tx("Documents checked", "رُوجعت المستندات"), state: "done",
-      meta: <><span className="block">{checkWords(sum, tx)} · {who(side.checked.by)} · {fmtDate(side.checked.at, lang, true)}</span>{allChecks}</>,
+      meta: <><span className="block">{who(side.checked.by)} · {fmtDate(side.checked.at, lang, true)}</span>{allChecks}</>,
     } : before ? {
       name: tx("Check the documents", "مراجعة المستندات"), state: "current",
       body: <>
-        <p className="text-muted">{checkWords(sum, tx) || tx("No checks for these goods.", "لا فحوصات لهذه البضاعة.")}</p>
-        {problems.length > 0 && <CheckRows s={s} me={me} checks={problems} before={before} />}
-        {waits.map(([what, n]) => <p key={what.en} className="flex items-center gap-2 text-muted"><CircleDashed className="size-4 shrink-0 text-faint" />{L(what)}{n > 1 ? tx(` (${n} checks)`, ` (${arN(n, ["فحص واحد", "فحصان", "فحوص", "فحصاً"])})`) : ""}</p>)}
-        {fine.length > 0 && <div><More show={tx(`Show the ${fine.length} that agree`, `اعرض المطابقة (${fine.length})`)} hide={tx("Hide them", "أخفِها")}><div className="my-2"><CheckRows s={s} me={me} checks={fine} before={before} /></div></More></div>}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات مراجَعةً")}</button>
-          {(sum.fail > 0 || sum.pending > 0) && <span className="text-muted">{sum.fail ? tx("Once the problems are corrected", "بعد تصحيح المشكلات") : tx("Once every document is in", "بعد وصول كل المستندات")}</span>}
-        </div>
+        {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} /> : <p className="text-muted">{tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
+        {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّم المستندات مراجَعةً")}</button>}
+        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're corrected.", "تعلّمها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمها مراجَعةً بعد وصولها كلها.")}</p>}
       </>,
     } : {
       name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
-      meta: <><span className="block">{released ? tx("Not signed off here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not signed off before the declaration", "لم تُراجع قبل تقديم البيان")} · {checkWords(sum, tx)}</span>{allChecks}</>,
+      meta: <><span className="block">{released ? tx("Not checked here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not checked before the declaration", "لم تُراجع قبل تقديم البيان")}</span>{allChecks}</>,
     },
     side?.plan && !editingPlan ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done",
@@ -264,7 +255,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
  * The appointment itself is made in the agency's own system.
  */
 function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: () => void; onCancel?: () => void }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const side = s.agencies?.[me.org.id];
   const hint = suggestPath(me.st, s, me.org);
@@ -273,11 +264,29 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? hint?.path ?? paths[0]);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
+  // Sila's suggestion, ready to confirm in one press; choosing another opens the choices
+  const [choosing, setChoosing] = useState(!hint || !!side?.plan);
   const booking = needsBooking(me.org.id, path);
-  const save = () => { planAgency(me.actor, s.id, path, booking ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
+  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org.id, p) ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
+  if (hint && !choosing) {
+    const book = needsBooking(me.org.id, hint.path);
+    return (
+      <div className="space-y-3">
+        <div className="rounded-xl bg-accent-soft px-3 py-2.5">
+          <div className="font-medium text-fg">{L(pathName(me.org.id, hint.path))}</div>
+          <div className="text-muted">{tx("Sila suggests it", "تقترحها صلة")}: {L(hint.why)}</div>
+          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(`${day}T09:00:00+03:00`, lang)} · {L(places[place])}</> : tx("The day is set once the arrival date is known", "يُحدّد اليوم عند معرفة موعد الوصول")}</div>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button disabled={book && !day} onClick={() => save(hint.path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Confirm the plan", "أكّد الخطة")}</button>
+          <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Choose another", "اختر غيرها")}</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
-      {hint && <p className="text-muted"><span className="font-medium text-fg">{tx("Suggested", "المقترح")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
+      {hint && <p className="text-muted"><span className="font-medium text-fg">{tx("Sila suggests", "تقترح صلة")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
       <fieldset className="space-y-1.5">
         <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>
         {paths.map((p) => (
@@ -287,7 +296,6 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           </label>
         ))}
       </fieldset>
-      {path === "sample" && <p className="text-[12.5px]"><a href="#goods" className="font-medium text-accent-text hover:underline">{tx("Certificates and tests", "الشهادات والاختبارات")}</a></p>}
       {booking && (
         <div className="flex flex-wrap items-end gap-2">
           <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
@@ -296,8 +304,8 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button disabled={booking && !day} onClick={save} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
-        {onCancel && <button onClick={onCancel} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
+        <button disabled={booking && !day} onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
+        {(onCancel || (hint && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
       </div>
     </div>
   );

@@ -99,14 +99,15 @@ stage("dairy", async (k) => {
   await go(pafn, `/agency/file/?id=${id}`, 2200);
   await shot(pafn, "dairy-pafn-file");
   ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(pafn)), "PAFN's file shows the measure that covers the cheese");
-  const check = pafn.getByRole("button", { name: /Mark documents checked/ });
+  const check = pafn.getByRole("button", { name: /Mark the documents checked/ });
   if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pafn, `/agency/file/?id=${id}`, 1800);
+  { const another = pafn.getByRole("button", { name: "Choose another" }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
   if (await sample.count()) await sample.click();
   if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(3));
-  await pafn.getByRole("button", { name: /Save the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
+  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
   const planned = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.plan);
   ok(F.fileOf(planned, id)?.agencies?.pafn?.plan?.path === "sample", "PAFN checks the documents, signed, and plans samples at the border as its measure asks");
 

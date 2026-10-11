@@ -5,11 +5,10 @@ import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { AgencyGoods, AgencyConformity, AgencyItems, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { AgencyGoods, AgencyConformity, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { Parties, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
-import { ExporterCard } from "@/components/sila/kyb";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { Card, CardHeader, Empty, TabBar, useHashTab } from "@/components/ui";
@@ -25,9 +24,9 @@ type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
 
 /**
- * A shared file, for the agency that approves its goods: the certificates and the plan before arrival, the
- * documents, the goods that need the agency, questions to the broker and the history. The release itself is given in
- * the agency's own system.
+ * A shared file, for the agency that approves its goods: its work as steps (what's wrong with the documents and the one
+ * press that asks for every correction, Sila's plan for arrival to confirm, the outcome), then the documents, the goods
+ * that need the agency, questions to the broker and the history. The release itself is given in the agency's own system.
  */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
@@ -59,11 +58,9 @@ function Inner() {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
               <AgencySteps s={s} me={me} />
-              <AgencyItems s={s} me={me} onView={setView} />
             </div>
             <div className="space-y-6">
               <Facts s={s} me={me} />
-              <ExporterCard o={me.st.orgs[s.exporter]}><SupplierRecord s={s} me={me} /></ExporterCard>
             </div>
           </div>
         )}
@@ -88,7 +85,7 @@ function Inner() {
   );
 }
 
-/** Who is on the file (the route, the dates and the certificates are already on the page). */
+/** Who is on the file, and the supplier's record with this agency (the route and the dates are already on the page). */
 function Facts({ s, me }: { s: Shipment; me: Me }) {
   const { lang } = useT();
   const tx = useTx();
@@ -96,6 +93,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     <Card>
       <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsIn(s.incoterm, "en")}`, `شروط البيع: ${termsIn(s.incoterm, lang)}`)} />
       <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
+      <SupplierRecord s={s} me={me} />
     </Card>
   );
 }

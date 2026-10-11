@@ -170,7 +170,7 @@ describe("every party that comes into play", () => {
     expect(r).toMatchObject({ risk: "high", level: "enhanced" });
     expect(r.factors.map((f) => `${f.risk}:${f.on}`)).toEqual(["high:pep", "high:ownership", "high:ownership", "medium:domain"]);
     // Sila's reviewers hear once
-    expect(st.notices.some((n) => n.title.en === "Due diligence found something: Agility Public Warehousing Company" && /people, ownership, contact domain/i.test(n.body.en))).toBe(true);
+    expect(st.notices.some((n) => n.title.en === "Due diligence found something: Agility Public Warehousing Company" && /people, ownership, e-mail address/i.test(n.body.en))).toBe(true);
   });
 
   it("the findings and the risk are Sila's reviewers' alone: the company and its counterparties never see them", async () => {

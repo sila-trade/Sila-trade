@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
 
   // the LED lamps: no inspection report yet, so the documents can't be signed off; plan an inspection and book it
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(900);
-  const checkBtn = page.getByRole("button", { name: "Mark documents checked" });
+  const checkBtn = page.getByRole("button", { name: "Mark the documents checked" });
   t = await text();
   ok(await checkBtn.isDisabled() && /Once every document is in/.test(t) && /Waiting for the technical inspection report/.test(t), "no inspection report yet: checks wait, can't sign off");
   ok(/Suggested: Technical inspection at the port/.test(t), "suggested: inspection at the port (local procedure)");

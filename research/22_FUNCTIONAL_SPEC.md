@@ -53,7 +53,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration, 
 | Document set for a bank | The documents picked for a bank, each at its version then, with Sila's pre-check against the terms (16 §5.1) | reference; documents; pre-check; maker; a bank outside the case and its reference |
 | Bill of lading | Prepared, checked by the shipper and issued in Sila | draft, checking, changes, approved, issued; amendment |
 | eBL | Title record of an electronic bill of lading | active, surrendered, paper; holder; endorsement chain |
-| Customs side | Sharing, review before arrival, assigned officer, questions, views | shared; reviewed |
+| Customs side | Sharing, review before arrival, questions, views | shared; reviewed |
 | Question | From customs or an agency; becomes a checklist item for whoever owes the document | open, answered |
 | Agency side | An agency's work on a file: checked, plan, expected day, warehouse request, outcome | each recorded with the agency's reference |
 | Measure | An agency's precautionary measure on a product, by country or company | in force, lifted |
@@ -146,7 +146,6 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Open a shared file | An officer at the file's post, or the pre-arrival desk | Shared | View in the access log the trader sees |
 | Mark reviewed before arrival | Same | Not yet reviewed | Reviewed; parties told |
 | Ask a question (or for the export declaration) | Same, or an agency for its files | Shared | Checklist item for whoever owes the document (the exporter for its export declaration) |
-| Assign a file | Head of the file's post | Officer at that post | Assignee told |
 | Post settings: notice, rules; sign the rules | Head of the post | Baseline rules can't be turned off | Rules for new files at the post |
 | Shift-start e-mail | Any officer, for themselves | | Counts and a link only |
 
@@ -267,7 +266,7 @@ The server owns everything in `store.ts`, `policy.ts` and the rules: each action
 2. **Files and documents:** files, checklist rules, document upload, storage and fingerprint, versions, requests and links, e-mail, the file history.
 3. **Checks:** the file checks on the server, uncertain reads confirmed by the sender.
 4. **The broker's desk:** declaration sheet, its steps, duty and port, messages, notices.
-5. **Customs and agencies:** sharing, the post's view, signals, questions, review, assignment, post rules, brief; the agency desk, measures, outcomes.
+5. **Customs and agencies:** sharing, every file to every officer (the desk filtered by arrival post, their own by default), signals, questions, review, post rules, brief; the agency desk, measures, outcomes.
 6. **Title and money:** bills of lading and eBLs, the bank link.
 7. **Monitoring:** sanctions screening and registry watch feeds, alerts.
 8. **AI reading** (21), behind the same "sender confirms" step.

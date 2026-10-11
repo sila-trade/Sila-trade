@@ -2,12 +2,11 @@
 import { useState } from "react";
 import { Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, FROM_ABROAD } from "@/lib/sila/catalog";
+import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, replyQuestion } from "@/lib/sila/store";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
-import { govUses } from "@/lib/sila/gov";
-import type { DocType, Shipment } from "@/lib/sila/types";
+import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
@@ -16,23 +15,18 @@ import { lowerFirst } from "@/lib/i18n";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
- * answers in words, and either side replies until it is settled. A question asking for a document also adds it to the
- * checklist of whoever owes it, and the document answers it once it is shared. Customs and each agency see their own;
- * the importer's side sees all, with who asked.
+ * answers in words, and either side replies until it is settled. A document is asked for where its problem shows (the
+ * export declaration, an agency's missing certificate): that adds it to the checklist of whoever owes it, and the
+ * document answers the question once it is shared. Customs and each agency see their own; the importer's side sees
+ * all, with who asked.
  */
 export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [text, setText] = useState("");
-  const [type, setType] = useState<DocType | "">("");
   const [reply, setReply] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<string | null>(null);
-  // the file's documents, and one from the exporting country it doesn't list yet: customs asks for the export
-  // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate),
-  // only those it works with
-  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : me.ws === "agency" ? FROM_ABROAD.filter((t) => t !== "EXPORTDECL" && govUses(me.st, me.org.id).includes(t)) : [])])];
   const gov = me.ws === "customs" || me.ws === "agency";
-  const held = (t: DocType) => s.checklist.some((i) => i.type === t && !!i.doc);
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
@@ -86,13 +80,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسأل المستورد ومخلّصه")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />
-          <div className="flex flex-wrap gap-2">
-            <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} aria-label={tx("Asking for", "المطلوب")} className={cx(field, "w-auto py-2")}>
-              <option value="">{tx("A question, answered in words", "سؤال يُجاب عنه نصياً")}</option>
-              {/* what the file lacks is asked for; a document already in is asked for again, corrected */}
-              {[...types].sort((x, y) => Number(held(x)) - Number(held(y))).map((t) => <option key={t} value={t}>{held(t) ? tx(`Asking for a corrected ${lowerFirst(L(DOC[t].name))}`, `طلب نسخة مصحّحة من ${L(DOC[t].name)}`) : tx(`Asking for the ${lowerFirst(L(DOC[t].name))}`, `طلب ${L(DOC[t].name)}`)}</option>)}
-            </select>
-            <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }, type || undefined); setText(""); setType(""); }} className={btn.primary}>
+          <div className="flex justify-end">
+            <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }); setText(""); }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}
             </button>
           </div>

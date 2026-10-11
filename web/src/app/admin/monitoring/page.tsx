@@ -10,7 +10,7 @@ import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { checked as ddChecked, DD_NAME, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
+import { checked as ddChecked, DD_NAME, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
 import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOf, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { PENDING } from "@/lib/sila/connections";
@@ -73,14 +73,21 @@ export default function MonitoringPage() {
               {findings.map(({ o, c }) => (
                 <li key={`${o.id}:${c.key}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
-                  <div className="min-w-0 flex-1 basis-72">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(DD_NAME[c.key])} · {fmtDate(c.at, lang, true)}</span></div>
-                    <p className="mt-1 text-[13px]">{L(c.note)}</p>
-                    {c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
-                  </div>
+                  {(() => {
+                    const f = findingOf(c, o);
+                    return (
+                      <div className="min-w-0 flex-1 basis-72">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {fmtDate(c.at, lang, true)}</span></div>
+                        <p className="mt-1 text-[13px] font-medium">{L(f.title)}</p>
+                        <ul className="mt-0.5 space-y-0.5 text-[12.5px]">{f.lines.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+                        {c.key !== "papers" && c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
+                        {f.means && <p className="mt-1 text-[12px] text-muted">{L(f.means)}</p>}
+                      </div>
+                    );
+                  })()}
                   <div className="flex gap-2">
-                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Not relevant", "ليست ذات صلة")}</button>
-                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Relevant", "ذات صلة")}</button>
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Not a concern", "لا يُعدّ خطراً")}</button>
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Count as a risk", "احتسبه خطراً")}</button>
                   </div>
                 </li>
               ))}
@@ -158,7 +165,7 @@ export default function MonitoringPage() {
       <Modal open={!!decide || !!review} onClose={close}
         title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : listing ? tx("Confirm", "تأكيد") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : decide?.clear ? tx("Not the listed party: the hold lifts, and the files it is on show it.", "ليست الجهة المدرجة: يُرفع الإيقاف، وتظهر ذلك ملفاتها.")
+        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Counted as a risk: it raises the party's risk, and enhanced diligence applies.", "يُحتسب خطراً: يرفع مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not a concern: it no longer counts in the party's risk while the finding stays the same.", "لا يُعدّ خطراً: لا يُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : decide?.clear ? tx("Not the listed party: the hold lifts, and the files it is on show it.", "ليست الجهة المدرجة: يُرفع الإيقاف، وتظهر ذلك ملفاتها.")
           : listing ? tx(`The same company, on ${usListsOf(target!.a).en}. It stays on its record and raises its risk; nothing is suspended, as US export controls don't bar importing into Kuwait. Its buyers are told on each file.`, `الشركة نفسها، مدرجة في ${usListsOf(target!.a).ar}. يبقى ذلك في سجلها ويرفع مخاطرها، ولا يُعلَّق شيء إذ لا تمنع ضوابط التصدير الأمريكية الاستيراد إلى الكويت. ويُبلَّغ مشتروها في كل ملف.`)
           : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}

@@ -22,12 +22,47 @@ import { dutyEstimate } from "@/lib/sila/tariff";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ValueAndDuty } from "./goods";
 
-/** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
-export const postsOf = (me: Me) => (me.person.post ? [me.person.post] : Object.keys(POSTS));
-/** The first post an officer covers (the head's post for the monthly brief). */
-export const postOf = (me: Me) => postsOf(me)[0];
+/** Every customs post: every officer sees the files sent to any of them. */
+export const ALL_POSTS = Object.keys(POSTS);
+/**
+ * The posts an officer answers for: their own post, or every post for the pre-arrival desk (no post). Where their desk
+ * opens, what they are told of, and, for a head, the post's brief and settings.
+ */
+export const ownPosts = (me: Me) => (me.person.post ? [me.person.post] : ALL_POSTS);
+/** The first post an officer answers for (the head's post for the monthly brief). */
+export const postOf = (me: Me) => ownPosts(me)[0];
 
 export { sharedAt };
+
+const LOCATION = "sila:customs-location";
+/**
+ * The location an officer's desk shows: "all", or one post. It opens on their own post (every post for the pre-arrival
+ * desk), and remembers the last one picked on this device.
+ */
+export function useLocation(me: Me | null | undefined): [string, (post: string) => void] {
+  const home = me?.person.post ?? "all";
+  const [picked, setPicked] = useState<string | null>(() => {
+    try { const v = typeof window === "undefined" ? null : window.localStorage.getItem(LOCATION); return v && (v === "all" || POSTS[v]) ? v : null; } catch { return null; }
+  });
+  const set = (post: string) => { setPicked(post); try { window.localStorage.setItem(LOCATION, post); } catch { /* the choice lasts for this visit */ } };
+  return [picked ?? home, set];
+}
+
+/** Where the officer is looking: every post, or one, with how many open files each has (customs' count unless given). */
+export function LocationPicker({ st, value, onChange, count }: { st: State; value: string; onChange: (post: string) => void; count?: (posts: string[]) => number }) {
+  const { L } = useT();
+  const tx = useTx();
+  const n = count ?? ((posts: string[]) => sharedAt(st, posts).filter(isOpenForCustoms).length);
+  return (
+    <label className="flex items-center gap-2 text-[12.5px] text-muted">
+      <span className="shrink-0">{tx("Location", "الموقع")}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+        <option value="all">{tx("All posts", "كل المراكز")} ({n(ALL_POSTS)})</option>
+        {ALL_POSTS.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({n([p])})</option>)}
+      </select>
+    </label>
+  );
+}
 
 /**
  * A file customs and the agencies still work on, from when it is shared: until it is declared, and once its declaration
@@ -63,7 +98,7 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
 export function PackRow({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const officer = s.customs.assignee ? st.people[s.customs.assignee] : undefined;
+  const reviewer = s.customs.reviewed ? st.people[s.customs.reviewed.by] : undefined;
   return (
     // Container query: the row goes to four columns only when its own card is wide enough, not the window.
     <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
@@ -78,7 +113,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
       <Progress s={s} />
       <div className="flex w-full min-w-0 flex-col items-start gap-1">
         <Attention s={s} st={st} />
-        <span className="text-[12px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}{officer && <span className="text-faint"> · {L(officer.name).split(" ")[0]}</span>}</span>
+        <span className="text-[12px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}</span>
       </div>
       <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
         <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @3xl:block">{rel(s.eta, lang)}</span>

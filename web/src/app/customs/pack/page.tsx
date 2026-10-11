@@ -13,16 +13,14 @@ import { ExportCard, InvoiceCompare, OriginCard } from "@/components/sila/custom
 import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
-import { ExporterCard } from "@/components/sila/kyb";
 import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { isDeclared, isOpen, progress, stage } from "@/lib/sila/engine";
+import { hasArrived, isDeclared, isOpen, progress } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { assignFile, markReviewed, viewPack } from "@/lib/sila/store";
+import { markReviewed, viewPack } from "@/lib/sila/store";
 import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
-import { teamOf } from "@/lib/sila/roles";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
@@ -79,7 +77,6 @@ function Inner() {
             <div className="space-y-6">
               <PackFacts s={s} me={me} />
               <AgenciesCard s={s} me={me} />
-              <ExporterCard o={me.st.orgs[s.exporter]} />
               <DeclarationCard s={s} me={me} />
             </div>
           </div>
@@ -111,24 +108,20 @@ function Inner() {
   );
 }
 
-/** What to do with the file now: who it's assigned to, and the review before the goods arrive. */
+/** Where the review stands and the one thing to do: mark it reviewed before the goods arrive, or who did and when. */
 function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const before = ["collecting", "problems", "ready"].includes(stage(s));
+  const r = s.customs.reviewed;
+  const arrived = hasArrived(s);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Pre-arrival review", "المراجعة قبل الوصول")}<TermHelp term="preArrival" /></span>} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
-      <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {/* reviewed, the review is the record: who and when; the assignment is for the work still to do */}
-        {!s.customs.reviewed && <Assign s={s} me={me} />}
-        {s.customs.reviewed ? (
-          <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
-        ) : before ? (
-          <>
-            <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>
-          </>
-        ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
+      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Pre-arrival review", "المراجعة قبل الوصول")}<TermHelp term="preArrival" /></span>}
+        action={<Badge tone={r ? "ok" : "neutral"}>{r ? tx("Reviewed", "تمت المراجعة") : arrived ? tx("Arrived", "وصلت") : tx("Not reviewed yet", "لم تُراجع بعد")}</Badge>} />
+      <div className="px-5 py-4 text-[12.5px]">
+        {r ? <p className="text-muted">{L(me.st.people[r.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.at, lang, true)}</p>
+          : arrived ? <p className="text-muted">{tx("The goods are here: the rest is in MicroClear.", "وصلت البضاعة: والباقي في مايكروكلير.")}</p>
+            : <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>}
       </div>
     </Card>
   );
@@ -208,24 +201,6 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   );
 }
 
-/** The head of the post assigns the file to an officer; the officer sees whose it is. */
-function Assign({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const tx = useTx();
-  // its officers; a post with none yet is worked by its head
-  const staff = teamOf(me.st, me.person).filter((p) => !p.admin);
-  const officers = staff.length ? staff : [me.person];
-  const who = s.customs.assignee ? me.st.people[s.customs.assignee] : undefined;
-  if (!me.admin) return <p className="text-muted">{who ? (who.id === me.person.id ? tx("Assigned to you.", "مُسند إليك.") : tx(`Assigned to ${L(who.name)}.`, `مُسند إلى ${L(who.name)}.`)) : tx("Not assigned yet.", "لم يُسند بعد.")}</p>;
-  return (
-    <div><label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="assign">{tx("Assigned to", "مُسند إلى")}</label>
-      <select id="assign" value={s.customs.assignee ?? ""} onChange={(e) => assignFile(me.actor, s.id, e.target.value || null)} className={cx(field, "py-2")}>
-        <option value="">{tx("No one yet", "لا أحد بعد")}</option>
-        {officers.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}
-      </select></div>
-  );
-}
-
 /** The declaration as the broker's office prepared and approved it in Sila; it is filed in MicroClear from there. */
 function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
@@ -235,6 +210,7 @@ function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, string | undefined][] = [
     [tx("Prepared", "أُعدّ"), d.preparedAt && `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`],
     [tx("Approved", "اعتُمد"), isDeclared(s) ? `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}` : undefined],
+    [tx("Filed in MicroClear", "قُدّم في مايكروكلير"), d.tempNo ? `${d.tempNo}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}` : d.state === "approved" ? tx("Not yet", "ليس بعد") : undefined],
   ];
   const shown = rows.filter(([, v]) => v);
   return (

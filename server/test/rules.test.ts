@@ -146,14 +146,14 @@ describe("a duty-free origin through a free zone", () => {
     const c = originClaim(st, s)!;
     expect(c.problems).toEqual([]);
     expect(c.state).toBe("warn");
-    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/hasn't confirmed yet that Jebel Ali Distribution makes them: its registration isn't verified/);
+    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/Jebel Ali Distribution is named as the producer, but its registry extract isn't on Sila to show that it makes them/);
   });
   it("a verified producer whose registry extract doesn't say it makes the goods: worth a check, and said so", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified: "verified" };
     const c = originClaim(st, s)!;
     expect(c.state).toBe("warn");
-    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/hasn't confirmed that Jebel Ali Distribution makes them: its registry extract doesn't say so/);
+    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/Jebel Ali Distribution is named as the producer, but its registry extract doesn't show that it makes them/);
   });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();

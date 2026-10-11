@@ -311,7 +311,10 @@ describe("invitations", () => {
     await head.login("s.alajmi@customs.gov.kw", "post-head-password-2026");
     const st = (await head.call("GET", "/api/state")).json();
     expect(st.viewer).toMatchObject({ ws: "customs", post: "shuaiba" });
-    expect(st.state.shipments.every((s: { post: string; customs: { shared: boolean } }) => s.post === "shuaiba" && s.customs.shared)).toBe(true);
+    // every file sent to customs, whatever its post: the desk opens on the head's own post
+    const files = st.state.shipments as { post: string; customs: { shared: boolean } }[];
+    expect(files.every((s) => s.customs.shared)).toBe(true);
+    expect(new Set(files.map((s) => s.post)).size).toBeGreaterThan(1);
   });
 });
 

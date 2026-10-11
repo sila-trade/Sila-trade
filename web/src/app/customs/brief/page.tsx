@@ -3,7 +3,7 @@ import { useState } from "react";
 import { FileDown, Printer } from "lucide-react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
-import { postsOf } from "@/components/sila/customs";
+import { ownPosts } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { download } from "@/lib/live/api";
@@ -31,7 +31,7 @@ export default function Brief() {
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
   // the head of a post: its files; the pre-arrival desk, which covers every post: all of them
-  const posts = postsOf(me);
+  const posts = ownPosts(me);
   const files = sharedAt(st, posts);
   const g = briefOf(st, files, now);
   const live = g.files, reviewed = g.reviewed, avg = g.noticeDays, totalCaught = g.caught, stake = g.stake, staked = g.staked;

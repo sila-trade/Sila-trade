@@ -268,7 +268,6 @@ export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">
 export const recordFiled = (a: Actor, ...args: Args<"recordFiled">) => { command("recordFiled", a, ...args); };
 export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { command("answerQuestion", a, ...args); };
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => { command("viewPack", a, ...args); };
-export const assignFile = (a: Actor, ...args: Args<"assignFile">) => { command("assignFile", a, ...args); };
 export const setDigest = (a: Actor, ...args: Args<"setDigest">) => { command("setDigest", a, ...args); };
 export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => { command("setPostConfig", a, ...args); };
 export const approvePostRules = (a: Actor, ...args: Args<"approvePostRules">) => { command("approvePostRules", a, ...args); };

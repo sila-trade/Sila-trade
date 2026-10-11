@@ -178,14 +178,15 @@ let t;
   ok((await main(pafn)).includes(fileId), "PAFN's desk lists the food file before arrival");
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2000);
   await pafn.screenshot({ path: `${t.OUT}/ebl-3-pafn.png`, fullPage: true });
-  const checkDocs = pafn.getByRole("button", { name: /Mark documents checked/ });
+  const checkDocs = pafn.getByRole("button", { name: /Mark the documents checked/ });
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
+  { const another = pafn.getByRole("button", { name: "Choose another" }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
   if (await sample.count()) await sample.click();
   if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(6));
-  await pafn.getByRole("button", { name: /Save the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
+  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
   const planned = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return !!x?.agencies?.pafn?.checked && !!x?.agencies?.pafn?.plan; });
   const side = planned.shipments.find((x) => x.id === fileId)?.agencies?.pafn;
   ok(!!side?.checked && side?.plan?.path === "sample", `PAFN checks the documents (signed) and plans samples for the lab, with the day expected (${side?.plan?.path}, ${side?.booked?.on?.slice(0, 10)})`);

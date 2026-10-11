@@ -22,9 +22,52 @@ export const DD_NAME: Record<DdKey, Bi> = {
   registry: b("Company registry", "سجل الشركة"),
   ownership: b("Ownership", "الملكية"),
   media: b("Adverse media", "الأخبار السلبية"),
-  domain: b("Contact domain", "نطاق البريد"),
+  domain: b("E-mail address", "عنوان البريد"),
   papers: b("Company papers", "أوراق الشركة"),
 };
+
+/**
+ * What a due diligence check found, in plain words for Sila's reviewer: what was found, item by item, and what it would
+ * mean, so the call (a concern or not) needs no decoding. Fixed text by the check and what it recorded.
+ */
+export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?: Bi } {
+  const domain = (o?.email ?? "").split("@")[1]?.toLowerCase() ?? "";
+  if (c.key === "papers" && c.items?.length) {
+    const named = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
+      const d = i.paper ? DOC[i.paper]?.name : undefined;
+      return d ? b(i.label, `${d.ar}${i.label.slice(d.en.length)}`) : b(i.label, i.label);
+    };
+    const line = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
+      const n = named(i);
+      if (i.finding === "made") return b(`${n.en}: the file is one Sila generated itself, not a paper the issuing authority gave the company`, `${n.ar}: الملف من إنشاء صلة نفسها، لا ورقة أصدرتها الجهة المختصة للشركة`);
+      if (i.finding === "copied") return b(`${n.en}: the same file was given to Sila earlier by another company`, `${n.ar}: قدّمت شركة أخرى الملف نفسه إلى صلة من قبل`);
+      if (i.finding === "old") return b(`${n.en}: issued on ${i.detail ?? ""}, more than six months ago`, `${n.ar}: صدر في ${i.detail ?? ""}، قبل أكثر من ستة أشهر`);
+      return b(`${n.en}${i.detail ? `: ${i.detail}` : ""}`, `${n.ar}${i.detail ? `: ${i.detail}` : ""}`);
+    };
+    return { title: b("Papers that may not be the company's own", "أوراق قد لا تكون أوراق الشركة نفسها"), lines: c.items.map(line),
+      means: b("A company's papers are files issued to it and held by it. Ask it for its own before relying on them.", "أوراق الشركة ملفات صادرة لها وتحتفظ بها. اطلبوا منها أوراقها قبل الاعتماد عليها.") };
+  }
+  if (c.key === "domain" && c.state === "found") {
+    if (c.freeMail) return { title: b("Writes from a free mail service", "تراسل من خدمة بريد مجانية"), lines: [b(`${domain} is a free mail service: anyone can open an address there`, `${domain} خدمة بريد مجانية: يمكن لأي شخص فتح عنوان فيها`)],
+      means: b("The address doesn't show the company is who it says it is.", "لا يُثبت العنوان أن الشركة هي من تقول إنها هي.") };
+    if (c.reserved) return { title: b("E-mail address no company can hold", "عنوان بريد لا تملكه أي شركة"), lines: [b(`${domain} is reserved for examples`, `${domain} محجوز للأمثلة`)],
+      means: b("The address is made up.", "العنوان مختلق.") };
+    if (c.exists === false) return { title: b("E-mail domain doesn't exist", "نطاق البريد غير موجود"), lines: [b(`${domain} isn't registered, so mail to it can't arrive`, `${domain} غير مسجّل، فلا يصل إليه البريد`)],
+      means: b("The address can't be the company's.", "لا يمكن أن يكون العنوان للشركة.") };
+    if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [b(`Mail for ${domain} goes to ${c.throwaway}, where anyone can make an inbox for a day`, `يصل بريد ${domain} إلى ${c.throwaway}، حيث يمكن لأي شخص إنشاء صندوق بريد ليوم واحد`)],
+      means: b("The address isn't a company's.", "العنوان ليس لشركة.") };
+    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [b(`${domain} was registered ${c.ageDays} days ago`, `سُجّل ${domain} قبل ${arDaysOf(c.ageDays)}`)],
+      means: b("An established company's domain is usually years old; a new one is worth asking about.", "نطاق الشركة القائمة يكون عادةً قديماً بسنوات، والجديد يستحق السؤال عنه.") };
+  }
+  if (c.key === "pep" && c.state === "found") return { title: b("Someone at the company may hold public office", "قد يشغل شخص في الشركة منصباً عاماً"), lines: [c.note],
+    means: b("Compare the names and dates below. If it's the same person, it counts as a risk and enhanced checks apply.", "قارنوا الأسماء والتواريخ أدناه. إن كان الشخص نفسه، يُحتسب خطراً وتنطبق العناية المعزّزة.") };
+  if (c.key === "ownership" && c.state === "found") return { title: b("A parent company may be on a sanctions list", "قد تكون شركة أم في قائمة عقوبات"), lines: [c.note],
+    means: b("Compare the names below with the listing. If it's the same company, it counts as a risk.", "قارنوا الأسماء أدناه بالإدراج. إن كانت الشركة نفسها، تُحتسب خطراً.") };
+  if (c.key === "media" && c.state === "found") return { title: b("News reports about the company", "أخبار عن الشركة"), lines: [c.note],
+    means: b("Read the reports below. If they're about this company and concern crime or fraud, it counts as a risk.", "اقرؤوا الأخبار أدناه. إن كانت عن هذه الشركة وتتعلق بجريمة أو احتيال، تُحتسب خطراً.") };
+  if (c.state === "failed") return { title: DD_NAME[c.key], lines: [c.note], means: b("The source couldn't be read this time; Sila tries again on its next round.", "تعذّرت قراءة المصدر هذه المرة، وتعيد صلة المحاولة في جولتها التالية.") };
+  return { title: DD_NAME[c.key], lines: [c.note] };
+}
 
 /**
  * Country risk, as reference data with its source and date. FATF publishes its lists after each plenary (February,

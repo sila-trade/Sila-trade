@@ -248,7 +248,7 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
     }
     const out: Omit<DdCheck, "review"> = items.length
-      ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: b(`${items.length} thing${items.length === 1 ? "" : "s"} found on ${rows.length} paper${rows.length === 1 ? "" : "s"}`, `${arN(items.length, ["ملاحظة واحدة", "ملاحظتان", "ملاحظات", "ملاحظة"])} على ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])}`), items }
+      ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: (() => { const n = new Set(items.map((i) => i.label)).size; return b(`${n} of ${rows.length} paper${rows.length === 1 ? "" : "s"} may not be the company's own`, `${n} من ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])} قد لا تكون أوراق الشركة نفسها`); })(), items }
       : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${arN(rows.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])}، كلٌّ منها ملف الشركة نفسها`) };
     return { ...out, ...(read.size ? { read: [...read] } : {}), ...(scans.size ? { scans: [...scans] } : {}) };
   } catch (e) { return failed("papers", PAPERS_SRC, e); }

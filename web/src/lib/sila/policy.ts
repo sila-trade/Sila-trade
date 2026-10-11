@@ -31,10 +31,9 @@ export const onImporterSide = (s: Shipment, org: string) => org === s.importer |
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
 
-/** Customs sees a file the trader shared, at the officer's post (the pre-arrival desk, with no post, sees every post). */
+/** Customs sees a file the trader shared: every officer, at whichever post it arrives (their own post is where they start). */
 export function customsSees(st: St, a: Actor, s: Shipment) {
-  const p = person(st, a);
-  return kind(st, a) === "customs" && !!p && s.customs.shared && (!p.post || p.post === s.post);
+  return kind(st, a) === "customs" && !!person(st, a) && s.customs.shared;
 }
 /** An agency sees a shared file whose goods it approves. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ShieldQuestion } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
-import { postsOf, sharedAt } from "@/components/sila/customs";
+import { ALL_POSTS, sharedAt } from "@/components/sila/customs";
 import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -14,7 +14,7 @@ export default function CustomsQuestions() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
-  const all = me ? sharedAt(me.st, postsOf(me)).flatMap((s) => s.customs.questions.filter((q) => !q.org).map((q) => ({ s, q }))).sort((a, b) => b.q.at.localeCompare(a.q.at)) : [];
+  const all = me ? sharedAt(me.st, ALL_POSTS).flatMap((s) => s.customs.questions.filter((q) => !q.org).map((q) => ({ s, q }))).sort((a, b) => b.q.at.localeCompare(a.q.at)) : [];
   const waiting = all.filter(({ q }) => q.state === "open");
   // opens on the questions still waiting on a broker, or on the answers when none are
   const { tab, go, bar } = useHashTab(["open", "answered"] as const, waiting.length || !all.length ? "open" : "answered");

@@ -5,7 +5,7 @@ import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim } 
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
-import { KYB_NAME, kybStatus } from "./kyb";
+import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
 import { customsValue, valueUplift } from "./value";
@@ -66,19 +66,12 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const t = measureText(st, m);
     out.push({ key: `measure-${m.id}`, level: "high", text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
   }
-  // who sent it: its verification, kept up to date by monitoring
+  // the supplier: only what outside sources found on it and nobody has cleared yet (a possible sanctions match, a change
+  // in its registry); how far Sila's own verification of it has got is not customs' concern
   const exp = st.orgs[s.exporter];
-  const status = kybStatus(exp);
-  if (exp?.suspended) out.push({ key: "unverified", level: "high", text: b(`${exp.short.en} is suspended on Sila`, `${exp.short.ar} معلّقة في صلة`) });
-  else if (exp?.kyb?.refused) out.push({ key: "unverified", level: "high", text: b(`Sila couldn't verify ${exp.short.en}: ${exp.kyb.refused.reasons.map((r) => r.en).join("; ")}`, `تعذّر على صلة توثيق ${exp.short.ar}: ${exp.kyb.refused.reasons.map((r) => r.ar).join("؛ ")}`) });
-  else if (exp?.kyb && status === "hold") {
-    const alert = exp.kyb.alerts.find((a) => a.state === "open" && (a.kind === "sanctions" || a.kind === "registry"));
-    out.push({ key: "unverified", level: "high", text: !alert && exp.kyb.checks.registry.state === "suspended"
-      ? b(`${exp.short.en}: ${KYB_NAME.registry.en.toLowerCase()} changed and is being checked again`, `${exp.short.ar}: تغيّر ${KYB_NAME.registry.ar} ويُعاد التحقق منه`)
-      : b(`${exp.short.en}: ${alert ? alert.text.en.charAt(0).toLowerCase() + alert.text.en.slice(1) : "verification on hold"}`, `${exp.short.ar}: ${alert ? alert.text.ar : "التوثيق معلّق"}`) });
-  } else if (exp?.kyb && status !== "verified") {
-    out.push({ key: "unverified", level: "medium", text: status === "review" ? b(`${exp.short.en}: Sila is verifying the company`, `${exp.short.ar}: تتحقق صلة من الشركة`) : b(`${exp.short.en} hasn't given what verifies it yet`, `${exp.short.ar} لم تقدّم ما يوثّقها بعد`) });
-  } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
+  for (const a of exp ? openAlerts(exp).filter((x) => x.kind === "sanctions" || x.kind === "registry") : []) {
+    out.push({ key: `supplier-${a.id}`, level: "high", text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}`, `${exp!.short.ar}، المورد: ${a.text.ar}`) });
+  }
   // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
   // (not for a product the export declaration already prices: that is the stronger evidence)
   const valued = new Set<string>();

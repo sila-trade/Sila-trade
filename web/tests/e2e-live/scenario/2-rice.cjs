@@ -130,28 +130,23 @@ stage("rice", async (k) => {
   }
   await go(pafn, `/agency/file/?id=${id}`, 2000);
   await shot(pafn, "rice-pafn-file");
-  const check = pafn.getByRole("button", { name: /Mark documents checked/ });
+  const check = pafn.getByRole("button", { name: /Mark the documents checked/ });
   if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pafn, `/agency/file/?id=${id}`, 1800);
+  { const another = pafn.getByRole("button", { name: "Choose another" }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
   if (await sample.count()) await sample.click();
   if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(17));
-  await pafn.getByRole("button", { name: /Save the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
+  await pafn.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pafn.waitForTimeout(1500);
   const planned = await until(col, (st) => { const x = F.fileOf(st, id)?.agencies?.pafn; return !!x?.checked && !!x?.plan; });
   const side = F.fileOf(planned, id)?.agencies?.pafn;
   ok(!!side?.checked && side?.plan?.path === "sample", `PAFN checks the documents (signed) and plans samples for the lab (${side?.plan?.path}, expected ${side?.booked?.on?.slice(0, 10)})`);
-  // ---------------------------------------------------------------- customs before arrival: the desk reviews it, the head assigns it
+  // ---------------------------------------------------------------- customs before arrival: every officer sees it; each desk opens on its own post
   await go(desk, "/customs/", 1800);
   await shot(desk, "rice-customs-desk");
-  await go(head, `/customs/pack/?id=${id}`, 2200);
-  const assign = head.locator("#assign");
-  if (await assign.count()) {
-    const officerId = ctx.people[C.CUSTOMS.shuwaikhOfficer.email];
-    await assign.selectOption(officerId); await head.waitForTimeout(1200);
-    const as = await until(officer, (st) => F.fileOf(st, id)?.customs?.assignee === officerId);
-    ok(F.fileOf(as, id)?.customs?.assignee === officerId, "the head of the post assigns the file to an officer");
-  } else ok(false, `the head can't assign the file: ${await seen(head)}`);
+  await go(officer, "/customs/", 1800);
+  ok((await main(officer)).includes(id), `the officer's desk lists the file at their own post, nobody assigns it: ${await seen(officer)}`);
   await go(officer, `/customs/pack/?id=${id}`, 2200);
   await shot(officer, "rice-customs-pack");
   ok(/milled rice/i.test(await main(officer)), "the officer opens the shared file before arrival (the importer sees the visit)");

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
+  Archive, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   Eye, Inbox, Landmark, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
@@ -17,7 +17,7 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
-import { DAY, stage } from "@/lib/sila/engine";
+import { DAY } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -26,7 +26,7 @@ import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
-import { isOpenForCustoms, postsOf } from "./sila/customs";
+import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { agencyFiles, MEASURES } from "@/lib/sila/agency";
 import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
@@ -77,9 +77,10 @@ const NAV: Record<Ws, Group[]> = {
   ],
   customs: [
     { items: [
-      { href: "/customs", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true },
+      // the files still to review before they arrive at the officer's own post (every post for the pre-arrival desk)
+      { href: "/customs", label: b("Pre-arrival", "ما قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
+        count: (me) => me.st.shipments.filter((s) => s.customs.shared && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
       { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
-      { href: "/customs/arrivals", label: b("Arrivals", "الوصول"), icon: CalendarClock, count: (me) => me.st.shipments.filter((s) => s.customs.shared && (!me.person.post || s.post === me.person.post) && !s.customs.reviewed && ["collecting", "problems", "ready"].includes(stage(s))).length },
       { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },
     { title: b("Post", "المركز"), items: [
@@ -256,7 +257,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
+    : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
     : b("Platform operator", "مشغّل المنصة");
 

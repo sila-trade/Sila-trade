@@ -86,6 +86,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
+  // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known
+  if (!s.eta) out.push(blocker("no_arrival", "Set the arrival date first: MicroClear files a declaration against the arrival", "حدّد موعد الوصول أولاً: يُقدَّم البيان في مايكروكلير على الوصول"));
   return out;
 }
 

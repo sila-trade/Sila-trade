@@ -490,9 +490,6 @@ export function seed(nowIso = new Date().toISOString()): State {
     x.events = [];
     for (const e of events) addEvent(x, e.at, e.action, e.actor);
   }
-  // the head of Shuwaikh gave the file with the reused invoice to an inspection officer
-  const assigned = st.shipments.find((x) => x.id === "SF-26-0416");
-  if (assigned) assigned.customs.assignee = "p-enezi";
   return st;
 }
 

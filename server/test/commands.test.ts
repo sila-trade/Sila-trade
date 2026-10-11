@@ -90,7 +90,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["officer opens the pack", seat("customs", "kgac", "p-fahad"), "viewPack", ["SF-26-0412"]],
   ["officer asks a question", seat("customs", "kgac", "p-fahad"), "askQuestion", ["SF-26-0412", { en: "Send the mill certificate", ar: "أرسلوا شهادة المصنع" }, "INSPECTION"]],
   ["officer marks a file reviewed", seat("customs", "kgac", "p-fahad"), "markReviewed", ["SF-26-0418"]],
-  ["head assigns a file", seat("customs", "kgac", "p-fahad"), "assignFile", ["SF-26-0412", "p-enezi"]],
   ["agency opens a file", seat("agency", "pafn", "p-dana"), "viewAgencyFile", ["SF-26-0389"]],
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
   ["agency adds a measure", seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "PAFN-M-2026-031", hs: "0910", product: { en: "Turmeric", ar: "كركم" }, country: "IN", action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],

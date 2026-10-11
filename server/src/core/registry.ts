@@ -164,7 +164,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
-  assignFile: spec(t(id, id.nullable()), onFile, { ws: ["customs"] }),
   markReviewed: spec(t(id), onFile, { ws: ["customs"] }),
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),

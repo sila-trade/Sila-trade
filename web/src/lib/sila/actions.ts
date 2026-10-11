@@ -2567,23 +2567,11 @@ function tellAsker(st: State, s: Shipment, org: string | undefined, body: Bi) {
 
 export function viewPack(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(customsSees(st, a, s), "not_at_post", "The file isn't sent to your post", "الملف غير مرسل إلى مركزك");
+  need(customsSees(st, a, s), "not_sent", "The file isn't sent to customs", "الملف غير مرسل إلى الجمارك");
   const last = s.customs.views[s.customs.views.length - 1];
   if (last && last.by === a.person && clock() - new Date(last.at).getTime() < 10 * 60_000) return;
   s.customs.views.push({ by: a.person, at: now() });
   audit(st, a, "customs", b(`Opened the pack for ${s.id}`, `فتح ملف ${s.id}`), s.post);
-}
-
-/** The head of the post assigns a shared file to one of its officers (or takes it back). */
-export function assignFile(st: State, a: Actor, shipId: string, officer: string | null) {
-  const s = ship(st, shipId);
-  const by = st.people[a.person], p = officer ? st.people[officer] : undefined;
-  need(isAdmin(by) && by.org === a.org, "not_head", "Only the head of the post assigns files", "لا يسند الملفات إلا رئيس المركز");
-  need(s.customs.shared && s.post === by.post, "not_at_post", "The file isn't sent to your post", "الملف غير مرسل إلى مركزك");
-  need(!officer || (p && !p.left && p.post === by.post), "not_here", "That officer doesn't work at your post", "هذا الموظف لا يعمل في مركزك");
-  s.customs.assignee = officer ?? undefined;
-  if (p && p.id !== a.person) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${fmtDate(s.eta, "en")}. From ${by.name.en}.`, `${s.goods.ar}، تصل ${fmtDate(s.eta, "ar")}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
-  audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
 }
 
 /** An officer's shift-start e-mail with the post's arrivals: counts and a link only, never a file. */
@@ -2675,7 +2663,7 @@ export function approvePostRules(st: State, a: Actor, post: string) {
 
 export function markReviewed(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(customsSees(st, a, s), "not_at_post", "The file isn't sent to your post", "الملف غير مرسل إلى مركزك");
+  need(customsSees(st, a, s), "not_sent", "The file isn't sent to customs", "الملف غير مرسل إلى الجمارك");
   if (s.customs.reviewed) return;
   s.customs.reviewed = { by: a.person, at: now() };
   addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
@@ -3640,7 +3628,7 @@ const RAW = {
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
-  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

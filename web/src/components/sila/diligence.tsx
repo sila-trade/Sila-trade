@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleSlash, ExternalLink } fro
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
-import { DD_NAME, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone } from "@/lib/sila/diligence";
+import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone } from "@/lib/sila/diligence";
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, cx } from "../ui";
@@ -81,16 +81,17 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
             <li key={c.key} className="flex items-start gap-3 py-2.5">
               <Mark c={c} />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium">{L(DD_NAME[c.key])}</div>
-                <div className="text-[12px] text-muted">{L(c.note)}</div>
-                <Items c={c} />
+                <div className="text-[13px] font-medium">{L(findingOf(c, o).title)}</div>
+                <ul className="text-[12px] text-muted">{findingOf(c, o).lines.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+                {c.key !== "papers" && <Items c={c} />}
+                {findingOf(c, o).means && <p className="mt-1 text-[12px] text-muted">{L(findingOf(c, o).means!)}</p>}
                 <div className="mt-1 text-[11.5px] text-faint">{L(c.source)}</div>
-                {c.review && <p className="mt-1 text-[12px] text-muted">{c.review.relevant ? tx("Relevant", "ذات صلة") : tx("Not relevant", "ليست ذات صلة")} · {fmtDate(c.review.at, lang)} · {c.review.note}</p>}
+                {c.review && <p className="mt-1 text-[12px] text-muted">{c.review.relevant ? tx("Counted as a risk", "احتُسب خطراً") : tx("Not a concern", "لا يُعدّ خطراً")} · {fmtDate(c.review.at, lang)} · {c.review.note}</p>}
               </div>
               {c.state === "found" && !c.review && (
                 <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-                  <button onClick={() => onReview(c.key, false)} className={cx(btn.secondary, "px-2.5 py-1 text-[12px]")}>{tx("Not relevant", "ليست ذات صلة")}</button>
-                  <button onClick={() => onReview(c.key, true)} className={cx(btn.danger, "px-2.5 py-1 text-[12px]")}>{tx("Relevant", "ذات صلة")}</button>
+                  <button onClick={() => onReview(c.key, false)} className={cx(btn.secondary, "px-2.5 py-1 text-[12px]")}>{tx("Not a concern", "لا يُعدّ خطراً")}</button>
+                  <button onClick={() => onReview(c.key, true)} className={cx(btn.danger, "px-2.5 py-1 text-[12px]")}>{tx("Count as a risk", "احتسبه خطراً")}</button>
                 </div>
               )}
             </li>

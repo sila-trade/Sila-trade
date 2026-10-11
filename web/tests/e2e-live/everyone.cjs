@@ -152,14 +152,15 @@ let t;
   ok((await main(pai)).includes(fileId), `PAI's desk lists the file before arrival (${(await main(pai)).split("\n").slice(0, 8).join(" / ")})`);
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
   await pai.screenshot({ path: `${t.OUT}/everyone-7-pai.png`, fullPage: true });
-  const checkDocs = pai.getByRole("button", { name: /Mark documents checked/ });
+  const checkDocs = pai.getByRole("button", { name: /Mark the documents checked/ });
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   const paiChecked = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked);
   ok(!!paiChecked.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked, "PAI checks the documents before arrival, signed (not a release)");
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  const savePlan = pai.getByRole("button", { name: /Save the plan/ });
+  const savePlan = pai.getByRole("button", { name: /Save the plan|Confirm the plan/ });
   if (await savePlan.count()) {
+    { const another = pai.getByRole("button", { name: "Choose another" }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
     const docsOnly = pai.locator("label").filter({ hasText: /documents/i }).first();
     if (await docsOnly.count()) await docsOnly.click();
     await savePlan.click(); await pai.waitForTimeout(1500);
