@@ -188,6 +188,11 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
 
   // customs and the agencies are in both worlds: what reached them from the other one stays out of sight
   if (!admin && sim !== null && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) await ownWorldOnly(q, st, v.org, sim);
+  // a body's log lists what its own people did there (and what Sila did for it), not someone no longer on its roll
+  if (!admin && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {
+    const names = people.filter((p) => p.org === v.org).map((p) => `${p.name.en} (`);
+    st.audit = st.audit.filter((e) => !e.who.en.includes(" (") || names.some((x) => e.who.en.startsWith(x)));
+  }
   // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
   st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view
