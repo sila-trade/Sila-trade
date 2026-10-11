@@ -202,6 +202,15 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r).toMatchObject({ number: { value: "RCC-GCC-26-0098412" }, producerName: { value: "Fawaz & co" } });
   });
 
+  it("a road consignment note: the places by the CMR's own words, the town's code with them", () => {
+    const r = readRows("transport", ocr([
+      [30, 60, "Najd Reefer Transport Co."], [60, 60, "CMR no."], [72, 60, "NRT-CMR-26-55120"],
+      [100, 60, "Place of taking over"], [112, 60, "Riyadh, Saudi Arabia (SARUH)"],
+      [140, 60, "Place of delivery"], [152, 60, "Nuwaiseeb border, Kuwait"],
+    ]));
+    expect(r).toMatchObject({ pol: { value: "Riyadh, Saudi Arabia (SARUH)" }, pod: { value: "Nuwaiseeb border, Kuwait" } });
+  });
+
   it("a bill of lading of boxes: values under their labels, the voyage beside the vessel's label, the carrier signing for itself", () => {
     const r = readRows("transport", ocr([
       [30, 120, "EXCELLENT SHIPPING CO."], [60, 440, "B/L No."], [72, 440, "ABC/123 - 000"],

@@ -141,7 +141,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("Meat and poultry (PAFN halal guide).", "اللحوم والدواجن (دليل الحلال للهيئة العامة للغذاء).")),
   E("FOOD", "certificates", "signed", b("Food release (PAFN)", "إفراج الغذاء (الهيئة العامة للغذاء والتغذية)"), b("Food release", "إفراج الغذاء"),
     b("The Public Authority for Food and Nutrition's release of a food consignment.", "إفراج الهيئة العامة للغذاء والتغذية عن الإرسالية الغذائية."),
-    b("Every food import.", "كل استيراد غذائي.")),
+    b("Every food import.", "جميع واردات الأغذية.")),
   E("PAAF", "certificates", "signed", b("Agriculture permit (PAAF)", "تصريح الهيئة العامة للزراعة"), b("PAAF permit", "تصريح الزراعة"),
     b("The Public Authority for Agriculture Affairs and Fish Resources' import permit.", "تصريح استيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية."),
     b("Plants, animals and their products.", "النباتات والحيوانات ومنتجاتها.")),

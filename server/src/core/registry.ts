@@ -116,7 +116,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- documents into the file
   submitDocument: spec(t(id, id, file.optional(), z.enum(["member", "link"]).optional(), z.object({
-    dates: z.object({ etd: iso, eta: iso }).strict().optional(), agent: z.union([id, newParty]).optional(),
+    dates: z.object({ etd: iso, eta: iso.optional() }).strict().optional(), agent: z.union([id, newParty]).optional(),
     containers: text(500).optional(),
     originals: z.object({ how: z.enum(["courier", "bank", "telex"]), ref: text(80).optional() }).strict().optional(),
   }).strict().optional(), stated), (a, actor) => {

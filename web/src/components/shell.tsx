@@ -134,7 +134,7 @@ function Notifications({ me }: { me: Me }) {
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>
       {open && (
-        <div className="rise absolute end-0 top-12 z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl">
+        <div className="rise absolute end-0 top-12 z-40 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="text-[13px] font-semibold">{lang === "ar" ? "الإشعارات" : "Notifications"}</span>
             <span className="text-[12.5px] text-muted">{unread} {lang === "ar" ? "جديد" : "new"}</span>

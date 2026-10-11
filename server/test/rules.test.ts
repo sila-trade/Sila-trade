@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
 import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
-import { blComplete, originClaim, ruleApplies, itemFor } from "@core/engine";
+import { blComplete, originClaim, recheck, ruleApplies, itemFor } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
@@ -130,6 +130,15 @@ describe("a duty-free origin through a free zone", () => {
     const c = originClaim(st, s)!;
     expect(c.state).toBe("fail");
     expect(c.problems.map((p) => p.en).join(" ")).toMatch(/registered to trade goods, not make them/);
+  });
+  it("a claim the certificate doesn't back is flagged with the duty at stake; the certificate isn't sent back", () => {
+    const { st, s } = desks();
+    recheck(st, s);
+    const c = s.checks.find((x) => x.key === "origin")!;
+    expect(c.state).toBe("warn");
+    expect(c.detail.en).toMatch(/^Duty-free entry is claimed for goods of .+, but /);
+    expect(s.checklist.find((i) => i.type === "COO")?.state).not.toBe("needs_correction");
+    expect(signalsOf(st, s).find((x) => x.key === "check-origin")).toMatchObject({ level: "high", stake: expect.any(Number) });
   });
   it("a producer whose registration isn't verified yet is worth a check, not a correction", () => {
     const { st, s } = desks();

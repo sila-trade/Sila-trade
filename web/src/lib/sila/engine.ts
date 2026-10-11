@@ -681,10 +681,12 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const where = joinBi([...new Set(file.map((l) => l.origin))].map(land));
   const claim = originClaim(st, s);
   const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
+  // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
+  // certificate never sent back for it
   if (claim?.state === "fail" || claim?.state === "warn") {
     const fail = claim.state === "fail", p = fail ? claim.problems : claim.cautions;
     const of = joinBi(claim.lines.map((l) => l.origin).filter((x, i, a) => a.indexOf(x) === i).map(landIn)).en;
-    return { key: "origin", label, state: claim.state, docs: [coo.id],
+    return { key: "origin", label, state: "warn", docs: [coo.id],
       detail: fail ? b(`Duty-free entry is claimed for goods of ${of}, but ${joinClauses(p).en}`, `يُطلب الإعفاء من الرسوم لبضائع منشؤها ${where.ar}، لكن ${joinClauses(p).ar}`)
         : b(`Duty-free entry is claimed for goods of ${of}; ${joinClauses(p).en}`, `يُطلب الإعفاء من الرسوم لبضائع منشؤها ${where.ar}؛ ${joinClauses(p).ar}`) };
   }

@@ -60,7 +60,7 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
-      <div><label className={label} htmlFor="sail-eta">{tx("Arrives", "تصل")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-eta">{tx("Arrives", "تصل")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={field} /></div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{tx("Container numbers, as on the bill of lading", "أرقام الحاويات كما في البوليصة")}</label>

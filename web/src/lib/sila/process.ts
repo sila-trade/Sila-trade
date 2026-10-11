@@ -76,7 +76,7 @@ export function whenOf(r: Rule): Bi {
     w.incoterms?.join(" / "),
     goodsAr.length ? `بضائع ${goodsAr.join(" أو ")}${before ? ` (قبل معرفة الرموز: ${before.ar})` : ""}` : before?.ar,
   ].filter(Boolean).join(" · ");
-  return en ? { en, ar } : b("Every import", "كل استيراد");
+  return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
 }
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 

@@ -166,7 +166,8 @@ function origin(f, { number, date, chamber, chamberColor, form = "general", issu
     issuer: { name: chamber, lines: [form === "gcc" ? "Certificate of origin for national products of the GCC states" : "Issued under the international convention on customs formalities", issuedIn], color: chamberColor ?? "#36454f", mark: "CO" },
     title: form === "gcc" ? "GCC certificate of origin" : "Certificate of origin", titleAr: form === "gcc" ? "شهادة منشأ لمنتجات دول مجلس التعاون" : undefined,
     meta: [["Certificate no.", number], ["Date of issue", date], ["Country of origin", issuedIn], ["Invoice", f.invoiceNo ?? ""]],
-    parties: [{ label: form === "gcc" ? "Producer and exporter" : "Exporter", lines: party(s) }, { label: "Consignee", lines: party(f.importer) }, { label: "Transport", lines: [f.vessel ? `${f.vessel} ${f.voyage}` : f.flight ?? f.truck ?? "By road", `${f.pol} to ${f.pod}`] }],
+    // a GCC certificate names the producer in its own box, beside the exporter (the same company when it made the goods)
+    parties: [{ label: "Exporter", lines: party(s) }, ...(form === "gcc" ? [{ label: "Producer", lines: party(f.producer ?? s) }] : []), { label: "Consignee", lines: party(f.importer) }, { label: "Transport", lines: [f.vessel ? `${f.vessel} ${f.voyage}` : f.flight ?? f.truck ?? "By road", `${f.pol} to ${f.pod}`] }],
     table: { cols: [["Marks", "l"], ["Description of goods", "l"], ["HS code", "l"], ["Quantity", "r"], ["Gross kg", "r"]],
       rows: f.lines.map((l) => [f.marks ?? f.importer.name.toUpperCase(), l.desc, l.hs.slice(0, 6), `${num(l.qty, 0)} ${l.unit}`, num(l.gross, 0)]) },
     cert: `The undersigned authority certifies that the goods described above originate in ${issuedIn}${form === "gcc" ? " and were produced by the producer named, in accordance with the rules of origin of the GCC customs union" : ""}.`,

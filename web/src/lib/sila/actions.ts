@@ -392,7 +392,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
  * arrival port.
  */
 export type Confirmed = {
-  dates?: { etd: string; eta: string }; agent?: string | NewParty;
+  dates?: { etd: string; eta?: string }; agent?: string | NewParty;
   /** by sea: the container numbers on the bill of lading (none for a shared container) */
   containers?: string;
   originals?: { how: "courier" | "bank" | "telex"; ref?: string };
@@ -484,8 +484,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
   if (flaws.length) s.demoFlaws = (s.demoFlaws ?? []).filter((f) => !flaws.includes(f)); // the corrected version comes next time
   // the transport document's sailing moves every deadline on the file
-  if (confirmed?.dates && (confirmed.dates.etd !== s.etd || confirmed.dates.eta !== s.eta)) {
-    s.etd = confirmed.dates.etd; s.eta = confirmed.dates.eta;
+  // (an arrival it doesn't state leaves the file's own, the carrier's estimate)
+  if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
+    s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
   }
   // the bill of lading lists the containers, each to be returned empty after collection

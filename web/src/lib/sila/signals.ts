@@ -55,7 +55,9 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const claim = c.key === "origin" ? originClaim(st, s) : undefined;
     const stake = claim?.state === "fail" || claim?.state === "warn" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     const n = Math.round(stake).toLocaleString("en-GB");
-    out.push({ key: `check-${c.key}`, level: c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium", ...(stake > 0
+    // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
+    const level = claim?.state === "fail" ? "high" : c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium";
+    out.push({ key: `check-${c.key}`, level, ...(stake > 0
       ? { stake, text: b(`${c.detail.en}. Duty at stake: about KWD ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} د.ك`) } : { text: c.detail }) });
   }
   // an agency has suspended imports of the goods

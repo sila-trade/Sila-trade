@@ -538,7 +538,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
         {s.mode === "sea" && (agentFixed
           ? <p className="text-[13px] text-muted">{tx(`Shipping agent: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. It has sent documents, so it stays.`, `الوكيل الملاحي: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. أرسل مستندات، فيبقى.`)}</p>
           : <AgentPicker id="cd-agent" value={agent} onChange={setAgent} st={st} title={tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
-        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
     </Modal>
   );

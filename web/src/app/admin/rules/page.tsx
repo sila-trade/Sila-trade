@@ -16,7 +16,7 @@ import { arFiles } from "@/lib/i18n";
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms", "payment"];
 /** What each layer adds to a file's checklist. */
 const LAYER_HINT: Record<Layer, { en: string; ar: string }> = {
-  baseline: { en: "Every import, whatever the goods or the route.", ar: "كل استيراد، أياً كانت البضاعة أو الطريق." },
+  baseline: { en: "Every import, whatever the goods or the route.", ar: "جميع عمليات الاستيراد، أياً كانت البضاعة أو الطريق." },
   origin: { en: "By where the goods come from: inside the GCC or outside it.", ar: "بحسب منشأ البضاعة: داخل دول الخليج أو خارجها." },
   mode: { en: "By how the goods travel: sea, air or road.", ar: "بحسب وسيلة النقل: بحري أو جوي أو بري." },
   goods: { en: "By the agencies Kuwait's tariff names for each line; by the type of goods until the codes are known.", ar: "بحسب الجهات التي تذكرها التعرفة الكويتية لكل بند، وبنوع البضاعة حتى تُعرف الرموز." },

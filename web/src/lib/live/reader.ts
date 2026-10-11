@@ -1,6 +1,8 @@
 "use client";
 import type { Entered } from "../sila/actions";
 import type { DocType, Line } from "../sila/types";
+import { POSTS } from "../sila/catalog";
+import { loadPlaces } from "../sila/places";
 import { api } from "./api";
 
 // What Sila's reader read from an uploaded file, for the sender's form (server: reader/reader.ts). Only a type Sila
@@ -43,4 +45,34 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     else doubt.push("producer");
   }
   return { entered, doubt };
+}
+
+const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// the words that name one Kuwait post apart from the others
+const GENERIC = new Set(["port", "border", "kuwait", "international", "the"]);
+
+/**
+ * A transport document's places as Sila's lists hold them. The loading place by the UN/LOCODE the document prints, else
+ * by the town its address names, exactly ("Riyadh, Saudi Arabia (SARUH)", "Second Industrial City, Riyadh": Riyadh,
+ * SARUH; a warehouse's street address stays on the document, the code is the town's). The place of discharge or delivery as the Kuwait post it names ("Nuwaiseeb
+ * border, Kuwait"). A place it can't tell stays as read, for the sender to pick.
+ */
+export async function withPlaces(e: Entered, country: string): Promise<Entered> {
+  const out = { ...e };
+  if (out.pol?.trim() && !out.polCode && country) {
+    const list = await loadPlaces(country);
+    const codes = [...out.pol.toUpperCase().matchAll(/\b([A-Z]{2}) ?([A-Z2-9]{3})\b/g)].map((m) => `${m[1]}${m[2]}`);
+    // the town, wherever the address names it ("Second Industrial City, Riyadh"): the first part that is one place
+    const town = out.pol.split(/[,()]/).map(norm).filter(Boolean).map((t) => list.filter((p) => norm(p.name) === t || p.aliases?.some((a) => norm(a) === t)))
+      .find((named) => named.length === 1)?.[0];
+    const hit = list.find((p) => codes.includes(p.code)) ?? town;
+    if (hit) { out.pol = hit.name; out.polCode = hit.code; }
+  }
+  if (out.pod?.trim() && !out.podCode) {
+    const said = norm(out.pod), words = new Set(said.split(" "));
+    const k = Object.keys(POSTS).find((x) => said.includes(norm(POSTS[x].name.en)) || said.includes(norm(POSTS[x].name.ar)))
+      ?? Object.keys(POSTS).find((x) => norm(POSTS[x].name.en).split(" ").some((w) => !GENERIC.has(w) && words.has(w)));
+    if (k) { out.pod = POSTS[k].name.en; out.podCode = POSTS[k].locode; }
+  }
+  return out;
 }
