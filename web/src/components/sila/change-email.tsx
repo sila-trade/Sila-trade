@@ -4,7 +4,10 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canSetContact, canSetCustomsCode } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode } from "@/lib/sila/policy";
+import { papersFor } from "@/lib/sila/catalog";
+import type { DocType } from "@/lib/sila/types";
+import { PaperUpload } from "./paper-upload";
 import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
 import type { Org, Shipment } from "@/lib/sila/types";
@@ -28,6 +31,23 @@ export function ContactLine({ me }: { me: Me }) {
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("Contact e-mail", "بريد التواصل")} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+    </span>
+  );
+}
+
+/**
+ * One of the company's details and the paper that shows it: Update gives the new paper, and the detail follows it
+ * (a commercial registration also gives the legal name and address). Sila checks the paper and the change.
+ */
+export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value: React.ReactNode }) {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const may = canKeepPapers(me.st, me.actor) && papersFor(me.org.kind, me.org.country, me.org.profile).includes(type);
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span className="min-w-0 break-words">{value || "—"}</span>
+      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Update", "حدّث")}</button>}
+      {open && <PaperUpload me={me} type={type} onClose={() => setOpen(false)} />}
     </span>
   );
 }

@@ -2,7 +2,7 @@
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
-import { ContactLine } from "@/components/sila/change-email";
+import { ContactLine, PaperDetail } from "@/components/sila/change-email";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
@@ -26,8 +26,9 @@ export default function Team() {
           <CardHeader title={L(me.org.name)} />
           <dl className="divide-y divide-line text-[13px]">
             {([
-              [tx("Commercial registration", "السجل التجاري"), me.org.ids.cr],
-              [tx("Customs broker licence", "رخصة التخليص الجمركي"), me.org.ids.brokerLicence],
+              [tx("Address", "العنوان"), <PaperDetail key="address" me={me} type="CR" value={L(me.org.city)} />],
+              [tx("Commercial registration", "السجل التجاري"), me.org.ids.cr && <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{me.org.ids.cr}</span>} />],
+              [tx("Customs broker licence", "رخصة التخليص الجمركي"), me.org.ids.brokerLicence && <PaperDetail key="cbl" me={me} type="CBL" value={<span className="ltr">{me.org.ids.brokerLicence}</span>} />],
               [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
             ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>

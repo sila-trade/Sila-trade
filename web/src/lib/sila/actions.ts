@@ -1880,7 +1880,51 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
 }
 
 /** A renewed company paper: the new version is used on every file from now on. */
-export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
+/** What a commercial registration states about the company itself, as the company gives it with the paper. */
+export type PaperDetails = { name?: string; address?: string };
+
+/**
+ * A verified company's new paper: the company's own details follow it (its numbers; on its commercial registration,
+ * its legal name and address), and Sila's reviewer checks the paper and each change against the issuer while the
+ * company keeps working. A company still registering is compared with what it registered instead (review.ts).
+ */
+function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: PaperDetails) {
+  const o = st.orgs[a.org], d = st.docs[docId];
+  if (!o || !d) return;
+  const changes: { label: Bi; was: string; now: string }[] = [];
+  const change = (label: Bi, was: string | undefined, next: string | undefined, apply: (v: string) => void) => {
+    const v = next?.trim();
+    if (!v || v === (was ?? "").trim()) return;
+    changes.push({ label, was: was ?? "", now: v });
+    apply(v);
+  };
+  const verified = o.verified === "verified";
+  const key = ({ CR: "cr", IL: "importLicence", CBL: "brokerLicence", KCCI: "chamber" } as const)[type as "CR" | "IL" | "CBL" | "KCCI"];
+  // (its own line, beside the paper's: "Import licence number IL-1 → IL-2")
+  if (key && verified) change(b(`${DOC[type].name.en} number`, `رقم ${DOC[type].name.ar}`), o.ids[key], d.number, (v) => { o.ids = { ...o.ids, [key]: v }; });
+  if (type === "CR" && details) {
+    change(b("Legal name", "الاسم القانوني"), o.name.en, details.name, (v) => {
+      if (o.short.en === o.short.ar && o.short.en === o.name.en) o.short = { en: v, ar: v };
+      o.name = { en: v, ar: o.name.ar === o.name.en ? v : o.name.ar };
+    });
+    change(b("Registered address", "العنوان المسجّل"), o.city.en, details.address, (v) => { o.city = { en: v, ar: v }; });
+  }
+  if (!verified) return;
+  // a verified company: its paper and what changed with it go to Sila's reviewer; the company keeps working meanwhile
+  let v = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
+  if (!v) {
+    v = { id: uid("KYB"), org: a.org, at: now(), state: "pending_review", evidence: [] };
+    st.verifications.unshift(v);
+    notify(st, "admin", "sila", b(`${o.short.en} updated its company details`, `حدّثت ${o.short.ar} بيانات الشركة`),
+      b(`A new ${DOC[type].name.en.toLowerCase()} to check${changes.length ? `: ${changes.map((c) => c.label.en.toLowerCase()).join(", ")}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${changes.map((c) => c.label.ar).join("، ")}` : ""}.`), "/admin/verifications/");
+  }
+  for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
+    note: b(`${c.was || "—"} → ${c.now}, as on the new ${DOC[type].name.en.toLowerCase()}: to be checked`, `${c.was || "—"} ← ${c.now}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
+  attachToVerification(st, a.org, type, docId);
+  if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
+}
+
+export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   const p = st.papers.find((x) => x.org === a.org && x.type === type);
   need(p, "no_paper", "There is no such paper on record to renew", "لا توجد هذه الورقة في السجل لتجديدها");
   // the real product: the renewed paper's own number and expiry, from the paper itself
@@ -1893,6 +1937,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
   if (file) attachToVerification(st, a.org, type, id);
+  fromPaper(st, a, type, id, details);
   intoOpenFiles(st, a.org);
   audit(st, a, wsOf(st, a.org), b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
 }
@@ -1901,18 +1946,19 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  * A trading company's paper uploaded for the first time (after registering, a registration that gave only its number)
  * or replaced: the file and what it states. Sila's reviewer opens it beside the company's verification.
  */
-export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
+export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   need(canKeepPapers(st, a), "not_your_papers", "Only a trading company's or a brokerage's own people keep its papers", "لا يحفظ أوراق الشركة إلا موظفوها");
   need(papersFor(st.orgs[a.org].kind, st.orgs[a.org].country, st.orgs[a.org].profile).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
-  if (cur) return renewPaper(st, a, type, file, entered);
+  if (cur) return renewPaper(st, a, type, file, entered, details);
   const id = uid("DOC"), t = now();
   const doc: Doc = { id, type, number: "", issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: file?.sha256 ?? digest(`${id}|${t}`), source: "papers", date: t, holder: a.org, ...(file ? { file } : {}) };
   applyEntered(doc, entered);
   st.docs[id] = doc;
   st.papers.push({ org: a.org, type, number: doc.number, issuedBy: doc.issuingBody ?? b("", ""), validUntil: doc.validUntil, doc: id });
   if (file) attachToVerification(st, a.org, type, id);
+  fromPaper(st, a, type, id, details);
   intoOpenFiles(st, a.org);
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} ${doc.number}`, `أضاف ${DOC[type].name.ar} ${doc.number}`));
 }

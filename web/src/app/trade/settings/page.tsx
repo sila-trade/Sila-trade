@@ -6,7 +6,7 @@ import { OwnChecks } from "@/components/sila/kyb";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
-import { ContactLine, CustomsCodeLine } from "@/components/sila/change-email";
+import { ContactLine, CustomsCodeLine, PaperDetail } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -20,15 +20,15 @@ export default function Settings() {
   if (!me) return null;
   const o = me.org;
   const rows: [string, React.ReactNode][] = [
-    [tx("Legal name", "الاسم القانوني"), L(o.name)],
+    [tx("Legal name", "الاسم القانوني"), <PaperDetail key="name" me={me} type="CR" value={L(o.name)} />],
     [tx("Country", "الدولة"), L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })],
-    [tx("Address", "العنوان"), L(o.city)],
+    [tx("Address", "العنوان"), <PaperDetail key="address" me={me} type="CR" value={L(o.city)} />],
     [tx("Profile", "النوع"), o.profile ? L(PROFILE[o.profile]) : "—"],
-    ...(o.ids.cr ? [[tx("Commercial registration", "السجل التجاري"), o.ids.cr] as [string, string]] : []),
-    ...(o.ids.importLicence ? [[tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence] as [string, string]] : []),
+    ...(o.ids.cr ? [[tx("Commercial registration", "السجل التجاري"), <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{o.ids.cr}</span>} />] as [string, React.ReactNode]] : []),
+    ...(o.ids.importLicence || (o.kind === "trading" && o.country === "KW") ? [[tx("Import licence", "رخصة الاستيراد"), <PaperDetail key="il" me={me} type="IL" value={o.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>} />] as [string, React.ReactNode]] : []),
     // the code its broker files its declarations under in Kuwait Customs' system
     ...(o.kind === "trading" && o.country === "KW" ? [[tx("Customs code", "الكود الجمركي"), <CustomsCodeLine key="customs" me={me} />] as [string, React.ReactNode]] : []),
-    ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), o.ids.chamber] as [string, string]] : []),
+    ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), <PaperDetail key="kcci" me={me} type="KCCI" value={<span className="ltr">{o.ids.chamber}</span>} />] as [string, React.ReactNode]] : []),
     [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
     ...(platform && o.kind === "trading" && o.verified === "verified" ? [[tx("eBL platform and party code", "منصة البوليصات الإلكترونية ورمز الطرف"), `${platform} · ${o.id}`] as [string, string]] : []),
@@ -36,7 +36,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title={tx("Company and team", "الشركة والفريق")}
-        sub={tx("Changing the name, address or registration number needs verification again.", "تغيير الاسم أو العنوان أو رقم السجل يتطلب التوثيق من جديد.")} />
+        sub={tx("Each detail is updated with the paper that shows it, and Sila checks it.", "تُحدَّث كل بيانات الشركة بالورقة التي تثبتها، وتتحقق منها صلة.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1fr]">
         <Card>
           <CardHeader title={L(o.name)} action={o.verified === "verified" ? <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sea-600"><BadgeCheck className="size-4" />{tx("Verified", "موثّقة")}</span> : <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warn"><CircleAlert className="size-4" />{tx("Pending", "قيد المراجعة")}</span>} />

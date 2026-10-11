@@ -3,14 +3,14 @@ import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, Modal } from "../ui";
+import { btn, field, label as labelCls, Modal } from "../ui";
 import { useTx } from "./bits";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem } from "./entry";
 import { LIVE } from "@/lib/mode";
 import { kwDay } from "@/lib/format";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
-import type { Entered } from "@/lib/sila/actions";
+import type { Entered, PaperDetails } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
@@ -48,6 +48,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const auto = useAutofill();
   const [failed, setFailed] = useState("");
   const [sign, setSign] = useState(false);
+  // a commercial registration states the company's legal name and address: given with it, as it states them
+  const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
+  const changed: PaperDetails = type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) } : {};
   const input = useRef<HTMLInputElement>(null);
   const cur = st.papers.find((p) => p.org === me.org.id && p.type === type);
   // a paper registered by its number only is waiting for the paper itself
@@ -86,15 +89,21 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
             }} />
           </div>
         )}
+        {file && type === "CR" && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{tx("Legal name, as on it", "الاسم القانوني كما فيه")}</label><input id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{tx("Registered address, as on it", "العنوان المسجّل كما فيه")}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
+          </div>
+        )}
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", subject: type }}
-        fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
+        fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), ...(changed.name ? [{ label: tx("Legal name", "الاسم القانوني"), value: changed.name }] : []), ...(changed.address ? [{ label: tx("Registered address", "العنوان المسجّل"), value: changed.address }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
         onSigned={async () => {
           const out = entered ? entryOut(entered) : undefined;
-          if (LIVE && file?.sha256 && out) await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out);
+          if (LIVE && file?.sha256 && out) await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []));
           // the demo's paper: its file's name, kept with it (the demo holds no bytes)
-          else if (!LIVE && !isNew) await renewPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out);
-          else if (!LIVE) await addPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out);
+          else if (!LIVE && !isNew) await renewPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []));
+          else if (!LIVE) await addPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []));
           onClose();
         }} />
     </>
