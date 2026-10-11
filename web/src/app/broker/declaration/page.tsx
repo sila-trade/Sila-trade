@@ -13,7 +13,8 @@ import { StepList } from "@/components/sila/steps";
 import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
-import { dutyEstimate, lineName } from "@/lib/sila/tariff";
+import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
+import { SaveFile } from "@/components/live/file";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { COUNTRY, DOC, packagesIn } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
@@ -28,6 +29,12 @@ import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { TermHelp } from "@/components/sila/explain";
 import { useTariff } from "@/components/sila/tariff-codes";
+
+/** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
+const savedName = (file: string, d: Doc) => {
+  const ext = /\.[a-z0-9]{2,5}$/i.exec(d.file?.name ?? "")?.[0] ?? (d.file?.mime === "application/pdf" ? ".pdf" : "");
+  return `${file} ${DOC[d.type].name.en} ${d.number}`.replace(/[\\/:*?"<>|]+/g, "-").trim() + ext;
+};
 
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -127,7 +134,7 @@ function Inner() {
     },
     {
       now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values below into MicroClear, attach the filing package, then record the temporary declaration number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم، ثم سجّل رقم البيان المؤقت الذي يعطيه مايكروكلير."),
+      hint: tx("Key the values below into MicroClear, attach the filing package or each document on its own, then record the temporary declaration number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم أو كل مستند على حدة، ثم سجّل رقم البيان المؤقت الذي يعطيه مايكروكلير."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
         <p className="text-muted">{tx(`In MicroClear, key the values below and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
@@ -210,6 +217,18 @@ function Inner() {
               </ul>
             </div>
             <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
+            {/* MicroClear takes each document in its own place: the originals one by one, named for what they are */}
+            <details id="one-by-one" className="border-t border-line">
+              <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{tx(`Or attach each document on its own (${attached.length})`, `أو أرفق كل مستند على حدة (${attached.length})`)}</summary>
+              <ul className="divide-y divide-line border-t border-line text-[12.5px]">
+                {attached.map((x) => (
+                  <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                    <div className="min-w-0"><div className="font-medium">{L(DOC[x.type].name)}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
+                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s.id, x)} label={tx(`Save ${DOC[x.type].name.en}`, `احفظ ${DOC[x.type].name.ar}`)} />}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </Card>
         </div>
       </div>
@@ -222,9 +241,11 @@ function Inner() {
               const plLine = pl?.lines?.[i];
               const e = est.each[i];
               const tq = tariffQty(l, plLine);
+              const kw = lineOf(l.hs);
               return (
                 <li key={i} className="space-y-1.5 px-5 py-3">
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
+                  {kw && <div className="text-[12px] text-muted">{tx("Tariff", "التعرفة")}: {L(lineName(kw))}</div>}
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("HS code", "الرمز")} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tq.unit)}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
@@ -247,10 +268,11 @@ function Inner() {
                   const used = history(l.hs);
                   const plLine = pl?.lines?.[i];
                   const tq = tariffQty(l, plLine);
+                  const kw = lineOf(l.hs);
                   return (
                     <tr key={i}>
                       <td className="px-4 py-3 text-faint">{i + 1}</td>
-                      <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div></td>
+                      <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{tx("Tariff", "التعرفة")}: {L(lineName(kw))}</div>}</td>
                       <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${arN(used, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`)}</div>}</td>
                       <td className="px-4 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)}</td>
@@ -259,7 +281,7 @@ function Inner() {
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
-                      <td className={cx("px-4 py-3 text-end tabular-nums", !est.each[i].free && (!est.each[i].tariff || est.each[i].specific) && "text-warn")} title={est.each[i].tariff ? L(lineName(est.each[i].tariff!)) : undefined}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific ? "?" : ""}`}</td>
+                      <td className={cx("px-4 py-3 text-end tabular-nums", !est.each[i].free && (!est.each[i].tariff || est.each[i].specific) && "text-warn")}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific ? "?" : ""}`}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );
