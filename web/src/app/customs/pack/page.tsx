@@ -65,7 +65,7 @@ function Inner() {
   ];
   return (
     <>
-      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Overview", "نظرة عامة") }} actions={<WcoDownload s={s} st={me.st} />} />
+      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Pre-arrival", "ما قبل الوصول") }} actions={<WcoDownload s={s} st={me.st} />} />
       <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} />
       <div role="tabpanel" className="min-w-0">
         {tab === "review" && (

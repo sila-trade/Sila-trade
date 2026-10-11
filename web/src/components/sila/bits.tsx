@@ -11,6 +11,7 @@ import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import type { Actor } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
+import { useMe } from "@/lib/sila/me";
 import { fmtDate, kwDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
@@ -184,8 +185,10 @@ export function questionTag(s: Shipment, st: State, it: ChecklistItem): Bi {
 /** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold or refused. */
 export function TrustMark({ org, className }: { org?: Org; className?: string }) {
   const { L } = useT();
+  const me = useMe();
   const status = kybStatus(org);
-  if (!org || status === "verified") return null;
+  // how far Sila's own verification of a company has got is for the companies dealing with it, not customs or an agency
+  if (!org || status === "verified" || me?.ws === "customs" || me?.ws === "agency") return null;
   return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" || status === "refused" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 

@@ -127,7 +127,8 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
   const groups = byDocument(checks);
   const wrong = groups.filter((g) => worst(g) === "fail" || worst(g) === "warn");
   const coming = groups.filter((g) => worst(g) === "pending");
-  const fine = groups.filter((g) => worst(g) === "pass");
+  // the documents in order (the goods themselves only say something when something is wrong with them)
+  const fine = groups.filter((g) => worst(g) === "pass" && !!g.doc);
   const asked = (g: About) => s.customs.questions.find((q) => q.org === me.org.id && q.state === "open" && q.type === g.doc);
   const toAsk = wrong.filter((g) => g.doc && !asked(g));
   const askAll = () => {
@@ -165,7 +166,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
       {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{tx("Not sent yet: ", "لم تُرسل بعد: ")}{names(coming)}</span></p>}
       {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{tx("In order: ", "سليمة: ")}{names(fine)}</span></p>}
       {toAsk.length > 0 && <button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for a corrected ${lowerFirst(L(toAsk[0].name))}`, `اطلب ${L(toAsk[0].name)} مصحّحة`) : tx(`Ask for the ${toAsk.length} corrections`, `اطلب التصحيحات (${toAsk.length})`)}</button>}
-      <More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>
+      <div><More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More></div>
     </div>
   );
 }
@@ -267,7 +268,8 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   // Sila's suggestion, ready to confirm in one press; choosing another opens the choices
   const [choosing, setChoosing] = useState(!hint || !!side?.plan);
   const booking = needsBooking(me.org.id, path);
-  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org.id, p) ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
+  // the plan stands without a day: the day is added once the arrival date is known
+  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org.id, p) && day ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
   if (hint && !choosing) {
     const book = needsBooking(me.org.id, hint.path);
     return (
@@ -275,10 +277,10 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         <div className="rounded-xl bg-accent-soft px-3 py-2.5">
           <div className="font-medium text-fg">{L(pathName(me.org.id, hint.path))}</div>
           <div className="text-muted">{tx("Sila suggests it", "تقترحها صلة")}: {L(hint.why)}</div>
-          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(`${day}T09:00:00+03:00`, lang)} · {L(places[place])}</> : tx("The day is set once the arrival date is known", "يُحدّد اليوم عند معرفة موعد الوصول")}</div>}
+          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(`${day}T09:00:00+03:00`, lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button disabled={book && !day} onClick={() => save(hint.path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Confirm the plan", "أكّد الخطة")}</button>
+          <button onClick={() => save(hint.path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Confirm the plan", "أكّد الخطة")}</button>
           <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Choose another", "اختر غيرها")}</button>
         </div>
       </div>
@@ -304,7 +306,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button disabled={booking && !day} onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
+        <button onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
         {(onCancel || (hint && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
       </div>
     </div>
