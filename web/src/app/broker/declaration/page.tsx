@@ -5,7 +5,7 @@ import { flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
@@ -23,7 +23,9 @@ import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/
 import type { Doc } from "@/lib/sila/types";
 import { unitIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
-import { useFileById } from "@/lib/live/state";
+import { uploadChosen, useFileById } from "@/lib/live/state";
+import { api } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
 import { TermHelp } from "@/components/sila/explain";
 
 function CopyBtn({ value }: { value: string }) {
@@ -51,6 +53,19 @@ function Inner() {
   const tx = useTx();
   const [sign, setSign] = useState(false);
   const [filedNo, setFiledNo] = useState("");
+  // MicroClear's printout, when the broker takes the number from it: read here, kept on the file as the declaration
+  const [printout, setPrintout] = useState<{ name: string; size: number; sha256: string; mime: string } | null>(null);
+  const [readNote, setReadNote] = useState<"reading" | "read" | "none" | "failed" | null>(null);
+  const fromPrintout = async (fs: File[]) => {
+    if (!fs.length) return;
+    setReadNote("reading");
+    try {
+      const { up } = await uploadChosen(fs);
+      setPrintout(up);
+      const r = await api<{ number?: string }>("POST", "/api/reader/declaration", { sha256: up.sha256 });
+      if (r.number) { setFiledNo(r.number); setReadNote("read"); } else setReadNote("none");
+    } catch { setReadNote("failed"); }
+  };
 
   if (!me) return null;
   const st = me.st;
@@ -114,9 +129,20 @@ function Inner() {
       body: <>
         <p className="text-muted">{tx(`In MicroClear, key the values below and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
-        <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim()); }} className="mt-3 space-y-2 border-t border-line pt-3">
+        <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
           <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in MicroClear", "رقم البيان المؤقت في مايكروكلير")}</label>
           <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
+          {LIVE && <>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
+              <FileUp className="size-4" />{printout ? tx(`Printout: ${printout.name}`, `المطبوع: ${printout.name}`) : tx("Or take it from MicroClear's printout", "أو خذه من مطبوع مايكروكلير")}
+              <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
+            </label>
+            {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
+              readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
+              : readNote === "read" ? tx("Read from the printout: check it against MicroClear before you record it.", "قُرئ من المطبوع: طابقه مع مايكروكلير قبل التسجيل.")
+              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from MicroClear.", "لم تجد صلة الرقم عليه: اكتبه من مايكروكلير.")
+              : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتب الرقم بدلاً من ذلك.")}</p>}
+          </>}
           <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّل التقديم")}</button>
         </form>
       </>,

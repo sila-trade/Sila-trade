@@ -6,12 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  Inbox, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
+  Eye, Inbox, Landmark, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, Workflow, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
 import { LIVE, SHOWING } from "@/lib/mode";
 import { backToSila, currentMe, subscribeMe } from "@/lib/live/session";
+import { endPreview, usePreview } from "@/lib/live/preview";
 import { resetLiveState } from "@/lib/live/state";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -103,6 +104,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/admin/monitoring", label: b("Monitoring", "المراقبة"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
       { href: "/admin/reviews", label: LIVE ? b("Reading documents", "قراءة المستندات") : b("Uncertain reads", "قراءات غير مؤكدة"), icon: ListChecks, count: (me) => me.st.reviews.filter((r) => r.state === "open").length },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
+      // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
+      ...(LIVE ? [{ href: "/admin/desks", label: b("Customs and agencies", "الجمارك والجهات"), icon: Landmark }] : []),
     ] },
     { title: b("Platform", "المنصة"), items: [
       { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
@@ -282,6 +285,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
   const registering = (me.ws === "trade" || me.ws === "broker") && papersMissing(me.st, me.org.id).length > 0;
   // then Sila verifies it: until it has, the company keeps to its papers, its team and its settings
+  const viewing = usePreview();
   const verifying = !registering && (me.ws === "trade" || me.ws === "broker") && awaitsVerification(me.st, me.org.id);
   const OWN = ["/trade/settings", "/trade/papers", "/broker/team", "/broker/papers"];
   const ownPages = OWN.some((p) => path === p || path.startsWith(p + "/"));
@@ -349,6 +353,13 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">
+          {viewing && (
+            <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sea-300/60 bg-sea-300/10 px-4 py-3 text-[13px]">
+              <Eye className="size-4 shrink-0 text-sea-600" />
+              <span className="min-w-0 flex-1">{lang === "ar" ? `تطّلع على مكتب ${viewing.orgName.ar} كما يراه ${viewing.name.ar}. للاطلاع فقط.` : `Viewing ${viewing.orgName.en}'s desk as ${viewing.name.en}. Read-only.`}</span>
+              <button onClick={endPreview} className="font-medium text-accent-text">{lang === "ar" ? "العودة إلى إدارة صلة" : "Back to Sila admin"}</button>
+            </div>
+          )}
           {verifying && ownPages && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />

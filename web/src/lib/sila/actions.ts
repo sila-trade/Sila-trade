@@ -2369,11 +2369,20 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
  * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
  * on Sila, with that reference. What customs decides on it (the duty, an inspection, the release) stays in MicroClear.
  */
-export function recordFiled(st: State, a: Actor, shipId: string, number: string) {
+export function recordFiled(st: State, a: Actor, shipId: string, number: string, printout?: DocFile) {
   const s = ship(st, shipId);
   needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
   s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now() };
+  // MicroClear's printout, when the broker took the number from it: kept on the file as the declaration
+  if (printout) {
+    const doc = readDocument(s, "DECL", a.org, a.person, now(), { source: "member" });
+    applyEntered(doc, { number: no } as Entered);
+    doc.fingerprint = printout.sha256 ?? digest(`${printout.name}|${printout.size}|${doc.id}`); doc.file = printout;
+    st.docs[doc.id] = doc;
+    s.docs.push(doc.id);
+    shareOwn(st, a, s, doc.id);
+  }
   addEvent(s, now(), b(`Filed in MicroClear · temporary declaration ${no}`, `قُدّم في مايكروكلير · البيان المؤقت ${no}`), nameOf(st, a));
   const broker = orgName(st, a.org);
   tellDeclarant(st, s, a.org, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`),

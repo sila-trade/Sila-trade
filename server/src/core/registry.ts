@@ -159,7 +159,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   returnItem: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
-  recordFiled: spec(t(id, z.string().trim().min(3).max(40)), onFile, { ws: ["broker"] }),
+  recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), onFile, { ws: ["broker"] }),
 
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),

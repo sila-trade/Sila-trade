@@ -6,7 +6,8 @@ import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { setEnv } from "../sila/env";
 import type { Bi } from "../i18n";
-import { api, ApiError, linkToken } from "./api";
+import { api, ApiError, linkToken, readHeaders } from "./api";
+import { preview } from "./preview";
 import { takeSignature } from "./sign";
 
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
@@ -77,7 +78,8 @@ const subscribeAnswered = (f: () => void) => { answeredSubs.add(f); return () =>
 
 function listen() {
   if (events || typeof EventSource === "undefined" || linkToken()) return;
-  events = new EventSource("/api/events");
+  // a header can't go with an event stream: the desk Sila's admin is viewing goes in the address
+  events = new EventSource(preview() ? `/api/events?preview=${encodeURIComponent(preview()!.person)}` : "/api/events");
   // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile
   events.addEventListener("changed", () => {
     if (fetching) { dirty = true; return; }
@@ -220,7 +222,7 @@ export async function uploadChosen(files: File[]): Promise<{ file: File; up: { n
   const pages = await Promise.all(files.map(async (f) => (await uploadFile(await asPage(f))).sha256));
   const r = await api<{ sha256: string; size: number; mime: string }>("POST", "/api/blobs/pages", { pages });
   const name = `${files.length} pages.pdf`;
-  const bytes = await fetch(`/api/blobs/${r.sha256}`, { credentials: "same-origin", headers: linkToken() ? { "x-sila-link": linkToken() } : {} }).then((x) => x.blob());
+  const bytes = await fetch(`/api/blobs/${r.sha256}`, { credentials: "same-origin", headers: readHeaders() }).then((x) => x.blob());
   return { file: new File([bytes], name, { type: "application/pdf" }), up: { name, size: r.size, sha256: r.sha256, mime: r.mime } };
 }
 

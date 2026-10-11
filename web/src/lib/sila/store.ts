@@ -9,6 +9,7 @@ import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE, SHOWING } from "../mode";
 import { setEnv } from "./env";
+import { preview } from "../live/preview";
 
 // The browser's side of the state. In the demo it is the whole world, kept in this browser. In live mode it is the
 // viewer's slice from the server (live.ts installs the transport): each action runs here first for instant feedback,
@@ -114,8 +115,16 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
  * Run an action on this browser's copy. In live mode it also goes to the server, and the promise resolves with the
  * server's answer; in the demo it resolves with the local one.
  */
+/** Commands that only record a view or a read. */
+const QUIET = new Set<string>(["openedLink", "viewPack", "viewAgencyFile", "readMessages", "markRead"]);
+
 function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Out<N> | undefined> {
   if (LIVE && !transport) return Promise.resolve(undefined);
+  // Sila's admin viewing a customs or agency desk: nothing is done from it (what only marks a read is let go quietly)
+  if (LIVE && preview()) {
+    if (!QUIET.has(name)) reportProblem({ en: "You're viewing this desk as its officer: acting stays with them.", ar: "تطّلع على هذا المكتب كما يراه موظفه، والتصرّف يبقى له." });
+    return Promise.resolve(undefined);
+  }
   const local = update((st) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args));
   // refused here: the server would refuse it too, so it isn't sent
   if (local.refused) return Promise.resolve(undefined);

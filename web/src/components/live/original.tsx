@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { linkToken } from "@/lib/live/api";
+import { readHeaders } from "@/lib/live/api";
 
 type Shown = { kind: "pages"; urls: string[] } | { kind: "none" };
 
@@ -17,8 +17,7 @@ export function Original({ sha256, fallback }: { sha256: string; fallback: React
     let gone = false;
     const urls: string[] = [];
     (async () => {
-      const link = linkToken();
-      const res = await fetch(`/api/blobs/${sha256}`, { credentials: "same-origin", headers: link ? { "x-sila-link": link } : {} });
+      const res = await fetch(`/api/blobs/${sha256}`, { credentials: "same-origin", headers: readHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       if (blob.type.startsWith("image/")) { urls.push(URL.createObjectURL(blob)); if (!gone) setShown({ kind: "pages", urls: [...urls] }); return; }

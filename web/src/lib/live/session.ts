@@ -3,6 +3,7 @@ import type { Bi } from "../i18n";
 import type { Ws } from "../sila/types";
 import { api, ApiError, setCsrf } from "./api";
 import { keepSignInAwake } from "./wake";
+import { clearPreview } from "./preview";
 
 // Who is signed in, from the server (/api/auth/me): the user, the seats they have (a person at a company), the seat in
 // use, and whether they have a second factor. People sign in at Keycloak (docs/adr/0015); the rest of the app reads
@@ -57,6 +58,7 @@ export async function chooseSeat(person: string) {
   await refreshMe();
 }
 export async function signOut() {
+  clearPreview();
   await api("POST", "/api/auth/logout").catch(() => {});
   me = null;
   emit();

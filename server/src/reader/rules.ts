@@ -685,3 +685,26 @@ const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
+
+// ---------------------------------------------------------------- a customs declaration's printout
+
+/** The labels a declaration's own number is printed under: the temporary number MicroClear gives on submission first. */
+const DECL_NO = /^((temporary |temp\.? |provisional )?(customs )?declaration (no|nr|number|#)\.?|(temp\.? )?dec\.? ?no\.?|رقم البيان( الجمركي)?( المؤقت)?|البيان( الجمركي)? المؤقت( رقم)?|رقم البيان المؤقت)$/;
+
+/**
+ * The declaration number on a printout of a filed declaration (MicroClear's page, saved or photographed): read by the
+ * same fixed rules as any document, for the broker to check before it is recorded. Nothing found reads as nothing.
+ */
+export async function readDeclarationNo(bytes: Buffer, ocr?: OcrConfig, fetcher?: typeof fetch): Promise<{ number?: string; conf?: number }> {
+  const t = await pdfText(bytes).catch(() => null);
+  let lines = t?.lines ?? [];
+  if (ocr && !hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) {
+    const o = await ocrText(ocr, bytes, undefined, fetcher).catch(() => null);
+    if (o) lines = o.lines;
+  }
+  const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
+  const no = labeled(rows, DECL_NO, false, reference) ?? labeled(rows, DECL_NO, true, reference);
+  const n = no?.s.split(/\s+/)[0].replace(/^[#:]+/, "").trim();
+  return n && /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(n) ? { number: n.toUpperCase(), conf: no!.conf } : {};
+}
+

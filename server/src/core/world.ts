@@ -48,6 +48,9 @@ export const REAL_ORG = (alias = "") => `(${alias}kind in ('trading', 'broker', 
 /** SQL: a customs or agency officer of the real world (made since, not by the simulation). */
 export const REAL_GOV_PERSON = (alias = "") => `(${alias}org in (select id from orgs where kind in ('customs', 'agency')) and (${alias}data->>'sim') is distinct from 'true'
   and ${alias}created_at >= (select real_since from sila_simulation where id = 1))`;
+/** SQL: a customs or agency officer of the real world, also where no workflow simulation was ever started. */
+export const REAL_DESK = (alias = "") => `(${alias}org in (select id from orgs where kind in ('customs', 'agency')) and (${alias}data->>'sim') is distinct from 'true'${
+  since ? ` and ${alias}created_at >= '${since.toISOString()}'::timestamptz` : ""})`;
 /** SQL: a government body's officer of the real world (made since, not by the simulation), or one of Sila's own people. */
 export const REAL_OFFICER = (alias = "") => `(${alias}org in (select id from orgs where kind in ('customs', 'agency', 'operator')) and (${alias}data->>'sim') is distinct from 'true'
   and (${alias}created_at >= (select real_since from sila_simulation where id = 1) or ${alias}org in (select id from orgs where kind = 'operator')))`;

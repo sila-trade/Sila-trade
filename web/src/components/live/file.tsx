@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { FileText, LoaderCircle } from "lucide-react";
-import { linkToken } from "@/lib/live/api";
+import { readHeaders } from "@/lib/live/api";
 import { btn } from "../ui";
 
 /** Open the file a document came in as (live mode): fetched with the session or the link, shown in a new tab. */
@@ -11,8 +11,7 @@ export function OpenFile({ sha256, label }: { sha256: string; label: string }) {
     setBusy(true);
     const tab = window.open("", "_blank");
     try {
-      const link = linkToken();
-      const res = await fetch(`/api/blobs/${sha256}`, { credentials: "same-origin", headers: link ? { "x-sila-link": link } : {} });
+      const res = await fetch(`/api/blobs/${sha256}`, { credentials: "same-origin", headers: readHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const url = URL.createObjectURL(await res.blob());
       if (tab) tab.location.href = url; else window.location.href = url;
