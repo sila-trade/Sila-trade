@@ -1,3 +1,4 @@
+import { REAL_DESK } from "../core/world";
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { briefOf, monthBefore, monthOf, sharedIn } from "@core/brief";
@@ -27,7 +28,7 @@ export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal 
     if ((await pool.query("select 1 from briefs where id = $1", [id])).rowCount) continue;
     const head = (await pool.query<{ id: string; org: string }>(
       `select p.id, p.org from people p join orgs o on o.id = p.org
-        where o.kind = 'customs' and (p.data->>'admin')::boolean and p.data->>'left' is null and p.data->>'post' = $1 order by p.id limit 1`, [post])).rows[0];
+        where o.kind = 'customs' and (p.data->>'admin')::boolean and p.data->>'left' is null and p.data->>'post' = $1 and ${REAL_DESK("p.")} order by p.id limit 1`, [post])).rows[0];
     if (!head) continue;
     const ids = (await pool.query<{ id: string }>(
       `select id from shipments where shared and post = $1

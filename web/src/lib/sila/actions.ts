@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
 import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, postConfig, simFile, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -19,7 +19,7 @@ import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -150,16 +150,29 @@ function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonl
 const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined) ?? b("—", "—");
 
 /**
+ * Customs and the agencies are in both worlds (docs/adr/0017), their officers in one or the other: what a file brings
+ * is for its own world's officers alone. The file's world is its importer's; undefined when there is no file to go by.
+ */
+export const fileWorld = (st: Pick<State, "orgs" | "shipments">, shipment?: string): boolean | undefined => {
+  const s = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
+  return s ? !!st.orgs[s.importer]?.sim : undefined;
+};
+const inBothWorlds = (st: Pick<State, "orgs">, org: string) => st.orgs[org]?.kind === "customs" || st.orgs[org]?.kind === "agency";
+/** A notice's world at a government body: the file it links to, or the person it is for. */
+export const noticeWorld = (st: Pick<State, "orgs" | "shipments" | "people">, n: Pick<Notice, "sim" | "href" | "person" | "file">): boolean | undefined =>
+  n.sim ?? fileWorld(st, n.file ?? n.href.match(/[?&]id=([^&]+)/)?.[1]) ?? (n.person && st.people[n.person] ? !!st.people[n.person].sim : undefined);
+
+/**
  * Tell a company something. Importers, brokers, customs and Sila read it in their workspace; when it is something to
  * act on or to know at once (`mail`, its e-mail in mail.ts), the people it is for get it by e-mail too, and the day's
  * e-mail leaves it out. A supplier, forwarder, shipping agent or bank has no workspace: Sila e-mails them, with the
  * link to their request for that file, and keeps a record of the e-mail on the file.
  */
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[]; file?: string; world?: boolean }) {
   // a company Sila removed hears nothing more
   if (st.orgs[org]?.removed) return;
-  // the shipment it is about, when the link is to one (a link to a client or a company is not)
-  const id = href.match(/[?&]id=([^&]+)/)?.[1];
+  // the shipment it is about, when the link is to one (a link to a client or a company is not), or named apart
+  const id = to?.file ?? href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
@@ -171,16 +184,19 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     return;
   }
   const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
-  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
+  // at customs or an agency, a file of the simulation is its officers' alone, and a real file the real officers'
+  const sim = inBothWorlds(st, org) ? to?.world ?? fileWorld(st, shipment) ?? (to?.person && st.people[to.person] ? !!st.people[to.person].sim : undefined) : undefined;
+  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}), ...(sim !== undefined ? { sim } : {}), ...(to?.file ? { file: to.file } : {}) };
   st.notices.unshift(n);
-  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) n.mailed = true;
+  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to, sim)) n.mailed = true;
 }
 /**
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
-function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }) {
-  const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
+function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }, sim?: boolean) {
+  const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post)
+    && (sim === undefined || !!p.sim === sim));
   for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}) });
   return people.length > 0;
 }
@@ -204,8 +220,10 @@ export function openedLink(st: State, a: Actor, token: string) {
 }
 function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
+  // done in the workflow simulation: by one of its parties, or one of its officers at customs or an agency
+  const sim = !!st.people[a.person]?.sim || !!st.orgs[a.org]?.sim;
   // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
-  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : org, what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
+  st.audit.unshift({ ...(sim ? { sim: true as const } : {}), id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : org, what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -353,7 +371,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
   // lading names
   if (d.mode === "sea" && d.forwarder && st.orgs[d.forwarder]?.country === "KW") s.agent = d.forwarder;
-  s.checklist = buildChecklist(s, rulesAt(st, s.post));
+  s.checklist = buildChecklist(s, rulesAt(st, s.post, simFile(st, s)));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
   for (const it of s.checklist) {
@@ -1437,7 +1455,7 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
   addEvent(s, now(), shared ? b("Sent to customs", "أُرسل إلى الجمارك") : b("Withdrawn from customs", "سُحب من الجمارك"), nameOf(st, a));
   if (shared) notify(st, "customs", "kgac", b("New file sent in", "ملف جديد مرسل"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
-  else notify(st, "customs", "kgac", b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file; it no longer shows at the post.`, `سحبت ${orgName(st, a.org).ar} الملف، ولم يعد يظهر في المركز.`), "/customs/", { post: s.post, mail: "customs_file" });
+  else notify(st, "customs", "kgac", b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file; it no longer shows at the post.`, `سحبت ${orgName(st, a.org).ar} الملف، ولم يعد يظهر في المركز.`), "/customs/", { post: s.post, mail: "customs_file", file: s.id });
   if (shared) tellAgencies(st, s);
   audit(st, a, wsOf(st, a.org), shared ? b(`Sent ${s.id} to customs`, `أرسل ${s.id} إلى الجمارك`) : b(`Withdrew ${s.id} from customs`, `سحب ${s.id} من الجمارك`));
 }
@@ -2491,7 +2509,8 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
   const where = POSTS[post].name;
   for (const p of Object.values(st.people)) {
-    if (!customs || p.org !== customs.id || !isAdmin(p) || (p.post && p.post !== post)) continue;
+    // the brief is made from the real world's files, for its heads (ops/briefs.ts)
+    if (!customs || p.org !== customs.id || !isAdmin(p) || p.sim || (p.post && p.post !== post)) continue;
     notify(st, "customs", customs.id, b(`Integrity brief for ${monthName(month)}`, `تقرير النزاهة لشهر ${monthName(month, "ar")}`),
       b(`${where.en}: ${figures.files} file${figures.files === 1 ? "" : "s"} sent in during the month, ${figures.caught} problem${figures.caught === 1 ? "" : "s"} caught.`,
         `${where.ar}: ${arN(figures.files, ["ملف واحد أُرسل", "ملفان أُرسلا", "ملفات أُرسلت", "ملفاً أُرسلت"])} خلال الشهر، و${arN(figures.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}.`), "/customs/brief/#months", { post: p.post, person: p.id });
@@ -2654,13 +2673,15 @@ export function sendDigests(st: State, _a: Actor) {
   for (const p of Object.values(st.people)) {
     if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org)) continue;
     const ws = wsOf(st, p.org);
+    // at customs or an agency, the officer's own world only (a file of the simulation is its officers')
+    const ofWorld = (sim?: boolean) => !inBothWorlds(st, p.org) || sim === undefined || sim === !!p.sim;
     const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && (!p.digestAt || n.at > p.digestAt)
-      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
+      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post) && ofWorld(noticeWorld(st, n)));
     const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
     if (ws === "customs" && p.digest && p.post) {
-      const notice = (st.posts[p.post]?.notice ?? 3) * DAY;
-      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY).length;
+      const notice = (postConfig(st, p.post, !!p.sim)?.notice ?? 3) * DAY;
+      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY && ofWorld(fileWorld(st, s.id))).length;
       if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${notice / DAY} days`, `يصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${arDaysOf(notice / DAY)} القادمة: ${arFiles(coming)}`));
     }
     if (!lines.length) continue;
@@ -2682,18 +2703,23 @@ export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "
 export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: number; off?: string[] }) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = st.posts[post] ?? { notice: 3, off: [] };
-  st.posts[post] = { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) };
+  const cur = postConfig(st, post, !!by.sim) ?? { notice: 3, off: [] };
+  putPostConfig(st, post, !!by.sim, { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) });
+}
+/** A post's settings in the head's own world: the workflow simulation's stay apart from the real post's. */
+function putPostConfig(st: State, post: string, sim: boolean, c: Omit<PostConfig, "sim">) {
+  const was = st.posts[post];
+  st.posts[post] = sim ? { ...(was ?? { notice: c.notice, off: [] }), sim: c } : { ...c, ...(was?.sim ? { sim: was.sim } : {}) };
 }
 
 /** The head signs the post's document rules: the rules on at that moment are the ones that apply to new files there. */
 export function approvePostRules(st: State, a: Actor, post: string) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = st.posts[post] ?? { notice: 3, off: [] };
+  const cur = postConfig(st, post, !!by.sim) ?? { notice: 3, off: [] };
   // the rules that apply at this post: active, not turned off, and for its mode of transport
   const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
-  st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
+  putPostConfig(st, post, !!by.sim, { ...cur, approved: { at: now(), by: a.person, rules } });
   audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}، والإشعار قبل ${arDaysOf(cur.notice)})`), post);
 }
 
@@ -2846,7 +2872,7 @@ export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | 
   need(m.hs, "no_product", "Give the product's HS code", "أدخل رمز المنتج");
   // the code is a heading or subheading of Kuwait's tariff, so the measure reaches the files whose goods fall under it
   need(codeName(m.hs) !== null, "hs_not_in_tariff", "No line of Kuwait's tariff falls under that code", "لا يندرج تحت هذا الرمز أي بند في التعرفة الكويتية");
-  const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now() };
+  const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now(), ...(st.people[a.person]?.sim ? { sim: true as const } : {}) };
   st.measures = [...(st.measures ?? []), measure];
   const what = measureText(st, measure);
   // everyone with a shared file the measure covers hears of it
@@ -2859,7 +2885,7 @@ export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | 
 
 /** The agency lifted a measure in its own system. */
 export function liftMeasure(st: State, a: Actor, id: string) {
-  const m = st.measures?.find((x) => x.id === id && x.org === a.org);
+  const m = st.measures?.find((x) => x.id === id && x.org === a.org && (x.sim ?? !!st.people[x.by]?.sim) === !!st.people[a.person]?.sim);
   need(m, "no_measure", "There is no such measure of your agency", "لا يوجد هذا الإجراء لدى جهتكم");
   if (m.lifted) return;
   m.lifted = { by: a.person, at: now() };
@@ -3520,14 +3546,16 @@ export function publishRules(st: State, a: Actor) {
   }
   // a new rule waits at a post whose head signed before it: the post hears it has rules to sign
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
-  for (const [p, c] of Object.entries(st.posts)) {
-    if (!customs || !c.approved || !POSTS[p]) continue;
+  for (const [p, sim] of Object.keys(st.posts).flatMap((p) => [[p, false], [p, true]] as const)) {
+    // each world's head signs their own post's rules
+    const c = postConfig(st, p, sim);
+    if (!customs || !c?.approved || !POSTS[p]) continue;
     const waiting = added.map((id) => st.rules.find((r) => r.id === id)!).filter((r) => r.active && postRule(r) && !c.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[p].mode)));
     if (!waiting.length) continue;
     const names = waiting.map((r) => r.label ?? DOC[r.type].name);
     notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
       b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} to new files at ${POSTS[p].name.en} once the post's rules are signed again.`,
-        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", { post: p });
+        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", { post: p, world: sim });
   }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
@@ -3635,8 +3663,11 @@ export const unreadFor = (st: State, org: string, shipment?: string) =>
 const forPerson = (n: Notice, ws: Ws, org: string, person?: Person) =>
   n.ws === ws && n.org === org && (!n.person || n.person === person?.id) && (!n.post || !person?.post || n.post === person.post);
 export function markRead(st: State, a: Actor, ws: Ws) {
-  for (const n of st.notices) if (forPerson(n, ws, a.org, st.people[a.person])) n.read = true;
+  const p = st.people[a.person];
+  // at customs or an agency, the officer's own world's notices only: the other world's stay as they are
+  for (const n of st.notices) if (forPerson(n, ws, a.org, p) && (!inBothWorlds(st, a.org) || ofWorldOf(noticeWorld(st, n), p))) n.read = true;
 }
+const ofWorldOf = (w: boolean | undefined, p?: Person) => w === undefined || w === !!p?.sim;
 export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person));
 
 // ------------------------------------------------------------------ the command list

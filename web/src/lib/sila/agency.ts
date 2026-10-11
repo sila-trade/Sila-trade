@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN } from "../i18n";
-import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
+import { DAY, docOf, isDeclared, landIn, RELEASED_BY, simFile } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { lineOf } from "./tariff";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
@@ -165,9 +165,10 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
 }
 
 /** The measures in force on a file's goods: their product, from their origin (or that supplier). */
-export function measuresFor(st: Pick<State, "docs" | "measures">, s: Shipment, org?: string): Measure[] {
+export function measuresFor(st: Pick<State, "docs" | "measures"> & Partial<Pick<State, "orgs" | "people">>, s: Shipment, org?: string): Measure[] {
   const lines = linesOf(st, s);
-  return (st.measures ?? []).filter((m) => !m.lifted && (!org || m.org === org) && (!m.exporter || m.exporter === s.exporter)
+  // a measure of the workflow simulation's reaches its files alone, and a real one the real files
+  return (st.measures ?? []).filter((m) => !m.lifted && (!org || m.org === org) && (!m.exporter || m.exporter === s.exporter) && (m.sim ?? !!st.people?.[m.by]?.sim) === simFile(st, s)
     && lines.some((l) => hs6(l.hs).startsWith(m.hs) && (!m.country || m.country === l.origin)));
 }
 

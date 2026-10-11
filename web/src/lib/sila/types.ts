@@ -162,7 +162,9 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
  */
 export type Brief = { id: string; post: string; month: string; at: string; figures: import("./brief").BriefFigures; pdf: { sha256: string; size: number; pages: number } };
 
-export type PostConfig = { notice: number; off: string[]; approved?: { at: string; by: string; rules: string[] } };
+export type PostConfig = { notice: number; off: string[]; approved?: { at: string; by: string; rules: string[] };
+  /** the workflow simulation's own settings for the post, set by its officers (the rest is the real world's) */
+  sim?: Omit<PostConfig, "sim"> };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
@@ -687,6 +689,10 @@ export type Rule = {
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
+  /** at customs or an agency (in both worlds): the world it belongs to, true for the workflow simulation's */
+  sim?: boolean;
+  /** the file it is about, when its link doesn't go to the file (one withdrawn from customs) */
+  file?: string;
   /** e-mailed when it happened, so the day's e-mail leaves it out */
   mailed?: true };
 
@@ -708,7 +714,9 @@ export type Message = {
 
 /** `post`: for customs, the post it concerns (the file's post, or the officer's), so each head sees their own. */
 /** `org`: the company that acted (absent on entries from before it was kept). */
-export type AuditEntry = { id?: string; at: string; who: Bi; what: Bi; ws: Ws; org?: string; post?: string };
+export type AuditEntry = { id?: string; at: string; who: Bi; what: Bi; ws: Ws; org?: string; post?: string;
+  /** done in the workflow simulation (by one of its parties or officers): kept out of the real world's log */
+  sim?: true };
 
 export type State = {
   v: number;
@@ -836,6 +844,8 @@ export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; 
 export type Measure = {
   id: string; org: string; ref: string; hs: string; product: Bi; country?: string; exporter?: string;
   action: "ban" | "test"; hazard: Bi; since: string; by: string; lifted?: { by: string; at: string };
+  /** added by one of the workflow simulation's officers: it reaches the simulation's files alone */
+  sim?: true;
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */

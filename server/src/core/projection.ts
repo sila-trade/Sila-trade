@@ -5,7 +5,7 @@ import { seesDoc, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
-import { annotate, realSince, shared } from "./world";
+import { annotate, REAL_DESK, realSince, shared } from "./world";
 import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
@@ -67,7 +67,8 @@ export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] |
   if (v.kind !== "seat") return null;
   if (v.ws === "admin") return ["true", []];
   if (v.ws !== "customs") return null;
-  const head = (await q.query("select 1 from people where id = $1 and (data->>'admin')::boolean and data->>'left' is null", [v.person])).rowCount;
+  // the briefs are the real world's: made from its files for its heads (ops/briefs.ts)
+  const head = (await q.query(`select 1 from people where id = $1 and (data->>'admin')::boolean and data->>'left' is null and ${REAL_DESK()}`, [v.person])).rowCount;
   return head ? ["$1::text is null or post = $1", [v.post ?? null]] : null;
 }
 
@@ -94,6 +95,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   let files: Shipment[] = await rows(q, "shipments", `(${scope})${reach_}`, reach_ ? [...params, reach.files ?? []] : params, "order by opened_at desc");
   // the workflow simulation and the real world don't see each other: customs and the agencies see their own world's files
   const sim = admin ? null : await worldOf(q, v);
+  // the workflow simulation's settings for a post are its own world's (core/world.ts)
+  if (!admin && sim !== true) for (const c of Object.values(st.posts)) delete c.sim;
   if (sim !== null && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {
     const imps = (await rows<Org>(q, "orgs", "id = any($1)", [[...new Set(files.map((s) => s.importer))]]));
     const simImporter = new Set(imps.filter((o) => o.sim).map((o) => o.id));
@@ -175,11 +178,16 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   for (const p of people) {
-    // a government body's officers of the other world stay out of sight
-    if (!admin && sim !== null && p.org !== v.org && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator" && !!p.sim !== sim) continue;
+    // a government body's officers of the other world stay out of sight, the viewer's own colleagues included
+    if (!admin && sim !== null && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator" && !!p.sim !== sim) continue;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
+  // and so are the measures its agencies' officers added
+  const simPerson = new Map(people.map((p) => [p.id, !!p.sim] as const));
+  if (!admin && sim !== null) st.measures = (st.measures ?? []).filter((m) => (m.sim ?? simPerson.get(m.by) ?? false) === sim);
 
+  // customs and the agencies are in both worlds: what reached them from the other one stays out of sight
+  if (!admin && sim !== null && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) await ownWorldOnly(q, st, v.org, sim);
   // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
   st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view
@@ -198,6 +206,30 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
   for (const s of st.shipments) nameGoods(st, s);
   return viewFor(st, v.org);
+}
+
+/**
+ * At customs or an agency, the records of the viewer's own world only (docs/adr/0017): a notice, an e-mail or a message
+ * about a file goes by the file's world (its importer's); one for a person by theirs; a line of the log by who did it
+ * (marked when it was written, or, written before that, by the officer it names). What belongs to neither stays.
+ */
+async function ownWorldOnly(q: Q, st: State, org: string, sim: boolean) {
+  const idOf = (href?: string) => href?.match(/[?&]id=([^&]+)/)?.[1];
+  const ids = [...new Set([...st.notices.map((n) => n.file ?? idOf(n.href)), ...st.mails.map((m) => m.shipment), ...st.messages.map((m) => m.shipment)].filter((x): x is string => !!x))];
+  const files = new Map<string, boolean>();
+  if (ids.length) for (const r of (await q.query<{ id: string; data: Org; created_at: Date }>("select s.id, o.data, o.created_at from shipments s join orgs o on o.id = s.importer where s.id = any($1)", [ids])).rows)
+    files.set(r.id, !!annotate("orgs", r.data, r.created_at).sim);
+  const officers = await rows<Person>(q, "people", "org = $1", [org]);
+  const people = new Map(officers.map((p) => [p.id, !!p.sim] as const));
+  const named = officers.map((p) => [`${p.name.en} (`, !!p.sim] as const);
+  const mine = (w: boolean | undefined) => w === undefined || w === sim;
+  st.notices = st.notices.filter((n) => mine(n.sim ? true : files.get(n.file ?? idOf(n.href) ?? "") ?? (n.person ? people.get(n.person) : undefined)));
+  st.mails = st.mails.filter((m) => mine(m.person && people.has(m.person) ? people.get(m.person) : m.shipment ? files.get(m.shipment) : undefined));
+  st.messages = st.messages.filter((m) => {
+    const other = st.orgs[m.from === org ? m.to : m.from];
+    return m.shipment ? mine(files.get(m.shipment)) : !!other && mine(shared(other) ? undefined : !!other.sim);
+  });
+  st.audit = st.audit.filter((e) => mine(e.sim ? true : named.find(([n]) => e.who.en.startsWith(n))?.[1]));
 }
 
 /**

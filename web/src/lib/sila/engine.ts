@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, PostConfig, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 import { kwDay, kwDays } from "../format";
 
@@ -99,12 +99,26 @@ export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
   [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
 
+/** A file of the workflow simulation: its importer's (docs/adr/0017). */
+export const simFile = (st: Partial<Pick<State, "orgs">>, s: Pick<Shipment, "importer">) => !!st.orgs?.[s.importer]?.sim;
+/**
+ * A post's settings in one world: the real world's are the post's own, the workflow simulation's are kept apart under
+ * `sim`, and until its officers set any, it starts from the post's notice with every rule on.
+ */
+export function postConfig(st: Pick<State, "posts">, post: string, sim = false): PostConfig | undefined {
+  const c = st.posts?.[post];
+  if (!c) return undefined;
+  if (sim) return c.sim ?? { notice: c.notice, off: [] };
+  const { sim: _, ...real } = c;
+  return real;
+}
+
 /**
  * The rules that apply at a customs post: the post's head can turn off a rule beyond the baseline the law requires
  * everywhere, and a rule Sila added after the head's last approval waits for the next one.
  */
-export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[] {
-  const c = st.posts?.[post];
+export function rulesAt(st: Pick<State, "rules" | "posts">, post: string, sim = false): Rule[] {
+  const c = postConfig(st, post, sim);
   if (!c) return st.rules;
   return st.rules.filter((r) => !postRule(r) || (!c.off.includes(r.id) && (!c.approved || c.approved.rules.includes(r.id))));
 }
@@ -177,7 +191,7 @@ export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
   else s.goods = goodsName(kw);
 }
 
-export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+export function retariff(st: Pick<State, "docs" | "rules" | "posts"> & Partial<Pick<State, "orgs">>, s: Shipment, rules: Rule[] = rulesAt(st, s.post, simFile(st, s))) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const inv = docOf(st, s, "INV");
@@ -215,7 +229,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
  * The documents the delivery terms call for (the freight invoice under E and F terms): added when the terms come to call
  * for one, and dropped while still unsent when they no longer do. Before the declaration only.
  */
-export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+export function reterms(st: Pick<State, "rules" | "posts"> & Partial<Pick<State, "orgs">>, s: Shipment, rules: Rule[] = rulesAt(st, s.post, simFile(st, s))) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const want = rules.filter((r) => r.layer === "terms" && ruleApplies(r, s));
