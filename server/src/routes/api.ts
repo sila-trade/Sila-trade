@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -23,6 +23,7 @@ import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
+import { removeCompanies } from "../ops/remove-companies";
 import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 
@@ -100,6 +101,25 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const orgs = [...new Map(rows.map((r) => [r.o.id, r.o])).values()];
     return { desks: orgs.map((o) => ({ org: { id: o.id, name: o.name, short: o.short, kind: o.kind },
       people: rows.filter((r) => r.o.id === o.id).map(({ p }) => ({ id: p.id, name: p.name, role: p.role, post: p.post ?? null, admin: !!p.admin })) })) };
+  });
+
+  // Sila's admin takes companies out for good, test companies made up on a deployment with real ones
+  // (ops/remove-companies.ts): `preview` says what would go and changes nothing
+  route("POST", "/api/admin/companies/remove", async (req) => {
+    const w = await who(pool, config, req, { write: true });
+    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const b = z.object({ orgs: z.array(z.string().max(60)).min(1).max(100), preview: z.boolean() }).strict().safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const r = await removeCompanies(pool, config, { orgs: b.data.orgs, by: w.caller.actor, preview: b.data.preview || undefined });
+    if (r.anomalies.length) return { ...r, refused: "tied_to_other_companies" };
+    if (!b.data.preview) {
+      const id = `AU-${randomUUID()}`, at = new Date().toISOString(), names = r.orgs.map((o) => o.name).join(", ");
+      const entry = { id, at, who: { en: `${w.person.name.en} (${w.org.short.en})`, ar: `${w.person.name.ar} (${w.org.short.ar})` },
+        what: { en: `Removed for good: ${names}`, ar: `أزال نهائياً: ${names}` }, ws: "admin", org: w.org.id };
+      await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, w.org.id, entry]);
+      bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [...r.files, ...r.released] });
+    }
+    return r;
   });
 
   // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)

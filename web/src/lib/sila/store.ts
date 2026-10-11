@@ -288,6 +288,7 @@ export const resolveReview = (a: Actor, ...args: Args<"resolveReview">) => { com
 export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => { command("suspendOrg", a, ...args); };
 export const removeOrg = (a: Actor, ...args: Args<"removeOrg">) => { command("removeOrg", a, ...args); };
 export const removePersonAt = (a: Actor, ...args: Args<"removePersonAt">) => { command("removePersonAt", a, ...args); };
+export const renamePersonAt = (a: Actor, ...args: Args<"renamePersonAt">) => { command("renamePersonAt", a, ...args); };
 export const editOrg = (a: Actor, ...args: Args<"editOrg">) => { command("editOrg", a, ...args); };
 export const addRule = (a: Actor, ...args: Args<"addRule">) => { command("addRule", a, ...args); };
 export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => { command("toggleRule", a, ...args); };

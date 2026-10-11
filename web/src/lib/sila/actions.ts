@@ -2291,6 +2291,16 @@ export function removePersonAt(st: State, a: Actor, org: string, personId: strin
   audit(st, a, "admin", b(`Removed ${p.name.en}'s access at ${o.short.en}`, `ألغى صلاحية ${p.name.ar} في ${o.short.ar}`), p.post);
 }
 
+/** Sila corrects the name of someone it added at customs, an agency, a line or a bank. */
+export function renamePersonAt(st: State, a: Actor, org: string, personId: string, name: Bi) {
+  need(canRemovePersonAt(st, a, org, personId), "not_yours", "Sila names only the people it added at customs, the agencies, lines and banks", "لا تسمّي صلة إلا من أضافتهم في الجمارك والجهات والخطوط والبنوك");
+  const en = name.en.trim(), ar = name.ar.trim() || en;
+  need(en, "no_name", "Give the name", "أدخل الاسم");
+  const p = st.people[personId], o = st.orgs[org], was = p.name;
+  p.name = { en, ar };
+  audit(st, a, "admin", b(`Renamed ${was.en} to ${en} at ${o.short.en}`, `غيّر اسم ${was.ar} إلى ${ar} في ${o.short.ar}`), p.post);
+}
+
 export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email: string; country: string; city?: string };
 
 /**
@@ -3628,7 +3638,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
