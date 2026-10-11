@@ -116,7 +116,8 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         <span className="text-[12px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}</span>
       </div>
       <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
-        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @3xl:block">{rel(s.eta, lang)}</span>
+        {s.eta ? <><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @3xl:block">{rel(s.eta, lang)}</span></>
+          : <span className="text-[12px] text-muted">{tx("Arrival not known yet", "الوصول غير معروف بعد")}</span>}
       </div>
      </div>
     </Link>
