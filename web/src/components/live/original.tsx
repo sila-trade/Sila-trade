@@ -23,7 +23,8 @@ export function Original({ sha256, fallback }: { sha256: string; fallback: React
       const blob = await res.blob();
       if (blob.type.startsWith("image/")) { urls.push(URL.createObjectURL(blob)); if (!gone) setShown({ kind: "pages", urls: [...urls] }); return; }
       if (blob.type !== "application/pdf") throw new Error(blob.type);
-      const pdfjs = await import("pdfjs-dist");
+      // the build for browsers of the last few years (the current one needs features only the newest have)
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
       // no WebAssembly: the app's content policy runs none (pdf.js decodes in script instead)
       const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), useWasm: false });

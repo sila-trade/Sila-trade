@@ -5,5 +5,5 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const from = path.join(here, "..", "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs");
+const from = path.join(here, "..", "node_modules", "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs");
 fs.copyFileSync(from, path.join(here, "..", "public", "pdf.worker.min.js"));
