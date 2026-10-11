@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, invoiceCurrency, land, landIn, leavesFrom, originClaim, stage, cmpDate } from "@/lib/sila/engine";
+import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, leavesFrom, originClaim, stage, cmpDate } from "@/lib/sila/engine";
+import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
 import { ATTENTION_RANK, attentionOf, cifUplift, signalsOf } from "@/lib/sila/signals";
@@ -28,7 +29,15 @@ export const postOf = (me: Me) => postsOf(me)[0];
 
 export { sharedAt };
 
-export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
+/**
+ * A file customs and the agencies still work on, from when it is shared: until it is declared, and once its declaration
+ * is approved or filed in MicroClear, until its goods arrive (customs' audit and the agencies' release begin with the
+ * declaration; after arrival the file is under Arrived). A declared file with no arrival date yet stays.
+ */
+export const isOpenForCustoms = (s: Shipment) => {
+  if (stage(s) === "cancelled" || s.declaration.state === "released") return false;
+  return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
+};
 
 /** Files in the order an officer should look at them: most signals first, then the soonest arrival. */
 export const byAttention = (st: State, now: number) => (a: Shipment, c: Shipment) =>
@@ -95,6 +104,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
             {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
           </div>
           <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
+          {(s.declaration.tempNo || s.declaration.finalNo) && <div className="mt-0.5 text-[12px] text-muted">{lang === "ar" ? "مايكروكلير" : "MicroClear"} <span className="ltr font-mono text-fg">{s.declaration.finalNo ?? s.declaration.tempNo}</span></div>}
         </div>
         <Attention s={s} st={st} brief />
         <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24">{s.eta ? <><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></> : <span className="text-muted">{lang === "ar" ? "الوصول غير معروف بعد" : "Arrival not known yet"}</span>}</span>
