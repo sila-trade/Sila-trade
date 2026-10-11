@@ -4,6 +4,7 @@ import { replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
+import { setEnv } from "../sila/env";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken } from "./api";
 import { takeSignature } from "./sign";
@@ -11,7 +12,7 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean };
 
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
@@ -23,7 +24,8 @@ const stateUrl = () => {
   const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; };
+// a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; setEnv({ sandbox: !!r.sandbox }); };
 
 let ready: Promise<void> | null = null;
 let loaded = false;

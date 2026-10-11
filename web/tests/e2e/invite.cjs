@@ -17,9 +17,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
     await as("trade", "gulf", "p-fatima");
     await p.goto(base + "/trade/partners/"); await p.waitForTimeout(900);
-    await p.getByRole("button", { name: /Your broker isn't on Sila\? Invite them/ }).click();
+    await p.getByRole("button", { name: /^Add (your|another) broker by their e-mail$/ }).click();
     await p.fill("#ib-name", "Al-Rayan Customs Brokerage"); await p.fill("#ib-email", "ops@alrayan-brokers.com.kw");
-    await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(700);
+    await p.getByRole("button", { name: "Add the broker" }).click(); await p.waitForTimeout(700);
     const s = await st();
     const org = Object.values(s.orgs).find((o) => o.email === "ops@alrayan-brokers.com.kw");
     ok(org?.kind === "broker" && org.member === false, `${w}: the brokerage is on record, not on Sila yet`);

@@ -3,6 +3,7 @@ import { buildApp } from "./app";
 import { connect } from "./db/client";
 import { migrate } from "./db/migrate";
 import { installServerEnv, loadTariffFile, tariffPath } from "./core/env";
+import { setEnv } from "@core/env";
 import { Bus } from "./http/bus";
 import { dcsaFrom } from "./dcsa/pint";
 import { drainTransfers } from "./dcsa/worker";
@@ -35,6 +36,8 @@ import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
 
 const config = loadConfig();
 installServerEnv();
+// a sandbox lists Sila's test bank beside the licensed ones (core/banks.ts)
+if (sandboxOn(config)) setEnv({ sandbox: true });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);

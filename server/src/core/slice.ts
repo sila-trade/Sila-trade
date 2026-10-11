@@ -237,7 +237,9 @@ export class Slice {
     if (need.carrierCode) await this.orgs((await this.rows("orgs", "kind = 'carrier' and data->'carrier'->>'code' = $1", [need.carrierCode])).map((r) => r.id));
     for (const p of need.partyEmails ?? []) {
       const found = await this.rows("orgs", "kind = $1 and lower(email) = lower($2)", [p.kind, p.email]);
-      await this.orgs(found.map((r) => r.id));
+      // a brokerage on Sila is also found by the e-mail of someone working there
+      const at = p.kind === "broker" ? (await this.q.query<{ org: string }>("select org from people where lower(email) = lower($1) and not \"left\"", [p.email])).rows.map((r) => r.org) : [];
+      await this.orgs([...found.map((r) => r.id), ...at]);
     }
     if (need.requestTokenPlain) {
       const req = this.st.requests[0];

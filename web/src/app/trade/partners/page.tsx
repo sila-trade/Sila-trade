@@ -23,7 +23,8 @@ export default function Partners() {
   const { L, lang } = useT();
   const tx = useTx();
   const [pick, setPick] = useState("");
-  const [share, setShare] = useState(true);
+  // an appointment sends the importer's files to customs before arrival by default; its row turns that off
+  const share = true;
   const [sign, setSign] = useState(false);
   // a broker not on Sila yet: invited by e-mail to register
   const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
@@ -35,8 +36,8 @@ export default function Partners() {
   const st = me.st;
   const importer = me.org.profile === "importer";
   const mandates = st.mandates.filter((m) => m.importer === me.org.id);
-  // brokerages on Sila, verified or with their papers being checked (their documents show them as pending meanwhile)
-  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !mandates.some((m) => m.broker === o.id && m.state === "active"));
+  // a broker before (ended, or it declined), on Sila and not appointed or asked again since: appointed again from its row
+  const again = (broker: string) => !!st.orgs[broker]?.member && !st.orgs[broker].suspended && !mandates.some((m) => m.broker === broker && m.state !== "ended");
   const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter((o) => o && !o.removed);
 
@@ -76,6 +77,7 @@ export default function Partners() {
                           </label>
                         )}
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
+                        {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضه مجدداً")}</button>}
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
                           : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
@@ -85,7 +87,12 @@ export default function Partners() {
                 </ul>
               )}
               <div className="border-t border-line px-5 py-4">
-                {sent ? (
+                {sent && st.orgs[sent]?.member ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="min-w-0 flex-1 text-[13px] text-muted">{tx(`${L(st.orgs[sent].short)} is on Sila: sign their appointment.`, `${L(st.orgs[sent].short)} مسجّل في صلة: وقّع تفويضه.`)}</p>
+                    <button onClick={() => { setPick(sent); setSent(""); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+                  </div>
+                ) : sent ? (
                   <div className="space-y-2.5">
                     <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
@@ -94,23 +101,13 @@ export default function Partners() {
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
                     <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
+                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={async () => { const org = await inviteBroker(me.actor, invite.name, invite.email); setInvite(null); if (org) setSent(org); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضف المخلّص")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                   </div>
                 ) : (
-                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{tx("Your broker isn't on Sila? Invite them", "مخلّصك غير مسجّل في صلة؟ ادعُه")}</button>
+                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضف مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضف مخلّصك ببريده")}</button>
                 )}
               </div>
-              {brokers.length > 0 && (
-                <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
-                  <div className="min-w-[220px] flex-1">
-                    <div className="mb-2 text-[13px] font-semibold">{tx("Appoint a broker", "تفويض مخلّص")}</div>
-                    <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={tx("Licensed brokerage", "مكتب التخليص المرخّص")} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}{o.verified === "verified" ? "" : tx(" (papers being checked)", " (أوراقه قيد التحقق)")}</option>)}</select>
-                  </div>
-                  <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send files to customs", "إرسال الملفات إلى الجمارك")}</label>
-                  <button disabled={!pick} onClick={() => setSign(true)} className={btn.primary}><Handshake className="size-4" />{tx("Sign appointment", "توقيع التفويض")}</button>
-                </div>
-              )}
             </Card>
           )}
           <Card>

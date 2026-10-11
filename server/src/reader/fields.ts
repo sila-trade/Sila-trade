@@ -12,7 +12,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium";
+  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -33,6 +33,7 @@ const F: Record<Scalar, Spec> = {
   pol: { type: "string", about: "the port or place of loading" },
   pod: { type: "string", about: "the port or place of discharge" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
+  producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
@@ -44,7 +45,7 @@ const F: Record<Scalar, Spec> = {
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
   packing: ["number", "date", "packages", "grossKg", "netKg"],
-  origin: ["number", "date", "issuingBody", "issuedIn", "legalised"],
+  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil"],
@@ -121,7 +122,7 @@ export type Outcome = { agreed: number; total: number; fields: Record<string, "a
  * corrected (it read something else) or missed (it read nothing); a field the reader read that the sender left out is
  * extra (not counted). Lines are compared by position.
  */
-export function compare(type: DocType, r: Reading, stated: Entered & { consigneeName?: string }): Outcome {
+export function compare(type: DocType, r: Reading, stated: Entered & { consigneeName?: string; producerName?: string }): Outcome {
   const kind = entryKind(type);
   const fields: Outcome["fields"] = {};
   if (!kind) return { agreed: 0, total: 0, fields };
@@ -133,7 +134,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
     fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
   };
   for (const k of SCALARS[kind]) {
-    if (k === "consigneeName") continue;
+    if (k === "consigneeName" || k === "producerName") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];
@@ -151,7 +152,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
 }
 
 /** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
-export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string }; doubt: string[] } {
+export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
   for (const [k, v] of Object.entries(r)) {
     if (k === "lines" || k === "covers" || !v) continue;

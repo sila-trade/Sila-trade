@@ -67,6 +67,17 @@ describe("the importer's exchange space with its bank", () => {
     COMMANDS.nameBank(st, imp, FILE, { name: "Industrial and Commercial Bank of China", email: "lc@kw.icbc.com.cn", country: "KW" });
   });
 
+  it("in a sandbox, Sila's test bank is listed and reached at any e-mail; never outside one", () => {
+    setEnv({ fabricate: false });
+    const test = { name: "Sila Test Bank", email: "lc-desk@mailbox.dev", country: "KW" };
+    expect(() => COMMANDS.nameBank(st, imp, FILE, test)).toThrow(expect.objectContaining({ code: "bank_not_licensed" }));
+    setEnv({ sandbox: true });
+    COMMANDS.nameBank(st, imp, FILE, test);
+    expect(st.orgs[file().bank!]?.email).toBe("lc-desk@mailbox.dev");
+    // a licensed bank still only at its own domain
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, { name: "Burgan Bank", email: "burgan.tf@gmail.com", country: "KW" }, [onFile(0)], [])).toThrow(expect.objectContaining({ code: "not_the_banks_email" }));
+  });
+
   it("is the importer's alone, for documents it sees and documents it owes", () => {
     const cr = onFile(0);
     expect(() => COMMANDS.shareWithBank(st, broker, FILE, BANK, [cr], [])).toThrow(expect.objectContaining({ code: "not_importer" }));

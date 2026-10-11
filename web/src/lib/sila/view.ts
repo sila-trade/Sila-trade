@@ -241,7 +241,9 @@ function releasedTo(st: State, org: string): State {
     const hide = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
     hiddenOn.set(s.id, hide);
     for (const id of docsOn(s)) (hide.has(id) ? hidden : seen).add(id);
-    const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org));
+    // the releases it made or received; the broker also those that went to customs and the agencies only (it files with
+    // them, and needn't send again what the importer sent them)
+    const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org) || (org === s.broker && r.to.every((t) => isGov(st, t))));
     const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
     const gov = isGov(st, org);
     // what passed with the banks is the sale's: anyone else reads that a step happened, not what it said

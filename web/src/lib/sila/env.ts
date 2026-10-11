@@ -27,6 +27,11 @@ export type Env = {
    * holds them all.
    */
   partial?: boolean;
+  /**
+   * A sandbox deployment, for trying Sila out (docs/adr/0017): it also lists Sila's test bank, whose link reaches any
+   * mailbox, so a bank's part can be played through. A production deployment never does.
+   */
+  sandbox?: boolean;
 };
 
 /**
@@ -53,6 +58,7 @@ let env: Env = DEFAULTS;
 
 /** Install the server's clock, identifiers and hash (or a test's). */
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
+export const inSandbox = () => !!env.sandbox;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

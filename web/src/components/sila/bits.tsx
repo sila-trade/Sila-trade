@@ -106,8 +106,9 @@ export function Journey({ s }: { s: Shipment }) {
   const steps: { label: string; when: string; done: boolean; late?: boolean }[] = [
     { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true },
     { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd) },
-    // here before the arrival date: the day the delivery order came in, which says so
-    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]?.at ?? s.eta : s.eta), done: arrived },
+    // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into
+    // the file when it states none)
+    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta), done: arrived },
     { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
   ];
   const cur = steps.findIndex((x) => !x.done);
@@ -166,8 +167,6 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
       : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
-  // with the importer, not released to this party: its heading says so
-  if (it.held && it.state !== "needs_correction") return null;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so
   if (it.state === "needs_correction" && it.returnedBy) return <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
   // an agency's release applied for: with the agency now, not waiting to be submitted

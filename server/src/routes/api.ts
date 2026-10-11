@@ -7,6 +7,7 @@ import { hit, hitBy, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
+import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification } from "@core/policy";
 import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief } from "@core/types";
@@ -90,7 +91,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const st = await run;
     reply.header("cache-control", "no-store");
     return {
-      state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer),
+      state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer), sandbox: sandboxOn(config) || undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
   });

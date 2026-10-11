@@ -11,7 +11,7 @@ import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } 
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { reviewOf, reviewSummary } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
-import { atBank, kwBank, reservedEmail } from "./banks";
+import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
@@ -1614,7 +1614,7 @@ function licensedBank(st: State, a: Actor, bank: string | NewParty) {
   need(!!licensed, "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
   // the bank's own mailbox: its link, and the code it signs with, go there and nowhere the importer chose (an address no
   // mailbox can have, as tests use, receives neither)
-  need(atBank(licensed!, email) || reservedEmail(email), "not_the_banks_email", `Use an e-mail address at the bank (${licensed!.domains[0]})`, `استخدم بريداً إلكترونياً لدى البنك (${licensed!.domains[0]})`);
+  need(atBank(licensed!, email) || reservedEmail(email) || licensed!.id === TEST_BANK.id, "not_the_banks_email", `Use an e-mail address at the bank (${licensed!.domains[0]})`, `استخدم بريداً إلكترونياً لدى البنك (${licensed!.domains[0]})`);
 }
 
 /** The bank's exchange space on the file: the open one, or a new one open for SPACE_DAYS. */
@@ -2031,10 +2031,24 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   need(name.trim() && email.includes("@"), "no_broker", "Give the brokerage's name and e-mail", "اذكر اسم مكتب التخليص وبريده الإلكتروني");
   const s = file ? ship(st, file) : undefined;
   need(!s || (s.importer === a.org && !s.broker && !s.cancelled), "has_broker", "Only your own file with no broker yet waits for a broker you invite", "لا ينتظر المخلّصَ المدعو إلا ملفك الذي لا مخلّص له بعد");
-  // the same brokerage, by its e-mail, is one record; one on Sila already is appointed, not invited
+  // the same brokerage, by its e-mail (its own, or on Sila, someone's working there), is one record
   const sim = simOf(st, a);
-  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && o.email.trim().toLowerCase() === email.trim().toLowerCase() && inWorld(o, sim));
-  need(!known?.member, "on_sila", "This brokerage is on Sila already: appoint it", "مكتب التخليص هذا في صلة بالفعل: فوّضه");
+  const mail = email.trim().toLowerCase();
+  const staff = new Set(Object.values(st.people).filter((p) => !p.left && p.email?.trim().toLowerCase() === mail).map((p) => p.org));
+  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && (o.email.trim().toLowerCase() === mail || (o.member && staff.has(o.id))) && inWorld(o, sim));
+  // one on Sila already becomes this importer's broker to appoint: its appointment waits for the importer's signature
+  if (known?.member) {
+    need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
+    need(!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state === "active"), "already_your_broker", "This brokerage is already your broker", "مكتب التخليص هذا مخلّصك بالفعل");
+    if (!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state !== "ended"))
+      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
+    audit(st, a, "trade", b(`Added ${known.name.en}, on Sila, as customs broker to appoint`, `أضاف ${known.name.ar}، المسجّل في صلة، مخلّصاً جمركياً للتفويض`));
+    if (s) {
+      s.awaitingBroker = known.id;
+      addEvent(s, now(), b(`Waiting for the appointment of ${known.short.en} to be signed`, `بانتظار توقيع تفويض ${known.short.ar}`), nameOf(st, a));
+    }
+    return known.id;
+  }
   const id = known?.id ?? newOrgId();
   const n = { en: name.trim(), ar: name.trim() };
   if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {}, ...world(sim) };

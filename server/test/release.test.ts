@@ -130,6 +130,10 @@ describe("who may release, and to whom", () => {
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [inv]);
     expect(file().customs.shared).toBe(true);
     expect(seesDoc(st, file(), CUSTOMS, inv)).toBe(true);
+    // the broker, sent it after customs, reads that customs has it (it needn't send it again), though the importer sent it
+    COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], [inv]);
+    const bv = viewFor(st, "mirqab");
+    expect(seesDoc(bv, file(bv), CUSTOMS, inv)).toBe(true);
     // a company not on the file can't be tagged: refused, and nothing changes
     const before = JSON.stringify(file());
     expect(() => COMMANDS.releaseDocuments(st, imp, FILE, ["kap"], [inv])).toThrow(expect.objectContaining({ code: "not_a_party" }));

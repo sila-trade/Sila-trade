@@ -328,4 +328,16 @@ async function start() {
   return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl };
 }
 
-module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, setDates: setDatesImpl, dotted };
+/**
+ * The importer adds its brokerage by the brokerage's e-mail on its partners page: one on Sila goes straight to its
+ * appointment, opened here to be signed (the caller signs it).
+ */
+async function addBrokerImpl(p, base, org) {
+  await p.goto(`${base}/trade/partners/`); await p.waitForTimeout(1500);
+  await p.getByRole("button", { name: /^Add (your|another) broker by their e-mail$/ }).click();
+  await p.fill("#ib-name", org.name.en); await p.fill("#ib-email", org.email);
+  await p.getByRole("button", { name: "Add the broker" }).click();
+  await p.getByRole("button", { name: "Sign the appointment" }).first().click({ timeout: 15000 }); await p.waitForTimeout(400);
+}
+
+module.exports = { start, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, setDates: setDatesImpl, dotted };

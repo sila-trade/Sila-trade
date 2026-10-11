@@ -164,6 +164,19 @@ export function invoiceGoods(lines: Line[]): Bi {
   return { en: `${first} and ${more} more`, ar: `${first} ${more === 1 ? "وصنف آخر" : more === 2 ? "وصنفان آخران" : more < 11 ? `و${more} أصناف أخرى` : `و${more} صنفاً آخر`}` };
 }
 
+/**
+ * What the file carries, named from its goods as they stand: the lines chosen, then, once the supplier's invoice
+ * replaced them, the invoice's own words, with the tariff's name kept underneath. Derived, never typed: the server
+ * names every file again as it sends it, so a file opened before a change to the naming reads as Sila names it now.
+ */
+export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
+  const inv = docOf(st, s, "INV");
+  const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
+  if (!kw) return;
+  if (inv?.lines?.length && s.opened) { s.openedGoods = goodsName(kw); s.goods = invoiceGoods(inv.lines); }
+  else s.goods = goodsName(kw);
+}
+
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
@@ -177,10 +190,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   }
   const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
   if (!kw) return out;
-  // what the file carries is named from its goods as they stand: the lines chosen, then, once the supplier's invoice
-  // replaced them, the invoice's own words, with the tariff's name kept underneath
-  if (inv?.lines?.length && s.opened) { s.openedGoods = goodsName(kw); s.goods = invoiceGoods(inv.lines); }
-  else s.goods = goodsName(kw);
+  nameGoods(st, s);
   s.category = goodsOf(kw);
   const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw));
   for (const r of want) {
@@ -742,19 +752,12 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // the invoice states less than the goods were declared for export at
   if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
-    // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), the
-    // one whose figures came in last, as each is checked against the others as it arrives. A new version stating the
-    // same figures as the one it replaces (corrected for something else) keeps that one's time. A document that states
-    // neither weight nor packages is no party to it.
+    // the document that disagrees with the others; with no odd one out (two documents, or three that all differ), every
+    // one of them: Sila can't tell which is wrong, so each goes back to its sender with what the other states, and the
+    // first corrected clears them all. A document that states neither weight nor packages is no party to it.
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0));
-    const order = (d: Doc) => s.docs.indexOf(d.id);
-    const since = (d: Doc) => {
-      let x = d;
-      for (let p = d.supersedes ? st.docs[d.supersedes] : undefined; p && kgOf(p) === kgOf(d) && pkOf(p) === pkOf(d); p = p.supersedes ? st.docs[p.supersedes] : undefined) x = p;
-      return x.at ?? "";
-    };
-    const odd = oddWeights(ds) ?? [...ds].sort((x, y) => since(x).localeCompare(since(y)) || order(x) - order(y)).at(-1);
-    return odd ? [odd.type] : [];
+    const odd = oddWeights(ds);
+    return odd ? [odd.type] : ds.map((d) => d.type);
   }
   return [];
 }

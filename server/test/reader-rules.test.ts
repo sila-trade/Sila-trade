@@ -193,6 +193,15 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.total?.value).toBe(108.9);
   });
 
+  it("a GCC certificate of origin: the producer its box names, read for the sender to confirm", () => {
+    const r = readRows("origin", ocr([
+      [30, 60, "Riyadh Chamber of Commerce"], [60, 60, "Certificate no."], [72, 60, "RCC-GCC-26-0098412"],
+      [100, 60, "Producer and exporter"], [112, 60, "Fawaz & co"], [124, 60, "Second Industrial City, Street 92,"],
+      [160, 60, "Consignee"], [172, 60, "Vas & co"],
+    ]));
+    expect(r).toMatchObject({ number: { value: "RCC-GCC-26-0098412" }, producerName: { value: "Fawaz & co" } });
+  });
+
   it("a bill of lading of boxes: values under their labels, the voyage beside the vessel's label, the carrier signing for itself", () => {
     const r = readRows("transport", ocr([
       [30, 120, "EXCELLENT SHIPPING CO."], [60, 440, "B/L No."], [72, 440, "ABC/123 - 000"],

@@ -16,7 +16,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const item = async (id, type) => (await ship(id)).checklist.find((i) => i.type === type);
   const sign = async (confirm) => { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: confirm }).click(); await p.waitForTimeout(3300); };
   const shot = async (n, full = true) => { await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${n}.png`, fullPage: full }); };
-  const rowBtn = (label, name) => p.locator("li", { hasText: label }).getByRole("button", { name }).first();
+  // a row by its own title, as written: another row's note can name it in a sentence ("the packing list says…")
+  const rowBtn = (label, name) => p.locator("li", { hasText: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).getByRole("button", { name }).first();
   try {
     let s;
     // four workspaces, each a company that signs in

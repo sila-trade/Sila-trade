@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       return new URL(p.url()).searchParams.get("id");
     };
     const file = await open("Foshan Office Furniture Co.", "sales@foshanoffice.cn", DESKS, async () => {
-      await p.getByRole("button", { name: /^Invite my broker/ }).click();
+      await p.getByRole("button", { name: /^Add (my|another) broker/ }).click();
       await p.fill("#ib-name", "Fahaheel Clearing"); await p.fill("#ib-email", "ops@fahaheel-clearing.example");
     });
     let s = await st();
@@ -46,9 +46,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Choose the broker" }).first().click(); await p.waitForTimeout(300);
     const modal = p.getByRole("dialog");
     ok(/Fahaheel Clearing/.test(await modal.innerText()), "the shipment's shortlist has the brokerage the client invited before");
-    await modal.getByRole("button", { name: /^Invite my broker/ }).click();
+    await modal.getByRole("button", { name: /^Add (my|another) broker/ }).click();
     await p.fill("#bm-name", "Ahmadi Clearing"); await p.fill("#bm-email", "desk@ahmadi-clearing.example");
-    await modal.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+    await modal.getByRole("button", { name: "Add the broker" }).click(); await p.waitForTimeout(500);
     ok((await modal.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).includes("register%2F%3Finvite%3D") && await modal.getByRole("button", { name: "Copy link" }).isVisible(), "invited from the shipment: its link to send as well");
     await modal.getByRole("button", { name: "Done" }).click(); await p.waitForTimeout(300);
     s = await st();

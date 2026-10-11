@@ -5,7 +5,7 @@ import type { Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
-import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
+import { ownSeat, sandboxOn, silaAdminSeat } from "../auth/sandbox";
 import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
@@ -52,11 +52,14 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     const people = await pool.query<{ data: Person }>("select data from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [r.data.to]);
     const person = people.rows[0]?.data;
     const actor = { org: r.data.to, person: person?.id ?? "" };
-    // who is at the keys: a Sila admin in a sandbox acts through the link and is recorded as such (docs/adr/0017);
-    // someone signed in at another company (the importer looking at what its supplier sees) only looks
+    // who is at the keys: in a sandbox, someone signed in elsewhere (a Sila admin, or one tester playing every party on
+    // one device) acts through the link and is recorded as such (docs/adr/0017); outside one, someone signed in at
+    // another company (the importer looking at what its supplier sees) only looks
     const s = await sessionOf(pool, req);
-    const admin = s?.mfaAt && s.person && !s.sandboxBy && sandboxOn(config) ? await silaAdminSeat(pool, s.userId, s.person) : null;
-    if (!admin && opts.write && s?.person) {
+    const seat = s?.mfaAt && s.person && !s.sandboxBy && sandboxOn(config)
+      ? await silaAdminSeat(pool, s.userId, s.person) ?? await ownSeat(pool, s.userId, s.person) : null;
+    const admin = seat && seat.org.id !== r.data.to ? seat : null;
+    if (!seat && opts.write && s?.person) {
       const at = (await pool.query<{ org: string }>("select org from people where id = $1", [s.person])).rows[0]?.org;
       if (at && at !== r.data.to) throw new HttpError(403, "preview_only");
     }

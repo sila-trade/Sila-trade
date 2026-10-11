@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
-import type { Actor } from "@core/policy";
+import { agencySees, customsSees, isParty, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { Conflict, tx, type Q } from "../db/q";
@@ -79,6 +79,12 @@ function checkActor(st: State, caller: Caller) {
   if (org.suspended && org.kind !== "operator") throw new HttpError(403, "company_suspended");
 }
 
+/** A file the seat has a part in: a party to it, the broker it waits for, its bank, Sila, or customs or an agency it is shared with. */
+function seesFile(st: State, a: Actor, s: State["shipments"][number]) {
+  const k = st.orgs[a.org]?.kind;
+  return k === "operator" || isParty(s, a.org) || s.awaitingBroker === a.org || s.bank === a.org || customsSees(st, a, s) || agencySees(st, a, s);
+}
+
 function checkLinkScope(slice: Slice, caller: Caller) {
   if (caller.kind !== "link") return;
   for (const s of slice.st.shipments) {
@@ -127,7 +133,15 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           if (signer?.unnamed) { signer.name = { en: typed!, ar: typed! }; delete signer.unnamed; }
           beginRun();
           try { result = withFileRef(ref, () => fn(work, caller.actor, ...args)); }
-          catch (e) { if (e instanceof Missing) throw new HttpError(404, "not_found", `${e.message} not found`); throw e; }
+          catch (e) {
+            if (e instanceof Missing) throw new HttpError(404, "not_found", `${e.message} not found`);
+            // refused on the file it names, one the caller has no part in: answered as a file that doesn't exist, so
+            // file numbers can't be probed (what works for the caller works as before; only the refusal reads the same)
+            const named = typeof args[0] === "string" ? slice.st.shipments.find((x) => x.id === args[0]) : undefined;
+            const outside = e instanceof Refused && caller.kind === "seat" && named && !seesFile(pristine, caller.actor, named) ? named : undefined;
+            if (outside) throw new HttpError(404, "not_found", `${outside.id} not found`);
+            throw e;
+          }
           const missing = slice.missingInvoices(work);
           if (!missing.length || pass > 0) break;
           await slice.relatedNumbers(missing);

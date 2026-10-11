@@ -108,6 +108,23 @@ describe("a sandbox", () => {
     expect(ev.body.by).toMatchObject({ via: "link", sandbox: "p-mariam" });
   });
 
+  it("lets one tester signed in at a company act through another party's link, recorded at the keys; only in a sandbox", async () => {
+    const off1 = new Off();
+    await off1.login("fatima@gulfhorizon.com.kw");
+    off1.link = "t-0412";
+    const looked = await off1.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-OFF", packages: 450, grossKg: 10900 }]);
+    expect([looked.statusCode, looked.json().error]).toEqual([403, "preview_only"]);
+    const b = new On();
+    await b.login("fatima@gulfhorizon.com.kw");
+    b.link = "t-0412";
+    const r = await b.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-TST", packages: 450, grossKg: 10900 }]);
+    expect(r.statusCode, r.body).toBe(200);
+    const ev = (await pool.query<{ body: { by: { via: string; org: string; sandbox?: string } } }>("select body from ledger_events where cmd = 'submitDocument' order by seq desc limit 1")).rows[0];
+    expect(ev.body.by).toMatchObject({ via: "link", org: "ningbo", sandbox: "p-fatima" });
+    const audit = (await pool.query<{ data: AuditEntry }>("select data from audit where org = 'ningbo' order by at desc limit 1")).rows[0].data;
+    expect(audit.who.en).toMatch(/ · opened by Fatima [^(]+\(Gulf Horizon[^)]*\) in the sandbox$/);
+  });
+
   it("stops at the seat once the deployment isn't a sandbox any more", async () => {
     const b = new On();
     await b.login("mariam@sila.kw");

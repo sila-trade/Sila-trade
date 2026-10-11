@@ -148,6 +148,13 @@ describe("commands on a slice match the whole state", () => {
   it("a link can't reach another file", async () => {
     await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"], "scope")).rejects.toMatchObject({ code: "outside_the_link" });
   });
+  it("a file a seat has no part in reads as one that doesn't exist: file numbers can't be probed", async () => {
+    const outsider = seat("trade", "siam", "p-somchai");
+    const args = (id: string) => [id, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"];
+    await expect(execute(pool, outsider, "updateDates", args("SF-26-0412"), "probe-1")).rejects.toMatchObject({ status: 404, code: "not_found" });
+    await expect(execute(pool, outsider, "updateDates", args("SF-26-9999"), "probe-2")).rejects.toMatchObject({ status: 404, code: "not_found" });
+  });
+
   it("a file opened without dates waits for them, and goes only to a broker the importer appointed", async () => {
     const opened = (await dbState(pool)).shipments.find((x) => x.importer === "gulf" && x.incoterm === "CFR Shuwaikh" && !x.etd);
     expect(opened).toMatchObject({ origin: { country: "CN" } });

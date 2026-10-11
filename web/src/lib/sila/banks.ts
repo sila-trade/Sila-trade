@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { inSandbox } from "./env";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -32,10 +33,15 @@ export const KW_BANKS: { id: string; name: Bi; domains: string[] }[] = [
   { id: "rajhi", name: b("Al Rajhi Bank", "مصرف الراجحي"), domains: ["alrajhibank.com.kw", "alrajhibank.com.sa", "alrajhibank.com"] },
 ];
 
+/** Sila's test bank: in a sandbox only, reached at any e-mail, so a bank's part can be played through in a test run. */
+export const TEST_BANK = { id: "sila-test", name: b("Sila Test Bank", "بنك صلة التجريبي"), domains: [] as string[] };
+/** The banks an importer picks from here: the licensed ones, and in a sandbox Sila's test bank. */
+export const banksHere = () => (inSandbox() ? [...KW_BANKS, TEST_BANK] : KW_BANKS);
+
 const norm = (x: string) => x.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** The licensed bank a name refers to, in English or Arabic. */
-export const kwBank = (name: string) => KW_BANKS.find((x) => norm(x.name.en) === norm(name) || norm(x.name.ar) === norm(name) || x.id === name.trim());
+export const kwBank = (name: string) => banksHere().find((x) => norm(x.name.en) === norm(name) || norm(x.name.ar) === norm(name) || x.id === name.trim());
 
 /** Whether an e-mail address is at one of the bank's own domains (or a subdomain of one). */
 export const atBank = (bank: { domains: string[] }, email: string) => {

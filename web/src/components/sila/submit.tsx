@@ -57,6 +57,14 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   if (!it || !preview) return null;
   const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
+  // a transport document's date is the day it left (shipped on board, the flight's, taken over): the sailing follows it,
+  // read or typed, until the sender sets a day of their own
+  const onEntered = (e: Entered) => {
+    const d = e.date?.slice(0, 10);
+    if (transport && d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d !== entered?.date?.slice(0, 10))
+      setSail((v) => (v.etd === kwDayOf(s.etd) || v.etd === entered?.date?.slice(0, 10) ? { ...v, etd: d } : v));
+    setEntered(e);
+  };
   const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd && partyOk(sail.agent));
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
@@ -137,7 +145,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
-                <AutofillForm a={auto} type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">

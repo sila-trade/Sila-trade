@@ -216,11 +216,8 @@ stage("parties", async (k) => {
 
   // ---------------------------------------------------------------- each importer appoints the brokerage, with consent to share with customs
   const appoint = async (p, who) => {
-    await go(p, "/trade/partners/", 1500);
-    await p.getByLabel("Licensed brokerage").selectOption(ctx.orgs.broker);
-    const share = p.getByLabel(/share.*customs/i);
-    if (await share.count() && !(await share.first().isChecked())) await share.first().check();
-    await p.getByRole("button", { name: /^Sign appointment$/ }).click();
+    // added by the brokerage's e-mail: the importer sees only the brokers it added
+    await require("../lib.cjs").addBroker(p, B, (await until(p, (s) => !!s.orgs[ctx.orgs.broker])).orgs[ctx.orgs.broker]);
     await signHere(p, PW);
     const st = await until(p, (s) => s.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"));
     ok(st.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"), `${who} appoints ${C.BROKER.name}, signed: it waits for the broker's answer`);

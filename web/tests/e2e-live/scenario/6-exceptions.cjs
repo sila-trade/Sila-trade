@@ -145,9 +145,9 @@ stage("exceptions", async (k) => {
     await end.first().click(); await raw.waitForTimeout(1000);
     const ended = await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "ended"));
     ok(ended.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "ended"), "Rawabi ends the broker's appointment; its files keep their broker");
+    // its broker before, appointed again from its row
     await go(raw, "/trade/partners/", 1500);
-    await raw.getByLabel("Licensed brokerage").selectOption(ctx.orgs.broker);
-    await raw.getByRole("button", { name: /^Sign appointment$/ }).click();
+    await raw.getByRole("button", { name: /^Appoint again$/ }).first().click();
     await signHere(raw, k.PW);
     await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "requested"));
     await go(brk, "/broker/requests/", 1500);

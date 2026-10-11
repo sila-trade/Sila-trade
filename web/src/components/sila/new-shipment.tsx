@@ -71,15 +71,15 @@ type Form = {
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the Incoterm's named place, when the proforma names it (UN/LOCODE); otherwise it comes from the invoice */
   place: PickedPlace | null;
-  // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), a brokerage on Sila to appoint now ("sila"), one to invite ("invite"), or later
-  broker: string; onSila: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
+  // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later
+  broker: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
   /** what comes in is sent on automatically, each document to the parties that use it */
   auto?: boolean;
 };
 const empty = (client: string): Form => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "",
   codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "", place: null,
-  broker: "", onSila: "", shareNew: true, ibName: "", ibEmail: "", share: true, client,
+  broker: "", shareNew: true, ibName: "", ibEmail: "", share: true, client,
 });
 
 /** A fresh form for each company (Sila's admin moves between parties), carrying on with that company's draft. */
@@ -139,8 +139,6 @@ function Wizard() {
   // appointment waits for the importer's signature), or one it appointed before; each is signed anew as the file opens
   const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && (m.state === "pending" || (m.state === "ended" && !m.declined)) && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
     .sort((x, y) => (x.state === y.state ? 0 : x.state === "pending" ? 1 : -1)).map((m) => [m.broker, m])).values()];
-  // any other brokerage registered on Sila, picked from the list only when asked for (the shortlist is the importer's own)
-  const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !o.removed && !brokers.some((m) => m.broker === o.id) && !ownBrokers.some((m) => m.broker === o.id));
   // brokerages the importer invited that haven't registered yet, or asked and that haven't answered: a file can wait
   // for one, and goes to it once it has registered, the importer signed and it accepted
   const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && st.orgs[m.broker] && ((m.state === "pending" && !st.orgs[m.broker].member) || m.state === "requested"));
@@ -149,8 +147,9 @@ function Wizard() {
   const mandate = brokers.find((m) => m.broker === pick);
   const broker = mandate ? pick : "";
   const awaited = pick.startsWith("wait:") && invited.some((m) => `wait:${m.broker}` === pick) ? pick.slice(5) : "";
-  // the brokerage whose appointment is signed as the file opens: one of the importer's own, or one picked from Sila's list
-  const signing = pick === "sila" ? (onSila.some((o) => o.id === f.onSila) ? f.onSila : "") : pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : "";
+  // the brokerage whose appointment is signed as the file opens: one of the importer's own (the shortlist is its own;
+  // another is added by its e-mail)
+  const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : "";
   const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || (pick === "invite" && !!f.ibName.trim() && isEmail(f.ibEmail));
   // the goods are their lines in Kuwait's tariff: the tariff decides their kind and the approvals they need
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
@@ -264,7 +263,7 @@ function Wizard() {
     "بما تعرفه اليوم فقط. المواعيد وميناء الشحن ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.");
   // where documents would go if they were sent on automatically: each party, with what it uses (the parties the file
   // will name stand in under their own ids, so a new supplier or forwarder, or a broker still to accept, shows by name)
-  const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : pick === "sila" || !!signing ? f.shareNew : false);
+  const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : signing ? f.shareNew : false);
   const stand = (id: string, en: string, ar: string, kind: Org["kind"]) => ({ [id]: { ...(st.orgs[id] ?? {}), id, kind, short: { en, ar }, name: { en, ar } } as Org });
   const pst = { ...st, orgs: { ...st.orgs,
     ...stand("__broker", broker ? L(st.orgs[broker].short) : tx("Your broker", "مخلّصك"), broker ? L(st.orgs[broker].short) : "مخلّصك", "broker"),
@@ -468,20 +467,11 @@ function Wizard() {
                   {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your appointed broker", "مخلّصك المفوَّض")}</span></button>)}
                   {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file", "دعاك: توقّع تفويضه عند فتح الملف") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file; it goes to them once they accept", "سجّل في صلة: توقّع تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file; it goes to them once they accept", "مخلّصك سابقاً: توقّع تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
                   {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to them once they accept", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
-                  {onSila.length > 0 && <button onClick={() => set({ broker: "sila" })} className={choice(pick === "sila")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Another brokerage on Sila", "مكتب تخليص آخر في صلة") : tx("A brokerage on Sila", "مكتب تخليص في صلة")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("You sign its appointment as you open the file; it goes to them once they accept", "توقّع تفويضه عند فتح الملف، ويصله عند قبوله")}</span></button>}
-                  <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{tx("Invite my broker", "ادعُ مخلّصي")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Not on Sila yet: Sila e-mails them an invitation", "غير مسجّل في صلة بعد: ترسل صلة إليه دعوة")}</span></button>
+                  <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضف مخلّصاً آخر") : tx("Add my broker", "أضف مخلّصي")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: Sila invites them, or finds them on Sila for you to sign their appointment", "ببريدهم: تدعوهم صلة، أو تجدهم فيها لتوقّع تفويضهم")}</span></button>
                   <button onClick={() => set({ broker: "later" })} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختر لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
                 </div>
-                {(pick === "sila" || !!signing) && (
-                  <div className="mt-3 grid gap-2 sm:max-w-sm">
-                    {pick === "sila" && <select value={f.onSila} onChange={(e) => set({ onSila: e.target.value })} aria-label={tx("Brokerage", "مكتب التخليص")} className={field}>
-                      <option value="">{tx("Choose a brokerage", "اختر مكتب تخليص")}</option>
-                      {onSila.map((o) => <option key={o.id} value={o.id}>{L(o.short)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{o.verified === "verified" ? "" : tx(" (papers being checked)", " (أوراقه قيد التحقق)")}</option>)}
-                    </select>}
-                  </div>
-                )}
                 {/* the same consent as with a broker already appointed: signed into the new appointment, for this file and the next */}
-                {(pick === "sila" || !!signing) && (
+                {!!signing && (
                   <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                     <input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                     <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>

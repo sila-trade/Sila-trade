@@ -11,7 +11,7 @@ import { BANK_DOCS } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, shareWithBank } from "@/lib/sila/store";
-import { KW_BANKS } from "@/lib/sila/banks";
+import { banksHere } from "@/lib/sila/banks";
 import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { bankSpace, currentDocs, released } from "@/lib/sila/view";
@@ -166,7 +166,7 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
       <option value="">{tx("Pick your bank", "اختر بنكك")}</option>
-      {KW_BANKS.map((x) => <option key={x.id} value={x.name.en}>{L(x.name)}</option>)}
+      {banksHere().map((x) => <option key={x.id} value={x.name.en}>{L(x.name)}</option>)}
     </select>
   );
 }

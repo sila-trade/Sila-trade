@@ -44,7 +44,7 @@
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": false,
   "browserSecurityHeaders": {
-    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
+    "contentSecurityPolicy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self' ${SILA_PUBLIC_URL}; base-uri 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
     "xFrameOptions": "SAMEORIGIN",
     "xContentTypeOptions": "nosniff",
     "referrerPolicy": "no-referrer",

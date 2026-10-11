@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates } = require("./lib.cjs");
+const { addBroker, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -105,9 +105,7 @@ const out = [];
   ok(brkOrg?.verified === "verified", "and the brokerage");
 
   // ---- the importer appoints the brokerage, signed
-  await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1500);
-  await imp.getByLabel("Licensed brokerage").selectOption(brkOrg.id);
-  await imp.getByRole("button", { name: /^Sign appointment$/ }).click();
+  await addBroker(imp, B, brkOrg);
   await signHere(imp, IMP); await imp.waitForTimeout(1500);
   const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"));
   ok(asked.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"), "the importer appoints the brokerage: it waits for the broker's answer");

@@ -82,9 +82,7 @@ async function parties(t) {
   const v = await until(imp, (st) => ["Bayan Foods Trading", "Al-Waha Customs Clearance"].every((n) => Object.values(st.orgs).some((o) => o.name.en === n && o.verified === "verified")));
   const brokerOrg = Object.values(v.orgs).find((o) => o.name.en === "Al-Waha Customs Clearance");
   ok(!!brokerOrg && Object.values(v.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer and the brokerage");
-  await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1500);
-  await imp.getByLabel("Licensed brokerage").selectOption(brokerOrg.id);
-  await imp.getByRole("button", { name: /^Sign appointment$/ }).click();
+  await require("./lib.cjs").addBroker(imp, B, brokerOrg);
   await signHere(imp, PW.imp);
   const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"));
   ok(asked.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"), "the importer appoints the brokerage, signed: it waits for the broker's answer");
