@@ -198,6 +198,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
+  recheckFiles: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),

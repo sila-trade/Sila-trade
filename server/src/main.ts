@@ -26,7 +26,7 @@ import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regul
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
-import { movePapersToAccounts } from "./ops/papers";
+import { movePapersToAccounts, recheckOpenFiles } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
@@ -59,6 +59,11 @@ await installRates(pool);
 {
   const n = await movePapersToAccounts(pool);
   if (n) console.log(`company papers moved off ${n} file${n === 1 ? "" : "s"} still being prepared`);
+}
+// every live file's checks as this release's rules read them
+{
+  const n = await recheckOpenFiles(pool);
+  if (n) console.log(`checks updated on ${n} file${n === 1 ? "" : "s"}`);
 }
 
 const bus = new Bus();

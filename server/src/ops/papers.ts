@@ -15,3 +15,9 @@ export async function movePapersToAccounts(pool: Pool): Promise<number> {
   const out = await execute(pool, SYSTEM, "papersToAccounts", [], `papers-to-accounts:${new Date().toISOString()}`);
   return Number(out.result ?? 0);
 }
+
+/** Every live file's checks as the rules read now (recheckFiles): on start, after a release changed a rule or its wording. */
+export async function recheckOpenFiles(pool: Pool): Promise<number> {
+  const out = await execute(pool, SYSTEM, "recheckFiles", [], `recheck-files:${new Date().toISOString()}`);
+  return Number(out.result ?? 0);
+}
