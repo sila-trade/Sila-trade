@@ -4,6 +4,7 @@ import { CircleAlert, LoaderCircle, X } from "lucide-react";
 import { LIVE } from "@/lib/mode";
 import { ensureState, stateReady, subscribeReady } from "@/lib/live/state";
 import { ApiError, setLink } from "@/lib/live/api";
+import { reloadOnNewBuild } from "@/lib/live/fresh";
 import { PROBLEM } from "@/lib/problems";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "./i18n-provider";
@@ -29,6 +30,7 @@ export function LiveErrors() {
   const [problem, setProblem] = useState<string | Bi | null>(null);
   const { lang } = useT();
   useEffect(() => {
+    if (LIVE) reloadOnNewBuild();
     const on = (e: Event) => setProblem((e as CustomEvent<string | Bi>).detail);
     window.addEventListener(PROBLEM, on);
     return () => window.removeEventListener(PROBLEM, on);

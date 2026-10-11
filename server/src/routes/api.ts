@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -37,6 +39,15 @@ let downloads = 0;
 /** state reads under way, by viewer and what they ask */
 const reading = new Map<string, ReturnType<typeof projection>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
+  // the web build served, by its page's fingerprint (every build names its scripts there), read once
+  let web: string | null | undefined;
+  const webBuild = () => {
+    if (web === undefined) {
+      try { web = config.WEB_ROOT ? createHash("sha256").update(fs.readFileSync(path.join(path.resolve(config.WEB_ROOT), "index.html"))).digest("hex").slice(0, 16) : null; }
+      catch { web = null; }
+    }
+    return web;
+  };
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
@@ -72,9 +83,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   };
 
   // the database is asked only while Sila is awake: the host's checks every few seconds don't keep it from sleeping
-  route("GET", "/api/health", async () => {
+  // it also names the web build served (a page opened before a deploy loads again: web/src/lib/live/fresh.ts)
+  route("GET", "/api/health", async (_req, reply) => {
     if (awake()) await pool.query("select 1");
-    return { ok: true };
+    reply.header("cache-control", "no-store");
+    return { ok: true, ...(webBuild() ? { web: webBuild() } : {}) };
   });
 
   // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
