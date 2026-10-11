@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -8,7 +9,7 @@ import { STEP, stepsOf, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
 import { arDocs } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Card, CardHeader, cx } from "../ui";
+import { btn, Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, useNow, useTx } from "./bits";
 
 /**
@@ -24,10 +25,20 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
   const title = (st: Step) => L(STEP[st.key][s.mode] ?? STEP[st.key].title);
+  // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
+  const isBroker = me.org.id === s.broker;
+  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction");
+  const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   const status = (st: Step): string | null => {
-    if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : isDeclared(s) ? tx("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير من ورقة البيان") : null;
+    if (st.key !== "declaration") return null;
+    if (d.state === "draft") return tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
+    if (isDeclared(s)) return tx("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير من ورقة البيان");
+    if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
     return null;
   };
+  // the one thing to do in it, for the broker whose turn it is
+  const action = (st: Step) => st.key === "declaration" && st.state === "now" && isBroker && !held.length && !isDeclared(s)
+    ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.primary, "mt-2.5")}>{d.state === "draft" ? tx("Open the declaration", "افتح البيان") : tx("Prepare the declaration", "أعدّ البيان")}</Link> : null;
   return (
     <Card>
       <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} />
@@ -35,8 +46,10 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
         {steps.map((st) => {
           const Icon = st.state === "done" ? CircleCheck : st.state === "now" ? CircleDot : Circle;
           const line = status(st);
-          // only the steps under way stay open: finished and later ones fold to a line, and open on a tap
+          // only the steps under way stay open: finished and later ones fold to a line, and open on a tap; what a step is
+          // about opens on demand
           const folded = st.state !== "now" && !shown[st.key];
+          const explained = st.state !== "done" && !!shown[st.key];
           const toggle = () => setShown({ ...shown, [st.key]: !shown[st.key] });
           // a finished step of documents is dated by its last document in, not by when it was due
           const inAt = st.state === "done" ? st.items.map((i) => (i.doc ? me.st.docs[i.doc]?.at : undefined)).filter((x): x is string => !!x).sort().at(-1) : undefined;
@@ -53,20 +66,21 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   {/* who does it and, for a finished or later step, what's behind it: one line */}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
                     {st.who.length > 0 && <span>{tx("By", "المسؤول:")} {who(st)}</span>}
-                    {st.who.length > 0 && ((st.state === "done" && st.items.length > 0) || st.state === "upcoming") && <span aria-hidden className="text-faint">·</span>}
+                    {st.who.length > 0 && st.items.length + (st.state === "done" ? 0 : 1) > 0 && <span aria-hidden className="text-faint">·</span>}
                     {st.state === "done" && st.items.length > 0 && (
                       <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
                         {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${arDocs(st.items.length)}، ${st.items.length === 1 ? "مقدّم" : "كلها مقدّمة"}`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                       </button>
                     )}
-                    {st.state === "upcoming" && (
-                      <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
-                        {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${arDocs(st.items.length)}`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                    {st.state !== "done" && (
+                      <button onClick={toggle} aria-expanded={explained} className="inline-flex items-center gap-1 font-medium text-accent-text">
+                        {st.state === "upcoming" && st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${arDocs(st.items.length)}`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", explained && "rotate-180")} />
                       </button>
                     )}
                   </div>
-                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
+                  {action(st)}
+                  {explained && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {
