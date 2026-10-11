@@ -151,6 +151,9 @@ export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) &
 /** ...and removes someone it added there (Sila's own staff are managed apart). */
 export const canRemovePersonAt = (st: St, a: Actor, org: string, person: string) =>
   canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
+/** ...and corrects the name of anyone there, one who has left included (the history names them). */
+export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string) =>
+  canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */

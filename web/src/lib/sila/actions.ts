@@ -16,7 +16,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -2291,9 +2291,9 @@ export function removePersonAt(st: State, a: Actor, org: string, personId: strin
   audit(st, a, "admin", b(`Removed ${p.name.en}'s access at ${o.short.en}`, `ألغى صلاحية ${p.name.ar} في ${o.short.ar}`), p.post);
 }
 
-/** Sila corrects the name of someone it added at customs, an agency, a line or a bank. */
+/** Sila corrects the name of someone at customs, an agency, a line or a bank. */
 export function renamePersonAt(st: State, a: Actor, org: string, personId: string, name: Bi) {
-  need(canRemovePersonAt(st, a, org, personId), "not_yours", "Sila names only the people it added at customs, the agencies, lines and banks", "لا تسمّي صلة إلا من أضافتهم في الجمارك والجهات والخطوط والبنوك");
+  need(canRenamePersonAt(st, a, org, personId), "not_yours", "Sila names only people at customs, the agencies, lines and banks", "لا تسمّي صلة إلا الأشخاص في الجمارك والجهات والخطوط والبنوك");
   const en = name.en.trim(), ar = name.ar.trim() || en;
   need(en, "no_name", "Give the name", "أدخل الاسم");
   const p = st.people[personId], o = st.orgs[org], was = p.name;
