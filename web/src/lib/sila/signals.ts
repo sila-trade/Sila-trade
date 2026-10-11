@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim, postConfig, simFile } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
@@ -117,7 +117,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
       : b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
   }
   // less notice than the post asks for
-  const want = postConfig(st, s.post, simFile(st, s))?.notice;
+  const want = st.posts?.[s.post]?.notice;
   const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY) : Infinity;
   if (want && s.customs.shared && notice < want) out.push({ key: "notice", level: "low", text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival; the post asks for ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);

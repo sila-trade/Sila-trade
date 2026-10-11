@@ -24,9 +24,6 @@ import { opsRoutes } from "./routes/ops";
 import { screeningRoutes } from "./routes/screening";
 import { screeningFrom, type ScreeningCtx } from "./screening/screening";
 import { regulationRoutes } from "./routes/regulation";
-import { sandboxRoutes } from "./routes/sandbox";
-import { sandboxOn } from "./auth/sandbox";
-import { loadRealSince, setRealSince } from "./core/world";
 import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
@@ -76,8 +73,6 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     return reply.code(status).send({ error: e.code ?? "invalid", message: e.message });
   });
   await app.register(cookie);
-  // the workflow simulation and the real world, in a sandbox (core/world.ts)
-  if (sandboxOn(config)) await loadRealSince(pool); else setRealSince(null);
   const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined);
 
   app.addHook("onSend", async (req, reply, payload) => {
@@ -127,7 +122,6 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
-  sandboxRoutes(app, pool, config, bus);
   opsRoutes(app, pool, config, {
     anchoring: !!(config.ANCHOR_RPC_URL && config.ANCHOR_CONTRACT && config.ANCHOR_KEY),
     screening: screening === undefined ? config.SCREENING === "on" : !!screening,

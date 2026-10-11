@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../../.."
 : "${SCENARIO_DB:?set SCENARIO_DB: the database URL the server uses}"
 export SCENARIO_PW SCENARIO_DB
 OUT=tests/e2e-live/out/scenario
-STAGES="${STAGES:-1-parties 2-rice 3-desks 4-dairy 5-breakers 5b-platforms 5c-repeat 6-exceptions 7-sandbox}"
+STAGES="${STAGES:-1-parties 2-rice 3-desks 4-dairy 5-breakers 5b-platforms 5c-repeat 6-exceptions}"
 if [ "${1:-}" = "--fresh" ]; then
   rm -rf "$OUT/shots" "$OUT/docs" "$OUT/sources" "$OUT/dcsa"
   rm -f "$OUT/ctx.json" "$OUT/coverage.json" "$OUT"/*.log "$OUT"/*.err

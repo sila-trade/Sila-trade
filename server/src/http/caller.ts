@@ -10,7 +10,6 @@ import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
-import { REAL_DESK } from "../core/world";
 import { randomUUID } from "node:crypto";
 
 // Who is calling: a signed-in person in a seat, or a request link (`x-sila-link`). Writes from a session also carry the
@@ -55,10 +54,10 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     const person = people.rows[0]?.data;
     const actor = { org: r.data.to, person: person?.id ?? "" };
     // who is at the keys: in a sandbox, someone signed in elsewhere (a Sila admin, or one tester playing every party on
-    // one device) acts through the link and is recorded as such (docs/adr/0017); outside one, someone signed in at
-    // another company (the importer looking at what its supplier sees) only looks
+    // one device) acts through the link and is recorded as such; outside one, someone signed in at another company (the
+    // importer looking at what its supplier sees) only looks
     const s = await sessionOf(pool, req);
-    const seat = s?.mfaAt && s.person && !s.sandboxBy && sandboxOn(config)
+    const seat = s?.mfaAt && s.person && sandboxOn(config)
       ? await silaAdminSeat(pool, s.userId, s.person) ?? await ownSeat(pool, s.userId, s.person) : null;
     const admin = seat && seat.org.id !== r.data.to ? seat : null;
     if (!seat && opts.write && s?.person) {
@@ -82,10 +81,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   if (!session.person) throw new HttpError(403, "no_seat_chosen");
   const p = await pool.query<{ data: Person; user_id: string }>("select data, user_id from people where id = $1", [session.person]);
   const person = p.rows[0]?.data;
-  // in a sandbox, a Sila admin may be in someone else's seat (docs/adr/0017), for as long as they are Sila's admin
-  const admin = session.sandboxBy && sandboxOn(config) ? await silaAdminSeat(pool, session.userId, session.sandboxBy) : null;
-  if (session.sandboxBy && !admin) throw new HttpError(403, "seat_gone");
-  if (!person || person.left || (!admin && p.rows[0].user_id !== session.userId)) throw new HttpError(403, "seat_gone");
+  if (!person || person.left || p.rows[0].user_id !== session.userId) throw new HttpError(403, "seat_gone");
   const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org]);
   const org = o.rows[0]?.data;
   if (!org) throw new HttpError(403, "seat_gone");
@@ -93,7 +89,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   const actor = { org: org.id, person: person.id };
   return {
     kind: "seat", session, person, org,
-    caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor, ...(admin ? { sandbox: { person: admin.person.id, name: admin.person.name, org: admin.org.short } } : {}) },
+    caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor },
     viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
   };
 }
@@ -107,7 +103,7 @@ async function previewOf(pool: Pool, session: Session, target: string, write: bo
   if (!admin) throw new HttpError(403, "sila_admins_only");
   const r = (await pool.query<{ p: Person; o: Org }>(
     `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
-      where p.id = $1 and not p."left" and o.data->>'kind' in ('customs', 'agency') and ${REAL_DESK("p.")}`, [target])).rows[0];
+      where p.id = $1 and not p."left" and o.data->>'kind' in ('customs', 'agency')`, [target])).rows[0];
   if (!r) throw new HttpError(404, "no_such_desk");
   const { p: person, o: org } = r;
   const key = `${session.id}|${person.id}`;

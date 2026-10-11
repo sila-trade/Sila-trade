@@ -49,8 +49,8 @@ export const agencySees = (st: St, a: Actor, s: Shipment) =>
 export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments">, a: Actor, org: string) {
   const o = st.orgs[org];
   if (!o || o.member || (o.kind !== "trading" && o.kind !== "broker")) return false;
-  // a real company's address is its own to give: only the workflow simulation's (and the demo's) are corrected for them
-  if (!o.sim && !fabricating()) return false;
+  // a real company's address is its own to give: only the demo's are corrected for them
+  if (!fabricating()) return false;
   const files = st.shipments.filter((s) => !s.cancelled && isParty(s, org));
   const mandates = st.mandates.filter((m) => m.state !== "ended" && (m.broker === org || m.importer === org));
   return (files.length > 0 || mandates.length > 0) && files.every((s) => onImporterSide(s, a.org) || s.createdBy === a.org)

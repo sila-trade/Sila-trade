@@ -9,7 +9,6 @@ import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
@@ -177,10 +176,6 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!s) throw new HttpError(401, "signed_out");
     const u = await userById(s.userId);
     const seats = await seatsOf(u.id);
-    // a sandbox (docs/adr/0017): Sila's admins can open any seat; the one in use may be someone else's
-    const admin = sandboxOn(config) ? await silaAdminSeat(pool, u.id) : null;
-    const acting = admin && s.sandboxBy && s.person ? (await pool.query<{ person: Person; org: Org }>(
-      "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.id = $1 and not p.\"left\"", [s.person])).rows[0] : undefined;
     return {
       user: { id: u.id, email: u.email, name: u.name, lang: u.lang },
       // the second factor is Keycloak's: set up there, asked there
@@ -188,7 +183,6 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       // the day's e-mail of what is new for them (actions.ts sendDigests): on unless they turned it off
       mail: { daily: (seats.find((x) => x.person.id === s.person) ?? seats[0])?.person.daily !== false },
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
-      ...(admin ? { sandbox: { acting: acting ? seatView(acting) : null } } : {}),
     };
   });
 
@@ -248,7 +242,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const b = body(z.object({ person: z.string().max(120) }), req);
     const seat = (await seatsOf(s.userId)).find((x) => x.person.id === b.person);
     if (!seat) throw new HttpError(403, "not_your_seat");
-    await pool.query("update sessions set person = $2, sandbox_by = null, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleFor(strictSeat(seat.org))]);
+    await pool.query("update sessions set person = $2, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleFor(strictSeat(seat.org))]);
     return { ok: true, seat: seatView(seat) };
   });
 

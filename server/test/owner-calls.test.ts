@@ -4,7 +4,6 @@ import { nextActs } from "@core/bank";
 import { itemFor, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
-import { whoseTurn } from "@core/turn";
 import type { State } from "@core/types";
 import { bankSpace, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -18,7 +17,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const FILE = "SF-26-0418";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, seller = { org: "jebel", person: "p-rashid" };
-const officer = { org: "kgac", person: "p-fahad" }, sila = { org: "sila", person: "p-mariam" };
+const officer = { org: "kgac", person: "p-fahad" };
 const NBK = { name: "National Bank of Kuwait", email: "tf@nbk.example", country: "KW" };
 let st: State;
 const file = (id = FILE) => st.shipments.find((s) => s.id === id)!;
@@ -197,28 +196,5 @@ describe("the file takes the goods' name from the invoice", () => {
     expect(file(id).openedGoods).toEqual(tariffName);
     // the forwarder hasn't been given the invoice: it sees the tariff's name
     expect(viewFor(st, "wafra").shipments.find((s) => s.id === id)!.goods).toEqual(tariffName);
-  });
-});
-
-describe("the workflow simulation", () => {
-  it("shows whose turn it is on a file", () => {
-    paidBy("cad");
-    const turns = whoseTurn(st, file());
-    expect(turns.find((t) => t.org === "gulf")).toBeTruthy();
-    COMMANDS.nameBank(st, imp, FILE, NBK);
-    const id = makeSet();
-    COMMANDS.presentBankSet(st, seller, FILE, id, "");
-    expect(whoseTurn(st, file()).find((t) => t.org === bankOf().id)?.what.en).toBe("Record the collection");
-  });
-
-  it("moves a shipped file of the simulation to its arrival: Sila's admin only, a simulated file only", () => {
-    setEnv({ fabricate: false });
-    expect(() => COMMANDS.simulateArrival(st, imp, FILE)).toThrow(expect.objectContaining({ code: "sila_only" }));
-    expect(() => COMMANDS.simulateArrival(st, sila, FILE)).toThrow(expect.objectContaining({ code: "not_simulation" }));
-    st.orgs.gulf.sim = true;
-    file().eta = new Date(Date.now() + 5 * 864e5).toISOString();
-    COMMANDS.simulateArrival(st, sila, FILE);
-    expect(Date.parse(file().eta!)).toBeLessThanOrEqual(Date.now());
-    expect(file().events.at(-1)!.action.en).toMatch(/arrived \(workflow simulation\)/);
   });
 });

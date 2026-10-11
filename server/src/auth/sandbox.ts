@@ -3,9 +3,8 @@ import type { Org, Person } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 
-// A sandbox (docs/adr/0017): a deployment holding test data only, where Sila's admins can open any party's seat, the
-// way the demo's chooser opened any workspace, and read every e-mail Sila sent (the parties' mailboxes don't exist).
-// What they do there is still done through the rules, signed with their own sign-in, and recorded as theirs.
+// A sandbox (SANDBOX=on): a test deployment. Sila's test bank is on its list of banks, and a tester signed in at one
+// company can act through another party's link, recorded as who was at the keys. Everything else is as in production.
 
 export const sandboxOn = (c: Config) => c.SANDBOX === "on";
 

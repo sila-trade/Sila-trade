@@ -5,6 +5,10 @@ Sila: `README.md`. What runs on its own, how much it holds and what waits on a d
 
 ## Where it stands
 
+**11 Oct 2026: the workflow simulation is out of the hosted product** (ADR 0017, superseded). Its companies, people,
+officers and files were removed from hosted, and its code with them (seat opening, mail reader, resets, starting
+points, the two-world rules). Hosted holds only real parties; the demo site is where made-up parties live.
+
 The live product runs end to end from an empty database, the way production starts: the base scenario (Sila, customs,
 the agencies, the posts, the document rules) and one Sila staff account. `web/tests/e2e-live/empty.cjs` walks a whole
 import through the screens: a brokerage and an importer register, confirm their e-mail, upload their papers and are

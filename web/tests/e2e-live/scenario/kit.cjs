@@ -1,6 +1,6 @@
 // The scenario's harness, on top of the live runs' helpers (../lib.cjs): one password for every account in it (given
 // as SCENARIO_PW, never written down), what each stage leaves for the next (ids, links) kept in out/scenario/ctx.json,
-// the mail Sila sent read the way the sandbox shows it, screenshots numbered in the order they were taken, and the
+// the mail Sila sent read from the test server's outbox, screenshots numbered in the order they were taken, and the
 // documents printed as their issuers would print them (docs.cjs).
 const fs = require("fs");
 const path = require("path");
@@ -34,11 +34,13 @@ async function stage(name, run) {
     pdf: async (file, spec) => printPdf(t.browser, spec, path.join(DIR, "docs", file)),
     /** sign in as someone in the scenario (an e-mail address, or the staff username) */
     as: async (who, home, opts) => { const p = await page(who, opts); await t.signIn(p, who, PW, home); return p; },
-    /** the newest e-mail Sila sent an address (and its first link), as the sandbox's mailbox shows it to Sila's admin */
+    /** the newest e-mail Sila sent an address (and its first link), from the test server's outbox */
     mail: async (to, subject) => {
       for (let i = 0; i < 30; i++) {
-        const r = await k.admin.request.get(`${B}/api/sandbox/mail`);
-        const m = r.ok() ? (await r.json()).mails.find((x) => x.to.toLowerCase() === to.toLowerCase() && (!subject || subject.test(x.subject))) : undefined;
+        const r = await fetch(`${B}/api/test/mail?all=1&to=${encodeURIComponent(to)}`);
+        const rows = r.ok ? await r.json() : [];
+        const m = rows.map((x) => x.payload?.rendered).filter(Boolean).map((x) => ({ ...x, links: [...new Set(x.text.match(/https?:\/\/\S+/g) ?? [])] }))
+          .find((x) => !subject || subject.test(x.subject));
         if (m) return { ...m, link: m.links[0] ? t.local(m.links[0]) : undefined };
         await new Promise((res) => setTimeout(res, 700));
       }

@@ -9,7 +9,7 @@ import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs } from "@/lib/i18n";
 import { countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, rulesAt, simFile, standInLines } from "@/lib/sila/engine";
+import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -192,9 +192,9 @@ function Wizard() {
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
   const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
-  const checklist = buildChecklist(draft, rulesAt(st, post, simFile(st, draft))).filter((i) => !i.layer || known[i.layer]);
+  const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => !i.layer || known[i.layer]);
   // the shipping agent isn't known when the file opens: its documents name the role, not a company
-  const agentRules = new Set(rulesAt(st, post, simFile(st, draft)).filter((r) => r.owner === "agent").map((r) => r.id));
+  const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
   const sections: { key: Layer; title: string; empty?: string }[] = [
     { key: "baseline", title: tx("Basic documents", "المستندات الأساسية") },
     country

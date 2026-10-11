@@ -5,7 +5,6 @@ import { seesDoc, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
-import { annotate, REAL_DESK, realSince, shared } from "./world";
 import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
@@ -24,21 +23,11 @@ export type Viewer =
 type Row = { id: string; data: unknown };
 
 async function rows<T>(q: Q, table: string, where: string, params: unknown[], extra = ""): Promise<T[]> {
-  const who = table === "orgs" || table === "people";
-  const r = await q.query<Row & { created_at?: Date; kind?: Org["kind"] }>(
-    `select id, data${who ? ", created_at" : ""}${table === "people" ? ", (select kind from orgs o where o.id = people.org) as kind" : ""} from ${table} where ${where} ${extra}`, params);
-  // a company or officer of the workflow simulation, as the rules see it (core/world.ts)
-  return r.rows.map((x) => (who ? annotate(table as "orgs" | "people", x.data as Org, x.created_at, x.kind) : x.data) as T);
+  return (await q.query<Row>(`select id, data from ${table} where ${where} ${extra}`, params)).rows.map((x) => x.data as T);
 }
 
-/** The world a viewer works in (core/world.ts): the workflow simulation's, or the real one; null outside a sandbox. */
-async function worldOf(q: Q, v: Viewer): Promise<boolean | null> {
-  if (!realSince()) return null;
-  const org = (await rows<Org>(q, "orgs", "id = $1", [v.org]))[0];
-  if (org?.sim) return true;
-  if (v.kind !== "seat" || !shared(org)) return false;
-  return !!(await rows<Person>(q, "people", "id = $1", [v.person]))[0]?.sim;
-}
+/** A government body or Sila itself: in everyone's directory, its officers nobody's contacts. */
+const shared = (o?: Pick<Org, "kind">) => !!o && (o.kind === "customs" || o.kind === "agency" || o.kind === "operator");
 
 const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
 
@@ -67,8 +56,7 @@ export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] |
   if (v.kind !== "seat") return null;
   if (v.ws === "admin") return ["true", []];
   if (v.ws !== "customs") return null;
-  // the briefs are the real world's: made from its files for its heads (ops/briefs.ts)
-  const head = (await q.query(`select 1 from people where id = $1 and (data->>'admin')::boolean and data->>'left' is null and ${REAL_DESK()}`, [v.person])).rowCount;
+  const head = (await q.query("select 1 from people where id = $1 and (data->>'admin')::boolean and data->>'left' is null", [v.person])).rowCount;
   return head ? ["$1::text is null or post = $1", [v.post ?? null]] : null;
 }
 
@@ -92,16 +80,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // the files: the ones the viewer may read, current unless the history or particular files were asked for
   const [scope, params] = scopeOf(v);
   const reach_ = v.kind === "link" || reach.history ? "" : ` and (${CURRENT} or id = any($${params.length + 1}))`;
-  let files: Shipment[] = await rows(q, "shipments", `(${scope})${reach_}`, reach_ ? [...params, reach.files ?? []] : params, "order by opened_at desc");
-  // the workflow simulation and the real world don't see each other: customs and the agencies see their own world's files
-  const sim = admin ? null : await worldOf(q, v);
-  // the workflow simulation's settings for a post are its own world's (core/world.ts)
-  if (!admin && sim !== true) for (const c of Object.values(st.posts)) delete c.sim;
-  if (sim !== null && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {
-    const imps = (await rows<Org>(q, "orgs", "id = any($1)", [[...new Set(files.map((s) => s.importer))]]));
-    const simImporter = new Set(imps.filter((o) => o.sim).map((o) => o.id));
-    files = files.filter((s) => simImporter.has(s.importer) === sim);
-  }
+  const files: Shipment[] = await rows(q, "shipments", `(${scope})${reach_}`, reach_ ? [...params, reach.files ?? []] : params, "order by opened_at desc");
   st.shipments = files;
   const ids = files.map((s) => s.id);
   const byId = new Map(files.map((s) => [s.id, s]));
@@ -162,8 +141,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...st.verifications.map((x) => x.org), ...(st.asked ?? []).map((x) => x.exporter), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or id = any($1)", [[...traders]]);
-  // the directory of the viewer's own world (a government body is in both); those it deals with are its world's anyway
-  for (const o of orgs) if (admin || sim === null || traders.has(o.id) || shared(o) || !!o.sim === sim) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
+  for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(files.map((s) => s.importer))];
@@ -178,16 +156,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   for (const p of people) {
-    // a government body's officers of the other world stay out of sight, the viewer's own colleagues included
-    if (!admin && sim !== null && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator" && !!p.sim !== sim) continue;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
-  // and so are the measures its agencies' officers added
-  const simPerson = new Map(people.map((p) => [p.id, !!p.sim] as const));
-  if (!admin && sim !== null) st.measures = (st.measures ?? []).filter((m) => (m.sim ?? simPerson.get(m.by) ?? false) === sim);
 
-  // customs and the agencies are in both worlds: what reached them from the other one stays out of sight
-  if (!admin && sim !== null && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) await ownWorldOnly(q, st, v.org, sim);
   // a body's log lists what its own people did there (and what Sila did for it), not someone no longer on its roll
   if (!admin && v.kind === "seat" && (v.ws === "customs" || v.ws === "agency")) {
     const names = people.filter((p) => p.org === v.org).map((p) => `${p.name.en} (`);
@@ -211,30 +182,6 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
   for (const s of st.shipments) nameGoods(st, s);
   return viewFor(st, v.org);
-}
-
-/**
- * At customs or an agency, the records of the viewer's own world only (docs/adr/0017): a notice, an e-mail or a message
- * about a file goes by the file's world (its importer's); one for a person by theirs; a line of the log by who did it
- * (marked when it was written, or, written before that, by the officer it names). What belongs to neither stays.
- */
-async function ownWorldOnly(q: Q, st: State, org: string, sim: boolean) {
-  const idOf = (href?: string) => href?.match(/[?&]id=([^&]+)/)?.[1];
-  const ids = [...new Set([...st.notices.map((n) => n.file ?? idOf(n.href)), ...st.mails.map((m) => m.shipment), ...st.messages.map((m) => m.shipment)].filter((x): x is string => !!x))];
-  const files = new Map<string, boolean>();
-  if (ids.length) for (const r of (await q.query<{ id: string; data: Org; created_at: Date }>("select s.id, o.data, o.created_at from shipments s join orgs o on o.id = s.importer where s.id = any($1)", [ids])).rows)
-    files.set(r.id, !!annotate("orgs", r.data, r.created_at).sim);
-  const officers = await rows<Person>(q, "people", "org = $1", [org]);
-  const people = new Map(officers.map((p) => [p.id, !!p.sim] as const));
-  const named = officers.map((p) => [`${p.name.en} (`, !!p.sim] as const);
-  const mine = (w: boolean | undefined) => w === undefined || w === sim;
-  st.notices = st.notices.filter((n) => mine(n.sim ? true : files.get(n.file ?? idOf(n.href) ?? "") ?? (n.person ? people.get(n.person) : undefined)));
-  st.mails = st.mails.filter((m) => mine(m.person && people.has(m.person) ? people.get(m.person) : m.shipment ? files.get(m.shipment) : undefined));
-  st.messages = st.messages.filter((m) => {
-    const other = st.orgs[m.from === org ? m.to : m.from];
-    return m.shipment ? mine(files.get(m.shipment)) : !!other && mine(shared(other) ? undefined : !!other.sim);
-  });
-  st.audit = st.audit.filter((e) => mine(e.sim ? true : named.find(([n]) => e.who.en.startsWith(n))?.[1]));
 }
 
 /**

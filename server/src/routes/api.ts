@@ -23,7 +23,6 @@ import { admissible } from "../lib/scan";
 import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
-import { REAL_DESK } from "../core/world";
 import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 
@@ -91,14 +90,13 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { ok: true, ...(webBuild() ? { web: webBuild() } : {}) };
   });
 
-  // the customs and agency desks Sila's admin may view as their people, read-only (http/caller.ts, previewOf): the real
-  // bodies and their officers, not the workflow simulation's
+  // the customs and agency desks Sila's admin may view as their people, read-only (http/caller.ts, previewOf)
   route("GET", "/api/preview/desks", async (req) => {
     const w = await who(pool, config, req);
     if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
     const rows = (await pool.query<{ p: Person; o: Org }>(
       `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
-        where not p."left" and o.data->>'kind' in ('customs', 'agency') and ${REAL_DESK("p.")} order by o.id, p.id`)).rows;
+        where not p."left" and o.data->>'kind' in ('customs', 'agency') order by o.id, p.id`)).rows;
     const orgs = [...new Map(rows.map((r) => [r.o.id, r.o])).values()];
     return { desks: orgs.map((o) => ({ org: { id: o.id, name: o.name, short: o.short, kind: o.kind },
       people: rows.filter((r) => r.o.id === o.id).map(({ p }) => ({ id: p.id, name: p.name, role: p.role, post: p.post ?? null, admin: !!p.admin })) })) };

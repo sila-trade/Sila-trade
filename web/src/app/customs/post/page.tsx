@@ -8,7 +8,6 @@ import { postOf } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, field, label, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, LAYER, MODE, POSTS } from "@/lib/sila/catalog";
-import { postConfig } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { approvePostRules, setPostConfig } from "@/lib/sila/store";
@@ -32,7 +31,7 @@ export default function PostSettings() {
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
   const post = postOf(me);
-  const c = postConfig(st, post, !!me.person.sim) ?? { notice: 3, off: [] };
+  const c = st.posts[post] ?? { notice: 3, off: [] };
   const mode = POSTS[post].mode;
   // the customs rules that can apply here: every mode-free rule, and those for this post's mode (the payment's documents
   // are the parties' contract, not the post's)

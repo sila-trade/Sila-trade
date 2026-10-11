@@ -1,9 +1,9 @@
-# Render blueprint for the live app and its sign-in (Keycloak): a sandbox for the workflow simulation (ADR 0017),
+# Render blueprint for the live app and its sign-in (Keycloak): a test deployment (SANDBOX=on: Sila's test bank listed),
 # deployed on request only (no deploy on push). The demo stays its own static site. Values to give when applying it:
 # DATABASE_URL (the Neon connection string; DB_NAME picks Sila's own database in it), the two client secrets (the
 # same on both services), Keycloak's database login (its own `keycloak` schema in the same database), KEYCLOAK_URL and
 # PUBLIC_URL once Render has named the services. Then, from a machine that reaches the database: npm run db:seed -- base,
-# npm run admin:create, npm run simulation -- start (README, "Deploying").
+# npm run admin:create (README, "Deploying").
 services:
   - type: web
     name: sila

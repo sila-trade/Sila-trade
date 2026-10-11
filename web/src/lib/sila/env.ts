@@ -28,7 +28,7 @@ export type Env = {
    */
   partial?: boolean;
   /**
-   * A sandbox deployment, for trying Sila out (docs/adr/0017): it also lists Sila's test bank, whose link reaches any
+   * A sandbox deployment, for trying Sila out: it also lists Sila's test bank, whose link reaches any
    * mailbox, so a bank's part can be played through. A production deployment never does.
    */
   sandbox?: boolean;

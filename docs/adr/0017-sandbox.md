@@ -1,5 +1,12 @@
 # 0017 · A sandbox: Sila's admins open any party's seat, and read the mail Sila sent
 
+> **Superseded (October 2026).** The workflow simulation is gone from the hosted product: its companies, people,
+> officers and files were removed (with a deletion recorded in the ledger for each row it held; the log and signatures
+> stay), and so were seat opening, the mail reader, resets and starting points, and the two-world rules. Running two
+> worlds in one database leaked the simulation into real customs and agency desks. The demo site shows Sila with
+> made-up parties; the hosted product holds only real ones. `SANDBOX=on` now only marks a test deployment: Sila's test
+> bank is listed, and a tester signed in at one company can act through another party's link, recorded at the keys.
+
 **Context.** The owner tests the live product end to end with made-up companies, goods and documents, and wants to
 reach every party in that scenario the way the demo's chooser opened every workspace. On a real deployment no one can
 do that: each person works only in the seats their own account holds. The scenario's parties also have no mailboxes,

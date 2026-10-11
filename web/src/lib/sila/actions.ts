@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
 import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, postConfig, simFile, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -19,7 +19,7 @@ import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -150,29 +150,16 @@ function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonl
 const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined) ?? b("—", "—");
 
 /**
- * Customs and the agencies are in both worlds (docs/adr/0017), their officers in one or the other: what a file brings
- * is for its own world's officers alone. The file's world is its importer's; undefined when there is no file to go by.
- */
-export const fileWorld = (st: Pick<State, "orgs" | "shipments">, shipment?: string): boolean | undefined => {
-  const s = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
-  return s ? !!st.orgs[s.importer]?.sim : undefined;
-};
-const inBothWorlds = (st: Pick<State, "orgs">, org: string) => st.orgs[org]?.kind === "customs" || st.orgs[org]?.kind === "agency";
-/** A notice's world at a government body: the file it links to, or the person it is for. */
-export const noticeWorld = (st: Pick<State, "orgs" | "shipments" | "people">, n: Pick<Notice, "sim" | "href" | "person" | "file">): boolean | undefined =>
-  n.sim ?? fileWorld(st, n.file ?? n.href.match(/[?&]id=([^&]+)/)?.[1]) ?? (n.person && st.people[n.person] ? !!st.people[n.person].sim : undefined);
-
-/**
  * Tell a company something. Importers, brokers, customs and Sila read it in their workspace; when it is something to
  * act on or to know at once (`mail`, its e-mail in mail.ts), the people it is for get it by e-mail too, and the day's
  * e-mail leaves it out. A supplier, forwarder, shipping agent or bank has no workspace: Sila e-mails them, with the
  * link to their request for that file, and keeps a record of the e-mail on the file.
  */
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[]; file?: string; world?: boolean }) {
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
   // a company Sila removed hears nothing more
   if (st.orgs[org]?.removed) return;
-  // the shipment it is about, when the link is to one (a link to a client or a company is not), or named apart
-  const id = to?.file ?? href.match(/[?&]id=([^&]+)/)?.[1];
+  // the shipment it is about, when the link is to one (a link to a client or a company is not)
+  const id = href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
@@ -184,19 +171,16 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     return;
   }
   const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
-  // at customs or an agency, a file of the simulation is its officers' alone, and a real file the real officers'
-  const sim = inBothWorlds(st, org) ? to?.world ?? fileWorld(st, shipment) ?? (to?.person && st.people[to.person] ? !!st.people[to.person].sim : undefined) : undefined;
-  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}), ...(sim !== undefined ? { sim } : {}), ...(to?.file ? { file: to.file } : {}) };
+  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
   st.notices.unshift(n);
-  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to, sim)) n.mailed = true;
+  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) n.mailed = true;
 }
 /**
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
-function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }, sim?: boolean) {
-  const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post)
-    && (sim === undefined || !!p.sim === sim));
+function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }) {
+  const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
   for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}) });
   return people.length > 0;
 }
@@ -220,10 +204,8 @@ export function openedLink(st: State, a: Actor, token: string) {
 }
 function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
-  // done in the workflow simulation: by one of its parties, or one of its officers at customs or an agency
-  const sim = !!st.people[a.person]?.sim || !!st.orgs[a.org]?.sim;
   // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
-  st.audit.unshift({ ...(sim ? { sim: true as const } : {}), id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : org, what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
+  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : org, what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -336,8 +318,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
     "Invite or appoint the brokerage before a file waits for it", "ادعُ مكتب التخليص أو فوّضه قبل أن ينتظره ملف");
   // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them
-  need(nameable(st, d.exporter, "exporter", simOf(st, a)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
-  need(!d.forwarder || nameable(st, d.forwarder, "forwarder", simOf(st, a)), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
+  need(nameable(st, d.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!d.etd || !d.eta || kwDay(d.etd) <= kwDay(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const kw = tariffLines(d.lines ?? (d.codes ?? []).map((hs) => ({ hs })));
@@ -371,7 +353,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
   // lading names
   if (d.mode === "sea" && d.forwarder && st.orgs[d.forwarder]?.country === "KW") s.agent = d.forwarder;
-  s.checklist = buildChecklist(s, rulesAt(st, s.post, simFile(st, s)));
+  s.checklist = buildChecklist(s, rulesAt(st, s.post));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
   for (const it of s.checklist) {
@@ -510,7 +492,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
-  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", simOf(st, a)); if (ag) setAgent(st, s, ag, s.importer); }
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag) setAgent(st, s, ag, s.importer); }
   const type: DocType = it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
   const initials = (orgName(st, s.exporter).en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
@@ -762,11 +744,11 @@ export type ReceivedEbl = {
 };
 
 /** The carrier of an eBL that arrived over DCSA: a company on Sila by its carrier code, or one recorded by name. */
-function carrierOf(st: State, c: ReceivedEbl["carrier"], sim: boolean) {
-  const known = c.code ? Object.values(st.orgs).find((o) => o.carrier?.code === c.code && inWorld(o, sim)) : undefined;
+function carrierOf(st: State, c: ReceivedEbl["carrier"]) {
+  const known = c.code ? Object.values(st.orgs).find((o) => o.carrier?.code === c.code) : undefined;
   if (known) return known;
   const id = newOrgId(), n = { en: c.name.trim(), ar: c.name.trim() };
-  return (st.orgs[id] = { id, kind: "carrier", name: n, short: n, country: "", city: b("", ""), verified: "unverified", member: false, email: "", ids: {}, ...(c.code ? { carrier: { code: c.code, provider: c.provider ?? "SMDG" } } : {}), ...world(sim) });
+  return (st.orgs[id] = { id, kind: "carrier", name: n, short: n, country: "", city: b("", ""), verified: "unverified", member: false, email: "", ids: {}, ...(c.code ? { carrier: { code: c.code, provider: c.provider ?? "SMDG" } } : {}) });
 }
 
 /** A new eBL from DCSA data, on the holder's file for that shipment when one clearly matches (by the bill's number, or
@@ -812,7 +794,7 @@ export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string 
     if (s) addEvent(s, t, b(`eBL back on Sila from ${r.platform}, held by ${orgName(st, r.holder).en}`, `عادت البوليصة الإلكترونية إلى صلة من ${r.platform} لدى ${orgName(st, r.holder).ar}`), b("Sila", "صلة"));
     return back.id;
   }
-  return placeEbl(st, r, carrierOf(st, r.carrier, !!st.orgs[r.holder].sim), step, b(r.platform, r.platform), { td: r.td, shipper: r.shipper, ...(r.carrierParty ? { carrier: r.carrierParty } : {}) });
+  return placeEbl(st, r, carrierOf(st, r.carrier), step, b(r.platform, r.platform), { td: r.td, shipper: r.shipper, ...(r.carrierParty ? { carrier: r.carrierParty } : {}) });
 }
 
 /**
@@ -867,7 +849,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   need(it, "no_bill", "This file has no bill of lading to issue", "لا بوليصة شحن لإصدارها في هذا الملف");
   need(it.owner === a.org, "not_yours", "The bill of lading is another party's to arrange", "يتولى طرف آخر بوليصة الشحن");
   need(isOpen(it), "already_in", "The bill of lading is already in", "بوليصة الشحن مقدّمة بالفعل");
-  const id = partyFor(st, line, "carrier", simOf(st, a));
+  const id = partyFor(st, line, "carrier");
   need(id, "no_line", "Name the shipping line", "سمِّ الخط الملاحي");
   s.line = id;
   it.owner = id;
@@ -885,8 +867,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
 export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string | NewParty) {
   const s = ship(st, shipId);
   need(canNameForwarder(s, a), "not_yours", "The supplier names its forwarder while the transport document is still to send", "يسمّي المورد وكيل شحنه ما دام مستند النقل لم يُرسل بعد");
-  const sim = simOf(st, a);
-  const id = typeof fwd === "string" ? (nameable(st, fwd, "forwarder", sim) ? fwd : undefined)
+  const id = typeof fwd === "string" ? (nameable(st, fwd, "forwarder") ? fwd : undefined)
     : fwd.name.trim() && fwd.email.trim() ? inviteOrg(st, a, fwd.name.trim(), fwd.country, fwd.email.trim(), "forwarder") : undefined;
   need(id && id !== a.org, "no_forwarder", "Name the forwarder: its company and e-mail", "سمّوا وكيل الشحن: اسم شركته وبريده");
   s.forwarder = id;
@@ -984,41 +965,34 @@ export type NewParty = { name: string; email: string; country: string };
 /** A new company's id: short in the demo, the full random id in the real product (a short one could collide). */
 const newOrgId = (demoLen = 7) => `org-${uid("").toLowerCase().slice(1, fabricating() ? demoLen : undefined)}`;
 /**
- * The workflow simulation, where Sila runs one (docs/adr/0017): a company or officer brought in by one of its parties is
- * the simulation's too, and deals only with its own world. Customs, the agencies and Sila are in both.
- */
-const simOf = (st: State, a?: Actor | null) => !!a && (!!st.orgs[a.org]?.sim || !!st.people[a.person]?.sim);
-const world = (sim: boolean) => (sim ? { sim: true as const } : {});
-const inWorld = (o: Org, sim: boolean) => !!o.sim === sim;
-/**
- * A company named on a file by its id: one of the kind its role takes, in the namer's world, as the screens offer it.
+ * A company named on a file by its id: one of the kind its role takes, as the screens offer it.
  * Never a public body, Sila, a brokerage or an importer; a company not on Sila yet is named by its e-mail instead.
  */
-function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carrier" | "bank", sim: boolean) {
+function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carrier" | "bank") {
   const o = st.orgs[id];
   // a browser holds only the companies its viewer sees (one just invited isn't among them yet): the server judges
   if (!o) return partialState();
-  if (o.removed || !inWorld(o, sim)) return false;
+  if (o.removed) return false;
   if (role === "bank") return o.kind === "bank";
   // a shipping line or agent, or a forwarder that issues its own bill and acts as the agent here
   if (role === "carrier") return o.kind === "carrier" || (o.kind === "trading" && o.profile === "forwarder");
   return o.kind === "trading" && o.profile === role;
 }
 /** The party named, or a refusal: the screens offer no other. */
-function named(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: boolean): string {
-  const id = partyFor(st, x, kind, sim);
+function named(st: State, x: string | NewParty, kind: "carrier" | "bank"): string {
+  const id = partyFor(st, x, kind);
   need(id, kind === "bank" ? "not_a_bank" : "not_a_carrier", kind === "bank" ? "Name the bank from the list, or by its trade finance e-mail" : "Name the shipping line or agent from the list, or by its company and e-mail",
     kind === "bank" ? "اختر البنك من القائمة، أو اذكره ببريد تمويل التجارة لديه" : "اختر الخط الملاحي أو الوكيل من القائمة، أو اذكر شركته وبريدها");
   return id!;
 }
-function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", sim: boolean): string | undefined {
-  if (typeof x === "string") return nameable(st, x, kind, sim) ? x : undefined;
+function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank"): string | undefined {
+  if (typeof x === "string") return nameable(st, x, kind) ? x : undefined;
   const email = x.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).find((o) => o.kind === kind && !o.removed && o.email.trim().toLowerCase() === email && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.kind === kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
-  st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {}, ...world(sim) };
+  st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {} };
   st.people[`p-${id}`] = contactFor(id, x.email, kind);
   return id;
 }
@@ -1082,7 +1056,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && st.orgs[a.org]?.country === "KW";
-  const lineAgent = agent ? named(st, agent, "carrier", simOf(st, a)) : fabricating() && !ownOrder ? AGENT : undefined;
+  const lineAgent = agent ? named(st, agent, "carrier") : fabricating() && !ownOrder ? AGENT : undefined;
   if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
@@ -1248,26 +1222,6 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
 }
 
-/**
- * The workflow simulation moves a shipped file to its arrival: the goods are here today, so a walk-through follows the
- * real order of dates (the delivery order the agent issues on arrival). Sila's admin, on a simulation's file only.
- */
-export function simulateArrival(st: State, a: Actor, shipId: string) {
-  const s = ship(st, shipId);
-  need(isSila(st, a), "sila_only", "Only Sila's admins move the simulation", "لا يحرّك المحاكاة إلا مسؤولو صلة");
-  need(!!st.orgs[s.importer]?.sim || fabricating(), "not_simulation", "Only a file of the workflow simulation", "لملفات محاكاة سير العمل فقط");
-  stillOpen(s);
-  need(s.checklist.some((i) => ["BL", "EBL", "HBL", "SWB", "AWB", "HAWB", "CMR", "CIM"].includes(i.type) && !!i.doc), "not_shipped", "The goods haven't shipped: the transport document isn't in yet", "لم تُشحن البضاعة: مستند النقل لم يصل بعد");
-  const t = now();
-  if (s.eta && Date.parse(s.eta) <= Date.parse(t)) return;
-  s.eta = t;
-  if (s.etd && Date.parse(s.etd) > Date.parse(t)) s.etd = t;
-  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
-  addEvent(s, t, b("The goods arrived (workflow simulation)", "وصلت البضاعة (محاكاة سير العمل)"), nameOf(st, a));
-  tellParties(st, s, a.org, b(`The goods arrived · ${s.id}`, `وصلت البضاعة · ${s.id}`), b("Arrived today.", "وصلت اليوم."), "update");
-  audit(st, a, "admin", b(`Moved ${s.id} to its arrival in the simulation`, `نقل ${s.id} إلى الوصول في المحاكاة`));
-}
-
 /** A party who hasn't sent anything yet can still be swapped. */
 export const untouched = (s: Shipment, org?: string) => !!org && !s.checklist.some((i) => i.owner === org && !!i.doc);
 
@@ -1311,8 +1265,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   needAmend(st, s, a);
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
-  need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter", simOf(st, a)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
-  need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder", simOf(st, a)), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
+  need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!c.broker || c.broker === s.broker || st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active"), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
@@ -1384,7 +1338,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("forwarder", "وكيل الشحن"));
   }
   if (c.agent) {
-    const next = partyFor(st, c.agent, "carrier", simOf(st, a));
+    const next = partyFor(st, c.agent, "carrier");
     need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the shipping agent: one on Sila, or its company and e-mail", "سمِّ الوكيل الملاحي: جهة على صلة، أو اسم شركته وبريدها");
     if (next !== s.agent) {
       const old = s.agent;
@@ -1455,7 +1409,7 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
   addEvent(s, now(), shared ? b("Sent to customs", "أُرسل إلى الجمارك") : b("Withdrawn from customs", "سُحب من الجمارك"), nameOf(st, a));
   if (shared) notify(st, "customs", "kgac", b("New file sent in", "ملف جديد مرسل"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
-  else notify(st, "customs", "kgac", b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file; it no longer shows at the post.`, `سحبت ${orgName(st, a.org).ar} الملف، ولم يعد يظهر في المركز.`), "/customs/", { post: s.post, mail: "customs_file", file: s.id });
+  else notify(st, "customs", "kgac", b(`File withdrawn · ${s.id}`, `سُحب الملف · ${s.id}`), b(`${orgName(st, a.org).en} withdrew the file; it no longer shows at the post.`, `سحبت ${orgName(st, a.org).ar} الملف، ولم يعد يظهر في المركز.`), "/customs/", { post: s.post, mail: "customs_file" });
   if (shared) tellAgencies(st, s);
   audit(st, a, wsOf(st, a.org), shared ? b(`Sent ${s.id} to customs`, `أرسل ${s.id} إلى الجمارك`) : b(`Withdrew ${s.id} from customs`, `سحب ${s.id} من الجمارك`));
 }
@@ -1596,7 +1550,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   need(items.every((i) => i && i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type)), "not_askable",
     "Ask the bank only for what a bank issues and you still owe on the file", "لا تطلب من البنك إلا ما يصدره البنك ولا يزال عليك في الملف");
   licensedBank(st, a, bank);
-  const id = named(st, bank, "bank", simOf(st, a));
+  const id = named(st, bank, "bank");
   if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
   let space = bankSpace(st, s, id);
@@ -1622,12 +1576,12 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
 
 /**
  * A bank named for the first time is one Kuwait's central bank licenses (banks.ts), by an e-mail address at that bank;
- * the same e-mail is the same bank. In the workflow simulation any name will do: its banks are made up.
+ * the same e-mail is the same bank. In the demo any name will do: its banks are made up.
  */
-function licensedBank(st: State, a: Actor, bank: string | NewParty) {
-  if (typeof bank === "string" || simOf(st, a) || fabricating()) return;
+function licensedBank(st: State, _a: Actor, bank: string | NewParty) {
+  if (typeof bank === "string" || fabricating()) return;
   const email = bank.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).some((o) => o.kind === "bank" && !o.removed && o.email.trim().toLowerCase() === email && !o.sim);
+  const known = Object.values(st.orgs).some((o) => o.kind === "bank" && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return;
   const licensed = kwBank(bank.name);
   need(!!licensed, "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
@@ -1655,7 +1609,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", "Name the bank by its trade finance e-mail", "اذكر البنك ببريد تمويل التجارة لديه");
   licensedBank(st, a, bank);
-  const id = named(st, bank, "bank", simOf(st, a));
+  const id = named(st, bank, "bank");
   if (s.bank === id) return;
   need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to && x.to === s.bank), "already_presented", "The documents were already presented to the bank named", "قُدّمت المستندات بالفعل إلى البنك المسمّى");
   s.bank = id;
@@ -2054,12 +2008,11 @@ export function endMandate(st: State, a: Actor, id: string) {
 /** Add a supplier who is not on Sila yet: they get a request link by e-mail and submit inside Sila. */
 export function inviteOrg(st: State, a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" = "exporter"): string {
   // the same company, by its e-mail, is invited once: its later files go to the same record
-  const sim = simOf(st, a);
-  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile && !o.removed && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile && !o.removed);
   if (known) return known.id;
   const id = newOrgId();
   {
-    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {}, ...world(sim),
+    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
       // a foreign supplier is verified and monitored from the start: its three checks wait for Sila to make them
       ...(profile === "exporter" && country !== "KW" ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, admin: true, email, unnamed: true,
@@ -2078,7 +2031,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
   {
     need(wsOf(st, a.org) === "broker", "not_broker", "Only a customs brokerage invites clients", "لا يدعو العملاء إلا مكتب تخليص");
     const n = { en: name.trim(), ar: name.trim() };
-    st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {}, ...world(simOf(st, a)) };
+    st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
     st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
     st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`), href: `/register/?invite=${id}`, kind: "invite_client" });
     audit(st, a, "broker", b(`Invited ${n.en} (${email.trim()}) as a client`, `دعا ${n.ar} (${email.trim()}) عميلاً`));
@@ -2097,10 +2050,9 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   const s = file ? ship(st, file) : undefined;
   need(!s || (s.importer === a.org && !s.broker && !s.cancelled), "has_broker", "Only your own file with no broker yet waits for a broker you invite", "لا ينتظر المخلّصَ المدعو إلا ملفك الذي لا مخلّص له بعد");
   // the same brokerage, by its e-mail (its own, or on Sila, someone's working there), is one record
-  const sim = simOf(st, a);
   const mail = email.trim().toLowerCase();
   const staff = new Set(Object.values(st.people).filter((p) => !p.left && p.email?.trim().toLowerCase() === mail).map((p) => p.org));
-  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && (o.email.trim().toLowerCase() === mail || (o.member && staff.has(o.id))) && inWorld(o, sim));
+  const known = Object.values(st.orgs).find((o) => o.kind === "broker" && !o.removed && (o.email.trim().toLowerCase() === mail || (o.member && staff.has(o.id))));
   // one on Sila already becomes this importer's broker to appoint: its appointment waits for the importer's signature
   if (known?.member) {
     need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
@@ -2116,7 +2068,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   }
   const id = known?.id ?? newOrgId();
   const n = { en: name.trim(), ar: name.trim() };
-  if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {}, ...world(sim) };
+  if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
     st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, a.org).ar} إلى صلة مخلّصاً جمركياً لها`), href: `/register/?invite=${id}`, kind: "invite_broker" });
@@ -2129,8 +2081,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
 }
 
 /**
- * The e-mail of a company not on Sila yet, corrected in the workflow simulation by whoever brought it in
- * (canChangeEmail): its contact takes the new address and the links that went to the old one stop working. Nothing is
+ * The e-mail of a company not on Sila yet, corrected in the demo by whoever brought it in (canChangeEmail): its contact takes the new address and the links that went to the old one stop working. Nothing is
  * sent again by itself: the request on a shipment, or the invitation, goes again when asked for. Returns the company
  * when it has an invitation pending (its old invitation link is retired with it).
  */
@@ -2230,20 +2181,18 @@ export type Registration = {
  */
 /**
  * A company registers. `invite`: a trading company a broker invited (07 M1) completes the company the invitation
- * created, so the broker's pending appointment is waiting for its signature; it stays in the world it was invited into.
- * `sim`: one of the workflow simulation's own parties, set up by Sila (docs/adr/0017).
+ * created, so the broker's pending appointment is waiting for its signature.
  */
-export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string, sim?: boolean): { org: string; person: string } {
+export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string): { org: string; person: string } {
   // invited: a broker's client company, or an importer's broker, waiting to be completed
   const invited = invite && st.orgs[invite] && !st.orgs[invite].member && !st.orgs[invite].removed && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
   const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
-  const inSim = invited ? !!st.orgs[invited].sim : !!sim;
   {
     const t = now();
     const name = { en: r.name.trim(), ar: r.name.trim() };
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: "KW", city: { en: r.city.trim() || "Kuwait", ar: r.city.trim() || "الكويت" },
-      verified: "pending", member: true, email: r.email.trim(), ...world(inSim),
+      verified: "pending", member: true, email: r.email.trim(),
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined, customsCode: r.customsCode?.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
@@ -2307,7 +2256,7 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     const title = m.title?.trim();
     const p: Person = { id, org: a.org, name, email: m.email.trim(), invited: now(),
       role: title ? { en: title, ar: title } : ws === "customs" && by.post ? b(`Officer · ${POSTS[by.post].name.en}`, `موظف جمركي · ${POSTS[by.post].name.ar}`) : b("", ""),
-      admin: ws === "customs" ? undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined, ...world(!!by.sim) };
+      admin: ws === "customs" ? undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined };
     st.people[id] = p;
     if (licence) checkLicence(st, p);
     audit(st, a, ws, b(`Added ${name.en} (${p.email})`, `أضاف ${name.ar} (${p.email})`), p.post);
@@ -2317,10 +2266,9 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
 
 /**
  * Sila adds the first person at a company it runs on the platform: the head of a customs post (with the post), an
- * agency's head. They get an invitation by e-mail and add their own colleagues from then on. `sim`: a head in the
- * workflow simulation, set up by Sila (docs/adr/0017).
+ * agency's head. They get an invitation by e-mail and add their own colleagues from then on.
  */
-export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }, sim?: boolean): string | undefined {
+export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }): string | undefined {
   need(canAddPersonAt(st, a, org), "not_sila", "Only Sila's staff add the first person at customs or an agency", "لا يضيف أول شخص في الجمارك أو الجهة إلا موظفو صلة");
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", "Pick one of the customs posts", "اختر أحد المراكز الجمركية");
@@ -2329,7 +2277,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const title = m.title?.trim();
   st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
     role: title ? { en: title, ar: title } : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
-    post: o.kind === "customs" ? m.post : undefined, ...world(!!sim) };
+    post: o.kind === "customs" ? m.post : undefined };
   audit(st, a, "admin", b(`Added ${name.en} (${m.email.trim()}) at ${o.short.en}`, `أضاف ${name.ar} (${m.email.trim()}) في ${o.short.ar}`));
   return id;
 }
@@ -2352,7 +2300,7 @@ export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email:
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   const email = d.email.trim().toLowerCase();
-  const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email && !o.sim);
+  const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
   const id = newOrgId();
   const name = { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
@@ -2509,8 +2457,7 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
   const where = POSTS[post].name;
   for (const p of Object.values(st.people)) {
-    // the brief is made from the real world's files, for its heads (ops/briefs.ts)
-    if (!customs || p.org !== customs.id || !isAdmin(p) || p.sim || (p.post && p.post !== post)) continue;
+    if (!customs || p.org !== customs.id || !isAdmin(p) || (p.post && p.post !== post)) continue;
     notify(st, "customs", customs.id, b(`Integrity brief for ${monthName(month)}`, `تقرير النزاهة لشهر ${monthName(month, "ar")}`),
       b(`${where.en}: ${figures.files} file${figures.files === 1 ? "" : "s"} sent in during the month, ${figures.caught} problem${figures.caught === 1 ? "" : "s"} caught.`,
         `${where.ar}: ${arN(figures.files, ["ملف واحد أُرسل", "ملفان أُرسلا", "ملفات أُرسلت", "ملفاً أُرسلت"])} خلال الشهر، و${arN(figures.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}.`), "/customs/brief/#months", { post: p.post, person: p.id });
@@ -2673,15 +2620,13 @@ export function sendDigests(st: State, _a: Actor) {
   for (const p of Object.values(st.people)) {
     if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org)) continue;
     const ws = wsOf(st, p.org);
-    // at customs or an agency, the officer's own world only (a file of the simulation is its officers')
-    const ofWorld = (sim?: boolean) => !inBothWorlds(st, p.org) || sim === undefined || sim === !!p.sim;
     const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && (!p.digestAt || n.at > p.digestAt)
-      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post) && ofWorld(noticeWorld(st, n)));
+      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
     const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
     if (ws === "customs" && p.digest && p.post) {
-      const notice = (postConfig(st, p.post, !!p.sim)?.notice ?? 3) * DAY;
-      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY && ofWorld(fileWorld(st, s.id))).length;
+      const notice = (st.posts[p.post]?.notice ?? 3) * DAY;
+      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY).length;
       if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${notice / DAY} days`, `يصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${arDaysOf(notice / DAY)} القادمة: ${arFiles(coming)}`));
     }
     if (!lines.length) continue;
@@ -2703,23 +2648,18 @@ export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "
 export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: number; off?: string[] }) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = postConfig(st, post, !!by.sim) ?? { notice: 3, off: [] };
-  putPostConfig(st, post, !!by.sim, { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) });
-}
-/** A post's settings in the head's own world: the workflow simulation's stay apart from the real post's. */
-function putPostConfig(st: State, post: string, sim: boolean, c: Omit<PostConfig, "sim">) {
-  const was = st.posts[post];
-  st.posts[post] = sim ? { ...(was ?? { notice: c.notice, off: [] }), sim: c } : { ...c, ...(was?.sim ? { sim: was.sim } : {}) };
+  const cur = st.posts[post] ?? { notice: 3, off: [] };
+  st.posts[post] = { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) };
 }
 
 /** The head signs the post's document rules: the rules on at that moment are the ones that apply to new files there. */
 export function approvePostRules(st: State, a: Actor, post: string) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = postConfig(st, post, !!by.sim) ?? { notice: 3, off: [] };
+  const cur = st.posts[post] ?? { notice: 3, off: [] };
   // the rules that apply at this post: active, not turned off, and for its mode of transport
   const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
-  putPostConfig(st, post, !!by.sim, { ...cur, approved: { at: now(), by: a.person, rules } });
+  st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
   audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}، والإشعار قبل ${arDaysOf(cur.notice)})`), post);
 }
 
@@ -2872,7 +2812,7 @@ export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | 
   need(m.hs, "no_product", "Give the product's HS code", "أدخل رمز المنتج");
   // the code is a heading or subheading of Kuwait's tariff, so the measure reaches the files whose goods fall under it
   need(codeName(m.hs) !== null, "hs_not_in_tariff", "No line of Kuwait's tariff falls under that code", "لا يندرج تحت هذا الرمز أي بند في التعرفة الكويتية");
-  const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now(), ...(st.people[a.person]?.sim ? { sim: true as const } : {}) };
+  const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now() };
   st.measures = [...(st.measures ?? []), measure];
   const what = measureText(st, measure);
   // everyone with a shared file the measure covers hears of it
@@ -2885,7 +2825,7 @@ export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | 
 
 /** The agency lifted a measure in its own system. */
 export function liftMeasure(st: State, a: Actor, id: string) {
-  const m = st.measures?.find((x) => x.id === id && x.org === a.org && (x.sim ?? !!st.people[x.by]?.sim) === !!st.people[a.person]?.sim);
+  const m = st.measures?.find((x) => x.id === id && x.org === a.org);
   need(m, "no_measure", "There is no such measure of your agency", "لا يوجد هذا الإجراء لدى جهتكم");
   if (m.lifted) return;
   m.lifted = { by: a.person, at: now() };
@@ -3546,16 +3486,14 @@ export function publishRules(st: State, a: Actor) {
   }
   // a new rule waits at a post whose head signed before it: the post hears it has rules to sign
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
-  for (const [p, sim] of Object.keys(st.posts).flatMap((p) => [[p, false], [p, true]] as const)) {
-    // each world's head signs their own post's rules
-    const c = postConfig(st, p, sim);
-    if (!customs || !c?.approved || !POSTS[p]) continue;
+  for (const [p, c] of Object.entries(st.posts)) {
+    if (!customs || !c.approved || !POSTS[p]) continue;
     const waiting = added.map((id) => st.rules.find((r) => r.id === id)!).filter((r) => r.active && postRule(r) && !c.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[p].mode)));
     if (!waiting.length) continue;
     const names = waiting.map((r) => r.label ?? DOC[r.type].name);
     notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
       b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} to new files at ${POSTS[p].name.en} once the post's rules are signed again.`,
-        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", { post: p, world: sim });
+        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", { post: p });
   }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
@@ -3663,11 +3601,8 @@ export const unreadFor = (st: State, org: string, shipment?: string) =>
 const forPerson = (n: Notice, ws: Ws, org: string, person?: Person) =>
   n.ws === ws && n.org === org && (!n.person || n.person === person?.id) && (!n.post || !person?.post || n.post === person.post);
 export function markRead(st: State, a: Actor, ws: Ws) {
-  const p = st.people[a.person];
-  // at customs or an agency, the officer's own world's notices only: the other world's stay as they are
-  for (const n of st.notices) if (forPerson(n, ws, a.org, p) && (!inBothWorlds(st, a.org) || ofWorldOf(noticeWorld(st, n), p))) n.read = true;
+  for (const n of st.notices) if (forPerson(n, ws, a.org, st.people[a.person])) n.read = true;
 }
-const ofWorldOf = (w: boolean | undefined, p?: Person) => w === undefined || w === !!p?.sim;
 export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person));
 
 // ------------------------------------------------------------------ the command list
@@ -3695,7 +3630,7 @@ const RAW = {
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
-  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

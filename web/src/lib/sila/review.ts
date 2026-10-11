@@ -99,8 +99,8 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
         : issue("licence", label, "high", b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`)));
   }
 
-  // the same registration or licence already on Sila, under another company (of its own world: docs/adr/0017)
-  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed && !!x.sim === !!o.sim);
+  // the same registration or licence already on Sila, under another company
+  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed);
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");

@@ -11,7 +11,6 @@ const HOURS = 3_600_000;
 export type Session = {
   id: string; userId: string; person: string | null; expiresAt: string; lastSeenAt: string; idleSeconds: number; mfaAt: string | null;
   /** in a sandbox (ADR 0017): the Sila admin's own seat, when the seat in use is someone else's they opened */
-  sandboxBy: string | null;
 };
 
 /** Customs and Sila staff time out after 30 idle minutes; everyone after 12 hours. */
@@ -44,8 +43,8 @@ export const endSessionsWith = (f: IdpEnd | null) => { idpEnd = f; };
 export async function readSession(pool: Pool, token: string | undefined): Promise<Session | null> {
   if (!token || token.length > 100) return null;
   const id = sha256hex(token);
-  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null; kc_refresh: string | null; kc_checked_at: string | null; sandbox_by: string | null }>(
-    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at, kc_refresh, kc_checked_at, sandbox_by from sessions where id = $1", [id]);
+  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null; kc_refresh: string | null; kc_checked_at: string | null }>(
+    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at, kc_refresh, kc_checked_at from sessions where id = $1", [id]);
   const r = rows[0];
   if (!r) return null;
   const now = Date.now();
@@ -56,7 +55,7 @@ export async function readSession(pool: Pool, token: string | undefined): Promis
     return null;
   }
   if (now - Date.parse(r.last_seen_at) > 60_000) await pool.query("update sessions set last_seen_at = now() where id = $1", [id]);
-  return { id: r.id, userId: r.user_id, person: r.person, expiresAt: r.expires_at, lastSeenAt: r.last_seen_at, idleSeconds: r.idle_seconds, mfaAt: r.mfa_at, sandboxBy: r.sandbox_by };
+  return { id: r.id, userId: r.user_id, person: r.person, expiresAt: r.expires_at, lastSeenAt: r.last_seen_at, idleSeconds: r.idle_seconds, mfaAt: r.mfa_at };
 }
 
 export const csrfFor = (secret: string, sessionId: string) => hmac(secret, "csrf", sessionId);

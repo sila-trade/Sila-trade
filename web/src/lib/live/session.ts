@@ -16,8 +16,6 @@ export type Me = {
   /** the day's e-mail of what is new for them */
   mail?: { daily: boolean };
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
-  /** a Sila admin in a sandbox (docs/adr/0017): `acting` is the seat in use when it is someone else's */
-  sandbox?: { acting: Seat | null };
 };
 
 let me: Me | null | undefined = undefined;
@@ -63,36 +61,4 @@ export async function signOut() {
   me = null;
   emit();
 }
-export const seatOf = (m: Me | null | undefined) => (m?.seat ? m.seats.find((s) => s.person === m.seat) ?? (m.sandbox?.acting?.person === m.seat ? m.sandbox.acting : undefined) : undefined);
-
-// ---------------------------------------------------------------- a sandbox (docs/adr/0017)
-
-export type SandboxPerson = { id: string; name: Bi; role: Bi; email: string; admin: boolean; licence: string | null; post: string | null; account: boolean };
-export type SandboxOrg = { id: string; name: Bi; short: Bi; kind: string; ws: Ws; verified: string | null; member: boolean; suspended: boolean; people: SandboxPerson[]; links: { shipment: string; token: string }[] };
-export type SandboxMail = { id: number; at: string; to: string; subject: string; text: string; links: string[] };
-export const sandboxParties = () => api<{ orgs: SandboxOrg[] }>("GET", "/api/sandbox/parties");
-export const sandboxMail = () => api<{ mails: SandboxMail[]; queued: number }>("GET", "/api/sandbox/mail");
-/** The simulation's open files, with whose turn it is on each and where they act from. */
-export type SandboxTurn = { org: string; name: Bi; what: Bi; person: string | null; token: string | null };
-export type SandboxFile = { id: string; goods: Bi; mode: string; eta: string | null; state: string; arrive: boolean; turns: SandboxTurn[] };
-export const sandboxFiles = () => api<{ files: SandboxFile[] }>("GET", "/api/sandbox/files");
-/** Move a shipped file of the simulation to its arrival: the goods are here today. */
-export const simulateArrival = (shipment: string) => api("POST", "/api/sandbox/arrive", { shipment });
-/** When the workflow simulation's start was saved, if it was. */
-export const simulationStart = () => api<{ start: { at: string } | null }>("GET", "/api/sandbox/simulation");
-/** Reset the simulation to its start: everything done since is undone; the admin stays signed in, in their own seat. */
-export async function resetSimulation() {
-  await api("POST", "/api/sandbox/simulation/reset");
-  await refreshMe();
-}
-/** Open someone's seat as Sila's admin; the workspace it is in. */
-export async function openSeatAs(person: string) {
-  const r = await api<{ ws: Ws }>("POST", "/api/sandbox/open", { person });
-  await refreshMe();
-  return r.ws;
-}
-/** Back to the admin's own seat. */
-export async function backToSila() {
-  await api("POST", "/api/sandbox/back");
-  await refreshMe();
-}
+export const seatOf = (m: Me | null | undefined) => (m?.seat ? m.seats.find((s) => s.person === m.seat) : undefined);

@@ -1,10 +1,9 @@
 import { docOf } from "@core/engine";
 import { registersPapers } from "@core/policy";
-import type { Notice, Org, Person, Shipment, State } from "@core/types";
+import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
 import { sha256 } from "./env";
 import { COLL, emptyState, type Coll } from "./rows";
-import { annotate } from "./world";
 
 // A slice: the part of the database a command reads, loaded into the State shape the rules work on, with the version of
 // every row so the write can check nobody changed it meanwhile (docs/adr/0003).
@@ -54,7 +53,7 @@ export type Need = {
   partyEmails?: { email: string; kind: "carrier" | "bank" | "broker" }[];
 };
 
-type Row = { id: string; data: unknown; version: number; created_at?: Date };
+type Row = { id: string; data: unknown; version: number };
 
 export class Slice {
   st: State = emptyState();
@@ -74,9 +73,6 @@ export class Slice {
       if (this.versions.has(k)) continue;
       this.versions.set(k, r.version);
       if (ro) this.readonly.add(k);
-      // a company or officer of the workflow simulation, as the rules see it (core/world.ts)
-      if (coll.table === "orgs" || coll.table === "people")
-        r.data = annotate(coll.table, r.data as Org, r.created_at, coll.table === "people" ? this.st.orgs[(r.data as Person).org]?.kind : undefined);
       if (coll.shape === "record") (this.st[coll.key] as Record<string, unknown>)[r.id] = r.data;
       else ((this.st[coll.key] ??= [] as never) as unknown[]).push(r.data);
     }
@@ -84,7 +80,7 @@ export class Slice {
 
   async rows(key: keyof State, where: string, params: unknown[], ro = false) {
     const coll = COLL[key];
-    const { rows } = await this.q.query<Row>(`select id, data, version${coll.table === "orgs" || coll.table === "people" ? ", created_at" : ""} from ${coll.table} where ${where}`, params);
+    const { rows } = await this.q.query<Row>(`select id, data, version from ${coll.table} where ${where}`, params);
     this.put(coll, rows, ro);
     return rows;
   }
@@ -149,19 +145,6 @@ export class Slice {
     await this.related(files);
   }
 
-  /**
-   * The files that notices at customs or an agency are about, with their importers (read only): a notice there is for
-   * its file's world's officers alone (core/world.ts).
-   */
-  private async noticeFiles(rows: { data: unknown }[]) {
-    const gov = (org: string) => ["customs", "agency"].includes(this.st.orgs[org]?.kind ?? "");
-    const ids = [...new Set(rows.map((r) => r.data as Notice).filter((n) => gov(n.org)).map((n) => n.file ?? n.href.match(/[?&]id=([^&]+)/)?.[1]).filter((x): x is string => !!x))];
-    if (!ids.length) return;
-    const files = await this.rows("shipments", "id = any($1)", [ids], true);
-    const importers = [...new Set(files.map((r) => (r.data as Shipment).importer))].filter((id) => !this.versions.has(`orgs:${id}`));
-    if (importers.length) await this.rows("orgs", "id = any($1)", [importers], true);
-  }
-
   /** Other files with the same invoice number: the duplicate check compares against them (read only). */
   async related(files: Shipment[]) {
     await this.relatedNumbers(files.map((s) => docOf(this.st, s, "INV")?.number).filter((n): n is string => !!n));
@@ -212,7 +195,7 @@ export class Slice {
       const rows = await this.rows("reviews", "id = any($1)", [need.reviews]);
       await this.loadFiles(rows.map((r) => (r.data as { shipment: string }).shipment));
     }
-    if (need.noticesFor) await this.noticeFiles(await this.rows("notices", "org = $1 and ws = $2 and not read", [need.noticesFor.org, need.noticesFor.ws]));
+    if (need.noticesFor) await this.rows("notices", "org = $1 and ws = $2 and not read", [need.noticesFor.org, need.noticesFor.ws]);
     if (need.digests) {
       const people = await this.rows("people", "not \"left\" and email is not null", []);
       await this.orgs([...new Set(people.map((r) => (r.data as { org: string }).org))]);
@@ -220,7 +203,6 @@ export class Slice {
       await this.rows("notices", `id in (select id from (select id, row_number() over (partition by org, ws, person, post order by at desc) as rn
         from notices where not read and at > now() - interval '3 days') x where rn <= 50)`, []);
       await this.filesWhere("shared and not cancelled and eta > now() - interval '1 day' and eta < now() + interval '31 days'", []);
-      await this.noticeFiles(this.st.notices.map((n) => ({ data: n })));
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);

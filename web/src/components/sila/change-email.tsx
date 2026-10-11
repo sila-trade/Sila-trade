@@ -75,8 +75,8 @@ export function CustomsCodeLine({ me }: { me: Me }) {
 }
 
 /**
- * The address Sila writes to, for a company not on Sila yet, and, in the workflow simulation, the way to correct it
- * for whoever brought the company in: the new address gets what was sent again, with new links; the old links stop
+ * The address Sila writes to, for a company not on Sila yet, and, in the demo, the way to correct it for whoever
+ * brought the company in: the new address gets what was sent again, with new links; the old links stop
  * working. A real company's address is its own to give.
  */
 export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shipment; className?: string }) {

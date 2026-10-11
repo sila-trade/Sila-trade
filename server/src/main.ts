@@ -26,7 +26,7 @@ import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regul
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
-import { furnishSimulation, movePapersToAccounts } from "./ops/papers";
+import { movePapersToAccounts } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
@@ -70,11 +70,6 @@ const reader = readerFrom(config);
 const screening = screeningFrom(config);
 const diligence = diligenceFrom(config);
 const app = await buildApp(config, pool, bus, dcsa, reader, screening, undefined, diligence);
-// in a sandbox, the workflow simulation's companies carry their papers, as they would have given them registering
-if (sandboxOn(config)) {
-  const added = await furnishSimulation(pool);
-  if (added.length) console.log(`the simulation's companies got their papers: ${added.join("; ")}`);
-}
 const log = app.log;
 // rest while nobody uses Sila, so a database that sleeps when idle can (ops/idle.ts)
 restAfter(config.IDLE_AFTER_MINUTES);
