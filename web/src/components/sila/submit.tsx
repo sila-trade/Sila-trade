@@ -39,7 +39,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
-  const [sail, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
+  const [sailSet, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
 
@@ -62,10 +62,12 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const onEntered = (e: Entered) => {
     const d = e.date?.slice(0, 10);
     if (transport && d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d !== entered?.date?.slice(0, 10))
-      setSail((v) => (v.etd === kwDayOf(s.etd) || v.etd === entered?.date?.slice(0, 10) ? { ...v, etd: d } : v));
+      setSail((v) => (!v.etd || v.etd === kwDayOf(s.etd) || v.etd === entered?.date?.slice(0, 10) ? { ...v, etd: d } : v));
     setEntered(e);
   };
-  // the departure the document states; the arrival when the sender knows it (no transport document states it)
+  // the departure the document states (its own date until the sender gives another); the arrival when the sender knows it
+  const docDay = entered?.date?.slice(0, 10) ?? "";
+  const sail = transport && !sailSet.etd && /^\d{4}-\d{2}-\d{2}$/.test(docDay) ? { ...sailSet, etd: docDay } : sailSet;
   const sailOk = !transport || (!!sail.etd && (!sail.eta || sail.eta >= sail.etd) && partyOk(sail.agent));
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
