@@ -7,7 +7,8 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
-import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows } from "@/lib/sila/filing";
+import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
@@ -33,6 +34,8 @@ function Inner() {
   const id = useSearchParams().get("id") ?? "";
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
+  // the whole tariff, for each line's rate and unit
+  useTariff();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const me = useMe();
@@ -166,9 +169,9 @@ function Inner() {
           </dl>
           <h3 className="mt-6 text-[14px] font-semibold">{tx("Items", "البنود")}</h3>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[680px] text-[11.5px]">
+            <table className="w-full min-w-[720px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -177,7 +180,8 @@ function Inner() {
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
                     <td className="py-1.5 pe-2">{l.origin}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.packages || l.packages)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, pl?.lines?.[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tq.unit)}</div>; })()}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
@@ -187,7 +191,9 @@ function Inner() {
                 ))}
               </tbody>
               <tfoot className="border-t border-line-strong font-semibold"><tr>
-                <td className="py-1.5" colSpan={5}>{tx("Total", "الإجمالي")}</td>
+                <td className="py-1.5" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0))}</td>
+                <td />
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(inv?.total ?? 0)}</td>

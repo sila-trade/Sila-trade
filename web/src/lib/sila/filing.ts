@@ -3,8 +3,8 @@ import type { Bi, Lang } from "../i18n";
 import { COUNTRY, DOC, MODE, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds } from "./gov";
-import type { Doc, Org, Shipment, State } from "./types";
-import { dutyEstimate, hasRate, toKwd } from "./tariff";
+import type { Doc, Line, Org, Shipment, State } from "./types";
+import { dutyEstimate, hasRate, lineOf, toKwd } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
@@ -104,10 +104,49 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: !est.each.length || !est.rated ? "—" : gcc ? tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`) : fmtFils(est.kwd, lang), from: gcc ? coo : undefined },
     ],
-    papers.map((d) => ({ k: L(DOC[d.type].short), v: d.number || "—", from: d, id: !!d.number })),
+    papers.map((d) => ({ k: L(DOC[d.type].short), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
   return rows.flatMap((rs, i) => rs.map((r) => ({ ...r, group: groups[i] })));
+}
+
+// what an invoice prints for each of the tariff's units of quantity
+const COUNTED: Record<string, RegExp> = {
+  unit: /^(pcs?|pieces?|items?|units?|nos?|ea|each|sets?|pce|c62|h87)$/,
+  litre: /^(l|lt|ltrs?|litres?|liters?)$/,
+  "m²": /^(m2|m²|sqm|sq\.? ?m|mtk)$/,
+  "m³": /^(m3|m³|cbm|mtq)$/,
+  metre: /^(m|mtrs?|metres?|meters?|lm)$/,
+  carat: /^(ct|cts|carats?)$/,
+  pairs: /^(pairs?|prs?)$/,
+  "1,000 kWh": /^mwh$/,
+};
+// the tariff's units that it names in Arabic only
+const NAMED: Record<string, Bi> = {
+  "المتر المكعب": { en: "m³", ar: "المتر المكعب" },
+  "وحدتين": { en: "pairs", ar: "وحدتين" },
+  "1000 قطعة": { en: "1,000 pieces", ar: "1000 قطعة" },
+  "وحدة تغليف": { en: "packages", ar: "وحدة تغليف" },
+};
+
+/**
+ * A line's quantity in its tariff code's unit (the declaration's supplementary quantity): the net weight for a code
+ * counted in kilograms, the packages for one counted in packages, otherwise the invoiced quantity when the invoice
+ * counts it in that unit. None when the code isn't in the tariff or the invoice counts the goods another way.
+ */
+export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | undefined {
+  const t = lineOf(l.hs);
+  if (!t) return;
+  const unit = NAMED[t.unit.en] ?? t.unit;
+  const key = unit.en, u = (l.unit ?? "").trim().toLowerCase().replace(/\.$/, "");
+  const net = packed?.netKg || l.netKg;
+  if (key === "kg") {
+    const qty = net || (/^(kgs?|kgm|kilos?|kilograms?)$/.test(u) ? l.qty : /^(t|mt|tne|tons?|tonnes?)$/.test(u) ? l.qty * 1000 : 0);
+    return qty ? { qty, unit } : undefined;
+  }
+  if (key === "packages") { const qty = packed?.packages || l.packages; return qty ? { qty, unit } : undefined; }
+  if (key === "1,000 pieces") return COUNTED.unit.test(u) && l.qty ? { qty: l.qty / 1000, unit } : undefined;
+  return COUNTED[key]?.test(u) && l.qty ? { qty: l.qty, unit } : undefined;
 }
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */

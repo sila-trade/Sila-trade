@@ -10,7 +10,7 @@ import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
-import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows } from "@/lib/sila/filing";
+import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
@@ -27,6 +27,7 @@ import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { TermHelp } from "@/components/sila/explain";
+import { useTariff } from "@/components/sila/tariff-codes";
 
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -48,6 +49,8 @@ function Inner() {
   const id = useSearchParams().get("id") ?? "";
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
+  // the whole tariff, for each line's rate and unit
+  useTariff();
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
@@ -218,10 +221,12 @@ function Inner() {
             {lines.map((l, i) => {
               const plLine = pl?.lines?.[i];
               const e = est.each[i];
+              const tq = tariffQty(l, plLine);
               return (
                 <li key={i} className="space-y-1.5 px-5 py-3">
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("HS code", "الرمز")} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{n(plLine?.packages || l.packages)} · {tq ? `${n(tq.qty)} ${L(tq.unit)}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Value", "القيمة")} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", !e.free && (!e.tariff || e.specific) && "text-warn")}>{e.gcc ? tx("0% GCC", "0% خليجي") : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
@@ -233,21 +238,24 @@ function Inner() {
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[1080px] text-[12.5px]">
+            <table className="w-full min-w-[1240px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Tariff quantity", "الكمية بوحدة التعرفة"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => {
                   const used = history(l.hs);
                   const plLine = pl?.lines?.[i];
+                  const tq = tariffQty(l, plLine);
                   return (
                     <tr key={i}>
                       <td className="px-4 py-3 text-faint">{i + 1}</td>
                       <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div></td>
                       <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${arN(used, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`)}</div>}</td>
                       <td className="px-4 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.packages || l.packages)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{tq ? <div className="flex items-center justify-end gap-1">{n(tq.qty)} {L(tq.unit)}<CopyBtn value={String(tq.qty)} /></div> : "—"}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
@@ -258,7 +266,9 @@ function Inner() {
                 })}
               </tbody>
               <tfoot className="border-t-2 border-line-strong font-semibold"><tr>
-                <td className="px-4 py-3" colSpan={5}>{tx("Total", "الإجمالي")}</td>
+                <td className="px-4 py-3" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="px-4 py-3 text-end tabular-nums">{n(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0))}</td>
+                <td colSpan={2} />
                 <td className="px-4 py-3 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
                 <td className="px-4 py-3 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
                 <td className="px-4 py-3 text-end tabular-nums">{n(inv?.total ?? 0)}</td>

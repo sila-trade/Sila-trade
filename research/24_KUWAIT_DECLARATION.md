@@ -42,10 +42,11 @@ Saudi FASAH's import declaration adds the parties' licence fields: broker licenc
 |---|---|---|
 | Submitting gives a **temporary** declaration number; the auditor's approval gives the declaration number | The filing step asks for "the declaration number in MicroClear" | Ask for the **temporary declaration number**, the one MicroClear shows on submission; the final number comes with customs' audit, in MicroClear |
 | The broker works header → documents → invoice → items → duty → payment | Sheet grouped Declaration · Parties · Transport · Goods · Value · Certificates | Order the sheet the way the broker keys it: header (type, post, importer, B/L, DO or manifest), documents to attach, invoice, items, duty |
-| Items carry packages and kind, marks, gross and net weight, supplementary quantity, valuation method | Items: description, HS, origin, quantity, net, gross, value, rate, duty | Add packages (number and kind) and marks per line from the packing list |
+| Items carry packages and kind, marks, gross and net weight, supplementary quantity, valuation method | Items: description, HS, origin, packages, quantity, quantity in the tariff's unit (net weight for kg codes, packages for package codes, the invoiced count when the invoice counts in the tariff's unit), net, gross, value, rate, duty | Package kind and marks per line: not on Sila's documents yet (the packing list form would need them) |
 | Duty is paid against the temporary number and the DO, approved by the importer on eServices | Not shown | After filing, tell the importer a payment request comes on Customs eServices (not on Sila) |
 | Agencies release keyed on the declaration number (PAI Tabeq pulls the attachments from customs) | Agency desks see files before arrival | Once the broker records the number, show it to the agencies on the file, so their release can be looked up by it |
 | 12-digit codes mandatory since 1 Jan 2025 | Sheet marks a code that isn't 12 digits | Stays; refuse to prepare a declaration with a short code |
+| Attached documents carry code, name, reference and date | Certificates and permits listed with number and date | Stays |
 | Fields are KGAC's own and unpublished | The sheet is grouped as the GCC declaration | Confirm against one real MicroClear declaration (a broker's screen or printout) before claiming its order |
 
 ## Sources

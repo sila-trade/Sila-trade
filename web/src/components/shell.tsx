@@ -356,7 +356,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           {viewing && (
             <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sea-300/60 bg-sea-300/10 px-4 py-3 text-[13px]">
               <Eye className="size-4 shrink-0 text-sea-600" />
-              <span className="min-w-0 flex-1">{lang === "ar" ? `تطّلع على مكتب ${viewing.orgName.ar} كما يراه ${viewing.name.ar}. للاطلاع فقط.` : `Viewing ${viewing.orgName.en}'s desk as ${viewing.name.en}. Read-only.`}</span>
+              <span className="min-w-0 flex-1">{lang === "ar" ? `تطّلع كما يرى ${viewing.name.ar}، ${viewing.orgName.ar}. للاطلاع فقط.` : `Viewing as ${viewing.name.en}, ${viewing.orgName.en}. Read-only.`}</span>
               <button onClick={endPreview} className="font-medium text-accent-text">{lang === "ar" ? "العودة إلى إدارة صلة" : "Back to Sila admin"}</button>
             </div>
           )}
