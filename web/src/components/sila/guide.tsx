@@ -32,7 +32,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const status = (st: Step): string | null => {
     if (st.key !== "declaration") return null;
     if (d.state === "draft") return tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
-    if (isDeclared(s)) return tx("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير من ورقة البيان");
+    if (d.state === "approved") return tx("Approved by the licensed broker; filed next in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم بعدها في مايكروكلير من ورقة البيان");
+    if (isDeclared(s)) return tx(`Filed in MicroClear · declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان ${d.tempNo ?? ""}`);
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
     return null;
   };

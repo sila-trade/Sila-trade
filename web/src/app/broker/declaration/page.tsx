@@ -6,11 +6,11 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
-import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
+import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
@@ -19,7 +19,7 @@ import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { approveDeclaration, prepareDeclaration } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { unitIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -50,6 +50,7 @@ function Inner() {
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
+  const [filedNo, setFiledNo] = useState("");
 
   if (!me) return null;
   const st = me.st;
@@ -77,10 +78,12 @@ function Inner() {
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
-    : tx("Approved. File it in MicroClear", "معتمد. قدّمه في مايكروكلير");
+    : d.state === "approved" ? tx("Approved. File it in MicroClear, then record its number here", "معتمد. قدّمه في مايكروكلير ثم سجّل رقمه هنا")
+    : tx(`Filed in MicroClear · declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان ${d.tempNo ?? ""}`);
 
-  // the three steps: prepare, approve (Sila's last), and filing in MicroClear from this sheet, the broker's own
+  // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
   const order = ["not_ready", "draft", "approved"] as const;
+  const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(filedNo.trim());
   // a file recorded further along before Sila stopped at the approval: every step done
   const at = order.indexOf(d.state as (typeof order)[number]) < 0 ? order.length : order.indexOf(d.state as (typeof order)[number]);
   const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
@@ -97,17 +100,25 @@ function Inner() {
       hint: tx("A licensed broker checks it and signs.", "يراجعه مخلّص مرخّص ويوقّع."),
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
       body: me.licensed
-        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Check the values and the documents below, then approve with your signature.`, `أعدّه ${who(d.preparedBy)}. راجع القيم والمستندات أدناه، ثم اعتمده بتوقيعك.`)}</p>
-          <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button></>
+        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
+            <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
+          </div></>
         : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
     },
     {
       now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values below into MicroClear and attach the filing package. Sila's part ends with the approval.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم. ينتهي دور صلة بالاعتماد."),
-      meta: d.tempNo && <span className="ltr font-mono">{d.tempNo}</span>,
+      hint: tx("Key the values below into MicroClear, attach the filing package, then record the number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير."),
+      meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
-        <p className="text-muted">{tx(`In MicroClear, key the values below in the same order and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه بالترتيب نفسه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
+        <p className="text-muted">{tx(`In MicroClear, key the values below and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
+        <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim()); }} className="mt-3 space-y-2 border-t border-line pt-3">
+          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Declaration number in MicroClear", "رقم البيان في مايكروكلير")}</label>
+          <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
+          <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّل التقديم")}</button>
+        </form>
       </>,
     },
   ];
@@ -146,15 +157,16 @@ function Inner() {
           )}
 
           <Card>
-            <CardHeader title={tx("Values for MicroClear", "القيم لمايكروكلير")} sub={tx("In MicroClear's field order. Each comes from the checked document named beside it.", "بترتيب حقول مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")} />
+            <CardHeader title={tx("Values for MicroClear", "القيم لمايكروكلير")} sub={tx("Grouped as on the customs declaration, each from the checked document named beside it. The filing package carries the same.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها. ويحمل ملف التقديم القيم نفسها.")} />
             <dl className="divide-y divide-line text-[13px]">
-              {header.map((h, i) => (
-                <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+              {header.map((h, i) => (<div key={i}>
+                {h.group !== header[i - 1]?.group && <div className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[h.group])}</div>}
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
                   <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
                   <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && "ltr text-start font-mono text-[12.5px]")}>{h.v}</dd>
                   <div className="flex items-center gap-1.5">{src(h.from)}<CopyBtn value={h.v} /></div>
                 </div>
-              ))}
+              </div>))}
             </dl>
           </Card>
         </div>

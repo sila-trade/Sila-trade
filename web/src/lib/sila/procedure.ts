@@ -89,10 +89,24 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   return out;
 }
 
+/**
+ * Recording the filing: MicroClear's number for the approved declaration, by anyone on the file's brokerage (whoever
+ * keys it there), once. Sila's last act on the file; what MicroClear decides after stays there.
+ */
+export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blocker[] {
+  const out = cancelled(s);
+  if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
+  if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
+  else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
+  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the declaration number MicroClear shows", "أدخل رقم البيان كما يظهر في مايكروكلير"));
+  return out;
+}
+
 /** The steps as yes or no, for the screens that offer them: nothing refuses them (they may go past flags). */
 export const canSubmit = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => !refusals(submitBlockers(st, s, a, it)).length;
 export const canPrepare = (st: St, s: Shipment, a: Actor) => !refusals(prepareBlockers(st, s, a)).length;
 export const canApprove = (st: St, s: Shipment, a: Actor) => !refusals(approveBlockers(st, s, a)).length;
+export const canRecordFiling = (st: St, s: Shipment, a: Actor) => !refusals(fileBlockers(st, s, a, "000")).filter((x) => x.code !== "bad_number").length;
 export { flags, refusals };
 
 // ------------------------------------------------------------------ the agencies

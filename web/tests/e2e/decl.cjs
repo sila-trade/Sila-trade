@@ -39,8 +39,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     ok(d.state === "approved" && d.approvedBy === "p-khalid" && /Approved\. File it in MicroClear/.test(b1) && await page.locator("li[aria-current=step]", { hasText: "File in MicroClear" }).count() === 1,
       `round ${round}: approved, Sila's last step; "${b1}", filing in MicroClear is the step in hand`);
     if (round === 1) await page.screenshot({ path: "decl/2-approved.png" });
-    // nothing after it is asked on Sila: no number, duty, result or release to record
-    ok(!(await page.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), `round ${round}: nothing from MicroClear to copy back`);
+    // the one thing after it: the number MicroClear gives, recorded here (no duty, result or release to copy back)
+    ok(await page.locator("#filed-no").count() === 1 && !(await page.getByRole("button", { name: /Record the (result|release)/ }).count()), `round ${round}: only MicroClear's number is asked`);
     // the importer sees the file declared, with nothing more to do
     { const prev = await page.evaluate(() => localStorage.getItem("sila_session"));
       await page.evaluate((p) => { const s = JSON.parse(p); localStorage.setItem("sila_session", JSON.stringify({ ...s, ws: "trade", org: "dhow", person: "p-saud" })); }, prev);
@@ -49,6 +49,11 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
       ok(/Declared/.test(next) && /Nothing more is needed from you on Sila/.test(next) && !(await page.locator("section[aria-label='Next step'] button").count()), `round ${round}: the importer's file says declared, nothing more to do`);
       if (round === 1) await page.screenshot({ path: "decl/3-importer.png" });
       await page.evaluate((p) => localStorage.setItem("sila_session", p), prev); await page.goto(base + "/broker/declaration/?id=SF-26-0398"); await page.waitForTimeout(900); }
+    // filed in MicroClear: its number recorded, every step done
+    await page.fill("#filed-no", "IM-2026-118204"); await page.getByRole("button", { name: "Record as filed" }).click(); await page.waitForTimeout(700);
+    { const f = await decl(), b2 = await badge();
+      ok(f.state === "filed" && f.tempNo === "IM-2026-118204" && /Filed in MicroClear · declaration IM-2026-118204/.test(b2) && !(await page.locator("li[aria-current=step]").count()), `round ${round}: MicroClear's number recorded, the file filed ("${b2}")`); }
+    if (round === 1) await page.screenshot({ path: "decl/4-filed.png" });
     ok(!(await page.getByRole("button", { name: "Start this file again" }).count()), `round ${round}: no reset on the declaration sheet`);
     await restore("SF-26-0398");
     d = await decl(); const b3 = await badge(); const st = await state();

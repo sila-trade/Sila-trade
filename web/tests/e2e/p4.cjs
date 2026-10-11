@@ -76,7 +76,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
     await shot("sheet-approved");
     const s = await ship(); ok(s.declaration.state === "approved" && s.declaration.approvedBy === "p-khalid", "approved by the licensed broker");
-    ok(!(await p.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "nothing from MicroClear to copy back");
+    ok(await p.locator("#filed-no").count() === 1 && !(await p.getByRole("button", { name: /Record the (result|release)/ }).count()), "only MicroClear's number is asked after the approval");
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     c = await card(); console.log("IMPORTER done:", c);
     ok(/^Declared/.test(c) && /Nothing more is needed from you on Sila/.test(c) && !(await next(/./).count()), "declared: nothing more is asked of the importer");

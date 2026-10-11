@@ -14,7 +14,7 @@ import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, ne
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
-import { approveBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
+import { approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
@@ -2366,6 +2366,23 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
 }
 
 /**
+ * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
+ * on Sila, with that reference. What customs decides on it (the duty, an inspection, the release) stays in MicroClear.
+ */
+export function recordFiled(st: State, a: Actor, shipId: string, number: string) {
+  const s = ship(st, shipId);
+  needNone(fileBlockers(st, s, a, number));
+  const no = number.trim().toUpperCase();
+  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now() };
+  addEvent(s, now(), b(`Filed in MicroClear · declaration ${no}`, `قُدّم في مايكروكلير · البيان ${no}`), nameOf(st, a));
+  const broker = orgName(st, a.org);
+  tellDeclarant(st, s, a.org, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`),
+    b(`${broker.en} filed declaration ${no}. Customs' decision and any duty come through MicroClear.`, `قدّم ${broker.ar} البيان ${no}. يصل قرار الجمارك وأي رسوم عبر مايكروكلير.`), "update");
+  if (s.customs.shared) notify(st, "customs", "kgac", b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Declaration ${no}`, `البيان ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  audit(st, a, "broker", b(`Recorded MicroClear declaration ${no} for ${s.id}`, `سجّل بيان مايكروكلير ${no} للملف ${s.id}`));
+}
+
+/**
  * Sila made the set's PDF on the server, from the documents' own files: its fingerprint is kept with the set, once, so
  * the same PDF is served after and anyone can check a copy against it. Sila's own act, never a person's.
  */
@@ -3576,7 +3593,7 @@ const RAW = {
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
-  prepareDeclaration, approveDeclaration,
+  prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,

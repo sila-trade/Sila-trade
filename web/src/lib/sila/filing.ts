@@ -1,13 +1,25 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
-import { COUNTRY, MODE, POSTS } from "./catalog";
+import { COUNTRY, DOC, MODE, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds } from "./gov";
 import type { Doc, Org, Shipment, State } from "./types";
-import { customsValue, type ValuePart } from "./value";
+import { dutyEstimate, hasRate, toKwd } from "./tariff";
+import { customsValue, valueUplift, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
-export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean };
+export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; group: SheetGroup };
+
+/** The declaration's parts, as the customs declaration groups them. */
+export type SheetGroup = "declaration" | "parties" | "transport" | "goods" | "value" | "documents";
+export const SHEET_GROUPS: Record<SheetGroup, Bi> = {
+  declaration: { en: "Declaration", ar: "البيان" },
+  parties: { en: "Parties", ar: "الأطراف" },
+  transport: { en: "Transport", ar: "النقل" },
+  goods: { en: "Goods and packages", ar: "البضاعة والطرود" },
+  value: { en: "Value and duty", ar: "القيمة والرسوم" },
+  documents: { en: "Certificates and permits", ar: "الشهادات والتصاريح" },
+};
 
 type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lang: Lang };
 
@@ -15,43 +27,87 @@ type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lan
 export const reportIdOf = (s: Shipment) =>
   `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(-6).toUpperCase()}`;
 
-/** The declaration header, in the order the broker keys it into MicroClear, each value from a checked document. */
+/** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
+export function sheetDuty(st: State, s: Shipment) {
+  const inv = docOf(st, s, "INV");
+  return dutyEstimate(inv?.lines ?? [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
+}
+
+/**
+ * The declaration's values, grouped as the customs declaration groups them, each from a checked document: the same
+ * rows on the sheet, in the filing package and in its PDF.
+ */
 export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
-  const imp = st.orgs[s.importer];
+  const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
   const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
   const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
   const n = (x: number) => fmtNum(x, lang);
+  const country = (c?: string) => (c ? L(COUNTRY[c] ?? { en: c, ar: c }) : "—");
   // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out (value.ts)
   const v = customsValue(st, s);
-  const part = (p: ValuePart): SheetRow => p.state === "in" ? { k: "", v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
-    : { k: "", v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
+  const est = sheetDuty(st, s);
+  const cur = inv?.currency?.trim().toUpperCase() || s.currency;
+  const rate = cur && cur !== "KWD" && hasRate(cur) ? toKwd(1, cur) : undefined;
+  const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
+    : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
-  return [
-    { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
-    { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name) },
-    { k: tx("Importer", "المستورد"), v: L(imp.name) },
-    { k: tx("Commercial registration", "السجل التجاري"), v: imp.ids.cr ?? "—", id: true },
-    { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: il, id: true },
-    { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
-    { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
-    { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true },
-    s.mode === "land"
-      ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? "—", from: pre, id: true }
-      : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true },
-    ...(s.mode === "air" ? [] : [{ k: s.mode === "land" ? tx("Truck plate", "لوحة الشاحنة") : tx("Containers", "الحاويات"), v: (s.mode === "land" ? tr?.plate : tr?.container) ?? "—", from: tr, id: true }]),
-    { k: tx("Country of origin", "بلد المنشأ"), v: L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country }), from: coo },
-    { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
-    { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
-    { k: tx("Terms · currency", "الشروط · العملة"), v: inv ? `${inv.incoterm} · ${inv.currency}` : "—", from: inv },
-    { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
-    { ...part(v.freight), k: tx("Freight", "أجور الشحن") },
-    { ...part(v.insurance), k: tx("Insurance", "التأمين") },
-    { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
-    { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
-    // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
-    { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true },
+  const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage && tx(`voyage ${tr.voyage}`, `الرحلة ${tr.voyage}`)].filter(Boolean).join(" · ")
+    : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
+  const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
+  const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
+  // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
+  const papers = filingDocs(st, s).filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS"].includes(d.type));
+  const rows: Omit<SheetRow, "group">[][] = [
+    [
+      { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
+      { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name) },
+      // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
+      { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true },
+    ],
+    [
+      { k: tx("Importer", "المستورد"), v: L(imp.name) },
+      { k: tx("Commercial registration", "السجل التجاري"), v: imp.ids.cr ?? "—", id: true },
+      { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: il, id: true },
+      { k: tx("Exporter", "المصدّر"), v: exp ? `${L(exp.name)} · ${country(exp.country)}` : "—", from: inv },
+      { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
+      { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
+      ...(s.agent && st.orgs[s.agent] ? [{ k: s.mode === "air" ? tx("Airline's cargo agent", "وكيل الشحن الجوي") : tx("Shipping agent", "الوكيل الملاحي"), v: L(st.orgs[s.agent].name) }] : []),
+      ...(s.mode === "land" && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr }] : []),
+    ],
+    [
+      { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
+      { k: s.mode === "sea" ? tx("Vessel · voyage", "السفينة · الرحلة") : s.mode === "air" ? tx("Flight", "الرحلة الجوية") : tx("Truck plate", "لوحة الشاحنة"), v: means || "—", from: tr, id: !!means },
+      { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true },
+      { k: s.mode === "sea" ? tx("Port of loading", "ميناء الشحن") : s.mode === "air" ? tx("Airport of departure", "مطار المغادرة") : tx("Place of loading", "مكان التحميل"), v: place(tr?.pol, tr?.polCode), from: tr },
+      { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
+      { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
+      { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },
+      ...(s.mode === "sea" ? [{ k: tx("Containers", "الحاويات"), v: tr?.container ?? "—", from: tr, id: true }] : []),
+      s.mode === "land"
+        ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? tx("The declaration's own number", "رقم البيان نفسه"), from: pre, id: !!pre }
+        : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true },
+    ],
+    [
+      { k: tx("Country of origin", "بلد المنشأ"), v: country(s.origin.country), from: coo },
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+      { k: tx("Lines", "البنود"), v: String(inv?.lines?.length ?? 0), from: inv },
+    ],
+    [
+      { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
+      { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
+      { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
+      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} KWD (Central Bank of Kuwait)`, ` · 1 ${cur} = ${rate.toFixed(4)} د.ك (بنك الكويت المركزي)`) : ""}` : "—", from: inv },
+      { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
+      { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
+      { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
+      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
+      { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: !est.each.length || !est.rated ? "—" : gcc ? tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`) : fmtFils(est.kwd, lang), from: gcc ? coo : undefined },
+    ],
+    papers.map((d) => ({ k: L(DOC[d.type].short), v: d.number || "—", from: d, id: !!d.number })),
   ];
+  const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
+  return rows.flatMap((rs, i) => rs.map((r) => ({ ...r, group: groups[i] })));
 }
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */

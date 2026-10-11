@@ -21,6 +21,7 @@
 /build
 
 # misc
+/public/pdf.worker.min.js
 .DS_Store
 *.pem
 

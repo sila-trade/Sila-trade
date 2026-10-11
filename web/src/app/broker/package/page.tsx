@@ -7,7 +7,8 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
-import { filingChecks, filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
+import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows } from "@/lib/sila/filing";
+import { Original } from "@/components/live/original";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { fmtDate, fmtNum, short } from "@/lib/format";
@@ -50,6 +51,7 @@ function Inner() {
   const n = (x: number) => fmtNum(x, lang);
   const who = (p?: string) => (p ? L(st.people[p]?.name ?? { en: "—", ar: "—" }) : "—");
   const lines = inv?.lines ?? [];
+  const est = sheetDuty(st, s);
   const STATE = {
     pass: { icon: CircleCheck, cls: "text-ok", label: tx("Matches", "مطابق") },
     fail: { icon: CircleX, cls: "text-bad", label: tx("Mismatch", "غير مطابق") },
@@ -123,7 +125,7 @@ function Inner() {
           <div className="mt-1.5 overflow-x-auto">
             <table className="w-full min-w-[520px] text-[11.5px]">
               <thead className="border-b border-line text-start text-muted"><tr>
-                <th className="py-1.5 pe-3 text-start font-medium">{tx("Page", "الصفحة")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">#</th>
                 <th className="py-1.5 pe-3 text-start font-medium">{tx("Document", "المستند")}</th>
                 <th className="py-1.5 pe-3 text-start font-medium">{tx("Number", "الرقم")}</th>
                 <th className="py-1.5 pe-3 text-start font-medium">{tx("Issued by", "أصدره")}</th>
@@ -132,7 +134,7 @@ function Inner() {
               <tbody className="divide-y divide-line">
                 {docs.map((doc, i) => (
                   <tr key={doc.id}>
-                    <td className="py-1 pe-3 tabular-nums text-muted">{i + 3}</td>
+                    <td className="py-1 pe-3 tabular-nums text-muted">{i + 1}</td>
                     <td className="py-1 pe-3">{L(DOC[doc.type].name)}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
                     <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
@@ -151,21 +153,22 @@ function Inner() {
         {/* 2. the declaration values */}
         <Page>
           <h2 className="text-[18px] font-semibold">{tx("Declaration values", "قيم البيان")}</h2>
-          <p className="mt-1 text-[12px] text-muted">{tx("In the order they are keyed into MicroClear, each from the checked document named beside it.", "بترتيب إدخالها في مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")}</p>
-          <dl className="mt-4 divide-y divide-line border-y border-line text-[12.5px]">
-            {rows.map((r, i) => (
-              <div key={i} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 py-1.5">
+          <p className="mt-1 text-[12px] text-muted">{tx("Grouped as on the customs declaration, each from the checked document named beside it.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها.")}</p>
+          <dl className="mt-4 border-y border-line text-[12.5px]">
+            {rows.map((r, i) => (<div key={i}>
+              {r.group !== rows[i - 1]?.group && <div className="border-t border-line pb-0.5 pt-2.5 text-[12px] font-semibold first:border-t-0">{L(SHEET_GROUPS[r.group])}</div>}
+              <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-line/60 py-1.5">
                 <dt className="text-muted">{r.k}</dt>
                 <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
                 <span className="whitespace-nowrap text-[11px] text-faint">{r.from ? L(DOC[r.from.type].short) : ""}</span>
               </div>
-            ))}
+            </div>))}
           </dl>
           <h3 className="mt-6 text-[14px] font-semibold">{tx("Items", "البنود")}</h3>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[11.5px]">
+            <table className="w-full min-w-[680px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 3 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -173,31 +176,37 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-muted">{i + 1}</td>
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
+                    <td className="py-1.5 pe-2">{l.origin}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
-                    <td className="py-1.5 text-end tabular-nums">{n(l.value)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i]?.rate ?? 0}%`}</td>
+                    <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.kwd ?? 0, lang)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot className="border-t border-line-strong font-semibold"><tr>
-                <td className="py-1.5" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="py-1.5" colSpan={5}>{tx("Total", "الإجمالي")}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
-                <td className="py-1.5 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td />
+                <td className="py-1.5 text-end tabular-nums">{fmtNum(est.kwd, lang)}</td>
               </tr></tfoot>
             </table>
           </div>
         </Page>
 
-        {/* 3. every signed document on the file */}
+        {/* 3. every signed document on the file, as its sender uploaded it: the pages the PDF carries (a document
+            without a file, an electronic record, shows as Sila holds it) */}
         {docs.map((doc, i) => (
           <section key={doc.id} className="pkg-page mx-auto w-full max-w-[794px]">
-            <div className="mb-2 flex justify-between text-[11.5px] text-muted print:mb-3">
+            <div className="mb-2 flex justify-between gap-3 text-[11.5px] text-muted print:mb-3">
               <span>{tx(`Attachment ${i + 1} of ${docs.length}`, `المرفق ${i + 1} من ${docs.length}`)} · {L(DOC[doc.type].name)}</span>
-              <span className="tabular-nums">{tx(`Page ${i + 3}`, `الصفحة ${i + 3}`)}</span>
+              <span className="ltr font-mono">{doc.number}</span>
             </div>
-            <Paper doc={doc} st={st} />
+            {LIVE && doc.file?.sha256 ? <Original sha256={doc.file.sha256} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}
           </section>
         ))}
       </div>

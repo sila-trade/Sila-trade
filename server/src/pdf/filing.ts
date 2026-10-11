@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, DOC, MODE, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
-import { filingChecks, filingDocs, reportIdOf, sheetRows } from "@core/filing";
+import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows } from "@core/filing";
 import type { Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -59,20 +59,28 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   // 2. the declaration's values, in the order they are keyed into MicroClear
   const v = writer(pdf, f);
   v.text("Declaration values", { size: 15, font: f.b, gap: 2 });
-  v.text("In the order they are keyed into MicroClear, each from the checked document named beside it.", { size: 9, color: MUTED, gap: 6 });
-  for (const r of sheetRows(st, s, broker, en)) v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? DOC[r.from.type]?.short.en ?? "" : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), lines = inv?.lines ?? [];
+  v.text("Grouped as on the customs declaration, each from the checked document named beside it.", { size: 9, color: MUTED, gap: 6 });
+  const rows = sheetRows(st, s, broker, en);
+  rows.forEach((r, i) => {
+    if (r.group !== rows[i - 1]?.group) { v.space(i ? 4 : 0); v.text(SHEET_GROUPS[r.group].en, { size: 10, font: f.b, gap: 1 }); }
+    v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? DOC[r.from.type]?.short.en ?? "" : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
+  });
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), lines = inv?.lines ?? [], est = sheetDuty(st, s);
   v.space(10);
   v.text("Items", { size: 12, font: f.b, gap: 2 });
-  const ic = [{ h: "#", x: M, w: 16 }, { h: "Description", x: M + 20, w: 150 }, { h: "HS code", x: M + 174, w: 74 }, { h: "Quantity", x: M + 252, w: 70 }, { h: "Net kg", x: M + 326, w: 50 }, { h: "Gross kg", x: M + 380, w: 50 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 434, w: A4.w - 2 * M - 434 }];
+  // the same columns as the sheet's items: origin, then the rate and Sila's duty estimate
+  const ic = [{ h: "#", x: M, w: 12 }, { h: "Description", x: M + 14, w: 108 }, { h: "HS code", x: M + 124, w: 60 }, { h: "Origin", x: M + 186, w: 26 }, { h: "Quantity", x: M + 214, w: 54 },
+    { h: "Net kg", x: M + 270, w: 40 }, { h: "Gross kg", x: M + 312, w: 40 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 354, w: 52 }, { h: "Rate", x: M + 408, w: 34 }, { h: "Duty KWD", x: M + 444, w: A4.w - 2 * M - 444 }];
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   lines.forEach((l, i) => v.row([
-    { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: l.desc.en, x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m },
-    { t: `${num(l.qty)} ${l.unit}`, x: ic[3].x, w: ic[3].w }, { t: num(pl?.lines?.[i]?.netKg ?? l.netKg), x: ic[4].x, w: ic[4].w },
-    { t: num(pl?.lines?.[i]?.grossKg ?? l.grossKg), x: ic[5].x, w: ic[5].w }, { t: num(l.value), x: ic[6].x, w: ic[6].w },
+    { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: l.desc.en, x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
+    { t: `${num(l.qty)} ${l.unit}`, x: ic[4].x, w: ic[4].w }, { t: num(pl?.lines?.[i]?.netKg ?? l.netKg), x: ic[5].x, w: ic[5].w },
+    { t: num(pl?.lines?.[i]?.grossKg ?? l.grossKg), x: ic[6].x, w: ic[6].w }, { t: num(l.value), x: ic[7].x, w: ic[7].w },
+    { t: est.each[i]?.gcc ? "0% GCC" : `${est.each[i]?.rate ?? 0}%`, x: ic[8].x, w: ic[8].w }, { t: num(est.each[i]?.kwd ?? 0), x: ic[9].x, w: ic[9].w },
   ], 8));
-  v.row([{ t: "Total", x: ic[0].x, w: 200, font: f.b }, { t: num(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0)), x: ic[4].x, w: ic[4].w, font: f.b },
-    { t: num(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0)), x: ic[5].x, w: ic[5].w, font: f.b }, { t: num(inv?.total ?? 0), x: ic[6].x, w: ic[6].w, font: f.b }], 8);
+  v.row([{ t: "Total", x: ic[0].x, w: 200, font: f.b }, { t: num(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0)), x: ic[5].x, w: ic[5].w, font: f.b },
+    { t: num(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0)), x: ic[6].x, w: ic[6].w, font: f.b }, { t: num(inv?.total ?? 0), x: ic[7].x, w: ic[7].w, font: f.b },
+    { t: num(est.kwd), x: ic[9].x, w: ic[9].w, font: f.b }], 8);
   return v.pages();
 }
 

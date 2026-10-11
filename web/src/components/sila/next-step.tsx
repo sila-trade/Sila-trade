@@ -242,8 +242,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const sheet = `/broker/declaration/?id=${s.id}`;
     const by = d.approvedBy ? L(st.people[d.approvedBy]?.name ?? { en: broker, ar: broker }) : broker;
     const on = d.approvedAt ? tx(` on ${day(d.approvedAt, "en")}`, ` في ${day(d.approvedAt, "ar")}`) : "";
+    // filed: MicroClear's number recorded, Sila's part done; what customs decides comes through MicroClear
+    if (d.state !== "approved") {
+      const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
+      return isBroker && s.broker === me.org.id
+        ? { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Declaration ${no}${at}. Sila's part is done; customs' decision comes through MicroClear.`, `البيان ${no}${at}. انتهى دور صلة، ويصل قرار الجمارك عبر مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
+        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`${broker} filed declaration ${no}${at}. Customs' decision and any duty come through MicroClear.`, `قدّم ${broker} البيان ${no}${at}. يصل قرار الجمارك وأي رسوم عبر مايكروكلير.`) };
+    }
     return isBroker && s.broker === me.org.id
-      ? { tone: "done", title: tx("Declared", "قُدّم البيان"), body: tx(`${by} approved it${on}. File it in MicroClear from the declaration sheet, with its filing package. Sila's part ends here.`, `اعتمده ${by}${on}. قدّمه في مايكروكلير من ورقة البيان مع ملف التقديم. ينتهي دور صلة هنا.`),
+      ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
       : { tone: "done", title: tx("Declared", "قُدّم البيان"), body: tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear. Nothing more is needed from you on Sila.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير. لا شيء مطلوب منك بعد ذلك على صلة.`) };
   }
