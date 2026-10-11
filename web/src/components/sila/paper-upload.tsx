@@ -57,7 +57,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const isNew = !cur || !st.docs[cur.doc]?.file;
   const name = L(DOC[type].name);
   const entryWrong = LIVE && file ? (entered ? entryProblem(type, entered, tx) : null) : null;
-  const title = isNew ? name : tx(`Renewed ${name.toLowerCase()}`, `${name} المجدّدة`);
+  const title = isNew ? name : tx(`New ${name.toLowerCase()}`, `${name} الجديدة`);
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
