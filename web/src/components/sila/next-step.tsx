@@ -246,11 +246,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (d.state !== "approved") {
       const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
       return isBroker && s.broker === me.org.id
-        ? { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Declaration ${no}${at}. Sila's part is done; customs' decision comes through MicroClear.`, `البيان ${no}${at}. انتهى دور صلة، ويصل قرار الجمارك عبر مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
-        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`${broker} filed declaration ${no}${at}. Customs' decision and any duty come through MicroClear.`, `قدّم ${broker} البيان ${no}${at}. يصل قرار الجمارك وأي رسوم عبر مايكروكلير.`) };
+        ? { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in MicroClear.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
+        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`${broker} filed it in MicroClear${at}, temporary declaration ${no}. The duty payment request comes to you on Customs eServices.`, `قدّمه ${broker} في مايكروكلير${at}، البيان المؤقت ${no}. يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك.`) };
     }
     return isBroker && s.broker === me.org.id
-      ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
+      ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
       : { tone: "done", title: tx("Declared", "قُدّم البيان"), body: tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear. Nothing more is needed from you on Sila.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير. لا شيء مطلوب منك بعد ذلك على صلة.`) };
   }

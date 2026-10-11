@@ -52,7 +52,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     // filed in MicroClear: its number recorded, every step done
     await page.fill("#filed-no", "IM-2026-118204"); await page.getByRole("button", { name: "Record as filed" }).click(); await page.waitForTimeout(700);
     { const f = await decl(), b2 = await badge();
-      ok(f.state === "filed" && f.tempNo === "IM-2026-118204" && /Filed in MicroClear · declaration IM-2026-118204/.test(b2) && !(await page.locator("li[aria-current=step]").count()), `round ${round}: MicroClear's number recorded, the file filed ("${b2}")`); }
+      ok(f.state === "filed" && f.tempNo === "IM-2026-118204" && /Filed in MicroClear · temporary declaration IM-2026-118204/.test(b2) && !(await page.locator("li[aria-current=step]").count()), `round ${round}: MicroClear's number recorded, the file filed ("${b2}")`); }
     if (round === 1) await page.screenshot({ path: "decl/4-filed.png" });
     ok(!(await page.getByRole("button", { name: "Start this file again" }).count()), `round ${round}: no reset on the declaration sheet`);
     await restore("SF-26-0398");

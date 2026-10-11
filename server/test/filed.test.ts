@@ -27,7 +27,7 @@ describe("recording the filing in MicroClear", () => {
   it("is the file's broker's to record, with a number as MicroClear shows it", () => {
     COMMANDS.approveDeclaration(st, broker, OPEN);
     expect(() => COMMANDS.recordFiled(st, imp, OPEN, "IM-2026-118204")).toThrow(/Only the file's broker/);
-    expect(() => COMMANDS.recordFiled(st, broker, OPEN, "  ")).toThrow(/declaration number/);
+    expect(() => COMMANDS.recordFiled(st, broker, OPEN, "  ")).toThrow(/temporary declaration number/);
   });
 
   it("records the number once; the file reads filed, still declared", () => {
@@ -38,7 +38,7 @@ describe("recording the filing in MicroClear", () => {
     expect(d.tempNo).toBe("IM-2026-118204");
     expect(d.filedAt).toBeDefined();
     expect(stage(file())).toBe("declared");
-    expect(file().events.at(-1)?.action.en).toBe("Filed in MicroClear · declaration IM-2026-118204");
+    expect(file().events.at(-1)?.action.en).toBe("Filed in MicroClear · temporary declaration IM-2026-118204");
     expect(() => COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-999999")).toThrow(/already recorded/);
   });
 });

@@ -79,7 +79,7 @@ function Inner() {
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
     : d.state === "approved" ? tx("Approved. File it in MicroClear, then record its number here", "معتمد. قدّمه في مايكروكلير ثم سجّل رقمه هنا")
-    : tx(`Filed in MicroClear · declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان ${d.tempNo ?? ""}`);
+    : tx(`Filed in MicroClear · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان المؤقت ${d.tempNo ?? ""}`);
 
   // the three steps: prepare, approve, and filing in MicroClear from this sheet, recorded here with MicroClear's number
   const order = ["not_ready", "draft", "approved"] as const;
@@ -109,13 +109,13 @@ function Inner() {
     },
     {
       now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
-      hint: tx("Key the values below into MicroClear, attach the filing package, then record the number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير."),
+      hint: tx("Key the values below into MicroClear, attach the filing package, then record the temporary declaration number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم، ثم سجّل رقم البيان المؤقت الذي يعطيه مايكروكلير."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
         <p className="text-muted">{tx(`In MicroClear, key the values below and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
         <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim()); }} className="mt-3 space-y-2 border-t border-line pt-3">
-          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Declaration number in MicroClear", "رقم البيان في مايكروكلير")}</label>
+          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in MicroClear", "رقم البيان المؤقت في مايكروكلير")}</label>
           <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
           <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّل التقديم")}</button>
         </form>

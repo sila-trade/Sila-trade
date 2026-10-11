@@ -2374,12 +2374,12 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string)
   needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
   s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now() };
-  addEvent(s, now(), b(`Filed in MicroClear · declaration ${no}`, `قُدّم في مايكروكلير · البيان ${no}`), nameOf(st, a));
+  addEvent(s, now(), b(`Filed in MicroClear · temporary declaration ${no}`, `قُدّم في مايكروكلير · البيان المؤقت ${no}`), nameOf(st, a));
   const broker = orgName(st, a.org);
   tellDeclarant(st, s, a.org, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`),
-    b(`${broker.en} filed declaration ${no}. Customs' decision and any duty come through MicroClear.`, `قدّم ${broker.ar} البيان ${no}. يصل قرار الجمارك وأي رسوم عبر مايكروكلير.`), "update");
-  if (s.customs.shared) notify(st, "customs", "kgac", b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Declaration ${no}`, `البيان ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
-  audit(st, a, "broker", b(`Recorded MicroClear declaration ${no} for ${s.id}`, `سجّل بيان مايكروكلير ${no} للملف ${s.id}`));
+    b(`${broker.en} filed it in MicroClear, temporary declaration ${no}. The duty payment request comes to you on Customs eServices.`, `قدّمه ${broker.ar} في مايكروكلير، البيان المؤقت ${no}. يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك.`), "update");
+  if (s.customs.shared) notify(st, "customs", "kgac", b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  audit(st, a, "broker", b(`Recorded MicroClear temporary declaration ${no} for ${s.id}`, `سجّل البيان المؤقت ${no} في مايكروكلير للملف ${s.id}`));
 }
 
 /**
