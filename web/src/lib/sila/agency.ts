@@ -357,11 +357,11 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
   if (!pafn || pafn.removed || !forAgency(st, s, pafn)) return [];
   const out: { key: string; why: Bi }[] = [];
   if (type === "PL") {
-    // each food item: by its code, or, where the list gives none, by the file's goods
+    // each food item: by the file's code for its line, or the list's own, or else by the file's goods
     const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
-    const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
+    const goods = linesOf(st, s), fileFood = goods.some((l) => isFood(l.hs));
     const why = b("Required for food in Kuwait: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
-    (e.lines ?? []).forEach((l, i) => { if (l.hs ? isFood(l.hs) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
+    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
   }
   if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
   return out;

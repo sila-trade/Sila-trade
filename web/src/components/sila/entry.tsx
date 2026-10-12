@@ -80,7 +80,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 }
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
-export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string): string | null {
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = []): string | null {
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخل الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
   if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعه.");
@@ -88,10 +88,11 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (k) {
     const lines = e.lines ?? [];
     if (!lines.length) return tx("Add the goods lines the document lists.", "أضف بنود البضاعة الواردة في المستند.");
-    // a packing list often gives no HS codes: one is checked only where the list gives it
-    const bad = lines.findIndex((l) => !l.desc.en.trim() || (k === "packing" ? !!l.hs && !/^\d{6,12}$/.test(l.hs) : !/^\d{6,12}$/.test(l.hs)));
-    if (bad >= 0) return k === "packing"
-      ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the list gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكرته القائمة.`)
+    // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
+    // document gives it, and asked only for a line the file doesn't have
+    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || badCode(k, l.hs, codes[i]));
+    if (bad >= 0) return codes[bad] || k === "packing"
+      ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the document gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكره المستند.`)
       : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
     // an invoice and a certificate of origin state where each line's goods come from
     const noOrigin = k === "packing" ? -1 : lines.findIndex((l) => !l.origin);
@@ -118,16 +119,20 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   return null;
 }
 export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
+/** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
+const badCode = (k: Kind, hs: string, file?: string) => (hs ? !/^\d{6,12}$/.test(hs) : k !== "packing" && !file);
+/** The codes of the file's goods, line by line: a document's line at the same place is that line. */
+export const fileCodes = (s?: Pick<Shipment, "lines">) => s?.lines.map((l) => l.hs) ?? [];
 
 /** The fields the sender still has to fill before signing, as `entryProblem` asks them (a goods line's as
  * `lines.<i>.<field>`): marked red on the form until they're filled. */
-export function entryMissing(type: DocType, e: Entered): string[] {
+export function entryMissing(type: DocType, e: Entered, codes: string[] = []): string[] {
   const out: string[] = [];
   if (!e.number?.trim()) out.push("number");
   const k = kindOf(type);
   if (k) (e.lines ?? []).forEach((l, i) => {
     if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
-    if (k === "packing" ? !!l.hs && !/^\d{6,12}$/.test(l.hs) : !/^\d{6,12}$/.test(l.hs)) out.push(`lines.${i}.hs`);
+    if (badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
     if (k !== "packing" && !l.origin) out.push(`lines.${i}.origin`);
     if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
     if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
@@ -194,7 +199,7 @@ function Check({ k }: { k: string }) {
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[] }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value), ...lawMissing(value, law)]}>
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
@@ -359,13 +364,13 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        foodGoods={!!s?.lines.some((l) => (lineOf(l.hs)?.agencies ?? []).includes(2))} />}
+        codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => (lineOf(l.hs)?.agencies ?? []).includes(2))} />}
     </div>
   );
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; foodGoods: boolean }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean }) {
   const tx = useTx();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -381,7 +386,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
       <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
   );
-  // a food line asks its batch and dates: by its code, or, where a packing list gives none, by the shipment's goods
+  // a food line asks its batch and dates: by the file's code for it, or the document's, or else by the shipment's goods
   const food = (hs: string) => (hs ? (lineOf(hs)?.agencies ?? []).includes(2) : foodGoods);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
   return (
@@ -392,7 +397,12 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
       </div>
       <ol className="space-y-3">
         {lines.map((l, i) => {
-          const kw = /^\d{12}$/.test(l.hs) ? lineOf(l.hs) : undefined;
+          // the line's goods as the file has them (picked from Kuwait's tariff): its code isn't asked again, only shown
+          // where the document prints a different one; and origin where a document states it (not a packing list)
+          const code = codes[i] || l.hs;
+          const kw = /^\d{12}$/.test(code) ? lineOf(code) : undefined;
+          const askCode = !codes[i] || (!!l.hs && l.hs.slice(0, 6) !== codes[i].slice(0, 6)), askOrigin = kind !== "packing";
+          const span = askCode && askOrigin ? "sm:col-span-2" : askCode || askOrigin ? "sm:col-span-3" : "sm:col-span-4";
           return (
             <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">
               <div className="mb-2 flex items-center justify-between text-[12.5px] text-muted">
@@ -400,17 +410,17 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
                 {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tx(`Remove line ${i + 1}`, `احذف البند ${i + 1}`)} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
-                <div className="sm:col-span-2"><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
+                <div className={span}><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
                   <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, mark(`lines.${i}.desc`))} /><Check k={`lines.${i}.desc`} /></div>
-                <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{tx("HS code", "رمز النظام المنسق")}<TermHelp term="hs" /></label>
-                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>
-                <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
+                {askCode && <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{tx("HS code", "رمز النظام المنسق")}<TermHelp term="hs" /></label>
+                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
+                {askOrigin && <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
                     {!l.origin && <option value="">—</option>}
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-                  </select><Check k={`lines.${i}.origin`} /></div>
+                  </select><Check k={`lines.${i}.origin`} /></div>}
               </div>
-              {l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
+              {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", tx("Quantity", "الكمية"))}
                 <div><label htmlFor={`l${i}-unit`} className={label}>{tx("Unit", "الوحدة")}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>
@@ -427,7 +437,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
                   </select><Check k={`lines.${i}.kind`} /></div>}
                 {numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
-              {kind === "packing" && food(l.hs) && (() => {
+              {kind === "packing" && food(code) && (() => {
                 // the law's own fields on a food line: starred, and why once under them while one is empty
                 const star = (f: string) => law.some((x) => x.key === `lines.${i}.${f}`) && <span className="text-bad"> *</span>;
                 const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;

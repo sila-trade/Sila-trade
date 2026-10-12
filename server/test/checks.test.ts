@@ -130,11 +130,14 @@ describe("the checks on a file's documents", () => {
     expect(check("math").state).toBe("fail");
   });
 
-  it("HS codes: a code that isn't a 12-digit line of Kuwait's tariff fails", () => {
+  it("HS codes: a line the invoice gives no code for, or the same goods' shorter code, keeps the file's; another code fails", () => {
     send("INV", INV);
     expect(check("hs").state).toBe("pass");
-    resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "9405420000" }), ...INV.lines!.slice(1)] });
-    expect(check("hs").state).toBe("fail");
+    const code = INV.lines![0].hs;
+    resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "" }), ...INV.lines!.slice(1)] });
+    expect(check("hs").state).toBe("pass");
+    resend("INV", { ...INV, lines: [line(GOODS[0], { hs: code.slice(0, 10) }), ...INV.lines!.slice(1)] });
+    expect(check("hs").state).toBe("pass");
     resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "999999999999" }), ...INV.lines!.slice(1)] });
     expect(check("hs").state).toBe("fail");
   });

@@ -18,7 +18,7 @@ import { docOf, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
-import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
+import { entryProblem, entryOut, fileCodes, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
 
@@ -80,7 +80,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s)) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
     ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخل تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخل تاريخ الرحلة.") : tx("Give the departure date.", "أدخل تاريخ المغادرة."))
       : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخل موعد الوصول المتوقع من جدول الناقل.")
       : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));

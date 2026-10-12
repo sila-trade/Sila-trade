@@ -566,6 +566,13 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number, ...(forOwner ? { issuer: it.owner } : {}) });
   if (forOwner) doc.addedFor = it.owner;
   applyEntered(doc, entered);
+  // each line is the file's goods line at its place: one the document gives no code for, or the same six-digit code,
+  // keeps the file's code from Kuwait's tariff (a supplier's paper seldom prints Kuwait's 12 digits); a different code
+  // stays, and the checks show it
+  if (entered?.lines?.length && doc.lines) doc.lines = doc.lines.map((l, i) => {
+    const f = s.lines[i]?.hs;
+    return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
+  });
   if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) loadedAt(s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
