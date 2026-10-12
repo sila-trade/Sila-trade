@@ -42,7 +42,7 @@ export function ContactLine({ me }: { me: Me }) {
 export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value: React.ReactNode }) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
-  const may = canKeepPapers(me.st, me.actor) && papersFor(me.org.kind, me.org.country, me.org.profile).includes(type);
+  const may = canKeepPapers(me.st, me.actor) && papersFor(me.org).includes(type);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="min-w-0 break-words">{value || "—"}</span>

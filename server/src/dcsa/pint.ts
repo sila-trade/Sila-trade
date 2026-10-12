@@ -366,7 +366,8 @@ export async function buildOutgoing(pool: Pool, ctx: DcsaCtx, st: State, s: Ship
   for (const [i, x] of ebl.steps.entries()) {
     if (i <= back) continue;
     if (x.kind === "issued") txs.push({ actionCode: "ISSUE", actor: party(st.orgs[x.by], ctx.platform), recipient: party(st.orgs[x.to], ctx.platform), actionDateTime: at(x.at) });
-    if (x.kind === "endorsed") txs.push(
+    // a refused set's eBL goes back to its presenter by endorsement too (UCP 600, Art. 16)
+    if (x.kind === "endorsed" || x.kind === "returned") txs.push(
       { actionCode: "ENDORSE_TO_ORDER", actor: party(st.orgs[x.by], ctx.platform), recipient: party(st.orgs[x.to], ctx.platform), actionDateTime: at(x.at) },
       { actionCode: "TRANSFER", actor: party(st.orgs[x.by], ctx.platform), recipient: party(st.orgs[x.to], ctx.platform), actionDateTime: at(x.at) });
   }

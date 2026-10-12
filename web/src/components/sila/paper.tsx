@@ -20,6 +20,7 @@ import { Qr, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
 import { TermHelp } from "./explain";
+import { TitlePass } from "./title-pass";
 
 /** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
@@ -203,7 +204,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const STEP = {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
-    endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
+    endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`),
+    returned: (x: EblStep) => tx(`Returned by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`, `أعادها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`),
     surrendered: (x: EblStep) => x.platform
       ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform} لاستلام البضاعة`)
         : x.code === "RECE" || x.code === "DUPE" ? tx(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} البوليصة المُعادة على ${x.platform}`)
@@ -272,11 +274,14 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx(`Surrender for delivery to ${reach.name}`, `تسليم لاستلام البضاعة إلى ${reach.name}`)}</button>
             <p className="text-[12px] text-muted">{tx(`It goes to the carrier on ${reach.platform}, which decides and releases the goods through its agent.`, `تذهب إلى الناقل على ${reach.platform}، وهو يقرر ويُفرج عن البضاعة عبر وكيله.`)}</p>
           </> : <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p>) : <>
-          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
+          {/* a holder before the buyer passes title on first; the buyer surrenders it */}
+          {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
+          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(agent)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}
+          {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
             ? <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>

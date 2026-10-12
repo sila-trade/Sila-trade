@@ -16,7 +16,8 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, givesPapers } from "./policy";
+import { titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -1098,23 +1099,72 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
 }
 
-/** The holder endorses and transfers the eBL to the buyer (the supplier, once paid). */
+/**
+ * The holder passes the eBL's title on, to whoever may take it next (parties.ts titleNext: the bill's form and how the
+ * goods are paid for), or a bank returns it to whoever presented it. A bank does so under its own reference: honouring,
+ * releasing or refusing is its decision, in its own system; Sila records it. Both companies must be verified on Sila
+ * and have accepted its eBL terms (Law 20/2014, Art. 4).
+ */
+export function transferEbl(st: State, a: Actor, shipId: string, docId: string, to: string, ref = "", note = "", acceptTerms = false) {
+  const s = ship(st, shipId);
+  const doc = st.docs[docId];
+  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
+  need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "البوليصة الإلكترونية ليست على هذا الملف");
+  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
+  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
+  need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
+  need(doc.ebl.form === "to_order", "straight_bill", "A straight bill passes to no one by endorsement: its consignee surrenders it", "لا تنتقل البوليصة الاسمية بالتظهير: يسلّمها المرسل إليه");
+  const step = titleNext(st, s, doc.ebl).find((x) => x.to === to);
+  need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم البوليصة الآن: تنتقل الملكية وفق شكل البوليصة وطريقة الدفع");
+  if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
+  need(eblReady(st, a.org) && eblReady(st, to), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
+  need(!!st.orgs[a.org].eblTerms, "no_terms", "Accept Sila's eBL terms first", "اقبلوا شروط صلة للبوليصة الإلكترونية أولاً");
+  need(!step.ref || ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص بها");
+  need(step.kind !== "return" || note.trim(), "no_reason", "Say why the documents are refused", "اذكر سبب رفض المستندات");
+  const t = now();
+  doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
+  doc.ebl.holder = to;
+  // the bank the goods are consigned to, endorsing the eBL to the importer, releases them
+  if (to === s.importer) bankReleased(st, s, a, ref.trim() || doc.number);
+  const from = orgName(st, a.org), toName = orgName(st, to);
+  const said = step.kind === "return"
+    ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} البوليصة الإلكترونية إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)
+    : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} البوليصة الإلكترونية إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
+  addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
+  notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم البوليصة الإلكترونية · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم البوليصة الإلكترونية · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+  tellParties(st, s, a.org, b(`eBL ${step.kind === "return" ? "returned" : "transferred"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "نُقلت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`), "ebl");
+  audit(st, a, wsOf(st, a.org), b(`${step.kind === "return" ? "Returned" : "Transferred"} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : "نقل"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
+}
+
+/** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */
 export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, acceptTerms = false) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder endorses it", "لا يظهّر البوليصة الإلكترونية إلا حاملها");
-  need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
-  need(eblReady(st, a.org) && eblReady(st, s.importer), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
-  if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
-  const t = now();
-  doc.ebl.steps.push({ at: t, kind: "endorsed", by: a.org, to: s.importer, person: a.person });
-  doc.ebl.holder = s.importer;
-  // the bank the goods are consigned to, endorsing the eBL to the importer, releases them
-  bankReleased(st, s, a, doc.number);
-  addEvent(s, t, b(`eBL endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت البوليصة الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`eBL transferred · ${s.id}`, `نُقلت البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${orgName(st, s.importer).en}`, `الملكية لدى ${orgName(st, s.importer).ar}`), "ebl");
-  audit(st, a, wsOf(st, a.org), b(`Transferred the eBL for ${s.id}`, `نقل البوليصة الإلكترونية للملف ${s.id}`));
+  const next = titleNext(st, s, doc.ebl).find((x) => x.kind === "endorse");
+  transferEbl(st, a, shipId, docId, next?.to ?? s.importer, "", "", acceptTerms);
+}
+
+/**
+ * The seller names its own bank on a file paid through the banks: the bank its credit nominates to present the
+ * documents (UCP 600, Art. 6, 12), or its remitting bank for a collection (URC 522, Art. 3). Only a bank verified on
+ * Sila takes part in an eBL's title.
+ */
+export function nameSellerBank(st: State, a: Actor, shipId: string, bank: string) {
+  const s = ship(st, shipId);
+  need(canNameSellerBank(st, s, a), "not_seller", "Only the seller names its bank, on a file paid through the banks", "لا يسمّي بنكه إلا البائع، في ملف يُدفع عبر البنوك");
+  need(st.orgs[bank]?.kind === "bank" && !st.orgs[bank].removed, "not_a_bank", "Pick a bank on Sila", "اختر بنكاً في صلة");
+  need(bank !== s.bank, "same_bank", "That is the buyer's bank on this file", "هذا بنك المشتري في هذا الملف");
+  need(st.orgs[bank].verified === "verified", "not_verified", "Sila hasn't verified that bank yet", "لم توثّق صلة هذا البنك بعد");
+  if (s.sellerBank === bank) return;
+  // once its bank took the eBL, the seller changes bank only after the bill came back to it
+  const ebl = s.docs.map((id) => st.docs[id]?.ebl).find((e) => e?.state === "active");
+  need(!ebl || ebl.holder === s.exporter || !ebl.steps.some((x) => x.kind === "endorsed" && x.to === s.sellerBank), "already_holding", "Your bank already took the eBL", "تسلّم بنككم البوليصة بالفعل");
+  s.sellerBank = bank;
+  const role = s.payment === "lc" ? b("the bank the credit nominates", "البنك الذي يسمّيه الاعتماد") : b("the remitting bank", "البنك المحوِّل");
+  addEvent(s, now(), b(`${orgName(st, a.org).en} named ${orgName(st, bank).en} as ${role.en}`, `سمّت ${orgName(st, a.org).ar} ${orgName(st, bank).ar} ${role.ar}`), nameOf(st, a), "banks");
+  notify(st, "trade", bank, b(`${orgName(st, a.org).en} names you as ${role.en} · ${s.id}`, `${orgName(st, a.org).ar} تسمّيكم ${role.ar} · ${s.id}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  audit(st, a, wsOf(st, a.org), b(`Named ${orgName(st, bank).en} as its bank on ${s.id}`, `سمّى ${orgName(st, bank).ar} بنكاً له في ${s.id}`));
 }
 
 /** The holder asks the issuer to amend the bill of lading (a wrong consignee, a changed port). */
@@ -1879,7 +1929,11 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
 
 /** A renewed company paper: the new version is used on every file from now on. */
 /** What a commercial registration states about the company itself, as the company gives it with the paper. */
-export type PaperDetails = { name?: string; address?: string };
+/**
+ * What a paper states beside its number: on a commercial registration, the legal name and address; on a bank's licence,
+ * its BIC and LEI; on a carrier's terms, its carrier code (a line's SMDG code, an NVOCC's SCAC).
+ */
+export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: "SMDG" | "NMFTA" };
 
 /**
  * A verified company's new paper: the company's own details follow it (its numbers; on its commercial registration,
@@ -1907,7 +1961,21 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     });
     change(b("Registered address", "العنوان المسجّل"), o.city.en, details.address, (v) => { o.city = { en: v, ar: v }; });
   }
-  if (!verified) return;
+  // the identifiers a bank's licence and a carrier's terms carry: their form is checked as given (parties.ts); the
+  // registers that issue them (SWIFT, GLEIF, SMDG, NMFTA) are for Sila's checks and its reviewer
+  if (type === "BANKLIC" && details) {
+    change(b("BIC (SWIFT code)", "رمز BIC (سويفت)"), o.ids.bic, details.bic?.toUpperCase(), (v) => { o.ids = { ...o.ids, bic: v }; });
+    change(b("Legal entity identifier (LEI)", "معرّف الكيان القانوني (LEI)"), o.ids.lei, details.lei?.toUpperCase(), (v) => { o.ids = { ...o.ids, lei: v }; });
+  }
+  if (type === "CARRIAGE" && details?.code)
+    change(b("Carrier code", "رمز الناقل"), o.carrier?.code, details.code.toUpperCase(), (v) => { o.carrier = { ...o.carrier, code: v, provider: details.provider ?? o.carrier?.provider ?? "SMDG" }; });
+  if (!verified) {
+    // still being verified: what it gave goes beside its papers on the application
+    const open = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
+    for (const c of changes.filter((x) => !/name|address|الاسم|العنوان/i.test(x.label.en)))
+      if (open && !open.evidence.some((e) => e.label.en === c.label.en && e.note?.en.startsWith(c.now))) open.evidence.push({ label: c.label, ok: null, doc: docId, note: b(`${c.now}: given with the ${DOC[type].name.en.toLowerCase()}, to be checked`, `${c.now}: مقدَّم مع ${DOC[type].name.ar}، للتحقق`) });
+    return;
+  }
   // a verified company: its paper and what changed with it go to Sila's reviewer; the company keeps working meanwhile
   let v = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
   if (!v) {
@@ -1922,11 +1990,21 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
 }
 
+/** The identifiers a paper carries, in the form their standards set: a bank's BIC and LEI, a carrier's code. */
+function paperIds(type: DocType, d?: PaperDetails) {
+  need(type !== "BANKLIC" || fabricating() || !!d?.bic?.trim(), "no_bic", "Give the bank's BIC (SWIFT code)", "أدخل رمز BIC (سويفت) للبنك");
+  need(!d?.bic?.trim() || validBic(d.bic), "bad_bic", "A BIC is 8 or 11 letters and digits: bank, country, location, and an optional branch", "رمز BIC من 8 أو 11 حرفاً ورقماً: البنك والبلد والموقع وفرع اختياري");
+  need(!d?.lei?.trim() || validLei(d.lei), "bad_lei", "That isn't a valid LEI: 20 characters whose last two are check digits", "هذا ليس معرّف LEI صحيحاً: 20 رمزاً آخرها رقما تحقق");
+  need(type !== "CARRIAGE" || fabricating() || !!d?.code?.trim(), "no_code", "Give your carrier code: a line's SMDG code, or an NVOCC's SCAC", "أدخل رمز الناقل: رمز SMDG للخط الملاحي، أو SCAC للناقل غير المالك للسفن");
+  need(!d?.code?.trim() || validCarrierCode(d.code), "bad_code", "A carrier code is 2 to 4 letters", "رمز الناقل من 2 إلى 4 أحرف");
+}
+
 export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   const p = st.papers.find((x) => x.org === a.org && x.type === type);
   need(p, "no_paper", "There is no such paper on record to renew", "لا توجد هذه الورقة في السجل لتجديدها");
   // the real product: the renewed paper's own number and expiry, from the paper itself
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
+  if (details) paperIds(type, { ...details, bic: details.bic ?? st.orgs[a.org].ids.bic, code: details.code ?? st.orgs[a.org].carrier?.code });
   const old = st.docs[p.doc];
   const id = uid("DOC");
   const valid = !fabricating() ? undefined : old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
@@ -1946,8 +2024,9 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  */
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   need(canKeepPapers(st, a), "not_your_papers", "Only a trading company's or a brokerage's own people keep its papers", "لا يحفظ أوراق الشركة إلا موظفوها");
-  need(papersFor(st.orgs[a.org].kind, st.orgs[a.org].country, st.orgs[a.org].profile).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
+  need(papersFor(st.orgs[a.org]).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
+  paperIds(type, details);
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered, details);
   const id = uid("DOC"), t = now();
@@ -1978,7 +2057,7 @@ function attachToVerification(st: State, org: string, type: DocType, doc: string
   let v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review");
   // refused, the company gives its papers again: a new verification, on what it now has on record
   const o = st.orgs[org];
-  if (!v && o && o.verified !== "verified" && registersPapers(o) && st.verifications.some((x) => x.org === org && !x.person && x.state === "rejected")) {
+  if (!v && o && o.verified !== "verified" && givesPapers(o) && st.verifications.some((x) => x.org === org && !x.person && x.state === "rejected")) {
     v = { id: uid("KYB"), org, at: now(), state: "pending_review", evidence: [NOT_SCREENED()] };
     st.verifications.unshift(v);
     o.verified = "pending";
@@ -1988,11 +2067,11 @@ function attachToVerification(st: State, org: string, type: DocType, doc: string
   const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en, CBL: "Customs broker licence", EXTRACT: "Registry extract" }[type as string] ?? DOC[type].name.en;
   const d = st.docs[doc];
   const note = b(`${d.number}: uploaded, to be checked against the issuer`, `${d.number}: مرفوعة، للتحقق لدى الجهة المصدرة`);
-  const e = v.evidence.find((x) => x.label.en === label);
+  const e = v.evidence.find((x) => x.label.en === label || x.label.en === DOC[type].name.en);
   if (e) { e.doc = doc; e.ok = null; e.note = note; }
   else v.evidence.push({ label: type === "SIG" || type === "CR" || type === "IL" || type === "CBL" ? { en: label, ar: DOC[type].name.ar } : DOC[type].name, ok: null, note, doc });
   // every paper given: the registration is complete, and Sila's checks run on it (a paper replaced later runs them again)
-  if (registersPapers(o) && !papersMissing(st, org).length) applicationReady(st, v);
+  if (givesPapers(o) && !papersMissing(st, org).length) applicationReady(st, v);
 }
 
 /**
@@ -2183,9 +2262,11 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   // a foreign supplier's application is the checklist it gives (giveKyb); one it already gave is under review
   if (o.kyb) { if (o.kyb.given && !o.kyb.since) applicationOf(st, o); return; }
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
+    // what its role asks it to give (parties.ts partyPapers), each to be uploaded on its papers and checked
+    const papers = papersFor(o);
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
-      { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") },
-      { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") },
+      ...(papers.length ? papers : ["EXTRACT" as DocType]).map((t) => ({ label: DOC[t].name, ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") })),
+      ...(papers.length ? [] : [{ label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") }]),
       { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited through a request link", "دُعي عبر رابط طلب") },
       NOT_SCREENED(),
     ] });
@@ -3643,14 +3724,14 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  * document rules. Everything else is a plain act, kept in the file's history with who did it and when.
  */
 export const SIGNED = [
-  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "nameSellerBank", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
-  answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
+  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,

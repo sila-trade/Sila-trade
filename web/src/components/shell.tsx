@@ -50,17 +50,17 @@ const NAV: Record<Ws, Group[]> = {
   trade: [
     { items: [
       { href: "/trade", label: b("Home", "الرئيسية"), icon: House, exact: true, count: needs },
-      { href: "/trade/shipments", label: b("Shipments", "الشحنات"), icon: Package },
+      { href: "/trade/shipments", label: b("Shipments", "الشحنات"), icon: Package, show: (me) => me.org.kind !== "bank" },
       { href: "/trade/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/trade/new", label: b("New shipment", "شحنة جديدة"), icon: FilePlus2, show: importer },
     ] },
     { title: b("Documents", "المستندات"), items: [
-      { href: "/trade/documents", label: b("Sent and received", "المرسلة والمستلمة"), icon: Files },
+      { href: "/trade/documents", label: b("Sent and received", "المرسلة والمستلمة"), icon: Files, show: (me) => me.org.kind !== "bank" },
       { href: "/trade/papers", label: b("Company papers", "أوراق الشركة"), icon: FolderOpen },
     ] },
     { title: b("Organisation", "المؤسسة"), items: [
       { href: "/trade/partners", label: b("Partners and broker", "الشركاء والمخلّص"), icon: Users, show: importer },
-      { href: "/trade/partners", label: b("Buyers and partners", "المشترون والشركاء"), icon: Users, show: (me) => !importer(me) },
+      { href: "/trade/partners", label: b("Buyers and partners", "المشترون والشركاء"), icon: Users, show: (me) => !importer(me) && me.org.kind !== "bank" },
       { href: "/trade/settings", label: b("Company and team", "الشركة والفريق"), icon: Building2 },
     ] },
   ],

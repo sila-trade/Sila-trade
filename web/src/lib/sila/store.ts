@@ -227,6 +227,8 @@ export const sendBlForCheck = (a: Actor, ...args: Args<"sendBlForCheck">) => { c
 export const answerBl = (a: Actor, ...args: Args<"answerBl">) => { command("answerBl", a, ...args); };
 export const issueBl = (a: Actor, ...args: Args<"issueBl">) => { command("issueBl", a, ...args); };
 export const endorseEbl = (a: Actor, ...args: Args<"endorseEbl">) => { command("endorseEbl", a, ...args); };
+export const transferEbl = (a: Actor, ...args: Args<"transferEbl">) => { command("transferEbl", a, ...args); };
+export const nameSellerBank = (a: Actor, ...args: Args<"nameSellerBank">) => { command("nameSellerBank", a, ...args); };
 export const askAmendment = (a: Actor, ...args: Args<"askAmendment">) => { command("askAmendment", a, ...args); };
 export const addDocument = (a: Actor, ...args: Args<"addDocument">) => { command("addDocument", a, ...args); };
 export const trackApproval = (a: Actor, ...args: Args<"trackApproval">) => { command("trackApproval", a, ...args); };

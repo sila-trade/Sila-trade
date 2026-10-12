@@ -10,7 +10,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { BANK_DOCS } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { closeBankSpace, nameBank, shareWithBank } from "@/lib/sila/store";
+import { closeBankSpace, nameBank, nameSellerBank, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
 import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
@@ -210,4 +210,32 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
       </div>
     </Modal>
   </>);
+}
+
+/**
+ * The seller's own bank on a file paid through the banks: the bank its credit nominates to take the documents, or its
+ * remitting bank for a collection. Picked from the banks verified on Sila: the eBL passes to it with the documents.
+ */
+export function SellerBankCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [pick, setPick] = useState("");
+  if (me.org.id !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return null;
+  const banks = Object.values(me.st.orgs).filter((o) => o.kind === "bank" && o.member && o.verified === "verified" && !o.removed && o.id !== s.bank);
+  const role = s.payment === "lc" ? tx("The bank your credit nominates to take the documents", "البنك الذي يسمّيه اعتمادكم لتسلّم المستندات") : tx("Your remitting bank, which sends the documents for collection", "بنككم المحوِّل الذي يرسل المستندات للتحصيل");
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx("Your bank", "بنككم")} sub={role} />
+      <div className="space-y-2 px-5 py-4 text-[13px]">
+        {s.sellerBank ? <p><span className="font-medium">{L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}</span></p>
+          : banks.length ? <>
+            <select aria-label={tx("Your bank", "بنككم")} value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+              <option value="">{tx("Pick your bank", "اختر بنككم")}</option>
+              {banks.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}
+            </select>
+            <button disabled={!pick} onClick={() => nameSellerBank(me.actor, s.id, pick)} className={btn.primary}>{tx("Name this bank", "سمّوا هذا البنك")}</button>
+          </> : <p className="text-muted">{tx("No bank is verified on Sila yet. Your bank registers on Sila to take the eBL with the documents.", "لا يوجد بنك موثّق في صلة بعد. يسجّل بنككم في صلة ليتسلّم البوليصة مع المستندات.")}</p>}
+      </div>
+    </Card>
+  );
 }

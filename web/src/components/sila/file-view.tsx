@@ -27,7 +27,7 @@ import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } 
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
-import { BankSpaceCard } from "./bank-space";
+import { BankSpaceCard, SellerBankCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
@@ -673,7 +673,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
               {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>
-            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
+            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><SellerBankCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {tab === "customs" && (

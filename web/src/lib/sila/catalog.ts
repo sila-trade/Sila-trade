@@ -2,7 +2,8 @@ import type { Bi } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
-import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Payment, Profile, Rule, Stage } from "./types";
+import { partyPapers, roleOf } from "./parties";
+import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Stage } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -14,24 +15,22 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  * own system, with its licence, import licence and authenticated signatures (KGAC's company registration), so a
  * shipment doesn't carry them; the checks and the declaration sheet read them from the account.
  */
-export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
+export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"];
 /**
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
  */
 export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
 /**
- * The papers a company gives when it registers, as Kuwait asks them: an importer its commercial registration, import
- * licence (MOCI), authenticated signatory and chamber membership (KCCI), the papers customs registers a company with; a
- * brokerage its commercial registration, customs broker licence (KGAC), authenticated signatory and chamber membership.
- * Another Kuwaiti company (a forwarder, an exporter) keeps its registration, signatory and membership; a foreign one its
- * registry extract.
+ * The papers a company gives to be verified, as its role asks them (parties.ts partyPapers): an importer its commercial
+ * registration, import licence (MOCI), authenticated signatory and chamber membership (KCCI); a brokerage its
+ * registration, customs broker licence (KGAC), signatory and membership; a carrier, a ship agent and a bank what
+ * their role adds. Government bodies and Sila give none.
  */
-export const papersFor = (kind: string, country = "KW", profile?: string): DocType[] =>
-  kind === "broker" ? ["CR", "CBL", "SIG", "KCCI"]
-    : kind !== "trading" ? []
-    : country !== "KW" ? ["EXTRACT"]
-    : profile === "importer" ? ["CR", "IL", "SIG", "KCCI"] : ["CR", "SIG", "KCCI"];
+export const papersFor = (o: Pick<Org, "kind" | "country" | "profile" | "carrier">): DocType[] => {
+  const role = roleOf(o);
+  return role ? partyPapers(role, o.country) : [];
+};
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
@@ -326,7 +325,7 @@ export const DOC_GROUPS = {
   certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE"],
   /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
   charges: ["FREIGHT", "INSCERT", "INSPOL"],
-  paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT"],
+  paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"],
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;

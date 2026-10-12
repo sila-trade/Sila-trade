@@ -25,7 +25,9 @@ const agencyOrgsOf = (s: Shipment, ctx: Ctx) =>
   Object.values(ctx.st.orgs).filter((o) => o.kind === "agency" && forAgency(ctx.st, s, o)).map((o) => o.id);
 
 /** Every company on a file, for the index: the parties, and the shipping line asked to issue its bill. */
-export const fileParties = (s: Shipment) => [...new Set([...partiesOf(s), ...(s.line ? [s.line] : [])])];
+/** The companies a file is shown to in their workspace: its parties, its line, and the banks on it (the buyer's, the
+ * seller's, the one the goods are consigned to), who hold its eBL in turn. */
+export const fileParties = (s: Shipment) => [...new Set([...partiesOf(s), ...[s.line, s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x)])];
 
 const c = <T>(key: keyof State, table: string, shape: Coll["shape"], id: (row: T) => string, cols: (row: T, ctx: Ctx) => Cols, appendOnly?: boolean): Coll =>
   ({ key, table, shape, id: id as Coll["id"], cols: cols as Coll["cols"], appendOnly });

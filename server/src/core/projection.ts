@@ -132,7 +132,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // eBLs received from other platforms that their holder hasn't attached to a file yet
   if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) for (const d of await rows<State["docs"][string]>(q, "docs", "shipment is null and type = 'EBL' and data->'ebl'->>'holder' = $1", [v.org])) st.docs[d.id] = d;
 
-  // the companies: the directory (everyone who isn't a trader or a bank, nor removed), and every trader and bank the viewer deals with
+  // the companies: the directory (everyone who isn't a trader or a bank, nor removed; and the banks registered on Sila and
+  // verified, which a seller names as its own bank), and every trader and bank the viewer deals with
   // (a bank is named by the importer that shared a file with it, its contact with it). A brokerage someone invited that
   // hasn't registered is that someone's contact, not the directory's: only those who deal with it see it.
   const traders = new Set<string>([
@@ -141,7 +142,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
     ...st.verifications.map((x) => x.org), ...(st.asked ?? []).map((x) => x.exporter), v.org,
   ]);
-  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or id = any($1)", [[...traders]]);
+  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or (kind = 'bank' and coalesce((data->>'member')::boolean, false) and data->>'verified' = 'verified' and data->'removed' is null) or id = any($1)", [[...traders]]);
   for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {

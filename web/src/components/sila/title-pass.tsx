@@ -1,0 +1,71 @@
+"use client";
+import { useState } from "react";
+import { ArrowRightLeft, Undo2 } from "lucide-react";
+import { useT } from "../i18n-provider";
+import { SignDrawer } from "../sign-drawer";
+import { btn, cx, field, label } from "../ui";
+import { useTx } from "./bits";
+import { Cites } from "./law";
+import { eblReady } from "@/lib/sila/policy";
+import { titleNext, type TitleStep } from "@/lib/sila/parties";
+import { transferEbl } from "@/lib/sila/store";
+import type { Me } from "@/lib/sila/me";
+import type { Doc, Shipment } from "@/lib/sila/types";
+
+/**
+ * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
+ * the holder's own choice), or, a bank that refuses the documents, back to whoever presented them. A bank gives its own
+ * reference: honouring, releasing or refusing is its decision, in its own system. Signed, like every act on title.
+ */
+export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const e = doc.ebl!;
+  const next = titleNext(me.st, s, e);
+  const [pick, setPick] = useState<TitleStep | null>(null);
+  const [ref, setRef] = useState("");
+  const [note, setNote] = useState("");
+  const [terms, setTerms] = useState(!!me.org.eblTerms);
+  const [sign, setSign] = useState(false);
+  if (e.state !== "active" || e.holder !== me.org.id || !next.length) return null;
+  const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
+  const ready = (id: string) => eblReady(me.st, id);
+  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim());
+  const close = () => { setPick(null); setRef(""); setNote(""); };
+  return (
+    <div className="space-y-2">
+      {!pick ? next.map((x) => (
+        <div key={`${x.kind}-${x.to}`}>
+          <button onClick={() => setPick(x)} className={cx(x.expected || x.kind === "return" ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+            {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
+            {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
+          </button>
+          <p className="mt-1 text-[12px] text-muted">{L(x.why)} <Cites cs={x.cite} /></p>
+          {!ready(x.to) && <p className="text-[12px] text-warn">{tx(`${name(x.to)} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${name(x.to)} غير موثّق في صلة بعد: لا تنتقل البوليصة إلا بين شركات موثّقة.`)}</p>}
+        </div>
+      )) : (
+        <div className="space-y-2 rounded-xl border border-line px-3 py-3">
+          <div className="text-[13px] font-medium">{pick.kind === "return" ? tx(`Return the eBL to ${name(pick.to)}`, `إعادة البوليصة إلى ${name(pick.to)}`) : tx(`Endorse the eBL to ${name(pick.to)}`, `تظهير البوليصة إلى ${name(pick.to)}`)}</div>
+          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it", "مرجعكم لها")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
+          {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
+          {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign", "وقّع")}</button>
+            <button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+      {pick && (
+        <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "transferEbl", subject: s.id }}
+          signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+          title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
+          fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
+            { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
+            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+          confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : tx("Endorse", "ظهّر")}
+          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms); close(); }} />
+      )}
+    </div>
+  );
+}

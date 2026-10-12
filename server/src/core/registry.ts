@@ -72,6 +72,9 @@ const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unk
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
 
+/** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code. */
+const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional() }).strict().optional();
+
 export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
@@ -152,6 +155,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerBl: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
   issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
   endorseEbl: spec(t(id, id, z.boolean().optional()), onFile, { link: true }),
+  // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
+  transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
+  nameSellerBank: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   surrenderEbl: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   eblToPaper: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   askAmendment: spec(t(id, text(1000)), onFile, { ws: ["trade", "broker"] }),
@@ -185,8 +191,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
-  renewPaper: spec(t(docType, file.optional(), entered.optional(), z.object({ name: text(200).optional(), address: text(300).optional() }).strict().optional()), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
-  addPaper: spec(t(docType, file, stated, z.object({ name: text(200).optional(), address: text(300).optional() }).strict().optional()), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
+  renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
+  addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments

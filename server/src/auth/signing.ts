@@ -34,7 +34,7 @@ export const subjectOf = (args: unknown[]) => (typeof args[0] === "string" ? arg
 /** The act bound to a signature: the command, its subject, and the company signing; one act's signature is no other's. */
 export const actDigest = (act: Act, org: string) => createHash("sha256").update(`sila/act/v1\n${canonical({ name: act.name, subject: act.subject ?? null, org })}`).digest("hex");
 /** Acts on an eBL's title: on a request link they take the code Sila e-mails to the party's own address, as a bank's do. */
-const TITLE = new Set(["issueBl", "endorseEbl", "surrenderEbl", "eblToPaper", "sendEblAway", "surrenderElsewhere", "askSurrender"]);
+const TITLE = new Set(["issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "sendEblAway", "surrenderElsewhere", "askSurrender"]);
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 const TAG = "sila/sign/v1\n";
 

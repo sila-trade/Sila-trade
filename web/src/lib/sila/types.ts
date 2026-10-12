@@ -24,7 +24,9 @@ export type Org = {
   email: string;
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string;
     /** an importer's code in Kuwait Customs' system (MicroClear), from registering with customs before its first import */
-    customsCode?: string };
+    customsCode?: string;
+    /** a bank's business identifier code (ISO 9362) and any company's legal entity identifier (ISO 17442), given with its papers */
+    bic?: string; lei?: string };
   /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
   eblTerms?: string;
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
@@ -171,7 +173,7 @@ export const DOC_TYPES = [
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
   // company papers
-  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF",
+  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
   // general
@@ -291,7 +293,9 @@ export type Doc = {
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
 export type EblStep = {
-  at: string; kind: "issued" | "endorsed" | "surrendered" | "paper" | "amended" | "received" | "transferred"; by: string; to: string; note?: string;
+  at: string; kind: "issued" | "endorsed" | "returned" | "surrendered" | "paper" | "amended" | "received" | "transferred"; by: string; to: string; note?: string;
+  /** a bank's own reference for passing title on or returning it: its decision, in its own system */
+  ref?: string;
   /** the person who took the step in Sila (none when another system did, over DCSA's standards) */
   person?: string;
   /** between platforms: the other platform, the party there, the other platform's answer (DCSA's code), and what
@@ -569,6 +573,8 @@ export type Shipment = {
   openElsewhere?: boolean;
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
+  /** The seller's bank on Sila, named by the seller: the bank its credit nominates, or its remitting bank for a collection. */
+  sellerBank?: string;
   /**
    * Goods consigned to a bank (the transport document names it): the carrier gives them to the importer only on that
    * bank's release (it endorses the bill of lading, or gives the carrier its release for an air waybill or a truck

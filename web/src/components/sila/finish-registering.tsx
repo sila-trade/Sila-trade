@@ -19,7 +19,7 @@ export function FinishRegistering({ me }: { me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const [adding, setAdding] = useState<DocType | null>(null);
-  const all = papersFor(me.org.kind, me.org.country, me.org.profile);
+  const all = papersFor(me.org);
   const missing = papersMissing(me.st, me.org.id);
   const first = all.find((t) => missing.includes(t));
   return (

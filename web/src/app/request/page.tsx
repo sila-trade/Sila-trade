@@ -9,7 +9,7 @@ import { api } from "@/lib/live/api";
 import { Loading, useLinkState } from "@/components/live";
 import { Problem, problemText } from "@/components/live/auth";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
@@ -25,12 +25,13 @@ import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, askLine, claimAccount, eblReady, endorseEbl, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { TitlePass } from "@/components/sila/title-pass";
+import { SellerBankCard } from "@/components/sila/bank-space";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { creditOf } from "@/lib/sila/bank";
-import { SignDrawer } from "@/components/sign-drawer";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, viewFor } from "@/lib/sila/view";
@@ -168,6 +169,7 @@ function Inner() {
           <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
         </Card>
       )}
+      {org.id === s.exporter && <SellerBankCard s={s} me={me} />}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
       {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
@@ -479,32 +481,22 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The supplier holds the eBL: transfer it to the buyer once paid. */
+/** The supplier holds the eBL: it passes title on, to the buyer once paid, or to the bank on a file paid through the banks. */
 function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const [sign, setSign] = useState(false);
-  const [terms, setTerms] = useState(!!me.org.eblTerms);
   const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
   if (!doc?.ebl) return null;
   const buyer = L(me.st.orgs[s.importer].short);
   const held = doc.ebl.holder === me.org.id && doc.ebl.state === "active";
+  const banks = s.payment === "lc" || s.payment === "cad";
   return (
     <Card className={cx("mt-6", held && "border-sea-300")}>
       <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")}
-        sub={held ? (s.payment === "open" || !s.payment ? tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${buyer} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`) : tx(`Transfer it to ${buyer}: title passes the moment you sign.`, `انقلوها إلى ${buyer}: تنتقل الملكية لحظة توقيعكم.`))
+        sub={held ? (banks ? tx("Pass it to the bank for the documents: title passes the moment you sign.", "انقلوها إلى البنك مع المستندات: تنتقل الملكية لحظة توقيعكم.") : tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${buyer} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`))
           : tx(`Transferred to ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`, `نُقلت إلى ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`)} />
-      {held && <div className="space-y-2 px-5 py-4">
-        {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
-        <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلوها إلى ${buyer}`)}</button>
-        {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّقوا شركتكم أولاً (أدناه).")}</p>}
-      </div>}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "endorseEbl", subject: s.id }} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-        title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
-        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
-        confirmLabel={tx("Endorse and transfer", "ظهّروا وانقلوا")}
-        onSigned={() => endorseEbl(me.actor, s.id, doc.id, terms)} />
+      {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
     </Card>
   );
 }

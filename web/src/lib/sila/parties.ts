@@ -1,0 +1,180 @@
+import type { Bi } from "../i18n";
+import { type Cite, cite } from "./law";
+import type { DocType, Org, Shipment, State } from "./types";
+
+// The parties to an electronic bill of lading and its payment (research/26, docs/adr/0026): who each is in law, what it
+// does with the bill, the papers it gives Sila to be verified, and how title moves between them. Every rule here cites
+// the provision it rests on.
+//
+// In Kuwait the bill of lading is the Maritime Commercial Law's (Decree-Law 28/1980): it evidences the contract of
+// carriage (Art. 176), the shipper's original gives its lawful holder the right to the goods (Art. 177), it is issued to
+// a named person, to order or to bearer and passes by endorsement or delivery (Art. 178), and the carrier delivers to
+// its lawful holder (Art. 185). The Electronic Transactions Law gives electronic records the effect of paper (Law
+// 20/2014, Art. 3), but leaves out negotiable bills and documents a special law regulates (Art. 2(c), (d)): an eBL on
+// Sila holds between the parties because each of them agreed to deal electronically under Sila's eBL terms (Art. 4–5),
+// with Sila keeping the one record of who holds it (Art. 9, 11). Banks act under the ICC rules their credit or
+// collection incorporates (UCP 600 with eUCP; URC 522 with eURC). Between platforms, DCSA's standards carry it.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const mar = (...a: string[]) => cite("kw-dl-28-1980", ...a);
+const etl = (...a: string[]) => cite("kw-law-20-2014", ...a);
+const aml = (...a: string[]) => cite("kw-law-106-2013", ...a);
+const ucp = (...a: string[]) => cite("icc-ucp600", ...a);
+const urc = (...a: string[]) => cite("icc-urc522", ...a);
+
+// ------------------------------------------------------------------ the parties
+
+export type PartyRole = "importer" | "broker" | "exporter" | "forwarder" | "line" | "nvocc" | "agent" | "bank";
+
+/** A company's role, from what Sila holds about it. */
+export function roleOf(o: Pick<Org, "kind" | "profile" | "country" | "carrier">): PartyRole | undefined {
+  if (o.kind === "broker") return "broker";
+  if (o.kind === "bank") return "bank";
+  // a carrier with a code, or from abroad, carries; a Kuwaiti one without a code is a line's agent at the port
+  if (o.kind === "carrier") return o.carrier?.provider === "NMFTA" ? "nvocc" : o.carrier || o.country !== "KW" ? "line" : "agent";
+  if (o.kind === "trading") return o.profile === "importer" ? "importer" : o.profile === "forwarder" ? "forwarder" : "exporter";
+  return undefined;
+}
+
+export type Party = {
+  name: Bi;
+  /** what it does with the bill of lading, and where that is written */
+  does: Bi;
+  cite: Cite[];
+  /** registers only in Kuwait (a licence only Kuwait issues), or from anywhere */
+  kuwaitOnly?: true;
+};
+
+export const PARTY: Record<PartyRole, Party> = {
+  importer: { name: b("Importer", "مستورد"), kuwaitOnly: true,
+    does: b("The buyer: the consignee or endorsee who takes title last and surrenders the eBL to take delivery.", "المشتري: المرسل إليه أو المظهَّر إليه الذي تنتقل إليه الملكية أخيراً ويسلّم البوليصة لاستلام البضاعة."), cite: mar("178", "185") },
+  broker: { name: b("Customs broker", "مخلّص جمركي"), kuwaitOnly: true,
+    does: b("Files the declaration for the importer; holds no title.", "يقدّم البيان الجمركي عن المستورد، ولا يحمل الملكية."), cite: [] },
+  exporter: { name: b("Supplier", "مورد"),
+    does: b("The shipper: the carrier gives it the original bill, and it holds title until it endorses it on.", "الشاحن: يسلمه الناقل البوليصة الأصلية، وتبقى الملكية لديه حتى يظهّرها."), cite: mar("176", "177", "178") },
+  forwarder: { name: b("Freight forwarder", "وكيل شحن"),
+    does: b("Books carriage for its client; where it issues its own house bill, it is the carrier on that bill.", "يحجز النقل لعميله؛ وإذا أصدر بوليصته الخاصة فهو الناقل بموجبها."), cite: mar("176") },
+  line: { name: b("Shipping line", "خط ملاحي"),
+    does: b("The carrier: issues and signs the bill of lading, and delivers the goods to its lawful holder.", "الناقل: يصدر بوليصة الشحن ويوقّعها، ويسلّم البضاعة لحاملها الشرعي."), cite: mar("176", "177", "185") },
+  nvocc: { name: b("Carrier without its own ships (NVOCC)", "ناقل لا يملك سفناً (NVOCC)"),
+    does: b("Issues its own bills of lading as the carrier, and carries on a line's ship.", "يصدر بوالصه الخاصة بوصفه الناقل، وينقل على سفينة خط ملاحي."), cite: mar("176", "185") },
+  agent: { name: b("Shipping agent in Kuwait", "وكيل ملاحي في الكويت"), kuwaitOnly: true,
+    does: b("The carrier's agent at the port: takes the surrendered bill and delivers the goods, through its delivery order, for the carrier.", "وكيل الناقل في الميناء: يتسلم البوليصة المسلَّمة ويسلّم البضاعة بإذن التسليم نيابة عن الناقل."), cite: mar("136", "138", "139", "184", "185") },
+  bank: { name: b("Bank", "بنك"),
+    does: b("Under a credit or a collection: holds the bill while it examines or presents the documents, and passes it on, or returns it, as it decides under its own reference.", "في الاعتماد أو التحصيل: يحمل البوليصة أثناء فحص المستندات أو تقديمها، وينقلها أو يعيدها بقراره ومرجعه."), cite: [...ucp("7", "14", "15", "16"), ...urc("3", "7")] },
+};
+
+// ------------------------------------------------------------------ the papers each gives
+
+/**
+ * The papers a company gives Sila to be verified, by its role and where it is. Every eBL record on Sila must show who
+ * made it and who received it (Law 20/2014, Art. 9(c)) and binds the company only when its own people, or someone it
+ * authorised, made it (Art. 11), signing as themselves (Art. 19): so each company shows who it is and who signs for it.
+ * Then what its role needs: an importer's licence to import, a broker's licence, a carrier's terms of carriage, a ship
+ * agent's entry in the register and the carrier's appointment, a bank's licence. A foreign supplier gives its registry
+ * extract here, and its signatory and bank account on its supplier checklist (kyb.ts).
+ */
+export function partyPapers(role: PartyRole, country = "KW"): DocType[] {
+  const kw = country === "KW";
+  // who it is and who signs for it: a Kuwaiti company's registration, authenticated signatories and chamber membership;
+  // a foreign company's registry extract and the resolution or power of attorney naming its signatories
+  const company: DocType[] = kw ? ["CR", "SIG", "KCCI"] : ["EXTRACT", "AUTH"];
+  switch (role) {
+    case "importer": return ["CR", "IL", "SIG", "KCCI"];
+    case "broker": return ["CR", "CBL", "SIG", "KCCI"];
+    case "exporter": case "forwarder": return kw ? company : ["EXTRACT"];
+    case "line": case "nvocc": return [...company, "CARRIAGE"];
+    case "agent": return ["CR", "SIG", "KCCI", "KPALIC", "AGENTAPPT"];
+    case "bank": return ["BANKLIC", "AUTH"];
+  }
+}
+
+/** Why Sila asks for each paper: the provision it rests on. */
+export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
+  CR: etl("9"), EXTRACT: etl("9"), KCCI: etl("9"),
+  SIG: [...etl("11", "19"), ...cite("kw-law-1-2016")], AUTH: etl("11", "19"),
+  IL: cite("kw-law-43-1964", "1", "2"),
+  // Kuwait licenses no shell bank, and its banks deal with none (Law 106/2013, Art. 8); its banks are CBK's to license
+  BANKLIC: [...aml("8"), ...cite("kw-law-32-1968")],
+  // only a Kuwaiti in the Ministry of Communications' register of ship agents acts as one (Maritime Law, Art. 139)
+  KPALIC: [...mar("139"), ...cite("kpa-shipping-agents")],
+  AGENTAPPT: mar("136", "138"),
+  // the bill is signed by the carrier or for it (Art. 176(3)); what it adds to or waives of its liability is on the bill (Art. 196)
+  CARRIAGE: [...mar("176", "196"), ...cite("hague-1924")],
+};
+
+// ------------------------------------------------------------------ the numbers each registers with
+
+/** An identifier a company registers with, and how Sila checks its form (the register it is in checks the rest). */
+export type IdField = "lei" | "bic" | "carrierCode";
+
+/** A legal entity identifier: 18 characters and two check digits (ISO 17442, ISO 7064 mod 97-10). */
+export function validLei(x: string): boolean {
+  const s = x.trim().toUpperCase();
+  if (!/^[A-Z0-9]{18}[0-9]{2}$/.test(s)) return false;
+  const digits = [...s].map((c) => (/[0-9]/.test(c) ? c : String(c.charCodeAt(0) - 55))).join("");
+  let r = 0;
+  for (const d of digits) r = (r * 10 + Number(d)) % 97;
+  return r === 1;
+}
+/** A bank's business identifier code: bank, country, location, and an optional branch (ISO 9362). */
+export const validBic = (x: string) => /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim().toUpperCase());
+/** A carrier's code: a line's SMDG code (2–4 letters), or an NVOCC's SCAC from NMFTA (2–4 letters). */
+export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUpperCase());
+
+// ------------------------------------------------------------------ title
+
+/**
+ * Who may take title next from its holder, and on what ground. A straight bill (to a named consignee, or marked not
+ * negotiable) doesn't pass by endorsement (Maritime Law, Art. 178): its consignee surrenders it. A bill to the order of
+ * a bank passes through that bank, which releases it to the importer once it decides (URC 522, Art. 10; UCP 600,
+ * Art. 7). Otherwise it follows the payment: under a credit, from the shipper to the bank the credit nominates, to the
+ * issuing bank, to the applicant (UCP 600, Art. 7, 12, 15); under a collection, from the shipper to its remitting bank,
+ * to the collecting bank, to the drawee on payment or acceptance (URC 522, Art. 3, 7); otherwise from the shipper to
+ * the buyer (Art. 178). A bank that refuses the documents returns the bill to whoever presented it (UCP 600, Art. 16).
+ */
+export type TitleStep = { to: string; kind: "endorse" | "return"; why: Bi; cite: Cite[]; ref: boolean; expected?: true };
+
+export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }): TitleStep[] {
+  if (e.form === "straight") return [];
+  const holder = e.holder;
+  const bank = s.bank, seller = s.sellerBank;
+  const isBank = st.orgs[holder]?.kind === "bank";
+  const out: TitleStep[] = [];
+  const add = (x: TitleStep) => { if (x.to && x.to !== holder && st.orgs[x.to] && !out.some((y) => y.to === x.to && y.kind === x.kind)) out.push(x); };
+  // the path the payment takes, from the shipper
+  const credit = s.payment === "lc", collection = s.payment === "cad";
+  const path: { org?: string; why: Bi; cite: Cite[] }[] = credit
+    ? [{ org: seller, why: b("The bank the credit nominates, to present the documents", "البنك الذي يسمّيه الاعتماد، لتقديم المستندات"), cite: ucp("6", "12") },
+      { org: bank, why: b("The issuing bank, to examine the documents and honour the credit", "البنك المُصدِر، لفحص المستندات والوفاء بالاعتماد"), cite: ucp("7", "14", "15") },
+      { org: s.importer, why: b("The applicant, once the issuing bank releases the documents", "طالب فتح الاعتماد، بعد أن يُفرج البنك المُصدِر عن المستندات"), cite: [...ucp("7"), ...mar("178")] }]
+    : collection
+      ? [{ org: seller, why: b("The remitting bank, to send the documents for collection", "البنك المحوِّل، لإرسال المستندات للتحصيل"), cite: urc("3") },
+        { org: bank, why: b("The collecting bank, to present the documents to the buyer", "البنك المحصِّل، لتقديم المستندات إلى المشتري"), cite: urc("3", "5") },
+        { org: s.importer, why: b("The buyer, on payment or acceptance", "المشتري، عند الدفع أو القبول"), cite: [...urc("7"), ...mar("178")] }]
+      : [{ org: s.importer, why: b("The buyer", "المشتري"), cite: mar("178") }];
+  // a bill to the order of a bank: only that bank passes it to the buyer, so it is on the path before the buyer
+  const held = s.bankHold?.bank;
+  if (held && !path.some((p) => p.org === held))
+    path.splice(path.length - 1, 0, { org: held, why: b("The bank the goods are consigned to, which releases them to the buyer", "البنك المرسلة إليه البضاعة، الذي يفرج عنها للمشتري"), cite: [...urc("10"), ...mar("178")] });
+  const steps = path.filter((p) => !!p.org);
+  const at = steps.findIndex((p) => p.org === holder);
+  // the next one on the path is the step expected; the holder may pass a later one (its title, its risk), never the
+  // buyer ahead of a bank the goods are consigned to
+  let first = true;
+  for (const p of steps.slice(at + 1)) {
+    if (held && holder !== held && p.org === s.importer) continue;
+    // a bank passes title on under its own decision: its reference goes with it
+    add({ to: p.org!, kind: "endorse", why: p.why, cite: p.cite, ref: isBank, ...(first ? { expected: true as const } : {}) });
+    first = false;
+  }
+  // a bank that refuses the documents returns the bill to whoever presented them to it (endorsed it to the bank)
+  if (isBank) {
+    const last = [...e.steps].reverse().find((x) => x.kind === "endorsed" && x.to === holder);
+    if (last && last.by !== holder && st.orgs[last.by]) add({ to: last.by, kind: "return", why: b("Returned to the presenter: the bank refused the documents", "أُعيدت إلى مقدّمها: رفض البنك المستندات"), cite: ucp("16"), ref: true });
+  }
+  return out;
+}
+
+/** The eBL terms every issuer and holder accepts: dealing electronically is by agreement (Law 20/2014, Art. 4–5). */
+export const EBL_TERMS_BASIS: Cite[] = [...etl("2", "3", "4", "5", "9", "11"), ...mar("178"), ...cite("uncitral-mletr")];

@@ -57,7 +57,8 @@ export function diligenceFrom(config: Config, raw: Getter = httpGet, pause = (ms
 
 /** a party, the people who act for it, and the papers it gave (the documents' ids) */
 type Party = { org: Org; people: { id: string; en: string; ar: string }[]; papers: string[] };
-const leiOf = (o: Org) => /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
+// the LEI the company gave with its papers (a bank, on its licence), else the one its registry check rests on
+const leiOf = (o: Org) => o.ids?.lei ?? /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** the checks' own version: a change to what they read or how makes every party due once */
 const CHECKS_VERSION = "7";
 /** what a run is made on: when it changes, the party is checked again */

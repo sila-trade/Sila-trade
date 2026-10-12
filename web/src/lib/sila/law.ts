@@ -188,6 +188,13 @@ export const INSTRUMENTS: Instrument[] = [
     "https://iccwbo.org", { text: "reference", via: b("ICC rulebook, applies when the credit incorporates it", "قواعد غرفة التجارة الدولية، تسري إذا أحال إليها الاعتماد") }),
   inst("icc-urc522", "icc", "rules", b("ICC Uniform Rules for Collections (URC 522) and eURC", "القواعد الموحدة للتحصيل المستندي (URC 522) وملحقها الإلكتروني"), b("URC 522", "URC 522"),
     "https://iccwbo.org", { text: "reference", via: b("ICC rulebook, applies when the collection instruction incorporates it", "قواعد غرفة التجارة الدولية، تسري إذا أحالت إليها تعليمات التحصيل") }),
+  // ---------------------------------------------------------------- the parties to a bill of lading and its payment
+  inst("kw-law-1-2016", "moci", "law", b("Law 1 of 2016 issuing the Companies Law", "القانون رقم 1 لسنة 2016 بإصدار قانون الشركات"), b("Companies Law 1/2016", "قانون الشركات 1/2016"),
+    "https://www.moci.gov.kw", { text: "reference", via: b("Who may bind a company: its board and the persons it authorises; text not yet in the corpus", "من يُلزم الشركة: مجلس إدارتها ومن يفوّضه؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kw-law-32-1968", "cbk", "law", b("Law 32 of 1968 on Currency, the Central Bank of Kuwait and the Organisation of Banking", "القانون رقم 32 لسنة 1968 في شأن النقد وبنك الكويت المركزي وتنظيم المهنة المصرفية"), b("Banking Law 32/1968", "قانون النقد والبنوك 32/1968"),
+    "https://www.cbk.gov.kw", { text: "reference", via: b("Only banks registered with the Central Bank of Kuwait carry on banking in Kuwait; text not yet in the corpus", "لا يزاول المهنة المصرفية في الكويت إلا البنوك المسجلة لدى بنك الكويت المركزي؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kpa-shipping-agents", "kpa", "service", b("Kuwait Ports Authority: shipping agent process and approved agents", "مؤسسة الموانئ الكويتية: إجراءات الوكيل الملاحي والوكلاء المعتمدون"), b("KPA shipping agents", "الوكلاء الملاحيون لدى المؤسسة"),
+    "https://www.kpa.gov.kw/en/services/shipping-agent-process/", { text: "reference", via: b("KPA's service page, read by the regulation watcher", "صفحة خدمة المؤسسة، يقرؤها مراقب التشريعات") }),
   inst("icc-incoterms-2020", "icc", "rules", b("Incoterms® 2020", "قواعد إنكوترمز 2020"), b("Incoterms 2020", "إنكوترمز 2020"), "https://iccwbo.org", { text: "reference" }),
   // ---------------------------------------------------------------- food (PAFN)
   inst("kw-law-112-2013", "pafn", "law", b("Law 112 of 2013 establishing the Public Authority for Food and Nutrition", "القانون رقم 112 لسنة 2013 بإنشاء الهيئة العامة للغذاء والتغذية"), b("PAFN Law 112/2013", "قانون الهيئة 112/2013"), "https://naserlawyer.com"),

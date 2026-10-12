@@ -10,6 +10,8 @@ import { fmtDate } from "@/lib/format";
 import { DOC, papersFor } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { PAPER_BASIS } from "@/lib/sila/parties";
+import { Cites } from "@/components/sila/law";
 import type { DocType } from "@/lib/sila/types";
 
 /**
@@ -29,12 +31,14 @@ export default function Papers() {
   const mandates = st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // a paper registered by its number only, waiting for the paper itself
   const fileless = (p: { doc: string }) => !st.docs[p.doc]?.file;
-  const missing = papersFor(me.org.kind, me.org.country, me.org.profile).filter((t) => !papers.some((p) => p.type === t));
+  const missing = papersFor(me.org).filter((t) => !papers.some((p) => p.type === t));
+  // a carrier, a ship agent or a bank: its papers verify it for the eBLs it issues, holds or delivers against
+  const titles = me.org.kind === "carrier" || me.org.kind === "bank";
   const used = (org: string) => st.shipments.filter((s) => s.importer === org && !s.cancelled).length;
   return (
     <>
       <PageHeader title={me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}
-        sub={me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلك. تتحقق منها صلة لتوثيق مكتبك، وتنبّهك قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلك. تستخدمها كل شحنة ومخلّصك والجمارك من هنا، وتُنبَّه قبل انتهاء أي منها.")} />
+        sub={titles ? tx("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.") : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلك. تتحقق منها صلة لتوثيق مكتبك، وتنبّهك قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلك. تستخدمها كل شحنة ومخلّصك والجمارك من هنا، وتُنبَّه قبل انتهاء أي منها.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader title={tx("Company papers", "أوراق الشركة")} count={papers.length} />
@@ -63,7 +67,7 @@ export default function Papers() {
               })}
               {missing.map((t) => (
                 <li key={t} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                  <div className="min-w-0 flex-1 basis-56 text-[14px] font-semibold">{L(DOC[t].name)}</div>
+                  <div className="min-w-0 flex-1 basis-56"><div className="text-[14px] font-semibold">{L(DOC[t].name)}</div>{PAPER_BASIS[t] && <div className="mt-0.5 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[t]!} /></div>}</div>
                   <button onClick={() => setAdding(t)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضف")}</button>
                 </li>
               ))}
@@ -73,7 +77,7 @@ export default function Papers() {
         <div className="space-y-6">
           <Card>
             <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
-            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.kind === "bank" ? tx("Checked against its regulator's register of licensed banks and its signatory list.", "مُتحقق منها مقابل سجل البنوك المرخصة لدى جهة الرقابة وقائمة المفوضين بالتوقيع.") : me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
           </Card>
           {mandates.length > 0 && (
             <Card>

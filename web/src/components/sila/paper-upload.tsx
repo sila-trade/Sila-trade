@@ -12,6 +12,8 @@ import { kwDay } from "@/lib/format";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered, PaperDetails } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
+import { PAPER_BASIS, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
+import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { DocType } from "@/lib/sila/types";
@@ -50,7 +52,12 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [sign, setSign] = useState(false);
   // a commercial registration states the company's legal name and address: given with it, as it states them
   const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
-  const changed: PaperDetails = type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) } : {};
+  // a bank's licence comes with its BIC and LEI, a carrier's terms with its carrier code
+  const [ids, setIds] = useState({ bic: me.org.ids.bic ?? "", lei: me.org.ids.lei ?? "", code: me.org.carrier?.code ?? "", provider: me.org.carrier?.provider ?? "SMDG" as "SMDG" | "NMFTA" });
+  const changed: PaperDetails = type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) }
+    : type === "BANKLIC" ? { bic: ids.bic.trim().toUpperCase(), ...(ids.lei.trim() ? { lei: ids.lei.trim().toUpperCase() } : {}) }
+    : type === "CARRIAGE" ? { code: ids.code.trim().toUpperCase(), provider: ids.provider } : {};
+  const idsWrong = type === "BANKLIC" ? !validBic(ids.bic) || (!!ids.lei.trim() && !validLei(ids.lei)) : type === "CARRIAGE" ? !validCarrierCode(ids.code) : false;
   const input = useRef<HTMLInputElement>(null);
   const cur = st.papers.find((p) => p.org === me.org.id && p.type === type);
   // a paper registered by its number only is waiting for the paper itself
@@ -61,7 +68,8 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
-        footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
+        footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
+        {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[type]!} /></p>}
         <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered ? (
           <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={setEntered} st={st} parties={[]} /></div>
@@ -95,9 +103,28 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
             <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{tx("Registered address, as on it", "العنوان المسجّل كما فيه")}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
           </div>
         )}
+        {file && type === "BANKLIC" && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div><label htmlFor="p-bic" className={labelCls}>{tx("BIC (SWIFT code)", "رمز BIC (سويفت)")}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
+              {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{tx("8 or 11 letters and digits", "8 أو 11 حرفاً ورقماً")}</span>}</div>
+            <div><label htmlFor="p-lei" className={labelCls}>{tx("LEI, if it has one", "معرّف LEI إن وُجد")}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
+              {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{tx("Not a valid LEI", "ليس معرّف LEI صحيحاً")}</span>}</div>
+          </div>
+        )}
+        {file && type === "CARRIAGE" && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div><label htmlFor="p-prov" className={labelCls}>{tx("You carry as", "تنقلون بصفتكم")}</label>
+              <select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as "SMDG" | "NMFTA" })} className={field}>
+                <option value="SMDG">{tx("A shipping line (SMDG code)", "خط ملاحي (رمز SMDG)")}</option>
+                <option value="NMFTA">{tx("A carrier without its own ships (SCAC)", "ناقل لا يملك سفناً (رمز SCAC)")}</option>
+              </select></div>
+            <div><label htmlFor="p-code" className={labelCls}>{tx("Carrier code", "رمز الناقل")}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
+              {!!ids.code.trim() && !validCarrierCode(ids.code) && <span className="mt-1 block text-[12px] text-bad">{tx("2 to 4 letters", "من 2 إلى 4 أحرف")}</span>}</div>
+          </div>
+        )}
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", subject: type }}
-        fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), ...(changed.name ? [{ label: tx("Legal name", "الاسم القانوني"), value: changed.name }] : []), ...(changed.address ? [{ label: tx("Registered address", "العنوان المسجّل"), value: changed.address }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
+        fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), ...(changed.name ? [{ label: tx("Legal name", "الاسم القانوني"), value: changed.name }] : []), ...(changed.address ? [{ label: tx("Registered address", "العنوان المسجّل"), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: tx("Carrier code", "رمز الناقل"), value: changed.code, mono: true }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
         onSigned={async () => {
           const out = entered ? entryOut(entered) : undefined;
           if (LIVE && file?.sha256 && out) await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []));

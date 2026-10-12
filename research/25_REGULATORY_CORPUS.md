@@ -7,8 +7,8 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
 
 - **34 instruments, article by article** (about 2,300 provisions), each with its source, the date read and a fingerprint:
   the Import Law (43/1964), PAFN's law (112/2013) and its Imported Food Regulation (Ministerial Resolution 6/2023), the
-  GCC Common Customs Law and the Unified Economic Agreement, the Commercial Code (68/1980) and Civil Procedure (28/1980)
-  as they bear on documents, the AML law (106/2013) and MOCI's beneficial-owner and AML resolutions, electronic
+  GCC Common Customs Law and the Unified Economic Agreement, the Commercial Code (68/1980) and the Maritime Commercial
+  Law (Decree-Law 28/1980) as they bear on documents and bills of lading, the AML law (106/2013) and MOCI's beneficial-owner and AML resolutions, electronic
   transactions (20/2014), the GCC agricultural and veterinary quarantine and pesticide laws, the industrial regulation,
   MOH's drug resolution, CITRA's law, regulation and type-approval resolution, EPA's law (42/2014) and its 2022
   resolution, CBK's e-payment regulation, KDIPA, PAFN's list of documents to open a transaction on arrival, and PAI's

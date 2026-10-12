@@ -5,6 +5,7 @@ import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
 import { Arriving, DueSoon, liveFiles, NeedsYou } from "@/components/sila/overview";
 import { AppointRow, toAppointAlone } from "@/components/sila/appoint";
+import { TitlesDesk } from "@/components/sila/titles";
 import { btn, cx, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -22,6 +23,19 @@ export default function TradeHome() {
   const tx = useTx();
   const now = useNow();
   if (!me) return null;
+  // a carrier, a ship agent or a bank: the eBLs it holds and passes on come first
+  if (me.org.kind === "bank" || me.org.kind === "carrier") {
+    const files = liveFiles(me);
+    return (
+      <>
+        <PageHeader title={tx("Bills of lading", "بوالص الشحن")} />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <TitlesDesk me={me} />
+          {files.length > 0 && <div className="space-y-6"><NeedsYou me={me} files={files} /><DueSoon me={me} files={files} /></div>}
+        </div>
+      </>
+    );
+  }
   const importer = me.org.profile === "importer";
   const files = liveFiles(me);
   // company papers about to expire also need the importer

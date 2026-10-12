@@ -137,6 +137,12 @@ export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: strin
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
 export const canNameBank = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a);
+/** Naming the seller's own bank on a file paid through the banks: the seller, from the banks verified on Sila. */
+export const canNameSellerBank = (st: St, s: Shipment, a: Actor) =>
+  isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!person(st, a);
+/** Passing an eBL's title on: its holder, by its own people, while it is active on Sila. */
+export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: string }) =>
+  !!e && e.state === "active" && e.holder === a.org && !!person(st, a);
 /** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
 export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
   isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
@@ -165,8 +171,8 @@ export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
 export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };
 export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
   !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && eblReady(st, a.org);
-/** A trading company's own people keep its papers. */
-export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && (st.orgs[a.org]?.kind === "trading" || st.orgs[a.org]?.kind === "broker");
+/** A company's own people keep its papers: a trading company, a brokerage, a carrier or ship agent, a bank. */
+export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && ["trading", "broker", "carrier", "bank"].includes(st.orgs[a.org]?.kind ?? "");
 
 /**
  * The companies that give their papers when they register: a Kuwaiti importer and a customs brokerage. Their
@@ -180,12 +186,19 @@ export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profil
  * finishes registering (its papers, its team, its own details) and nothing else.
  */
 export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => registersPapers(st.orgs[org]) && st.orgs[org].verified !== "verified";
+/**
+ * The companies whose papers make their verification: those that register with them, and a carrier, ship agent or
+ * bank on Sila still being verified (an eBL passes only between verified companies). A foreign supplier gives its own
+ * checklist instead (giveKyb).
+ */
+export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member" | "verified">) =>
+  registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank") && o.verified !== "verified");
 
 /** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {
   const o = st.orgs[org];
-  if (!registersPapers(o)) return [];
-  return papersFor(o.kind, o.country, o.profile).filter((t) => {
+  if (!givesPapers(o)) return [];
+  return papersFor(o).filter((t) => {
     const p = st.papers.find((x) => x.org === org && x.type === t);
     return !p || !st.docs[p.doc]?.file;
   });

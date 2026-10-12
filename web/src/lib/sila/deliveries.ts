@@ -77,7 +77,8 @@ export function titleMoves(st: Pick<State, "docs">, s: Shipment, docId: string):
     // a move to another platform is final once that platform took it: the next step (or the eBL's state) says so
     const gone = (j: number) => steps[j + 1]?.kind === "received" || (j === steps.length - 1 && (ebl.state === "elsewhere" || (ebl.state === "surrendered" && !!x.platform)));
     switch (x.kind) {
-      case "endorsed": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to, ...who }); break;
+      // a bank returning documents it refused gives possession back the same way
+      case "endorsed": case "returned": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to, ...who }); break;
       case "paper": out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.by, ...who }); break;
       case "amended":
         out.push({ key: `${key}:asked`, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_AMENDMENT", by: x.to });

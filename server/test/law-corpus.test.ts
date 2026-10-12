@@ -4,6 +4,7 @@ import path from "node:path";
 import { agencyChecks, PLAN_RULES, suggestPath } from "@core/agency";
 import { GROUPS } from "@core/conformity";
 import { originClaim } from "@core/engine";
+import { EBL_TERMS_BASIS, PAPER_BASIS, PARTY, titleNext } from "@core/parties";
 import { BODY, BODY_BY_KGAC, citeText, INSTRUMENT, INSTRUMENTS, type Cite } from "@core/law";
 import { REQUIREMENTS } from "@core/requirements";
 import { seed } from "@core/seed";
@@ -37,6 +38,12 @@ describe("the corpus", () => {
     // and what the rules say on the example files
     ...st.shipments.flatMap((s) => [st.orgs.pafn, st.orgs.pai].filter(Boolean).flatMap((o) => cites([suggestPath(st, s, o), agencyChecks(st, s, o)]))),
     ...st.shipments.flatMap((s) => cites(originClaim(st, s))),
+    // the eBL's parties, the papers they give and every way its title moves (research/26)
+    ...cites([PARTY, PAPER_BASIS, EBL_TERMS_BASIS]),
+    ...(["lc", "cad", "open"] as const).flatMap((payment) => {
+      const s = { ...st.shipments[0], payment, sellerBank: "qibla", bank: "qibla" };
+      return cites(titleNext(st, s, { form: "to_order", holder: "qibla", steps: [{ kind: "endorsed", by: s.exporter, to: "qibla" }] }));
+    }),
   ];
 
   it("finds the rules' citations", () => {

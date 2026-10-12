@@ -331,6 +331,17 @@ on. The PAFN and PAI plans, the lab tests and the duty-free origin finding are b
 citation opens the article. `server/test/law-corpus.test.ts` holds it together; the regulation watcher reads every
 instrument's source. Gaps (sources that answer only from Kuwait, texts not obtained): `research/25_REGULATORY_CORPUS.md` §4.
 
+## The eBL's parties (12 October 2026, ADR 0026)
+
+Suppliers, forwarders, shipping lines, NVOCCs, ship agents and banks are parties with a role in law (`parties.ts`):
+each gives the papers its role asks, with the article it is asked under (a bank its licence, BIC and LEI; a carrier its
+terms and code; a ship agent its register entry and appointment), joining through a request link and the reviewer.
+Title moves only along the path the bill's form and the payment set (credit, collection, open account, a bank the
+goods are consigned to), a bank's move under its own reference, a refused set's eBL back to its presenter
+(`transferEbl`); the seller names its bank (`nameSellerBank`). Carrier and bank seats open on their bills of lading
+(`titles.tsx`). Tests: `ebl-title.test.ts`; citations in `law-corpus.test.ts`. Open: beneficial owners for every
+party, the owner's call (`research/26_EBL_PARTIES.md` §5).
+
 ## Next
 
 1. The hosted sandbox runs (Render `sila` on the Starter plan, `sila-signin` on the free plan) with the workflow simulation's parties; the

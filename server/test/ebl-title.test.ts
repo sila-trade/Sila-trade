@@ -1,0 +1,196 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { PAPER_BASIS, partyPapers, roleOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
+import { seed } from "@core/seed";
+import type { Doc, State } from "@core/types";
+
+// Title to an eBL follows the bill's form and how the goods are paid for (research/26): to order, it passes by
+// endorsement (Maritime Commercial Law, Art. 178); under a credit through the nominated and the issuing bank (UCP 600,
+// Art. 7, 12, 15), under a collection through the remitting and the collecting bank (URC 522, Art. 3, 7), otherwise from
+// the shipper to the buyer. A bank acts under its own reference and returns documents it refuses (UCP 600, Art. 16).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0415";
+const imp = { org: "kap", person: "p-kap" }, seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" };
+const sb = { org: "krung", person: "p-krung" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+let doc: Doc;
+
+beforeEach(() => {
+  resetEnv(); st = seed(AT);
+  // the buyer's bank and the seller's bank, both verified on Sila, with the eBL terms accepted
+  st.orgs.qibla = { ...st.orgs.qibla, verified: "verified", member: true, eblTerms: AT };
+  st.orgs.krung = { ...st.orgs.qibla, id: "krung", name: { en: "Krung Siam Bank PCL", ar: "بنك كرونغ سيام" }, short: { en: "Krung Siam Bank", ar: "بنك كرونغ سيام" }, country: "TH" };
+  st.people["p-krung"] = { id: "p-krung", org: "krung", name: { en: "Nok", ar: "نوك" }, role: { en: "Trade finance", ar: "تمويل التجارة" }, admin: true, email: "tf@krungsiam.example" };
+  for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
+  const f = file();
+  f.payment = "lc"; f.bank = "qibla";
+  doc = { ...st.docs[f.checklist.find((i) => i.type === "BL")!.doc!], id: "d-ebl-0415", type: "EBL", number: "PGL-EBL-0415" };
+  doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: "siam", platform: { en: "Sila", ar: "صلة" }, steps: [{ at: AT, kind: "issued", by: "pearl", to: "siam" }] };
+  st.docs[doc.id] = doc;
+  f.docs.push(doc.id);
+});
+
+const next = () => titleNext(st, file(), st.docs[doc.id].ebl!);
+const pass = (a: { org: string; person: string }, to: string, ref = "", note = "") => COMMANDS.transferEbl(st, a, FILE, doc.id, to, ref, note);
+
+describe("under a letter of credit", () => {
+  it("passes from the shipper to the nominated bank, the issuing bank, then the applicant, each bank under its own reference", () => {
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    expect(file().sellerBank).toBe("krung");
+    expect(next()[0]).toMatchObject({ to: "krung", kind: "endorse", expected: true, ref: false });
+    pass(seller, "krung");
+    expect(st.docs[doc.id].ebl!.holder).toBe("krung");
+    expect(next()[0]).toMatchObject({ to: "qibla", expected: true, ref: true });
+    // a bank's step takes its reference
+    expect(() => pass(sb, "qibla")).toThrow(/reference/);
+    pass(sb, "qibla", "KSB-NEG-118");
+    pass(bank, "kap", "QB-REL-9");
+    const e = st.docs[doc.id].ebl!;
+    expect(e.holder).toBe("kap");
+    expect(e.steps.map((x) => [x.kind, x.by, x.to, x.ref])).toEqual([
+      ["issued", "pearl", "siam", undefined], ["endorsed", "siam", "krung", undefined], ["endorsed", "krung", "qibla", "KSB-NEG-118"], ["endorsed", "qibla", "kap", "QB-REL-9"]]);
+    // the applicant holds title last: nothing further to endorse, it surrenders the bill
+    expect(next()).toEqual([]);
+  });
+
+  it("goes to no one off its path, and only its holder passes it", () => {
+    expect(() => pass(seller, "pearl")).toThrow(/can't take this eBL/);
+    expect(() => pass(imp, "kap")).toThrow(/holder/);
+    expect(() => pass(bank, "kap", "X")).toThrow(/holder/);
+  });
+
+  it("a bank that refuses the documents returns the bill to whoever presented them, saying why", () => {
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    pass(seller, "krung");
+    pass(sb, "qibla", "KSB-NEG-118");
+    const back = next().find((x) => x.kind === "return");
+    expect(back).toMatchObject({ to: "krung", ref: true });
+    expect(back!.cite.map((c) => `${c.law} ${c.art}`)).toContain("icc-ucp600 16");
+    expect(() => pass(bank, "krung", "QB-REF-1")).toThrow(/why/);
+    pass(bank, "krung", "QB-REF-1", "Late presentation; invoice amount exceeds the credit");
+    const e = st.docs[doc.id].ebl!;
+    expect(e.holder).toBe("krung");
+    expect(e.steps.at(-1)).toMatchObject({ kind: "returned", by: "qibla", to: "krung", ref: "QB-REF-1" });
+    // the nominated bank can present again, or return the bill to the shipper that endorsed it to it
+    expect(next().map((x) => `${x.kind}:${x.to}`)).toEqual(["endorse:qibla", "endorse:kap", "return:siam"]);
+    pass(sb, "siam", "KSB-RET-2", "Returned to the beneficiary as refused");
+    expect(st.docs[doc.id].ebl!.holder).toBe("siam");
+  });
+});
+
+describe("under a collection", () => {
+  it("passes through the remitting and the collecting bank to the drawee", () => {
+    file().payment = "cad";
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    expect(next().map((x) => x.to)).toEqual(["krung", "qibla", "kap"]);
+    expect(next()[0].cite.map((c) => c.law)).toContain("icc-urc522");
+  });
+});
+
+describe("paid on open account", () => {
+  it("passes from the shipper to the buyer; the seller names no bank", () => {
+    file().payment = "open";
+    expect(next().map((x) => x.to)).toEqual(["kap"]);
+    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "krung")).toThrow(/Only the seller/);
+    COMMANDS.endorseEbl(st, seller, FILE, doc.id);
+    expect(st.docs[doc.id].ebl!.holder).toBe("kap");
+  });
+});
+
+describe("a bill to the order of a bank", () => {
+  it("never reaches the buyer ahead of that bank, which releases the goods by endorsing it", () => {
+    file().payment = "open";
+    file().bankHold = { bank: "qibla" };
+    expect(next().map((x) => x.to)).toEqual(["qibla"]);
+    pass(seller, "qibla");
+    pass(bank, "kap", "QB-REL-4");
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-4");
+  });
+});
+
+describe("a straight bill", () => {
+  it("passes by no endorsement: its consignee surrenders it", () => {
+    st.docs[doc.id].ebl!.form = "straight";
+    expect(next()).toEqual([]);
+    expect(() => pass(seller, "kap")).toThrow(/straight bill/);
+  });
+});
+
+describe("the seller's bank", () => {
+  it("is a bank verified on Sila, not the buyer's bank, and changes only before it takes the bill", () => {
+    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "qibla")).toThrow(/buyer's bank/);
+    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "pearl")).toThrow(/Pick a bank/);
+    expect(() => COMMANDS.nameSellerBank(st, imp, FILE, "krung")).toThrow(/Only the seller/);
+    st.orgs.krung.verified = "pending";
+    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "krung")).toThrow(/verified/);
+    st.orgs.krung.verified = "verified";
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    pass(seller, "krung");
+    st.orgs.other = { ...st.orgs.krung, id: "other" };
+    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "other")).toThrow(/already took/);
+  });
+
+  it("an unverified party takes no title", () => {
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    st.orgs.krung.verified = "pending";
+    expect(() => pass(seller, "krung")).toThrow(/verified/);
+  });
+});
+
+describe("the parties", () => {
+  it("each has its role and the papers the law asks of it", () => {
+    expect(roleOf(st.orgs.qibla)).toBe("bank");
+    expect(roleOf(st.orgs.siam)).toBe("exporter");
+    expect(roleOf(st.orgs.wafra)).toBe("forwarder");
+    expect(roleOf(st.orgs.kap)).toBe("importer");
+    expect(partyPapers("bank")).toEqual(["BANKLIC", "AUTH"]);
+    expect(roleOf(st.orgs.pearl)).toBe("line");
+    expect(roleOf(st.orgs.gma)).toBe("agent");
+    expect(partyPapers("exporter", "TH")).toEqual(["EXTRACT"]);
+    expect(partyPapers("agent")).toEqual(["CR", "SIG", "KCCI", "KPALIC", "AGENTAPPT"]);
+    expect(partyPapers("line", "AE")).toEqual(["EXTRACT", "AUTH", "CARRIAGE"]);
+    // each paper says what it is asked under, and the article is in the text Sila holds
+    for (const t of ["CR", "EXTRACT", "SIG", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"] as const) expect(PAPER_BASIS[t]?.length, t).toBeGreaterThan(0);
+    expect(PAPER_BASIS.KPALIC!.map((c) => `${c.law} ${c.art ?? ""}`)).toContain("kw-dl-28-1980 139");
+  });
+
+  it("a bank gives its licence with its BIC (and LEI), a carrier its terms with its code, in the form their standards set", () => {
+    setEnv({ fabricate: false });
+    const f = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a"), mime: "application/pdf" });
+    st.orgs.krung.verified = "pending";
+    COMMANDS.claimAccount(st, sb, "krung", "Nok Sirikul");
+    const v = () => st.verifications.find((x) => x.org === "krung" && x.state === "pending_review")!;
+    expect(v().evidence.map((e) => e.label.en)).toEqual(expect.arrayContaining(["Banking licence", "Authority to sign"]));
+    expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" })).toThrow(/BIC/);
+    expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRUNG" })).toThrow(/8 or 11/);
+    expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R13" })).toThrow(/LEI/);
+    COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "krththbk", lei: "5493001KJTIIGC8Y1R12" });
+    expect(st.orgs.krung.ids).toMatchObject({ bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R12" });
+    expect(v().evidence.some((e) => e.label.en.startsWith("BIC") && e.note?.en.startsWith("KRTHTHBK"))).toBe(true);
+    expect(v().ready).toBeFalsy();
+    COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" });
+    // every paper given: the application is complete for Sila's reviewer, who decides it
+    expect(v().ready).toBeTruthy();
+    expect(st.orgs.krung.verified).toBe("pending");
+    // a line's terms carry its carrier code
+    const line = { org: "pearl", person: "p-pearl" };
+    expect(() => COMMANDS.addPaper(st, line, "CARRIAGE", f("cg1"), { number: "PGL-TERMS-2026" }, { code: "P3" })).toThrow(/2 to 4 letters/);
+    COMMANDS.addPaper(st, line, "CARRIAGE", f("cg1"), { number: "PGL-TERMS-2026" }, { code: "pgln" });
+    expect(st.orgs.pearl.carrier).toMatchObject({ code: "PGLN", provider: "SMDG" });
+    // a paper its role doesn't give isn't its
+    expect(() => COMMANDS.addPaper(st, sb, "IL", f("il1"), { number: "IL-1" })).toThrow(/isn't one of the company's papers/);
+  });
+
+  it("registers with identifiers whose form Sila checks", () => {
+    expect(validLei("5493001KJTIIGC8Y1R12")).toBe(true);
+    expect(validLei("5493001KJTIIGC8Y1R13")).toBe(false);
+    expect(validBic("NBOKKWKW")).toBe(true);
+    expect(validBic("NBOKKWKWXXX")).toBe(true);
+    expect(validBic("NBOK KW")).toBe(false);
+    expect(validCarrierCode("MAEU")).toBe(true);
+    expect(validCarrierCode("M4EU")).toBe(false);
+  });
+});

@@ -123,7 +123,7 @@ async function loadDoc(pool: Pool, docId: string) {
   await slice.orgs(doc.ebl.steps.flatMap((x) => [x.by, x.to]));
   return { st: slice.st, doc };
 }
-const chainOf = (ctx: DcsaCtx, st: State, doc: Doc) => doc.ebl!.steps.filter((x) => x.kind === "issued" || x.kind === "endorsed").map((x) => {
+const chainOf = (ctx: DcsaCtx, st: State, doc: Doc) => doc.ebl!.steps.filter((x) => x.kind === "issued" || x.kind === "endorsed" || x.kind === "returned").map((x) => {
   const p = (org: string) => ({ partyName: (st.orgs[org]?.name.en ?? org).slice(0, 70), eblPlatform: ctx.platform, identifyingCodes: [{ codeListProvider: ctx.platform, partyCode: org }] });
   return { actionDateTime: new Date(x.at).toISOString(), actionCode: x.kind === "issued" ? "ISSUE" : "ENDORSE_TO_ORDER", actor: p(x.by), recipient: p(x.to) };
 });

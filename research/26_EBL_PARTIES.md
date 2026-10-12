@@ -1,0 +1,90 @@
+# 26 · The eBL's parties: who they are in law, the papers they give, and how title moves between them
+
+Written 12 October 2026. Decision: `docs/adr/0026-ebl-parties.md`. Code: `web/src/lib/sila/parties.ts` (roles, papers,
+identifiers, the title path), `actions.ts` (`transferEbl`, `nameSellerBank`, papers), `components/sila/title-pass.tsx`,
+`titles.tsx` (a carrier's or bank's desk). Tests: `server/test/ebl-title.test.ts`, `law-corpus.test.ts`.
+
+## 1. The law an eBL on Sila rests on
+
+- **The bill of lading is the Maritime Commercial Law's** (Decree-Law 28/1980). It evidences the contract of carriage
+  and is signed by the carrier or for it (Art. 176). The original handed to the shipper gives its lawful holder the
+  right to the goods (Art. 177). It is issued to a named person, to order or to bearer, and passes by endorsement or by
+  delivery; it may forbid its own transfer (Art. 178). The carrier delivers to its lawful holder (Art. 185), and a
+  delivery order passes as the bill does (Art. 184).
+- **The ship agent** is the carrier's agent where it has no branch: it receives the goods and delivers them to those
+  entitled (Art. 136), and represents the carrier in suits there (Art. 138). Only a Kuwaiti in the Ministry of
+  Communications' register of ship agents may act as one (Art. 139).
+- **Electronic records** have the effect of paper (Law 20/2014, Art. 3), but the law leaves out negotiable instruments
+  and documents a special law regulates (Art. 2(c), (d)), and Kuwait hasn't adopted UNCITRAL's MLETR. So an eBL on Sila
+  binds its parties because each agreed to deal electronically (Art. 4–5) under Sila's eBL terms, accepted by every
+  issuer and holder. A record has effect only if it shows who made it and who received it, and when (Art. 9(c)); it is
+  the originator's when its own people or someone it authorised made it (Art. 11); a protected signature identifies
+  its signer, who alone controls it (Art. 19).
+- **Banks** act under the ICC rules their credit or collection incorporates. Under a credit (UCP 600): the nominated
+  bank and the issuing bank examine the documents (Art. 6, 7, 12, 14, 15) and a bank that refuses them says so and
+  holds them or returns them to the presenter (Art. 16). Under a collection (URC 522): the remitting bank sends the
+  documents and the collecting bank presents them to the drawee (Art. 3, 5), releasing them on payment or acceptance
+  (Art. 7); goods are not consigned to a bank without its consent (Art. 10). Kuwait licenses no shell bank and its
+  banks deal with none (Law 106/2013, Art. 8).
+
+## 2. The parties
+
+| Party | In law | With the bill | Papers it gives Sila |
+|---|---|---|---|
+| Supplier (shipper) | Shipper (Art. 176–178) | Receives the original and holds title until it endorses it | Kuwaiti: CR, authenticated signatory, KCCI. Foreign: registry extract, then signatory and bank account on its supplier checklist |
+| Freight forwarder | Carrier when it issues its own bill (Art. 176) | Books carriage; as an NVOCC it issues | As a supplier; as an NVOCC, as a carrier |
+| Shipping line / NVOCC | Carrier (Art. 176, 177, 185) | Issues and signs the eBL; delivers to its lawful holder | Who it is and who signs for it, its terms of carriage (Art. 176, 196) with its SMDG code or SCAC |
+| Ship agent in Kuwait | Carrier's agent (Art. 136, 138, 139) | Takes the surrendered eBL, issues the delivery order | CR, signatory, KCCI, its entry in the ship agents' register (Art. 139), the carrier's appointment (Art. 136, 138) |
+| Bank | Nominated, issuing, remitting or collecting bank; consignee where the goods are consigned to it | Holds the eBL while it examines or presents the documents; passes it on or returns it under its own reference | Its banking licence with its BIC (and LEI), and the list of who signs for it (Law 106/2013, Art. 8; Law 32/1968) |
+| Importer | Consignee or last endorsee (Art. 178, 185) | Takes title last and surrenders the eBL for delivery | CR, import licence (Law 43/1964, Art. 1–2), signatory, KCCI |
+| Customs broker | Files for the importer | Holds no title | CR, broker licence, signatory, KCCI |
+
+Every paper says, where Sila asks for it, the article it is asked under. A paper's identifiers are checked in the form
+their standard sets (BIC: ISO 9362; LEI: ISO 17442 with its check digits; a carrier code: 2 to 4 letters); the
+registers that issue them are for Sila's checks (an LEI at GLEIF, through due diligence) and its reviewer.
+
+**How each joins.** No public sign-up for these roles: a supplier, forwarder, line, agent or bank comes in through the
+request link a party on a file sends it, claims the account, and gives its papers; Sila's reviewer decides. Its
+verification lists the papers its role gives; once all are given, the application is ready for review. Until it is
+verified, an eBL can't pass to or from it (`eblReady`).
+
+## 3. How title moves
+
+The path follows the bill's form and the payment on the file (`titleNext`):
+
+- **Straight bill** (to a named consignee, or marked not negotiable, Art. 178(4)): no endorsement; the consignee
+  surrenders it.
+- **Letter of credit:** shipper → the bank the credit nominates (named by the seller on the file) → the issuing bank
+  (the buyer's) → the applicant, once the issuing bank releases the documents.
+- **Collection:** shipper → the remitting bank (named by the seller) → the collecting bank → the drawee, on payment or
+  acceptance.
+- **Open account:** shipper → buyer.
+- **A bill to a bank's order** (the goods consigned to it): that bank is on the path before the buyer, and only it
+  passes the bill to the buyer, which releases the goods on its reference.
+
+The next party on the path is the expected step; the holder may pass to a later one (its title, its risk), never the
+buyer ahead of a bank the goods are consigned to. A bank's step carries its own reference: honouring, releasing or
+refusing is its decision, in its own system; Sila records it. A bank that refuses returns the bill to whoever
+endorsed it to it, saying why (UCP 600, Art. 16); the presenter can present again or return it in turn. Every step is
+signed (an act on title), kept in the file's history, recorded on chain where one is connected (a return moves
+possession as an endorsement does), and carried over DCSA's PINT when the bill leaves Sila.
+
+## 4. Screens
+
+- **The holder** passes title from the file (supplier, importer) or its link (a party without a workspace): the
+  expected step first, each with its reason and articles, then the reference and, for a return, the discrepancies,
+  then the signature.
+- **The seller** names its bank on a file paid through the banks (only a bank verified on Sila, not the buyer's).
+- **A carrier, ship agent or bank seat** opens on its bills of lading: the eBLs it holds now, each passed on from
+  there; for a bank, the files it is named on whose eBL hasn't reached it; and, one line each, the bills it issued or
+  passed on, with who holds them now. Its company papers page lists what its role gives and why.
+
+## 5. Open
+
+- **Beneficial owners.** AML Law Art. 5 binds banks and the businesses it names, not Sila; MOCI Resolution 4/2023
+  (Art. 3, 5, 8) has every Kuwaiti company keep a register of its beneficial owners (25%). Asking every party for it
+  (importers and brokers too) is the owner's call; Sila's due diligence reads ownership from the LEI register meanwhile.
+- **MLETR.** Should Kuwait adopt it, an eBL would rest on the law rather than on the parties' agreement; the record
+  Sila keeps already meets its reliability test (Art. 10–12: one record, its holder identified, its integrity kept).
+- **Bank examination** of the documents stays in the bank's own system and the bank space it is given on the file;
+  Sila carries the set and records the bank's word with its reference.
