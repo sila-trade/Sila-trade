@@ -282,10 +282,12 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const risks = lines.map((l) => lineRisk(st, s, l));
     const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
+    // as the plan's rules read (agency.ts PLAN_RULES): high risk is sampled; otherwise samples unless the inspector
+    // judges a visual inspection enough (Resolution 6/2023, Art. 35, 37)
     const testing = every ? b("Sample every shipment (a measure on these goods).", "عينة من كل شحنة (إجراء على هذه البضاعة).")
-      : top.risk === "high" ? b(`High risk: usually sampled. ${sentence(top.reason.en)}`, `خطورة عالية: تُسحب عينة عادة. ${sentence(top.reason.ar)}`)
-        : top.risk === "medium" ? b("Medium risk: sample if needed.", "خطورة متوسطة: عينة عند الحاجة.")
-          : b("Low risk: a visual check can be enough.", "خطورة منخفضة: قد تكفي المعاينة.");
+      : top.risk === "high" ? b(`High risk: samples for the lab. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر. ${sentence(top.reason.ar)}`)
+        : top.risk === "medium" ? b("Medium risk: samples for the lab, unless the inspector judges a visual inspection enough.", "خطورة متوسطة: عينات للمختبر، ما لم يرَ المفتش أن المعاينة الظاهرية تكفي.")
+          : b("Low risk: samples for the lab, unless the inspector judges a visual inspection enough.", "خطورة منخفضة: عينات للمختبر، ما لم يرَ المفتش أن المعاينة الظاهرية تكفي.");
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const };
   });
   return { consignment, groups };

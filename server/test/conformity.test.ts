@@ -85,7 +85,7 @@ describe("on the example files", () => {
     st2.shipments = st2.shipments.filter((x) => x.id === s.id || x.importer !== s.importer);
     st2.measures = [];
     const [g] = standingOf(st2, s, st2.orgs.pafn).groups;
-    expect(g.testing.en).toMatch(/^High risk: usually sampled\. [A-Z]/);
+    expect(g.testing.en).toMatch(/^High risk: samples for the lab\. [A-Z]/);
     for (const t of [g.testing.en, g.testing.ar]) expect(t).not.toMatch(/\.\.$/);
   });
 });

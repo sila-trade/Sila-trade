@@ -478,6 +478,9 @@ function setAgent(st: State, s: Shipment, agent: string, from: string) {
   askAgent(st, s, from);
 }
 
+/** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
+const TRANSPORT_DOCS: DocType[] = ["BL", "SWB", "AWB", "CMR"];
+
 /** The transport document's port of loading is where the goods leave from, where the file didn't know it yet. */
 function loadedAt(s: Shipment, pol?: Bi, code?: string) {
   if (s.origin.place || !pol?.en.trim()) return;
@@ -502,8 +505,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
   const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
   if (flaws.length) s.demoFlaws = (s.demoFlaws ?? []).filter((f) => !flaws.includes(f)); // the corrected version comes next time
+  // the transport document comes with the expected arrival: whoever books the carriage under the terms (the supplier
+  // under C and D terms, the importer's side under E and F) gives it, from the carrier's schedule; customs and the
+  // declaration work from it
+  need(fabricating() || !TRANSPORT_DOCS.includes(it.type) || !!(confirmed?.dates?.eta ?? s.eta), "no_arrival",
+    "Give the date the goods are expected to arrive, from the carrier's schedule", "أدخل موعد وصول البضاعة المتوقع، من جدول الناقل");
   // the transport document's sailing moves every deadline on the file
-  // (an arrival it doesn't state leaves the file's own, the carrier's estimate)
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);

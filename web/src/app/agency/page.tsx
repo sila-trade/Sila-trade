@@ -2,14 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, QrCode, Search } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
+import { QrCode, Search } from "lucide-react";
 import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { agencyChecks, agencyFiles, checkSummary } from "@/lib/sila/agency";
-import { POSTS } from "@/lib/sila/catalog";
 import { DAY, cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
@@ -38,25 +36,36 @@ const dayOffset = (iso: string, now: number) => {
 };
 
 type Tab = "todo" | "planned" | "finished";
+type Window = "all" | "3" | "7";
+const WINDOW = "sila:agency-window";
+
+/** The arrival window the desk shows: any date (the default), or the next 3 or 7 days; remembered on this device. */
+function useWindow(): [Window, (w: Window) => void] {
+  const [w, setW] = useState<Window>(() => {
+    try { const v = typeof window === "undefined" ? null : window.localStorage.getItem(WINDOW); return v === "3" || v === "7" ? v : "all"; } catch { return "all"; }
+  });
+  return [w, (v) => { setW(v); try { window.localStorage.setItem(WINDOW, v); } catch { /* this visit only */ } }];
+}
 
 /**
- * The agency's desk, laid out as customs' is: every file whose goods it approves, at the location picked (every post
- * unless the inspector picks one). It says where things stand and which file to open next, then lists the files: those
+ * The agency's desk, laid out as customs' is: every file whose goods it approves, at the location and within the arrival
+ * window picked. The files come by what the agency still has to do with them: those
  * still to check or plan before they arrive, by arrival day with document problems first; those checked and planned;
  * and those the agency has decided.
  */
 export default function AgencyDesk() {
   const me = useMe();
-  const { L } = useT();
   const tx = useTx();
   const now = useNow();
   const [post, setPost] = useLocation(me);
+  const [win, setWin] = useWindow();
   const { tab, go, bar } = useHashTab(["todo", "planned", "finished"] as const);
   if (!me) return null;
   const st = me.st;
   const all = agencyFiles(st, me.org);
   const at = (posts: string[]) => all.filter((s) => posts.includes(s.post));
-  const files = at(post === "all" ? ALL_POSTS : [post]).sort((a, b) => cmpDate(a.eta, b.eta));
+  const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
+  const files = at(post === "all" ? ALL_POSTS : [post]).filter(within).sort((a, b) => cmpDate(a.eta, b.eta));
   const side = (s: Shipment) => s.agencies?.[me.org.id];
   const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
   // still the agency's to act on: open, its own certificate not issued, and not both checked and planned
@@ -68,15 +77,6 @@ export default function AgencyDesk() {
   };
   // document problems first, then the soonest arrival
   const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
-  const next = [...lists.todo].sort(urgent)[0];
-  const problems = lists.todo.filter((s) => fails(s) > 0).length;
-  const toPlan = lists.todo.filter((s) => !side(s)?.plan).length;
-  const questions = files.reduce((n, s) => n + s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length, 0);
-  const where = post === "all" ? tx("at every post", "في كل المراكز") : tx(`at ${L(POSTS[post].name)}`, `في ${L(POSTS[post].name)}`);
-  const facts = [
-    problems > 0 && tx(`${problems} with document problems`, `${problems} فيها مشكلات في المستندات`),
-    toPlan > 0 && tx(`${toPlan} to plan`, `${toPlan} للتخطيط`),
-  ].filter(Boolean).join(" · ");
 
   const rows = lists[tab];
   const days: { key: string; title: string; files: Shipment[] }[] = tab === "finished" ? [{ key: "all", title: "", files: rows }] : [
@@ -90,23 +90,19 @@ export default function AgencyDesk() {
 
   return (
     <>
-      <PageHeader title={tx("Before arrival", "قبل الوصول")} actions={<LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />} />
+      <PageHeader title={tx("Before arrival", "قبل الوصول")} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />
+          <label className="flex items-center gap-2 text-[12.5px] text-muted">
+            <span className="shrink-0">{tx("Arriving", "الوصول")}</span>
+            <select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+              <option value="all">{tx("Any date", "أي موعد")}</option>
+              <option value="3">{tx("In the next 3 days", "خلال 3 أيام")}</option>
+              <option value="7">{tx("In the next 7 days", "خلال 7 أيام")}</option>
+            </select>
+          </label>
+        </div>} />
       <div className="mb-5"><QuickLookup /></div>
-
-      <Card className="mb-6">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-          <div className="min-w-0 flex-1 basis-64">
-            <div className="text-[15px] font-semibold">{lists.todo.length
-              ? tx(`${lists.todo.length} file${lists.todo.length === 1 ? "" : "s"} to check and plan before arrival ${where}`, `${lists.todo.length} للمراجعة والتخطيط قبل الوصول ${where}`)
-              : tx(`Nothing to check ${where}`, `لا شيء للمراجعة ${where}`)}</div>
-            {(facts || questions > 0) && <div className="mt-1 text-[12.5px] text-muted">
-              {facts}{facts && questions > 0 ? " · " : ""}
-              {questions > 0 && <Link href="/agency/questions/" className="font-medium text-accent-text hover:underline">{tx(`${questions} question${questions === 1 ? "" : "s"} waiting for the broker`, `${questions} بانتظار ردّ المخلّص`)}</Link>}
-            </div>}
-          </div>
-          {next && <Link href={`/agency/file/?id=${next.id}`} className={cx(btn.primary, "w-full sm:w-auto")}>{tx(`Open ${next.id}`, `افتح ${next.id}`)}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
-        </div>
-      </Card>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
         { value: "todo", label: tx("To check and plan", "للمراجعة والتخطيط"), count: lists.todo.length, tone: lists.todo.length ? "warn" : undefined },

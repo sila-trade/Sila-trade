@@ -160,7 +160,7 @@ let t;
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
   const savePlan = pai.getByRole("button", { name: /Save the plan|Confirm the plan/ });
   if (await savePlan.count()) {
-    { const another = pai.getByRole("button", { name: "Choose another" }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
+    { const another = pai.getByRole("button", { name: /Choose another|Record a different plan/ }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
     const docsOnly = pai.locator("label").filter({ hasText: /documents/i }).first();
     if (await docsOnly.count()) await docsOnly.click();
     await savePlan.click(); await pai.waitForTimeout(1500);

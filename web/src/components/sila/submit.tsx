@@ -68,16 +68,18 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // the departure the document states (its own date until the sender gives another); the arrival when the sender knows it
   const docDay = entered?.date?.slice(0, 10) ?? "";
   const sail = transport && !sailSet.etd && /^\d{4}-\d{2}-\d{2}$/.test(docDay) ? { ...sailSet, etd: docDay } : sailSet;
-  const sailOk = !transport || (!!sail.etd && (!sail.eta || sail.eta >= sail.etd) && partyOk(sail.agent));
+  // the sender of the transport document gives the expected arrival too: customs and the declaration work from it
+  const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd && partyOk(sail.agent));
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
-  // the dates once the departure is given (the form can't be signed before); an arrival left empty isn't a date yet
+  // the dates once both are given (the form can't be signed before)
   const confirmed = transport ? { ...(sail.etd ? { dates: { etd: onDay(s.etd, sail.etd), ...(sail.eta ? { eta: onDay(s.eta, sail.eta) } : {}) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}) }
     : undefined;
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
     ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخل تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخل تاريخ الرحلة.") : tx("Give the departure date.", "أدخل تاريخ المغادرة."))
+      : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخل موعد الوصول المتوقع من جدول الناقل.")
       : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],

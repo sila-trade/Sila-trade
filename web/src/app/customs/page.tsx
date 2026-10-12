@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, QrCode, Search } from "lucide-react";
+import { QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
-import { ALL_POSTS, byAttention, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
-import { attentionOf, dutyAtStake, signalsOf } from "@/lib/sila/signals";
+import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
+import { attentionOf, signalsOf } from "@/lib/sila/signals";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY, cmpDate } from "@/lib/sila/engine";
@@ -37,13 +37,23 @@ const dayOffset = (iso: string, now: number) => {
   return kw(new Date(iso).getTime()) - kw(now);
 };
 
-type Tab = "review" | "reviewed" | "declared";
+type Tab = "close" | "check" | "none" | "reviewed";
+type Window = "all" | "3" | "7";
+const WINDOW = "sila:customs-window";
+
+/** The arrival window the desk shows: any date (the default), or the next 3 or 7 days; remembered on this device. */
+function useWindow(): [Window, (w: Window) => void] {
+  const [w, setW] = useState<Window>(() => {
+    try { const v = typeof window === "undefined" ? null : window.localStorage.getItem(WINDOW); return v === "3" || v === "7" ? v : "all"; } catch { return "all"; }
+  });
+  return [w, (v) => { setW(v); try { window.localStorage.setItem(WINDOW, v); } catch { /* this visit only */ } }];
+}
 
 /**
- * The pre-arrival desk. Every officer sees every file sent to customs; the desk opens on the officer's own post and
- * the location picks another, or all. It says where things stand and which file to open next, then lists the files:
- * those still to review before they arrive, by arrival day and the most serious signals first; those reviewed; and
- * those declared in MicroClear.
+ * The pre-arrival desk. Every officer sees every file sent to customs; the desk opens on the officer's own post, and
+ * the location and the arrival window narrow it. Review before arrival is by risk, so the files come by what their
+ * signals say: those to look at closely, those worth a check, those with nothing found, and those reviewed. Within
+ * each, by the day they arrive. A file leaves the desk once its goods are in (look-up still finds it).
  */
 export default function CustomsDesk() {
   const me = useMe();
@@ -51,73 +61,63 @@ export default function CustomsDesk() {
   const tx = useTx();
   const now = useNow();
   const [post, setPost] = useLocation(me);
-  const { tab, go, bar } = useHashTab(["review", "reviewed", "declared"] as const);
+  const [win, setWin] = useWindow();
+  const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
+  const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within).sort((a, b) => cmpDate(a.eta, b.eta)) : [];
+  const level = (x: Shipment) => (me ? attentionOf(signalsOf(me.st, x, now)) : undefined);
+  const toReview = files.filter((x) => !x.customs.reviewed);
+  const lists: Record<Tab, Shipment[]> = {
+    close: toReview.filter((x) => level(x) === "high"),
+    check: toReview.filter((x) => level(x) === "medium"),
+    none: toReview.filter((x) => level(x) !== "high" && level(x) !== "medium"),
+    reviewed: files.filter((x) => x.customs.reviewed),
+  };
+  // opens on the most serious list that has files in it
+  const { tab, go, bar } = useHashTab(["close", "check", "none", "reviewed"] as const, (["close", "check", "none"] as const).find((t) => lists[t].length) ?? "close");
   if (!me) return null;
   const st = me.st;
-  const files = sharedAt(st, post === "all" ? ALL_POSTS : post).sort((a, b) => cmpDate(a.eta, b.eta));
-  const open = files.filter(isOpenForCustoms);
-  const lists: Record<Tab, Shipment[]> = {
-    review: open.filter((s) => !s.customs.reviewed),
-    reviewed: open.filter((s) => s.customs.reviewed),
-    declared: files.filter((s) => !isOpenForCustoms(s)),
-  };
-  const toReview = [...lists.review].sort(byAttention(st, now));
-  const next = toReview[0];
-  const close = toReview.filter((s) => attentionOf(signalsOf(st, s, now)) === "high").length;
-  const stake = toReview.reduce((n, s) => n + dutyAtStake(signalsOf(st, s, now)), 0);
-  const questions = open.reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open" && !q.org).length, 0);
-  const where = post === "all" ? tx("at every post", "في كل المراكز") : tx(`at ${L(POSTS[post].name)}`, `في ${L(POSTS[post].name)}`);
-  const facts = [
-    close > 0 && tx(`${close} to look at closely`, `${close} تستحق التدقيق`),
-    stake > 0 && tx(`about KWD ${stake.toLocaleString("en-GB")} duty at stake`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم معرّضة للخطر`),
-  ].filter(Boolean).join(" · ");
-
   const rows = lists[tab];
-  // by day of arrival, the most serious signals first within each day
-  const days: { key: string; title: string; files: Shipment[] }[] = tab === "declared" ? [{ key: "all", title: "", files: rows }] : [
-    { key: "past", title: tx("Due already", "فات موعد وصولها"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) < 0) },
-    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 0) },
-    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 1) },
-    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
-    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 7) },
-    { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((s) => !s.eta) },
-  ].map((d) => ({ ...d, files: d.files.sort(byAttention(st, now)) })).filter((d) => d.files.length);
+  const days: { key: string; title: string; files: Shipment[] }[] = [
+    { key: "past", title: tx("Due already", "فات موعد وصولها"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) < 0) },
+    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 0) },
+    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 1) },
+    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 1 && dayOffset(x.eta, now) <= 7) },
+    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 7) },
+    { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((x) => !x.eta) },
+  ].filter((d) => d.files.length);
 
   return (
     <>
-      <PageHeader title={tx("Pre-arrival", "ما قبل الوصول")} actions={<LocationPicker st={st} value={post} onChange={setPost} />} />
+      <PageHeader title={tx("Pre-arrival", "ما قبل الوصول")} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <LocationPicker st={st} value={post} onChange={setPost} />
+          <label className="flex items-center gap-2 text-[12.5px] text-muted">
+            <span className="shrink-0">{tx("Arriving", "الوصول")}</span>
+            <select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+              <option value="all">{tx("Any date", "أي موعد")}</option>
+              <option value="3">{tx("In the next 3 days", "خلال 3 أيام")}</option>
+              <option value="7">{tx("In the next 7 days", "خلال 7 أيام")}</option>
+            </select>
+          </label>
+        </div>} />
       <div className="mb-5"><QuickLookup /></div>
 
-      <Card className="mb-6">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-          <div className="min-w-0 flex-1 basis-64">
-            <div className="text-[15px] font-semibold">{lists.review.length
-              ? tx(`${lists.review.length} file${lists.review.length === 1 ? "" : "s"} to review before arrival ${where}`, `${lists.review.length} للمراجعة قبل الوصول ${where}`)
-              : tx(`Nothing to review ${where}`, `لا شيء للمراجعة ${where}`)}</div>
-            {(facts || questions > 0) && <div className="mt-1 text-[12.5px] text-muted">
-              {facts}{facts && questions > 0 ? " · " : ""}
-              {questions > 0 && <Link href="/customs/questions/" className="font-medium text-accent-text hover:underline">{tx(`${questions} question${questions === 1 ? "" : "s"} waiting for the broker`, `${questions} بانتظار ردّ المخلّص`)}</Link>}
-            </div>}
-          </div>
-          {next && <Link href={`/customs/pack/?id=${next.id}`} className={cx(btn.primary, "w-full sm:w-auto")}>{tx(`Review ${next.id}`, `راجع ${next.id}`)}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
-        </div>
-      </Card>
-
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "review", label: tx("To review", "للمراجعة"), count: lists.review.length, tone: lists.review.length ? "warn" : undefined },
+        { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: lists.close.length ? "bad" : undefined },
+        { value: "check", label: tx("Worth a check", "يستحق المراجعة"), count: lists.check.length, tone: lists.check.length ? "warn" : undefined },
+        { value: "none", label: tx("No signals", "لا مؤشرات"), count: lists.none.length },
         { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
-        { value: "declared", label: tx("Declared", "مقدّمة"), count: lists.declared.length },
       ]} />
       {days.length ? (
         <div className="space-y-5">
           {days.map((d) => (
             <Card key={d.key}>
-              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>}
-              <div className="divide-y divide-line">{d.files.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>
+              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>
+              <div className="divide-y divide-line">{d.files.map((x) => <PackRow key={x.id} s={x} st={st} />)}</div>
             </Card>
           ))}
         </div>
-      ) : <Card><Empty icon="filings" title={tab === "review" ? tx("Nothing to review", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+      ) : <Card><Empty icon="filings" title={tab === "reviewed" ? tx("Nothing reviewed here", "لا شيء رُوجع هنا") : tx("Nothing here", "لا شيء هنا")} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post

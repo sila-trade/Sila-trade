@@ -73,10 +73,10 @@ function Inner() {
             <div className="min-w-0 space-y-6">
               <ReviewCard s={s} me={me} />
               <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} />
+              <AgenciesCard s={s} me={me} />
             </div>
             <div className="space-y-6">
               <PackFacts s={s} me={me} />
-              <AgenciesCard s={s} me={me} />
               <DeclarationCard s={s} me={me} />
             </div>
           </div>

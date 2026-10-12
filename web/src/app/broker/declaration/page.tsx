@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
-import { flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
+import { approveBlockers, flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -12,7 +12,7 @@ import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
 import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
-import { fmtDate, fmtFils, fmtFilsNum, fmtNum, kwStart } from "@/lib/format";
+import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
 import { customsValue, valueUplift } from "@/lib/sila/value";
@@ -20,7 +20,7 @@ import { COUNTRY, DOC, packagesIn } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { approveDeclaration, prepareDeclaration, recordFiled, updateDates } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { unitIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -63,7 +63,6 @@ function Inner() {
   const tx = useTx();
   const [sign, setSign] = useState(false);
   const [filedNo, setFiledNo] = useState("");
-  const [arrives, setArrives] = useState("");
   // MicroClear's printout, when the broker takes the number from it: read here, kept on the file as the declaration
   const [printout, setPrintout] = useState<{ name: string; size: number; sha256: string; mime: string } | null>(null);
   const [readNote, setReadNote] = useState<"reading" | "read" | "none" | "failed" | null>(null);
@@ -100,6 +99,8 @@ function Inner() {
   // records what was open
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
+  // what holds the approval that the broker can't put right from here: the arrival date, which the transport document brings
+  const noArrival = d.state === "draft" ? approveBlockers(st, s, me.actor).find((x) => x.code === "no_arrival") : undefined;
 
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
@@ -127,16 +128,11 @@ function Inner() {
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
       body: me.licensed
         ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
-          {/* MicroClear files against the arrival: the date comes first, here if nobody has given it yet */}
-          {!s.eta && <form onSubmit={(e) => { e.preventDefault(); if (arrives) updateDates(me.actor, s.id, undefined, kwStart(arrives)); }} className="space-y-2 rounded-xl bg-warn-soft px-3 py-3">
-            <label htmlFor="arrives" className="block text-[12.5px] font-medium text-fg">{tx("Arrival date, from the carrier", "موعد الوصول، من الناقل")}</label>
-            <div className="flex gap-2"><input id="arrives" type="date" value={arrives} min={s.etd?.slice(0, 10)} onChange={(e) => setArrives(e.target.value)} className={cx(field, "min-w-0 flex-1")} />
-              <button disabled={!arrives} className={btn.secondary}>{tx("Save", "احفظ")}</button></div>
-            <p className="text-[12px] text-muted">{tx("MicroClear files a declaration against the arrival, so it's needed before you approve.", "يُقدَّم البيان في مايكروكلير على الوصول، فيلزم قبل الاعتماد.")}</p>
-          </form>}
+          {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
+          {noArrival && <p className="rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{L(noArrival.reason)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
-            <button disabled={!s.eta} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
+            <button disabled={!!noArrival} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
           </div></>
         : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
     },

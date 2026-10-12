@@ -119,27 +119,33 @@ function riskByType(hs: string): { risk: Risk; kind: Bi } {
   return { risk: "low", kind: b("dry, shelf-stable food", "أغذية جافة طويلة الصلاحية") };
 }
 
+/** Whether the importer has brought this product (its 6-digit code) in before, on record. */
+function importedBefore(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line) {
+  const imp = st.orgs[s.importer];
+  return new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && isDeclared(x)).flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]).has(hs6(l.hs));
+}
+
 /**
- * A line's risk: by its type, raised to high when the importer has never brought this product in before, or the
- * supplier had a consignment refused in the last 12 months (Art. 6).
+ * A line's risk as Resolution 6/2023 sets it: high whatever the food when it is imported for the first time (Art. 6.1)
+ * or its records show repeated non-compliance (Art. 6.2: more than one consignment from this supplier refused by PAFN
+ * on record); otherwise by its type (Art. 1).
  */
 export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs);
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
-  const before = new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && isDeclared(x)).flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]);
-  const failed = refusals(st, s.exporter, "pafn")[0];
+  const failed = refusals(st, s.exporter, "pafn", clock(), true);
   const raised = [
-    ...(before.has(hs6(l.hs)) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),
-    ...(failed ? [b(`${exp?.short.en ?? "the supplier"} had a consignment refused on ${de(failed.at)}`, `رُفضت شحنة من ${exp?.short.ar ?? "المورد"} في ${da(failed.at)}`)] : []),
+    ...(importedBefore(st, s, l) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),
+    ...(failed.length > 1 ? [b(`${failed.length} consignments from ${exp?.short.en ?? "the supplier"} refused, the last on ${de(failed[0].at)}`, `رُفضت ${failed.length} شحنات من ${exp?.short.ar ?? "المورد"}، آخرها في ${da(failed[0].at)}`)] : []),
   ];
   return raised.length ? { risk: "high", reason: b(raised.map((x) => x.en).join("; "), raised.map((x) => x.ar).join("؛ ")) } : { risk: t.risk, reason: t.kind };
 }
 
 // ------------------------------------------------------------------ measures and outcomes
 
-/** A supplier's consignments the agency refused in the last 12 months, newest first (its record of failures). */
-export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock()) =>
-  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && now - new Date(r.at).getTime() < 365 * DAY).sort((x, y) => y.at.localeCompare(x.at));
+/** A supplier's consignments the agency refused, newest first: the last 12 months, or (`all`) everything on record. */
+export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock(), all = false) =>
+  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && (all || now - new Date(r.at).getTime() < 365 * DAY)).sort((x, y) => y.at.localeCompare(x.at));
 
 /** The agencies whose rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
 export const MEASURES = ["pafn"];
@@ -312,35 +318,65 @@ export function checkSummary(checks: AgencyCheck[]) {
   return { fail: checks.filter((c) => c.state === "fail").length, warn: checks.filter((c) => c.state === "warn").length, pending: checks.filter((c) => c.state === "pending").length, total: checks.length };
 }
 
-/** The plan Sila suggests, and why: by risk for food (Art. 1, 6, 34); by the inspection report and the class for KUCAS goods. */
-export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath; why: Bi } | undefined {
+/**
+ * The plan for the goods, from the agency's rules in a fixed order: the first rule that applies sets it. `set`: the
+ * rule fixes the plan; otherwise it gives the default, and `alt` is what the rule lets the inspector decide instead.
+ * No `path`: the goods can't come in at all (a suspension).
+ */
+export type PlanCall = { path?: AgencyPath; alt?: AgencyPath; why: Bi; basis: Bi; set: boolean };
+
+/** Each agency's rules for the plan, in the order they are applied: what triggers each, what follows, where it's written. */
+export const PLAN_RULES: Record<string, { when: Bi; then: Bi; basis: Bi }[]> = {
+  pafn: [
+    { when: b("A PAFN measure suspends imports of the goods", "إجراء من الهيئة يوقف استيراد البضاعة"), then: b("Not admitted: nothing to plan", "لا تُقبل: لا شيء للتخطيط"), basis: res("57–58") },
+    { when: b("A PAFN measure samples every consignment of the goods", "إجراء من الهيئة يقضي بعينات من كل شحنة"), then: b("Samples for the lab", "عينات للمختبر"), basis: res("57–58") },
+    { when: b("Imported for the first time (by this importer, on record)", "يُستورد لأول مرة (من هذا المستورد، حسب السجل)"), then: b("High risk: strict control, samples for the lab", "عالية الخطورة: رقابة مشددة وعينات للمختبر"), basis: res("6.1") },
+    { when: b("Records show repeated non-compliance (more than one consignment from the supplier refused)", "تُظهر السجلات عدم مطابقة متكرر (رُفضت أكثر من شحنة من المورد)"), then: b("High risk: strict control, samples for the lab", "عالية الخطورة: رقابة مشددة وعينات للمختبر"), basis: res("6.2") },
+    { when: b("Meat, poultry, fish or dairy, or their products", "لحوم أو دواجن أو أسماك أو ألبان أو منتجاتها"), then: b("High risk: samples for the lab", "عالية الخطورة: عينات للمختبر"), basis: res("1, 37") },
+    { when: b("Any other food (medium or low risk)", "أي غذاء آخر (متوسط أو منخفض الخطورة)"), then: b("Samples for the lab, unless the inspector judges a visual inspection enough", "عينات للمختبر، ما لم يرَ المفتش أن المعاينة الظاهرية تكفي"), basis: res("1, 35, 37") },
+  ],
+  pai: [
+    { when: b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), then: b("Technical inspection at the port: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), basis: b("GSO BD-142004-01, List (2)", "اللائحة الخليجية BD-142004-01، القائمة (2)") },
+    { when: b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), then: b("Local route: inspection and samples for the lab", "المسار المحلي: فحص وعينات للمختبر"), basis: kucas("§1, §3") },
+    { when: b("No inspection report from an approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة، أو تقرير لم يكتمل فحصه"), then: b("Local route: technical inspection at the port", "المسار المحلي: فحص فني في المنفذ"), basis: kucas("§1") },
+    { when: b("Inspection report in order", "تقرير الفحص سليم"), then: b("Clearance on the report; the inspector may still sample (process products often)", "إفراج على التقرير، ويجوز للمفتش أخذ عينات (منتجات تصنيع الدفعات كثيراً)"), basis: kucas("§1 A.1") },
+  ],
+};
+
+export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefined {
   const lines = agencyLines(st, s, o);
   if (!lines.length) return undefined;
   if (o.id === "pafn") {
-    // a measure on the goods decides it
-    const m = measuresFor(st, s, o.id)[0];
-    if (m) return { path: "sample", why: b(`${m.ref}: ${measureText(st, m).en.charAt(0).toLowerCase()}${measureText(st, m).en.slice(1)}`, `${m.ref}: ${measureText(st, m).ar}`) };
-    const risks = lines.map((l) => ({ l, ...lineRisk(st, s, l) }));
-    const top = risks.find((x) => x.risk === "high") ?? risks.find((x) => x.risk === "medium");
-    if (!top) {
-      const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
-      const kinds = [...new Map(risks.map((x) => [x.reason.en, x.reason])).values()];
-      return { path: "documents", why: b(`${RISK.low.en}: ${kinds.map((k) => k.en).join("; ")}, brought in before by ${imp.en}`, `${RISK.low.ar}: ${kinds.map((k) => k.ar).join("؛ ")}، سبق أن استوردها ${imp.ar}`) };
-    }
-    return { path: "sample", why: b(`${RISK[top.risk].en}: ${top.reason.en} (${top.l.desc.en})`, `${RISK[top.risk].ar}: ${top.reason.ar} (${top.l.desc.ar})`) };
+    const ms = measuresFor(st, s, o.id);
+    const ban = ms.find((m) => m.action === "ban"), every = ms.find((m) => m.action !== "ban");
+    const text = (m: Measure) => b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`);
+    if (ban) return { why: text(ban), basis: res("57–58"), set: true };
+    if (every) return { path: "sample", why: text(every), basis: res("57–58"), set: true };
+    const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
+    const first = lines.find((l) => !importedBefore(st, s, l));
+    if (first) return { path: "sample", why: b(`First import of ${first.desc.en.toLowerCase()} by ${imp.en}`, `أول استيراد لـ${first.desc.ar} من ${imp.ar}`), basis: res("6.1"), set: true };
+    const failed = refusals(st, s.exporter, "pafn", clock(), true);
+    const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
+    if (failed.length > 1) return { path: "sample", why: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}`, `رفضت الهيئة ${failed.length} شحنات من ${exp.ar}، آخرها في ${da(failed[0].at)}`), basis: res("6.2"), set: true };
+    const typed = lines.map((l) => ({ l, ...riskByType(l.hs) }));
+    const high = typed.find((x) => x.risk === "high");
+    if (high) return { path: "sample", why: b(`${high.l.desc.en}: ${high.kind.en} is high-risk food`, `${high.l.desc.ar}: ${high.kind.ar} أغذية عالية الخطورة`), basis: res("1, 37"), set: true };
+    const top = typed.find((x) => x.risk === "medium") ?? typed[0];
+    return { path: "sample", alt: "documents", why: b(`${top.l.desc.en}: ${top.kind.en} is ${top.risk}-risk food`, `${top.l.desc.ar}: ${top.kind.ar} أغذية ${top.risk === "medium" ? "متوسطة" : "منخفضة"} الخطورة`), basis: res("1, 35, 37"), set: false };
   }
   if (o.id === "pai") {
     const checks = paiChecks(st, s, o);
-    const failed = refusals(st, s.exporter, "pai")[0];
-    if (failed) return { path: "sample", why: b(`${st.orgs[s.exporter]?.short.en ?? "The supplier"} had a consignment refused on ${de(failed.at)}: inspection and testing at the port`, `رُفضت شحنة من ${st.orgs[s.exporter]?.short.ar ?? "المورد"} في ${da(failed.at)}: فحص واختبار في المنفذ`) };
-    const cls = lines.some((l) => kucasClass(l.hs) === "process") ? "process" : "non_process";
-    if (checks.some((c) => c.key === "gmark" && c.state !== "pass")) return { path: "inspection", why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها") };
+    if (checks.some((c) => c.key === "gmark" && c.state !== "pass")) return { path: "inspection", why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, set: true };
     // a report that fails a check decides it, whatever is still to check on it
-    if (checks.some((c) => c.state === "fail")) return { path: "sample", why: b("The inspection report doesn't stand: inspection and testing at the port", "تقرير الفحص لا يُعتد به: فحص واختبار في المنفذ") };
-    if (checks.some((c) => c.state === "pending")) return { path: "inspection", why: docOf(st, s, "KTIR")
-      ? b("The inspection report can't be fully checked yet: local procedure at the port unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: الإجراء المحلي في المنفذ ما لم يجتز الفحص")
-      : b("No inspection report yet: local procedure at the port unless one arrives", "لا تقرير فحص بعد: الإجراء المحلي في المنفذ ما لم يصل التقرير") };
-    return cls === "process" ? { path: "sample", why: CLASS.process } : { path: "documents", why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`) };
+    const bad = checks.find((c) => c.state === "fail");
+    if (bad) return { path: "sample", why: b(`The inspection report doesn't stand: ${bad.detail.en.charAt(0).toLowerCase()}${bad.detail.en.slice(1)}`, `تقرير الفحص لا يُعتد به: ${bad.detail.ar}`), basis: kucas("§1, §3"), set: true };
+    if (checks.some((c) => c.state === "pending")) return { path: "inspection", set: true, basis: kucas("§1"), why: docOf(st, s, "KTIR")
+      ? b("The inspection report can't be fully checked yet: the local route applies unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: يُطبق المسار المحلي ما لم يجتز الفحص")
+      : b("No inspection report from an approved body yet: the local route applies unless one arrives", "لا تقرير فحص من جهة معتمدة بعد: يُطبق المسار المحلي ما لم يصل") };
+    const process = lines.some((l) => kucasClass(l.hs) === "process");
+    return process
+      ? { path: "sample", alt: "documents", why: b(`Inspection report in order; ${CLASS.process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.process.ar}`), basis: kucas("§1 A.1"), set: false }
+      : { path: "documents", alt: "sample", why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`), basis: kucas("§1 A.1"), set: false };
   }
   return undefined;
 }

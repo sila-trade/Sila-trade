@@ -4,7 +4,9 @@ import { useState } from "react";
 import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, leavesFrom, originClaim, stage, cmpDate } from "@/lib/sila/engine";
+import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, leavesFrom, originClaim, progress, stage, cmpDate } from "@/lib/sila/engine";
+import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
+import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
@@ -14,7 +16,7 @@ import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag } from "../ui";
-import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bits";
+import { OrgLine, PartiesLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { sharedAt } from "@/lib/sila/brief";
@@ -94,32 +96,55 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
   );
 }
 
-/** A shared file as a row: what it is, when it lands, how complete, any problem, reviewed or not. */
+/**
+ * Each agency whose release the goods need, in a few words for a list: "PAFN: not planned yet", "PAFN: samples for the
+ * lab", "PAI: released". Customs' release follows theirs.
+ */
+export function agencyNotes(st: State, s: Shipment): Bi[] {
+  return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
+    const side = s.agencies?.[o.id];
+    const what = side?.outcome ? outcomeName(o.id, side.outcome.kind) : side?.plan ? pathName(o.id, side.plan.path) : { en: "not planned yet", ar: "لم يُخطط بعد" };
+    const first = (x: string) => x.split(/[;:]/)[0];
+    return { en: `${o.short.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${o.short.ar}: ${first(what.ar)}` };
+  });
+}
+
+/**
+ * A shared file as a row, compact for long lists: what it is and when it lands; who sends it to whom and where; its
+ * flag; then the agencies' state, the documents still to come and whether it's declared or reviewed.
+ */
 export function PackRow({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
+  const now = useNow();
+  const sig = signalsOf(st, s, now);
+  const level = attentionOf(sig);
   const reviewer = s.customs.reviewed ? st.people[s.customs.reviewed.by] : undefined;
+  const { done, total } = progress(s);
+  const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
+  const notes = [
+    ...agencyNotes(st, s).map((x) => L(x)),
+    done < total ? tx(`${done} of ${total} documents in`, `${done} من ${total} مستندات مقدّمة`) : "",
+    isDeclared(s) ? (s.declaration.tempNo ? tx(`Filed in MicroClear · ${s.declaration.tempNo}`, `قُدّم في مايكروكلير · ${s.declaration.tempNo}`) : tx("Declaration approved", "البيان معتمد")) : "",
+  ].filter(Boolean);
   return (
-    // Container query: the row goes to four columns only when its own card is wide enough, not the window.
-    <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
-     <div className="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_12rem_6.5rem]">
-      <div className="col-span-2 min-w-0 @3xl:col-span-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
-          <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
-        </div>
-        <FromTo s={s} st={st} extra={s.broker ? <div className="mt-0.5 truncate text-faint">{tx("Broker", "المخلّص")} {L(st.orgs[s.broker]?.short ?? { en: "", ar: "" })}</div> : undefined} />
+    <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="flex min-w-0 items-baseline gap-2"><span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span><span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span></span>
+        <span className="shrink-0 text-[12.5px] font-medium">{s.eta ? fmtDate(s.eta, lang) : <span className="font-normal text-muted">{tx("Arrival not known", "الوصول غير معروف")}</span>}</span>
       </div>
-      <Progress s={s} />
-      <div className="flex w-full min-w-0 flex-col items-start gap-1">
-        <Attention s={s} st={st} />
-        <span className="text-[12px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}</span>
+      <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
+        <span className="min-w-0 truncate"><Flag cc={exp?.country ?? s.origin.country} /> {L(exp?.short ?? { en: "", ar: "" })} → {L(imp?.short ?? { en: "", ar: "" })} · {L(POSTS[s.post].name)}</span>
+        {s.eta && <span className="shrink-0">{rel(s.eta, lang, now)}</span>}
       </div>
-      <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
-        {s.eta ? <><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @3xl:block">{rel(s.eta, lang)}</span></>
-          : <span className="text-[12px] text-muted">{tx("Arrival not known yet", "الوصول غير معروف بعد")}</span>}
+      <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
+        <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
+        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}</span>}
       </div>
-     </div>
+      {(notes.length > 0 || s.customs.reviewed) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
+        {notes.map((n) => <span key={n}>{n}</span>)}
+        {s.customs.reviewed && <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang, now)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span>}
+      </div>}
     </Link>
   );
 }

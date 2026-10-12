@@ -86,8 +86,19 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
-  // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known
-  if (!s.eta) out.push(blocker("no_arrival", "Set the arrival date first: MicroClear files a declaration against the arrival", "حدّد موعد الوصول أولاً: يُقدَّم البيان في مايكروكلير على الوصول"));
+  // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
+  // arrival comes with the transport document, from whoever books the carriage under the terms
+  if (!s.eta) {
+    const tr = s.checklist.find((i) => ["BL", "EBL", "SWB", "AWB", "CMR"].includes(i.type));
+    const who = short(st, tr?.owner, { en: "its sender", ar: "مرسله" });
+    const doc = tr ? { en: lower(tr.label.en), ar: tr.label.ar } : { en: "transport document", ar: "مستند النقل" };
+    out.push(blocker("no_arrival", tr?.doc
+      ? `The arrival date isn't on the file: ${who.en} sent the ${doc.en} without it. MicroClear files a declaration against the arrival`
+      : `The arrival date comes with the ${doc.en}, which ${who.en} hasn't sent yet. MicroClear files a declaration against the arrival`,
+    tr?.doc
+      ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في مايكروكلير على الوصول`
+      : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في مايكروكلير على الوصول`));
+  }
   return out;
 }
 
