@@ -75,6 +75,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("checkbox", { name: /To the order of the consignee/ }).check();
     if (!(await p.locator("#bl-vessel").inputValue())) await p.fill("#bl-vessel", "Pearl Horizon");
     if (!(await p.locator("#bl-voyage").inputValue())) await p.fill("#bl-voyage", "PH118W");
+    // the port of loading, from UN/LOCODE's list (the bill must state it, Art. 176(3))
+    if (!(await p.locator("#bl-pol").inputValue()).trim()) { await p.fill("#bl-pol", "Ningbo"); await p.locator("ul[aria-label] button").first().click(); await p.waitForTimeout(150); }
     await p.getByRole("button", { name: /Send to Ningbo/ }).click(); await p.waitForTimeout(400);
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Approve the draft" }).click(); await p.waitForTimeout(400);
@@ -84,7 +86,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Sign and issue" }).click(); await sign("Issue");
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
     if (await p.getByText("We accept Sila's eBL terms", { exact: false }).count()) await p.getByText("We accept Sila's eBL terms", { exact: false }).click();
-    await p.getByRole("button", { name: /Transfer to Gulf Horizon/ }).click(); await sign("Endorse and transfer");
+    await p.getByRole("button", { name: /(Transfer|Endorse) to Gulf Horizon/ }).click(); await sign(/^(Endorse|Endorse and transfer)$/);
     ok((await item("SF-26-0412", "DO")).owner === "gma", "the delivery order is the agent's to issue");
 
     // the importer: its certificate, then the surrender, from the next step

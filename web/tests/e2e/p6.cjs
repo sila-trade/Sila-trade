@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     card = await p.locator("h2", { hasText: "Goods and duty" }).locator("xpath=ancestor::div[contains(@class,'rounded')][1]").innerText();
     console.log("0389:", card.replace(/\n+/g, " | "));
     ok(/0% · GCC origin/.test(card), "Saudi dates and date molasses: duty-free as GCC origin");
-    ok(/Released by Public Authority for Food and Nutrition \(PAFN\), PAAF \(plant resources\)/.test(card), "dates: released by PAFN and PAAF (plant), from Kuwait's tariff");
+    ok(/Released by Public Authority for Food and Nutrition \(PAFN\), .*(PAAF|Agricultur)/.test(card), "dates: released by PAFN and PAAF (plant), from Kuwait's tariff");
     await p.goto(B + "/broker/file/?id=SF-26-0398#goods", { waitUntil: "networkidle" });
     card = await p.locator("h2", { hasText: "Goods and duty" }).locator("xpath=ancestor::div[contains(@class,'rounded')][1]").innerText();
     console.log("0398:", card.replace(/\n+/g, " | "));

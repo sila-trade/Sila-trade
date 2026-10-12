@@ -185,6 +185,7 @@ let t;
   await col.getByRole("button", { name: /^Sea$/ }).click();
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /open account/i }).click();
+  await col.getByRole("button", { name: /^Paper bill of lading/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.selectOption("#post", "shuwaikh");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
