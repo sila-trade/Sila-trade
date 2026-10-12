@@ -424,7 +424,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
-      // under a letter of credit the bill is made out to the order of the issuing bank, which endorses it to the importer
+      // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
       const bank = creditBank(st, s);
       const toBank = !!bank && tr.consignee === bank;
       const named = (tr.consignee === s.importer || toBank) && il.holder === s.importer;
@@ -434,7 +434,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `${DOC[tr.type].short.ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
-          : toBank ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
+          : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
+            : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
           : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في ${DOC[tr.type].short.ar}؛ الرخصة ${il.number} سارية`),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });

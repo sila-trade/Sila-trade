@@ -140,6 +140,14 @@ describe("the workflow's e-mails", () => {
     expect(r.text).toContain("Send the documents: https://sila.example/request/?t=abc");
     expect(r.html).toContain("This link is for Ningbo Brightway");
   });
+  it("a bank on its link opens the exchange space; a bank working in Sila opens the file", () => {
+    const d = { kind: "bank" as const, subject: { en: "Documents presented for collection · SF-26-00412", ar: "مستندات مقدّمة للتحصيل · SF-26-00412" }, to: { en: "Burgan Bank", ar: "بنك برقان" } };
+    const onLink = workflowMail({ ...d, url: "https://sila.example/request/?t=abc", link: true }, "en");
+    expect(onLink.text).toContain("Open the exchange space: https://sila.example/request/?t=abc");
+    const seat = workflowMail({ ...d, url: "https://sila.example/trade/shipment/?id=SF-26-00412", link: false }, "en");
+    expect(seat.text).not.toContain("exchange space");
+    expect(seat.text).toContain("Open the file: https://sila.example/trade/shipment/?id=SF-26-00412");
+  });
   it("connects from any browser: signed out, the link signs in first; Google's answer counts by the state the admin signed", async () => {
     const c = config();
     const app = await buildApp({ ...c, LOG_LEVEL: "silent" }, pool);

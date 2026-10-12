@@ -11,7 +11,8 @@ export type MailKind =
   | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "customs_file"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest";
 
-export type MailTemplate = { ask?: Bi; cta: Bi };
+/** `seat`: what someone working in Sila is asked instead, where a link party is asked something else. */
+export type MailTemplate = { ask?: Bi; cta: Bi; seat?: { ask?: Bi; cta: Bi } };
 
 export const MAIL: Record<MailKind, MailTemplate> = {
   request: { ask: b("Open your link to see what is asked of you and send it there. You don't need an account.", "افتحوا رابطكم لتروا ما يُطلب منكم وأرسلوه من خلاله. لا تحتاجون إلى حساب."), cta: b("Open the request", "افتحوا الطلب") },
@@ -30,7 +31,8 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   ready: { ask: b("Prepare the declaration from the file's declaration sheet, then file it in MicroClear.", "أعدّوا البيان من ورقة البيان في الملف، ثم قدّموه في مايكروكلير."), cta: b("Open the declaration sheet", "افتحوا ورقة البيان") },
   bill_of_lading: { ask: b("Open the bill of lading in the file to see what is asked.", "افتحوا بوليصة الشحن في الملف لتروا المطلوب."), cta: b("Open the bill of lading", "افتحوا بوليصة الشحن") },
   ebl: { ask: b("Open it in Sila to see the title, its holder and what you can do with it.", "افتحوها في صلة لتروا الملكية وحائزها وما يمكنكم فعله بها."), cta: b("Open the eBL", "افتحوا البوليصة الإلكترونية") },
-  bank: { ask: b("Open the exchange space to see what was shared with you and upload what is asked. It closes on its end date.", "افتحوا مساحة التبادل لتروا ما أُرسل إليكم وترفعوا المطلوب. تُغلق في تاريخ انتهائها."), cta: b("Open the exchange space", "افتحوا مساحة التبادل") },
+  bank: { ask: b("Open the exchange space to see what was shared with you and upload what is asked. It closes on its end date.", "افتحوا مساحة التبادل لتروا ما أُرسل إليكم وترفعوا المطلوب. تُغلق في تاريخ انتهائها."), cta: b("Open the exchange space", "افتحوا مساحة التبادل"),
+    seat: { ask: b("Open the file in Sila to see the documents and record what you do, with your reference.", "افتحوا الملف في صلة لتروا المستندات وتسجّلوا ما تقومون به مع مرجعكم."), cta: b("Open the file", "افتحوا الملف") } },
   customs_file: { ask: b("Open the file at your post to see its documents and checks.", "افتح الملف في مركزك لترى مستنداته وفحوصه."), cta: b("Open the file", "افتح الملف") },
   question: { ask: b("Answer in the file. A document asked for goes into the file like any other.", "أجيبوا في الملف، ويُرفع المستند المطلوب إلى الملف كأي مستند آخر."), cta: b("Answer the question", "أجيبوا عن السؤال") },
   answered: { cta: b("Read the answer", "اقرأ الإجابة") },

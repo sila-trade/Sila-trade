@@ -106,6 +106,16 @@ describe("under a collection", () => {
     expect(next().map((x) => x.to)).toEqual(["krung", "qibla", "kap"]);
     expect(next()[0].cite.map((c) => c.law)).toContain("icc-urc522");
   });
+  it("a bank on a collection returns the bill when the collection is unpaid, under URC 522, not a credit's refusal", () => {
+    file().payment = "cad";
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    pass(seller, "krung");
+    pass(sb, "qibla", "KSB-COL-7");
+    const back = next().find((x) => x.kind === "return");
+    expect(back).toMatchObject({ to: "krung", ref: true });
+    expect(back!.why.en).toMatch(/unpaid/);
+    expect(back!.cite.map((c) => `${c.law} ${c.art}`)).toEqual(["icc-urc522 26"]);
+  });
 });
 
 describe("paid on open account", () => {

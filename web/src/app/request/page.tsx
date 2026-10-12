@@ -103,7 +103,9 @@ function Inner() {
   const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
-  const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" || s.payment === "cad");
+  // the bill of lading (another party's to issue) comes first: it is the set's title document
+  const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
+  const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" || s.payment === "cad") && !billOut;
   const presented = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy);
   // returned for correction, of what is left: those are fixes, not uploads
   const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
@@ -152,6 +154,8 @@ function Inner() {
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)
               : presentFirst
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Next, present the documents to the bank: make the set below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. الخطوة التالية تقديم المستندات للبنك: أعدّوا المجموعة أدناه.`)
+              : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
+              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the bill of lading is issued, you present the documents to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار بوليصة الشحن تقدّمون المستندات إلى البنك.`)
               : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))
             : items.length === 1
               ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document. Upload it here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً. ارفعوه هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبركم فوراً إن احتاج إلى تصحيح.`)
@@ -178,6 +182,13 @@ function Inner() {
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
           <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx("You asked for a change to the draft bill of lading", "طلبتم تعديلاً على مسودة بوليصة الشحن") : tx("You approved the draft bill of lading", "اعتمدتم مسودة بوليصة الشحن")}</div>
           <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
+        </Card>
+      )}
+      {/* the line or forwarder it named issues the bill: one line until the draft comes back to check */}
+      {org.id === s.exporter && !s.bl && blItem && isOpen(blItem) && blItem.owner !== org.id && (
+        <Card className="mt-6 px-5 py-4 text-[13.5px]">
+          <div className="font-semibold text-fg">{tx("Bill of lading", "بوليصة الشحن")}</div>
+          <p className="mt-0.5 text-muted">{tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} issues it in Sila. Its draft comes here for you to check first.`, `يصدرها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} في صلة، وتصل مسودتها إلى هنا لتراجعوها أولاً.`)}</p>
         </Card>
       )}
       {org.id === s.exporter && <SellerBankCard s={s} me={me} />}

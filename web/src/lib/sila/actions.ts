@@ -110,7 +110,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string) {
   s.bankHold.released = { at: now(), ref, by: a.person };
   addEvent(s, now(), b(`Goods released by ${orgName(st, a.org).en} to ${orgName(st, s.importer).en} (${ref})`, `أفرج ${orgName(st, a.org).ar} عن البضاعة إلى ${orgName(st, s.importer).ar} (${ref})`), orgName(st, a.org), "release");
   for (const p of [s.importer, s.broker, s.agent].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} released the goods · ${s.id}`, `أفرج ${orgName(st, a.org).ar} عن البضاعة · ${s.id}`), b(`To ${orgName(st, s.importer).en}, reference ${ref}`, `إلى ${orgName(st, s.importer).ar}، المرجع ${ref}`), fileHref(wsOf(st, p), s.id), { mail: "bank" });
+    notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} released the goods · ${s.id}`, `أفرج ${orgName(st, a.org).ar} عن البضاعة · ${s.id}`), b(`To ${orgName(st, s.importer).en}, reference ${ref}`, `إلى ${orgName(st, s.importer).ar}، المرجع ${ref}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
 }
 
 /**
@@ -941,7 +941,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   // consigned to the importer, or under a letter of credit to the order of the bank that issued it; notify the importer or its broker
-  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s), "bad_consignee", "The consignee is the importer, or under a letter of credit the bank that issued it", "المرسل إليه هو المستورد، أو في الاعتماد المستندي البنك الذي أصدره");
+  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s), "bad_consignee", "The consignee is the importer, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو البنك الذي يمر عبره اعتماده أو تحصيله");
   need(to === undefined || to === s.importer || to === s.broker, "bad_notify", "Notify the importer or its broker", "جهة الإخطار هي المستورد أو مخلّصه");
   let { pol, polCode } = patch;
   // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
@@ -1713,7 +1713,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً ${arFor(what.ar)}`), nameOf(st, a), "banks");
   notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   // the seller presents to it: it hears which bank that is
-  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en}'s bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), s.payment === "lc" ? b("The documents under the credit are presented to it.", "تُقدَّم إليه المستندات بموجب الاعتماد.") : b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "bank" });
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en}'s bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), s.payment === "lc" ? b("The documents under the credit are presented to it.", "تُقدَّم إليه المستندات بموجب الاعتماد.") : b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Named ${orgName(st, id).en} as the bank on ${s.id}`, `سمّى ${orgName(st, id).ar} بنكاً في ${s.id}`));
 }
 
@@ -1755,7 +1755,7 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers)
   for (const p of [s.importer])
-    notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "bank" });
+    notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));
 }
 
@@ -1790,7 +1790,7 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   if (kind === "released") bankReleased(st, s, a, ref.trim());
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the broker on its own)
   for (const p of [s.exporter, s.importer].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id} · reference ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id} · المرجع ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "bank" });
+    notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id} · reference ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id} · المرجع ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Recorded on ${set.id}: ${what.en} (${ref.trim()})`, `سجّل على ${set.id}: ${what.ar} (${ref.trim()})`));
 }
 

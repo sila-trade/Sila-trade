@@ -23,11 +23,13 @@ export const partyOk = (x: string | NewParty | undefined) => typeof x !== "objec
  * The shipping agent at the arrival port, who issues the delivery order: one already on Sila, or someone else by name
  * and e-mail (Sila sends them the file's link), or not known yet.
  */
-export function AgentPicker({ id, value, onChange, st, title }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs">; title: string }) {
+export function AgentPicker({ id, value, onChange, st, title }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments">>; title: string }) {
   const { L } = useT();
   const tx = useTx();
-  // Sila's directory of shipping agents in Kuwait, and the one the file names now if it isn't one of them
-  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && o.country === "KW" && o.verified === "verified");
+  // Sila's directory of shipping agents in Kuwait, the agents already named on the files this party sees, and the
+  // one the file names now if it isn't one of them
+  const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
+  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && o.country === "KW" && (o.verified === "verified" || named.has(o.id)));
   const now = typeof value === "string" && st.orgs[value] && !listed.some((o) => o.id === value) ? [st.orgs[value]] : [];
   const agents = [...now, ...listed];
   const other = typeof value === "object";

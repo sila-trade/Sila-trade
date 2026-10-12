@@ -38,10 +38,12 @@ async function signHereImpl(p, secret, button) {
     const [win] = await Promise.all([p.context().waitForEvent("page", { timeout: 15000 }), confirm.click()]);
     await keycloakImpl(win, null, secret);
     await win.waitForEvent("close", { timeout: 20000 }).catch(() => {});
+    // a sign-in window still open: what it says goes with the error below
+    if (!win.isClosed()) p.signWin = (await win.locator("body").innerText().catch(() => "")).split("\n").filter(Boolean).slice(0, 8).join(" / ") + ` @ ${win.url().replace(/\?.*/, "")}`;
   }
   // signed, the panel shows it a moment and closes; the act goes once it has
   await sd.waitFor({ state: "detached", timeout: 20000 }).catch(() => {});
-  if (await sd.count()) throw new Error(`signing didn't finish: ${(await sd.innerText()).split("\n").slice(-6).join(" / ")}`);
+  if (await sd.count()) throw new Error(`signing didn't finish: ${(await sd.innerText()).split("\n").slice(-6).join(" / ")}${p.signWin ? ` | sign-in window: ${p.signWin}` : ""}`);
   await p.waitForTimeout(600);
 }
 

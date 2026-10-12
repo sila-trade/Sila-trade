@@ -131,7 +131,8 @@ export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUp
  * Art. 7). Otherwise it follows the payment: under a credit, from the shipper to the bank the credit nominates, to the
  * issuing bank, to the applicant (UCP 600, Art. 7, 12, 15); under a collection, from the shipper to its remitting bank,
  * to the collecting bank, to the drawee on payment or acceptance (URC 522, Art. 3, 7); otherwise from the shipper to
- * the buyer (Art. 178). A bank that refuses the documents returns the bill to whoever presented it (UCP 600, Art. 16).
+ * the buyer (Art. 178). A bank that refuses the documents under a credit returns the bill to whoever presented it
+ * (UCP 600, Art. 16); under a collection it goes back when unpaid or unaccepted (URC 522, Art. 26).
  */
 export type TitleStep = { to: string; kind: "endorse" | "return"; why: Bi; cite: Cite[]; ref: boolean; expected?: true };
 
@@ -171,7 +172,10 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
   // a bank that refuses the documents returns the bill to whoever presented them to it (endorsed it to the bank)
   if (isBank) {
     const last = [...e.steps].reverse().find((x) => x.kind === "endorsed" && x.to === holder);
-    if (last && last.by !== holder && st.orgs[last.by]) add({ to: last.by, kind: "return", why: b("Returned to the presenter: the bank refused the documents", "أُعيدت إلى مقدّمها: رفض البنك المستندات"), cite: ucp("16"), ref: true });
+    // under a collection banks don't examine or refuse: the documents go back when unpaid or unaccepted (URC 522, Art. 26)
+    if (last && last.by !== holder && st.orgs[last.by]) add(collection
+      ? { to: last.by, kind: "return", why: b("Returned to the presenter: the collection is unpaid or unaccepted", "أُعيدت إلى مقدّمها: لم يُدفع التحصيل أو لم يُقبل"), cite: urc("26"), ref: true }
+      : { to: last.by, kind: "return", why: b("Returned to the presenter: the bank refused the documents", "أُعيدت إلى مقدّمها: رفض البنك المستندات"), cite: ucp("16"), ref: true });
   }
   return out;
 }

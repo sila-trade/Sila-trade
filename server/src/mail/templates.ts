@@ -73,7 +73,8 @@ export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi };
  * are for someone working in Sila.
  */
 export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts }, lang: "en" | "ar"): Rendered {
-  const t = MAIL[d.kind];
+  // someone working in Sila gets the seat's wording where the kind has one; a link party the link's
+  const t = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
   const hello = b(`Hello ${d.to.en},`, `مرحباً ${d.to.ar}،`);
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
