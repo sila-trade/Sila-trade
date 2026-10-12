@@ -21,24 +21,48 @@ Noted during runs, fixed together later. Each says where it shows, what is wrong
    - Wrong: the credit names the bank it is available with (for example "Saudi National Bank, by negotiation"). Sila doesn't capture it, so the supplier is asked to name the bank its credit nominates, though the credit already says.
    - Fix: add "Available with" to the form, and offer that bank first in the supplier's pick.
 
+4. **When the file reaches customs and the agencies.** To be thought through and settled before it's built.
+   - What happens now:
+     - The importer consents at opening (ticked by default). With a broker on the file, Sila sends it on the spot (`shareOpened`).
+     - The post's officers get "New file sent in", and every agency the goods concern gets "New file for you", by e-mail.
+     - All this before any document, before the supplier's invoice confirms the goods (the codes are still the importer's), and before any dates.
+     - On SF-26-01027 every seat was told with nothing to look at.
+   - Why it's wrong:
+     - An officer opens an empty file. A desk that e-mails for nothing gets ignored.
+     - An agency can be told about goods that turn out not to be its own once the invoice comes in, and it never hears they aren't.
+     - A file cancelled before any document should never have reached a government desk.
+     - It also sends more than they need (research/22: "only what they need or ask for").
+   - What a solid rule has to settle:
+     - **Consent and delivery are two things.** The importer's consent (or the broker's appointment) is recorded at opening, as now. Nothing reaches an authority until there is something for it to use.
+     - **Customs:** the file reaches the post when the supplier's invoice is in and sent to customs (the goods and value are then the supplier's, not stand-ins). Possibly also the transport document, since its arrival date opens the post's pre-arrival window. One notice, then nothing more per document.
+     - **Each agency:** when the invoice confirms goods that are its own and the first document it uses is sent to it (the health certificate for PAFN; the inspection report for PAI, or the invoice without one). Goods the invoice drops before then: the agency never hears. After: it hears they're no longer its own.
+     - **Timing against arrival:** early enough for review before arrival, which is the point of pre-arrival screening. Each post's notice setting (days before arrival) decides when the officers' e-mail goes; the desk lists the file as soon as it qualifies.
+     - **Automatic sending:** with the importer's automatic sending on, the same triggers apply as documents come in.
+     - **Questions:** customs and the agencies can ask only once the file has reached them, as now.
+   - Then: the customs desk and agency desk list only files that reached them, and the live runs check the notice comes with the first real document, not at opening.
+
+5. **The bank gets two e-mails for one step.**
+   - Where: the bank named for the credit. At 21:54 Sila Test Bank got "Vas & co names you as its bank for the letter of credit" and "Vas & co asks you for the letter of credit", the same minute, for the same act.
+   - Fix: one e-mail. Naming the bank and asking it for the credit happen together.
+
 ## From the live runs of the same day
 
-4. **A request the importer holds says "From you".**
+6. **A request the importer holds says "From you".**
    - Where: the importer's step list, on a row an agency asked for ("Asked by the Public Authority for Food and Nutrition (PAFN) · From you · due …").
    - Wrong: the importer decides who sends it; "From you" suggests it must produce it.
    - Fix: name who issues it ("Issued by Al-Safi Meat Processing Co."). The buttons already offer asking them, submitting it yourself, or answering without it.
-5. **Arabic of the new request notices.**
+7. **Arabic of the new request notices.**
    - Where: the importer's notice when an agency asks for documents, and the supplier's e-mail when the importer passes it on.
    - Wrong: "اطلب ذلك من …" and "ردّ بدلاً منه" are literal.
    - Fix: include them in the Arabic pass (#237).
-6. **Re-exported goods' certificate of origin.**
+8. **Re-exported goods' certificate of origin.**
    - Where: origin checks, on a file whose goods leave from a GCC state but originate elsewhere (US salmon from Dammam).
    - To check: the certificate is issued in Saudi Arabia, origin United States of America. Sila must not read it as a GCC origin claim, and must not ask for a GCC certificate.
    - Fix if the run shows otherwise.
-7. **Demo tests out of date.**
+9. **Demo tests out of date.**
    - Where: `web/tests/e2e` sheet, agency, stake, origin.
    - Fix: bring them up to the current screens. Open since the agency screens' redesign.
-8. **Runs still to finish on the new code.**
+10. **Runs still to finish on the new code.**
    - The meat live run after its three fixes.
    - The eBL, eBL with credit and empty-database live runs.
    - The weekly A–Z scenario (2-rice and 5-breakers steps changed).
