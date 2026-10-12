@@ -500,7 +500,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 10. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
-    const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
+    const unverified = ds.filter((d) => !d.addedFor && st.orgs[d.submittedBy]?.verified !== "verified");
     // a sender Sila's checks couldn't verify: its documents fail the check, with why
     const refused = [...new Set(ds.map((d) => d.submittedBy))].map((o) => st.orgs[o]).filter((o) => !!o?.kyb?.refused);
     if (refused.length) {
@@ -513,9 +513,15 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const senders = [...new Set(unverified.map((d) => d.submittedBy))].map((o) => ({ name: st.orgs[o]?.short ?? b(o, o), n: unverified.filter((d) => d.submittedBy === o).length }));
     const pending = b(senders.map((x) => `${x.name.en} (${x.n} document${x.n > 1 ? "s" : ""})`).join(", "),
       senders.map((x) => `${x.name.ar} (${x.n === 1 ? "مستند واحد" : x.n === 2 ? "مستندان" : `${x.n} مستندات`})`).join("، "));
-    checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: !ds.length ? "pending" : unverified.length ? "warn" : "pass",
+    // added for a party that didn't send it in Sila: received outside Sila, signed by whoever added it, not by its issuer
+    const added = ds.filter((d) => d.addedFor);
+    const byWhom = [...new Set(added.map((d) => `${d.submittedBy}>${d.addedFor}`))].map((k) => { const [by, of] = k.split(">"); return { by: st.orgs[by]?.short ?? b(by, by), of: st.orgs[of]?.short ?? b(of, of) }; });
+    const outside = b(`${added.map((d) => DOC[d.type].short.en).join(", ")} received outside Sila and added by ${byWhom.map((x) => `${x.by.en} for ${x.of.en}`).join("; ")}, not signed by ${added.length > 1 ? "their issuers" : "its issuer"}`,
+      `${added.map((d) => DOC[d.type].short.ar).join("، ")} استُلم خارج صلة وأضافه ${byWhom.map((x) => `${x.by.ar} عن ${x.of.ar}`).join("؛ ")}، دون توقيع جهة الإصدار`);
+    const notes = [...(unverified.length ? [b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)] : []), ...(added.length ? [outside] : [])];
+    checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
-        : unverified.length ? b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)
+        : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
           : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;

@@ -209,7 +209,10 @@ function Inner() {
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
-                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}`)
+                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? (st.docs[it.doc].addedFor === org.id
+                      // the importer or its broker added it, as it had it from this party outside Sila
+                      ? tx(`Added by ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} ${fmtDate(st.docs[it.doc].at, "en")}, as received outside Sila`, `أضافه ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} في ${fmtDate(st.docs[it.doc].at, "ar")} كما استلمه خارج صلة`)
+                      : tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}`))
                     // one the letter of credit calls for: presented to the bank, by the last day to present
                     : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
                     : oneDue && it.dueAt === oneDue ? null

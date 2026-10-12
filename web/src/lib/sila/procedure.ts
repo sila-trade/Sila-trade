@@ -45,10 +45,25 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 
 // ------------------------------------------------------------------ documents
 
-/** What stands before a document can go into its checklist slot (its owner sending it). */
+/** A party that acts on the file from its link (a supplier, forwarder, line, shipping agent or bank), not a workspace. */
+const onLink = (st: Pick<State, "orgs">, org: string) => {
+  const o = st.orgs[org];
+  return !!o && !(o.kind === "broker" || o.kind === "customs" || o.kind === "agency" || o.kind === "operator" || (o.kind === "trading" && o.profile === "importer"));
+};
+
+/**
+ * A party in the chain that won't use its link (or register): the importer, or its broker, adds that party's document
+ * itself, as it received it outside Sila. It is recorded as added for that party and signed by whoever adds it; the
+ * checks say it isn't signed by its issuer. An eBL is issued in Sila only, and the broker's appointment is signed there.
+ */
+export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
+  (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
+  && onLink(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL";
+
+/** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
-  if (it.owner !== a.org) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en}'s to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
+  if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en}'s to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   if (!isOpen(it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));

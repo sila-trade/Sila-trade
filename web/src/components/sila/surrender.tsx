@@ -15,7 +15,7 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   return (
     <SignDrawer open={!!d?.ebl} onClose={onClose} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "surrenderEbl", subject: s.id }}
       title={tx(`Surrender the eBL for ${s.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${s.id} لاستلام البضاعة`)}
-      fields={[{ label: tx("eBL", "البوليصة"), value: d?.number ?? "", mono: true }, { label: tx("Carrier", "الناقل"), value: name(d?.ebl?.carrier) }, { label: tx("Surrender to", "التسليم إلى"), value: name(s.agent) }]}
+      fields={[{ label: tx("eBL", "البوليصة"), value: d?.number ?? "", mono: true }, { label: tx("Carrier", "الناقل"), value: name(d?.ebl?.carrier) }, { label: tx("Surrender to", "التسليم إلى"), value: name(s.agent ?? d?.ebl?.carrier) }]}
       confirmLabel={tx("Surrender for delivery", "تسليم لاستلام البضاعة")}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
   );

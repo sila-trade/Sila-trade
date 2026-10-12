@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { PAPER_BASIS, partyPapers, roleOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
 import { seed } from "@core/seed";
-import { seesDoc } from "@core/view";
+import { seesDoc, usersOf } from "@core/view";
 import type { Doc, State } from "@core/types";
 
 // Title to an eBL follows the bill's form and how the goods are paid for (research/26): to order, it passes by
@@ -93,9 +93,13 @@ describe("the documents under the credit", () => {
     expect(set.docs.length).toBeGreaterThan(0);
     expect(set.docs.every((d) => seesDoc(st, file(), "krung", d))).toBe(true);
     expect(() => COMMANDS.recordBankAct(st, sb, FILE, id, "complying", "KSB-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
-    // the credit is advised to the beneficiary and the bank it nominates (UCP 600, Art. 9, 12)
+    // the credit reaches the beneficiary and the bank it nominates only as the importer sends it on (UCP 600,
+    // Art. 9, 12, as a copy): both are among those it is offered to
     const lc = file().checklist.find((i) => i.type === "LC")?.doc;
-    if (lc) { expect(seesDoc(st, file(), "siam", lc)).toBe(true); expect(seesDoc(st, file(), "krung", lc)).toBe(true); }
+    if (lc) {
+      expect(seesDoc(st, file(), "krung", lc)).toBe(false);
+      expect(usersOf(st, file(), "LC", lc)).toEqual(expect.arrayContaining(["siam", "krung"]));
+    }
   });
 });
 

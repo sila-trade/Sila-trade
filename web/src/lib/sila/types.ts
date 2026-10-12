@@ -220,6 +220,8 @@ export type Doc = {
   shipment?: string;
   issuer: string; // org that issued it (for papers: the issuing authority's holder org)
   submittedBy: string; // org that submitted it into Sila
+  /** the party it is from, when another party on the file added it for that party: received outside Sila, unsigned by it */
+  addedFor?: string;
   person: string; // person id who signed and sent
   at: string;
   version: number;

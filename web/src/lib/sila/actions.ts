@@ -14,7 +14,7 @@ import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, ne
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
-import { approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
+import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, givesPapers } from "./policy";
 import { titleNext, validBic, validCarrierCode, validLei } from "./parties";
@@ -530,7 +530,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
   const initials = (orgName(st, s.exporter).en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
   const number = (type === "INV" || type === "PL") && !s.refs.invoice && s.exporter.startsWith("org-") ? `${initials}-${type}-26-${s.id.slice(-4)}` : undefined;
-  const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number });
+  // added by the importer or its broker for a party that won't use its link: issued by that party, received outside Sila
+  const forOwner = it.owner !== a.org && addsFor(st, s, a, it);
+  const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number, ...(forOwner ? { issuer: it.owner } : {}) });
+  if (forOwner) doc.addedFor = it.owner;
   applyEntered(doc, entered);
   if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) loadedAt(s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
@@ -567,7 +570,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // (as for one issued in Sila); a sender may still say otherwise
   if (type === "BL") s.originals = confirmed?.originals ? { ...confirmed.originals } : { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
-  addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a));
+  if (forOwner) addEvent(s, doc.at, b(`${DOC[type].name.en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${DOC[type].name.ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a));
+  else addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a));
   goneAhead(st, s, a, `submit:${type}`, open);
   recheck(st, s);
   // the credit's documents go on the seller's list, due by the last day to present
@@ -582,7 +586,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     }
     answerWith(st, s, doc.id);
   }
-  const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
+  // the owner's request closes once everything on it is in, whoever added the last of it
+  const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
   const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
   if (!failed) shareOwn(st, a, s, doc.id);
@@ -612,8 +617,9 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم البوليصة الإلكترونية إلا حاملها");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
   const t = now();
-  // surrendered to the carrier's agent at the port of discharge, who must be known (the demo has its own)
-  const to = s.agent ?? (fabricating() ? AGENT : undefined);
+  // surrendered to the carrier's agent at the port of discharge; with no agent on the file, to the carrier that issued
+  // it, which gives the delivery order through its agent outside Sila (the demo has its own agent)
+  const to = s.agent ?? (fabricating() ? AGENT : st.orgs[doc.ebl.carrier] ? doc.ebl.carrier : undefined);
   need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
   doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to, person: a.person });
   doc.ebl.state = "surrendered";

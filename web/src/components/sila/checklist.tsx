@@ -8,6 +8,7 @@ import type { Me } from "@/lib/sila/me";
 import { resolveReview } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import { addsFor } from "@/lib/sila/procedure";
 import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
@@ -174,6 +175,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const tx = useTx();
   const waitsOnBroker = brokerTurn(me.st, s, it);
   const mine = it.owner === me.org.id && !waitsOnBroker;
+  // a party that won't use its link: the importer or its broker adds its document as received outside Sila
+  const forThem = !readOnly && !mine && isOpen(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
   const short = (id?: string, en = "the broker", ar = "المخلّص") => L(me.st.orgs[id ?? ""]?.short ?? { en, ar });
@@ -253,8 +256,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>
         </div>
       )}
-      {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit)) && (
+      {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem) && (
         <div className="mt-2 flex flex-wrap gap-2">
+          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx(`Got it outside Sila? Upload it yourself`, `استلمته خارج صلة؟ ارفعه بنفسك`)}</button>}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>

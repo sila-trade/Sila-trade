@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
-import { agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded } from "@core/procedure";
+import { addsFor, agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded } from "@core/procedure";
 import type { Blocker } from "@core/refuse";
 import type { Shipment, State, Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
@@ -69,8 +69,9 @@ describe("a food import by land, step by step", () => {
   it("what has nothing to act on is refused; what is only early is said, and left to whoever takes the step", async () => {
     // nothing prepared to approve: refused
     await refused(LICENSED, "approveDeclaration", [FILE], "not_prepared");
-    // and nobody sends what isn't theirs
-    await refused(CLERK, "submitDocument", [FILE, (await item("INV")).key, pdf("inv"), null, null, { number: "X" }], "not_yours");
+    // and nobody sends what isn't theirs: the broker may add the supplier's paper received outside Sila, never the importer's
+    await refused(CLERK, "submitDocument", [FILE, (await item("MANDATE")).key, pdf("mandate"), null, null, { number: "X" }], "not_yours");
+    expect(addsFor(await dbState(pool), await file(), CLERK.actor, await item("INV"))).toBe(true);
     // early, and the taker's call: the declaration before its documents, PAFN's outcome before the goods are here
     const st = await dbState(pool), f = await file();
     expect(open(prepareBlockers(st, f, CLERK.actor))).toContain("missing");

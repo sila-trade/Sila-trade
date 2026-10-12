@@ -291,12 +291,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
       : { tone: "done", title: tx("Declared", "قُدّم البيان"), body: tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear. Nothing more is needed from you on Sila.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير. لا شيء مطلوب منك بعد ذلك على صلة.`) };
   }
-  // an eBL with the importer and no shipping agent on the file: the agent at the port takes the surrender for the
-  // delivery order, so naming it comes first
+  // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
+  // gives the delivery order outside Sila (the broker adds it), or names the agent first
   if (isImporter && s.mode === "sea" && !s.agent && bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && !fix && !mineNow.length) return {
-    tone: "do", title: tx("Name the shipping agent for the delivery order", "سمِّ الوكيل الملاحي لإذن التسليم"),
-    body: tx(`You hold title to the goods. ${name(bl.submittedBy)} didn't name its agent at the port; name it here, then surrender the eBL to it for the delivery order.`, `الملكية لديك. لم يسمِّ ${name(bl.submittedBy)} وكيله في الميناء؛ سمِّه هنا، ثم سلّمه البوليصة الإلكترونية لإذن التسليم.`),
-    primary: { kind: "details", label: tx("Name the agent", "سمِّ الوكيل") }, secondary: message(bl.submittedBy),
+    tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
+    body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${name(bl.ebl.carrier)}, the line that issued it, or name its agent at the port first.`, `الملكية لديك. لا وكيل ملاحياً مسمّى في الملف: سلّمها إلى ${name(bl.ebl.carrier)}، الخط الذي أصدرها، أو سمِّ وكيله في الميناء أولاً.`),
+    primary: { kind: "surrender", doc: bl.id, label: tx(`Surrender to ${name(bl.ebl.carrier)}`, `سلّمها إلى ${name(bl.ebl.carrier)}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمِّ الوكيل") },
   };
   // the agent issues the delivery order in Sila: as a member, or from its request link
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && isActionable(dlv, s, now);
