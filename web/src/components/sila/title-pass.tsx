@@ -32,15 +32,22 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const ready = (id: string) => eblReady(me.st, id);
   const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim());
   const close = () => { setPick(null); setRef(""); setNote(""); };
+  // a bank the documents were presented to decides on them first (UCP 600, Art. 14–16): honoured, it passes the bill
+  // on; refused, it returns it. Until it has recorded that, no step is put forward.
+  const set = me.org.kind === "bank" ? (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && !x.replacedBy)
+    .sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
+  const decided = set?.acts?.filter((x) => x.kind === "complying" || x.kind === "discrepant").at(-1)?.kind;
+  const lead = (x: TitleStep) => (set && !decided ? false : decided === "discrepant" ? x.kind === "return" : decided === "complying" ? x.kind !== "return" && x.expected : x.expected || x.kind === "return");
   // a step that asks nothing more (no reference, no reasons) goes straight to the signature
   const plain = (x: TitleStep) => !x.ref && x.kind !== "return";
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   return (
     <div className="space-y-2">
+      {set && !decided && !pick && <p className="text-[12.5px] text-muted">{tx(`Record your decision on the documents presented (${set.id}) first: honoured, you endorse the eBL on; refused, you return it.`, `سجّلوا قراركم على المستندات المقدّمة (${set.id}) أولاً: إن قبلتموها ظهّرتم البوليصة، وإن رفضتموها أعدتموها.`)}</p>}
       {!pick && !me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
-          <button disabled={plain(x) && (!terms || !ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(x.expected || x.kind === "return" ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+          <button disabled={plain(x) && (!terms || !ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
             {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
           </button>

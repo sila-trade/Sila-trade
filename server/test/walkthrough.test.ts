@@ -4,7 +4,7 @@ import { creditBank, docOf, isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { CUSTOMS, releaseGroup, toRelease } from "@core/view";
+import { CUSTOMS, releaseGroup, seesDoc, toRelease } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // What the owner's walkthrough of a new import found (a letter of credit, a forwarder, a broker who accepts later):
@@ -59,8 +59,11 @@ describe("the walkthrough's file", () => {
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
     COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
     expect(creditBank(st, file(id))).toBe(bank.id);
-    // the supplier ships and presents under the credit: the release offers it to them
-    expect(toRelease(st, file(id)).find((r) => r.doc === lc.doc || r.doc === file(id).checklist.find((i) => i.type === "LC")!.doc)?.to).toContain("ningbo");
+    // the supplier ships and presents under the credit: it is advised to them, as to the bank it nominates (UCP 600,
+    // Art. 9, 12), without waiting on the importer to send it
+    const lcDoc = file(id).checklist.find((i) => i.type === "LC")!.doc!;
+    expect(seesDoc(st, file(id), "ningbo", lcDoc)).toBe(true);
+    expect(toRelease(st, file(id)).find((r) => r.doc === lcDoc)?.to ?? []).not.toContain("ningbo");
     // the forwarder issues the bill: to the bank's order, never to someone outside the file
     COMMANDS.startBl(st, { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id }, id, "form");
     expect(file(id).bl?.consignee).toBe(bank.id);

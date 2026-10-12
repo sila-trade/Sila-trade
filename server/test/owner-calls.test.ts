@@ -83,10 +83,10 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-IMP-78", "Applicant waived the discrepancy");
     expect(nextActs(file(), sets()[0])).toEqual([]);
     expect(sets()[0].acts!.map((x) => [x.kind, x.ref])).toEqual([["discrepant", "NBK-IMP-77"], ["released", "NBK-IMP-78"]]);
-    // both parties have it, and it is in the file's record
+    // the seller and the buyer have it (the broker declares from other papers), and it is in the file's record
     const heard = [...st.notices.filter((n) => n.title.en.includes("National Bank of Kuwait: documents released")).map((n) => n.org),
       ...st.mails.filter((m) => m.subject.en.includes("National Bank of Kuwait: documents released")).map((m) => m.to)];
-    expect([...new Set(heard)].sort()).toEqual(["gulf", "jebel", "mirqab"]);
+    expect([...new Set(heard)].sort()).toEqual(["gulf", "jebel"]);
     expect(file().events.some((e) => e.action.en.includes("NBK-IMP-78"))).toBe(true);
   });
 
