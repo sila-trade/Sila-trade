@@ -2720,8 +2720,9 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
 }
 
 /**
- * A reply in a question's conversation: the importer or its broker answering (the question is answered), or the officer
- * who asked replying (it is open again for the importer's side). Each side hears it.
+ * A reply in a question's conversation: the importer or its broker answering (the question is answered, unless it asked
+ * for a document still owed), or the officer who asked replying (it is open again for the importer's side). Each side
+ * hears it.
  */
 export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, text: Bi) {
   const s = ship(st, shipId);
@@ -2731,9 +2732,13 @@ export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, 
   need(text.en.trim(), "no_text", "Write the reply", "اكتب الرد");
   const t = now(), trader = onImporterSide(s, a.org);
   q.thread = [...(q.thread ?? []), { by: a.person, org: a.org, at: t, text: { en: text.en.trim(), ar: text.ar.trim() || text.en.trim() } }];
+  // a document asked for is answered by the document, not by words about it
+  const owed = s.checklist.some((i) => i.question === q.id && isOpen(i));
   if (trader) {
-    q.state = "answered";
-    q.answer ??= { text, by: a.person, at: t };
+    if (!owed) {
+      q.state = "answered";
+      q.answer ??= { text, by: a.person, at: t };
+    }
     tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
   } else {
     q.state = "open";
@@ -2874,43 +2879,77 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
 }
 
 /**
- * An officer's question becomes a checklist item for whoever owes that document (07 §5.2). Agencies ask the same way:
- * the question carries the agency's name.
+ * An officer's question: in words, answered in the file's conversation; about a document, an item on the checklist of
+ * whoever owes it (07 §5.2). Agencies ask the same way: the question carries the agency's name.
  */
 export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?: DocType) {
+  // a document asked for goes onto the checklist of whoever owes it
+  if (type) return askDocuments(st, a, shipId, [{ type, text }]);
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليك");
   stillOpen(s);
   need(text.en.trim(), "no_text", "Write the question", "اكتب السؤال");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? b("Customs", "الجمارك");
-  const qid = uid("Q");
-  s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
+  s.customs.questions.push({ id: uid("Q"), by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, state: "open" });
   // a question in words is answered in words, in the file's conversation with the officer
-  if (!type) {
-    addEvent(s, now(), b(`${who.en} asked: ${text.en}`, `سألت ${agency ? agency.short.ar : "الجمارك"}: ${text.ar}`), who);
-    for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
-      notify(st, wsOf(st, p), p, b(`${who.en} asks · ${s.id}`, `${agency ? agency.short.ar : "الجمارك"} تسأل · ${s.id}`), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
-    audit(st, a, agency ? "agency" : "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
-    return;
-  }
-  // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
-  const base = type ? s.checklist.find((i) => i.type === type) : undefined;
-  const owner = base?.owner ?? (type && FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
-  const by = agency ? agency.short : b("customs", "الجمارك");
-  // a document in already is asked for again corrected; one not on the file yet is asked for by name
-  const label = !type ? (agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"))
-    : base?.doc ? b(`Corrected ${lowerFirst(DOC[type].name.en)}`, `نسخة مصحّحة من ${DOC[type].name.ar}`)
-    : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
-  const item: ChecklistItem = {
-    key: `Q-${qid}`, type: type ?? "OTHER", label,
-    owner, due: "before_arrival", dueAt: new Date(clock() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
-  };
-  s.checklist.push(item);
-  addEvent(s, now(), b(`${who.en} asked a question; added to the checklist`, `طرحت ${agency ? agency.short.ar : "الجمارك"} سؤالاً وأُضيف إلى القائمة`), who);
-  if (s.broker) notify(st, "broker", s.broker, b(`${agency ? `${agency.short.en} question` : "Customs question"} · ${s.id}`, `${agency ? `سؤال من ${agency.short.ar}` : "سؤال من الجمارك"} · ${s.id}`), text, `/broker/file/?id=${s.id}`, { mail: "question" });
-  if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`${who.en} asks for a document · ${s.id}`, `${agency ? agency.short.ar : "الجمارك"} تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id), { mail: "question" });
+  addEvent(s, now(), b(`${who.en} asked: ${text.en}`, `سألت ${agency ? agency.short.ar : "الجمارك"}: ${text.ar}`), who);
+  for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
+    notify(st, wsOf(st, p), p, b(`${who.en} asks · ${s.id}`, `${agency ? agency.short.ar : "الجمارك"} تسأل · ${s.id}`), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
   audit(st, a, agency ? "agency" : "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
+}
+
+/**
+ * Documents asked for by customs or an agency, all at once: each becomes a question, and an item on the checklist of
+ * whoever owes it (one in already is asked for again, corrected; one not on the file yet by name). The importer and its
+ * broker hear once with every document; each party that owes one hears once with its own.
+ */
+export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[]) {
+  const s = ship(st, shipId);
+  need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليك");
+  stillOpen(s);
+  need(asks.length && asks.every((x) => x.text.en.trim()), "no_text", "Say what is wrong with each document", "اذكر ما في كل مستند");
+  const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
+  const who = agency?.short ?? b("Customs", "الجمارك");
+  // named in full to the parties: a supplier abroad doesn't know the initials
+  const full = agency?.name ?? st.orgs.kgac?.name ?? b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك");
+  const by = agency ? agency.short : b("customs", "الجمارك");
+  const items = asks.map(({ type, text }) => {
+    const qid = uid("Q");
+    s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
+    // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
+    const base = s.checklist.find((i) => i.type === type && !i.question);
+    const owner = base?.owner ?? (FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
+    const label = base?.doc ? b(`Corrected ${lowerFirst(DOC[type].name.en)}`, `نسخة مصحّحة من ${DOC[type].name.ar}`)
+      : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
+    const item: ChecklistItem = {
+      key: `Q-${qid}`, type, label,
+      owner, due: "before_arrival", dueAt: new Date(clock() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
+    };
+    s.checklist.push(item);
+    addEvent(s, now(), b(`${who.en} asked ${orgName(st, owner).en} for ${lowerFirst(label.en)}: ${text.en}`, `طلبت ${agency ? agency.short.ar : "الجمارك"} من ${orgName(st, owner).ar} ${label.ar}: ${text.ar}`), who);
+    return item;
+  });
+  // one line per document (the notice and the e-mail end each with a full stop)
+  const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
+  const line = (it: ChecklistItem): Bi => b(`${it.label.en}: ${bare(it.reason!.en)}`, `${it.label.ar}: ${bare(it.reason!.ar)}`);
+  const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(lowerFirst(its[0].label.en), its[0].label.ar) : b(`${its.length} documents`, arDocsOf(its.length, true));
+  const owners = [...new Set(items.map((i) => i.owner))];
+  const owing = owners.map((o) => orgName(st, o));
+  const due = fmtDate(items[0].dueAt!, "en"), dueAr = fmtDate(items[0].dueAt!, "ar");
+  // the importer and its broker: what was asked, from whom, by when
+  for (const p of [s.importer, s.broker].filter((x, i, xs): x is string => !!x && xs.indexOf(x) === i)) {
+    const theirs = owners.length === 1 && owners[0] === p;
+    notify(st, wsOf(st, p), p, b(`${full.en} asks for ${what(items).en}`, `${full.ar} تطلب ${what(items).ar}`),
+      theirs ? b(`From you, before ${due}.`, `منك، قبل ${dueAr}.`) : b(`From ${owing.map((o) => o.en).join(" and ")}, before ${due}.`, `من ${owing.map((o) => o.ar).join(" و")}، قبل ${dueAr}.`),
+      fileHref(wsOf(st, p), s.id), { mail: "question", lines: items.map(line) });
+  }
+  // each other party that owes one: its own documents
+  for (const o of owners.filter((x) => x !== s.importer && x !== s.broker)) {
+    const theirs = items.filter((i) => i.owner === o);
+    notify(st, wsOf(st, o), o, b(`${full.en} asks for ${what(theirs).en}`, `${full.ar} تطلب ${what(theirs).ar}`), b(`Before ${due}.`, `قبل ${dueAr}.`), fileHref(wsOf(st, o), s.id), { mail: "question", lines: theirs.map(line) });
+  }
+  audit(st, a, agency ? "agency" : "customs", b(`Asked for ${items.map((i) => lowerFirst(i.label.en)).join(", ")} on ${s.id}`, `طلب ${items.map((i) => i.label.ar).join("، ")} في ${s.id}`), s.post);
 }
 
 // ------------------------------------------------------------------ agencies
@@ -3831,7 +3870,7 @@ const RAW = {
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
-  approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency,
+  approvePostRules, markReviewed, askQuestion, askDocuments, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,

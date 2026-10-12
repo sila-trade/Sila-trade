@@ -22,6 +22,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui"
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
+import { govName } from "@/lib/sila/law";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
@@ -224,6 +225,10 @@ function Inner() {
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
+            // a document in that customs or an agency asked for again, corrected: its new row carries the status
+            const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
+            // who asked, named in full: a supplier abroad doesn't know the initials
+            const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? "kgac"]; return o ? govName(o) : undefined; };
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
@@ -252,10 +257,10 @@ function Inner() {
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
-                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
+                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
                 </div>
                 {/* a corrected copy asked for: its own row carries the status */}
-                {!it.question && !isOpen(it) && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x))
+                {correcting(it)
                   ? <span className="text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span>
                   : <ItemBadge it={it} quiet />}
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
@@ -264,7 +269,7 @@ function Inner() {
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
                     <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   </span>
-                  : <CircleCheck className="size-5 text-ok" />}
+                  : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
             );
           })}

@@ -11,7 +11,7 @@ import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/l
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
-import { askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
+import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { type Cite, govName } from "@/lib/sila/law";
@@ -116,6 +116,9 @@ function byDocument(checks: AgencyCheck[]): About[] {
   }
   return [...out.values()];
 }
+/** The agency's request for a document, while the document it asked for is still owed (a reply in words doesn't settle it). */
+const askedFor = (s: Shipment, org: string, doc?: DocType) =>
+  s.customs.questions.find((q) => q.org === org && q.type === doc && s.checklist.some((i) => i.question === q.id && isOpen(i)));
 const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "fail" : a.checks.some((c) => c.state === "warn") ? "warn" : a.checks.some((c) => c.state === "pending") ? "pending" : "pass");
 
 /**
@@ -131,17 +134,15 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
   const coming = groups.filter((g) => worst(g) === "pending");
   // the documents in order (the goods themselves only say something when something is wrong with them)
   const fine = groups.filter((g) => worst(g) === "pass" && !!g.doc);
-  const asked = (g: About) => s.customs.questions.find((q) => q.org === me.org.id && q.state === "open" && q.type === g.doc);
+  const asked = (g: About) => askedFor(s, me.org.id, g.doc);
   const toAsk = wrong.filter((g) => g.doc && !asked(g));
-  const askAll = () => {
-    for (const g of toAsk) {
-      const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
-      const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
-      askQuestion(me.actor, s.id, ahead
-        ? { en: `${g.name.en}: ${en}. Please send a corrected one before the goods arrive.`, ar: `${g.name.ar}: ${ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
-        : { en: `${g.name.en}: ${en}. Please send a corrected one.`, ar: `${g.name.ar}: ${ar}. يرجى إرسال نسخة مصحّحة.` }, g.doc);
-    }
-  };
+  const askAll = () => askDocuments(me.actor, s.id, toAsk.map((g) => {
+    const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
+    const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
+    return { type: g.doc!, text: ahead
+      ? { en: `${en}. Please send a corrected one before the goods arrive.`, ar: `${ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
+      : { en: `${en}. Please send a corrected one.`, ar: `${ar}. يرجى إرسال نسخة مصحّحة.` } };
+  }));
   const names = (gs: About[]) => gs.map((g) => L(g.name)).join(tx(", ", "، "));
   return (
     <div className="space-y-3">
@@ -197,11 +198,16 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && o.kind !== "retest" ? o : undefined;
   const relDoc = released?.doc ? st.docs[released.doc] : undefined;
+  // what the agency asked for and is still owed, and the problems it hasn't asked about yet
+  const owed = s.checklist.filter((i) => i.question && isOpen(i) && s.customs.questions.some((q) => q.id === i.question && q.org === me.org.id));
+  const unasked = byDocument(checks).filter((g) => worst(g) === "fail" && (!g.doc || !askedFor(s, me.org.id, g.doc)));
+  const owing = [...new Set(owed.map((i) => L(st.orgs[i.owner]?.short ?? { en: "", ar: "" })))].join(tx(" and ", " و"));
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
-    : before && sum.fail ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
+    : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
+    : before && owed.length ? tx(`Corrections asked: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلب التصحيح: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && !side?.plan ? (s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");

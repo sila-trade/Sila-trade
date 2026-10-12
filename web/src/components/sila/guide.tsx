@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
+import { govName } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
 import { STEP, stepsOf, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
@@ -29,6 +30,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const isBroker = me.org.id === s.broker;
   const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction");
   const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
+  // who asked for a document again: customs or an agency, named in full
+  const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? "kgac"]; return o ? govName(o) : undefined; };
   const status = (st: Step): string | null => {
     if (st.key !== "declaration") return null;
     if (d.state === "draft") return tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
@@ -90,14 +93,17 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                         // row's unless it has its own
                         const who = st.who.length === 1 && st.who[0] === it.owner ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
                         const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
+                        // asked for by customs or an agency: who asked; the one it replaces waits on it, not checked
+                        const asker = it.question && isOpen(it) ? askerOf(it) : undefined;
+                        const correcting = !it.question && !isOpen(it) && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
                         return (
                           <li key={it.key} className="border-b border-line last:border-b-0">
                             <button onClick={() => onOpen(it.key)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-start hover:bg-surface-2">
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
-                                {(who || when) && <span className="block truncate text-[12px] text-muted">{[who, when].filter(Boolean).join(" · ")}</span>}
+                                {(who || when || asker) && <span className="block text-[12px] text-muted">{[asker && tx(`Asked by the ${L(asker)}`, `بطلب من ${L(asker)}`), who, when].filter(Boolean).join(" · ")}</span>}
                               </span>
-                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : <ItemBadge it={it} quiet />}
+                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span> : <ItemBadge it={it} quiet />}
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
                           </li>

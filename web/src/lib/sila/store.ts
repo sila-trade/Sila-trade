@@ -275,6 +275,7 @@ export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => { com
 export const approvePostRules = (a: Actor, ...args: Args<"approvePostRules">) => { command("approvePostRules", a, ...args); };
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => { command("markReviewed", a, ...args); };
 export const askQuestion = (a: Actor, ...args: Args<"askQuestion">) => { command("askQuestion", a, ...args); };
+export const askDocuments = (a: Actor, ...args: Args<"askDocuments">) => { command("askDocuments", a, ...args); };
 export const viewAgencyFile = (a: Actor, ...args: Args<"viewAgencyFile">) => { command("viewAgencyFile", a, ...args); };
 export const markAgencyChecked = (a: Actor, ...args: Args<"markAgencyChecked">) => { command("markAgencyChecked", a, ...args); };
 export const planAgency = (a: Actor, ...args: Args<"planAgency">) => { command("planAgency", a, ...args); };

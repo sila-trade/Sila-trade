@@ -173,6 +173,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
   markReviewed: spec(t(id), onFile, { ws: ["customs"] }),
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
+  askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30)), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
   setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), off: z.array(id).max(200).optional() }).strict()), () => ({}), { ws: ["customs"] }),
   approvePostRules: spec(t(id), () => ({}), { ws: ["customs"] }),
