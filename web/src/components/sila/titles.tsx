@@ -10,6 +10,8 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { titleNext } from "@/lib/sila/parties";
 import { eblReady } from "@/lib/sila/policy";
+import { creditOf } from "@/lib/sila/bank";
+import { bankSetHref } from "./bank-set";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -22,6 +24,25 @@ function bankRole(s: Shipment, org: string): Bi | undefined {
   if (s.sellerBank === org) return s.payment === "lc" ? b("Nominated bank", "البنك المسمّى") : b("Remitting bank", "البنك المحوِّل");
   if (s.bank === org) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : s.payment === "cad" ? b("Collecting bank", "البنك المحصِّل") : b("Buyer's bank", "بنك المشتري");
   return undefined;
+}
+
+/** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
+function BankFacts({ s, me }: { s: Shipment; me: Me }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const org = me.org.id;
+  const k = creditOf(me.st, s);
+  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
+  if (!k && !sets.length) return null;
+  const amount = (n: number) => n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
+  return (
+    <div className="mt-1 space-y-0.5 text-[12px] text-muted">
+      {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{k.expiry ? tx(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : ""}</div>}
+      {sets.map((x) => (
+        <div key={x.id}>{x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link></div>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -88,6 +109,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                       <div className="text-[14px] font-semibold"><span className="ltr">{d.number}</span> · {s.id}</div>
                       <div className="mt-0.5 text-[12.5px] text-muted">{L(s.goods)} · {tx("issued by", "صادرة عن")} {name(e.carrier)}{last && last.by !== org ? <> · {last.kind === "returned" ? tx("returned by", "أعادها") : tx("from", "من")} {name(last.by)}, {fmtDate(last.at, lang)}</> : null}</div>
                       {me.org.kind === "bank" && bankRole(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRole(s, org)!)}</div>}
+                      {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
                     </div>
                     {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلها")}</button>}
                     {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "بوليصة اسمية: يسلّمها المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّمها لوكيل الناقل لاستلام البضاعة")}</span>}
@@ -109,6 +131,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                 <li key={s.id} className="px-5 py-3.5">
                   <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)} · {e ? tx(`eBL with ${name(e.holder)}`, `البوليصة لدى ${name(e.holder)}`) : tx("No eBL issued yet", "لم تصدر بوليصة بعد")}</div>
+                  <BankFacts s={s} me={me} />
                 </li>
               );
             })}

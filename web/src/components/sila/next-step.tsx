@@ -478,7 +478,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     };
   }
   // the broker: documents in, which the importer hasn't sent on to it yet (one sent back for correction is with its sender)
-  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction");
+  // only what it declares from: the letter of credit and the banks' papers never hold it up (the same rule as sending)
+  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction" && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
   if (isBroker && held.length && d.state === "not_ready") return {
     tone: "wait", title: tx(`Waiting for ${name(s.importer)} to send ${held.length === 1 ? doc(held[0]) : `${held.length} documents`} on`, `بانتظار أن يرسل ${name(s.importer)} ${held.length === 1 ? doc(held[0]) : arDocsOf(held.length, true)}`),
     body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. Once they send ${held.length > 1 ? "them" : "it"} to you, you prepare the declaration here.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}. بعد أن يرسلها إليك تُعدّ البيان هنا.`),

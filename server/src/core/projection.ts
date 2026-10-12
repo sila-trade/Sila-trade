@@ -180,7 +180,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // the Central Bank of Kuwait's rates the estimates convert with, so the browser's match the server's
   st.fx = await latestRates(q);
   // a document set is its maker's and the importer's side's, and the bank's it was presented to
-  st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || (s && onImporterSide(s, v.org)); });
+  st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
   for (const s of st.shipments) nameGoods(st, s);
   return viewFor(st, v.org);

@@ -927,10 +927,15 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
     return now - at < 864e5 && at - new Date(s.createdAt).getTime() > 60_000;
   });
 
-/** The goods are in: the delivery order is out, or their arrival day has come in Kuwait. */
+/**
+ * The goods are in: their arrival day has come in Kuwait. Only while the file knows no arrival date does the delivery
+ * order stand for it: an agent may issue one before the ship berths, once the bill is surrendered and its charges paid,
+ * and the arrival date its carrier or agent gave is the better word.
+ */
 export function hasArrived(s: Shipment, now = clock()) {
+  if (s.eta) return kwDay(s.eta) <= kwDay(now);
   const order = s.checklist.find((i) => i.type === "DO");
-  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && kwDay(s.eta) <= kwDay(now));
+  return !!order && (order.state === "checked" || order.state === "in_review");
 }
 
 export const uid = (p: string) => newId(p);

@@ -84,7 +84,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
       { k: s.mode === "sea" ? tx("Vessel · voyage", "السفينة · الرحلة") : s.mode === "air" ? tx("Flight", "الرحلة الجوية") : tx("Truck plate", "لوحة الشاحنة"), v: means || "—", from: tr, id: !!means },
       { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true },
-      { k: s.mode === "sea" ? tx("Port of loading", "ميناء الشحن") : s.mode === "air" ? tx("Airport of departure", "مطار المغادرة") : tx("Place of loading", "مكان التحميل"), v: place(tr?.pol, tr?.polCode), from: tr },
+      { k: s.mode === "sea" ? tx("Port of loading", "ميناء الشحن") : s.mode === "air" ? tx("Airport of departure", "مطار المغادرة") : tx("Place of loading", "مكان التحميل"), v: place(tr?.pol ?? (tr && s.bl?.doc === tr.id && s.bl.pol.trim() ? { en: s.bl.pol.trim(), ar: s.bl.pol.trim() } : undefined), tr?.polCode ?? (tr && s.bl?.doc === tr.id ? s.bl.polCode : undefined)), from: tr },
       { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
       { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
       { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },

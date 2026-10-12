@@ -186,18 +186,19 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
   );
 }
 
-/** On the bank's link: the sets presented to it, the one thing it does here. */
+/** On the bank's link: the sets presented to it, the one thing it does here; or, the seller's bank, those that went through it. */
 export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: string }) {
   const { lang } = useT();
   const tx = useTx();
-  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
+  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
   if (!sets.length) return null;
+  const through = sets.every((x) => x.via === me.org.id);
   return (
     <Card className="mt-6">
-      <CardHeader title={s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
+      <CardHeader title={through ? tx("Presented through you", "مقدّمة عبركم") : s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
       <ul className="divide-y divide-line">
         {sets.map((x) => {
-          const todo = nextActs(s, x, me.st.bankSets).length > 0;
+          const todo = x.to === me.org.id && nextActs(s, x, me.st.bankSets).length > 0;
           return (
             <li key={x.id}>
               <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">

@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { PAPER_BASIS, partyPapers, roleOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
 import { seed } from "@core/seed";
+import { seesDoc } from "@core/view";
 import type { Doc, State } from "@core/types";
 
 // Title to an eBL follows the bill's form and how the goods are paid for (research/26): to order, it passes by
@@ -78,6 +79,23 @@ describe("under a letter of credit", () => {
     expect(next().map((x) => `${x.kind}:${x.to}`)).toEqual(["endorse:qibla", "endorse:kap", "return:siam"]);
     pass(sb, "siam", "KSB-RET-2", "Returned to the beneficiary as refused");
     expect(st.docs[doc.id].ebl!.holder).toBe("siam");
+  });
+});
+
+describe("the documents under the credit", () => {
+  it("presented through the seller's bank on Sila, show it the set; the decision stays the presented bank's", () => {
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    const docs = file().checklist.filter((i) => i.doc && i.owner === "siam").map((i) => i.doc!);
+    const id = COMMANDS.makeBankSet(st, seller, FILE, docs)!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const set = st.bankSets!.find((x) => x.id === id)!;
+    expect(set).toMatchObject({ to: "qibla", via: "krung" });
+    expect(set.docs.length).toBeGreaterThan(0);
+    expect(set.docs.every((d) => seesDoc(st, file(), "krung", d))).toBe(true);
+    expect(() => COMMANDS.recordBankAct(st, sb, FILE, id, "complying", "KSB-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
+    // the credit is advised to the beneficiary and the bank it nominates (UCP 600, Art. 9, 12)
+    const lc = file().checklist.find((i) => i.type === "LC")?.doc;
+    if (lc) { expect(seesDoc(st, file(), "siam", lc)).toBe(true); expect(seesDoc(st, file(), "krung", lc)).toBe(true); }
   });
 });
 

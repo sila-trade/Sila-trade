@@ -808,6 +808,8 @@ export type BankSet = {
   /** presented by the seller to the buyer's bank on the file (`to`), through its own bank (`through`, named as it gave it) */
   to?: string;
   through?: string;
+  /** the seller's own bank on Sila it went through (the bank the credit nominates, the remitting bank): it sees the set */
+  via?: string;
   presentedAt?: string;
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];

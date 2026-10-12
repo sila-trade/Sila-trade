@@ -140,7 +140,7 @@ export class Slice {
     const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x));
     const fromRequests = this.st.requests.flatMap((r) => [r.from, r.to]);
     const fromMandates = this.st.mandates.flatMap((m) => [m.importer, m.broker]);
-    const fromSets = (this.st.bankSets ?? []).flatMap((x) => [x.org, x.to].filter((o): o is string => !!o));
+    const fromSets = (this.st.bankSets ?? []).flatMap((x) => [x.org, x.to, x.via].filter((o): o is string => !!o));
     await this.orgs([...orgs, ...fromDocs, ...fromRequests, ...fromMandates, ...fromSets]);
     await this.related(files);
   }

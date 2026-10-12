@@ -1064,6 +1064,9 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const type: DocType = kind === "ebl" ? "EBL" : kind === "swb" ? "SWB" : "BL";
   const doc = readDocument(s, type, a.org, a.person, t, { source: "link", issuer: a.org, number: bl.number });
   doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee;
+  // the ports the bill states (Maritime Commercial Law, Art. 176(3)): its copies and checks read them from the record
+  if (bl.pol.trim()) { doc.pol = { en: bl.pol.trim(), ar: bl.pol.trim() }; if (bl.polCode) doc.polCode = bl.polCode; }
+  if (POSTS[bl.pod]) doc.pod = { ...POSTS[bl.pod].name };
   doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
   doc.issuingBody = st.orgs[a.org].name;
   holdFor(st, s, bl.consignee);
@@ -1740,11 +1743,15 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   // through the seller's own bank: the one it named on the file, else the one it says
   const own = s.sellerBank ? orgName(st, s.sellerBank).en : "";
   if (own || through.trim()) set.through = own || through.trim();
-  s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank], docs: set.docs, until: space.until, set: set.id }];
+  // the seller's bank on Sila sees what went through it (UCP 600, Art. 12; URC 522, Art. 3); the decision stays the
+  // presented bank's
+  if (s.sellerBank && st.orgs[s.sellerBank]) set.via = s.sellerBank;
+  s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank, ...(set.via ? [set.via] : [])], docs: set.docs, until: space.until, set: set.id }];
   const via = set.through ? b(` through ${set.through}`, ` عبر ${set.through}`) : b("", "");
   const kindOf = s.payment === "lc" ? b("under the letter of credit", "بموجب الاعتماد المستندي") : b("for collection", "للتحصيل");
   const instead = earlier.length ? b(`, in place of ${earlier.map((x) => x.id).join(", ")}`, `، بدلاً من ${earlier.map((x) => x.id).join("، ")}`) : b("", "");
   addEvent(s, t, b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar}`), nameOf(st, a), "banks");
+  if (set.via) notify(st, wsOf(st, set.via), set.via, b(`Documents presented through you ${kindOf.en} · ${s.id}`, `مستندات مقدّمة عبركم ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en} to ${orgName(st, bank).en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar} إلى ${orgName(st, bank).ar}: ${arDocs(set.docs.length)}`), fileHref(wsOf(st, set.via), s.id), { mail: "bank" });
   notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers)
   for (const p of [s.importer])

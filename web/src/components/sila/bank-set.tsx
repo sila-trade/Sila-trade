@@ -28,7 +28,7 @@ export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
 }
 
 /** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
-export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || onImporterSide(s, org);
+export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
 const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;

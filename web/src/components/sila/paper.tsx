@@ -125,7 +125,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
                   {doc.type === "INV" && <span className="shrink-0 font-medium tabular-nums">{n(l.value)}</span>}
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11.5px] text-muted">
-                  <span className={cx("ltr font-mono", l.hs.length !== 12 && "bg-bad-soft text-bad")}>{l.hs}</span>
+                  <span className="ltr font-mono">{l.hs}</span>
                   {doc.type === "INV" && <span className="ltr tabular-nums">{n(l.qty)} {l.unit} × {l.unitPrice.toFixed(2)}</span>}
                   {doc.type === "PL" && <span className="flex flex-wrap gap-x-1 tabular-nums">{weights(l.packages, l.netKg, l.grossKg)}</span>}
                   {doc.type === "COO" && <span>{tx(`Origin ${l.origin}`, `المنشأ ${l.origin}`)}</span>}
@@ -151,7 +151,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
               {lines.map((l, i) => (
                 <tr key={i}>
                   <td className="px-3 py-2.5">{L(l.desc)}</td>
-                  <td className={cx("ltr px-3 py-2.5 text-start font-mono text-[11.5px]", l.hs.length !== 12 && "bg-bad-soft text-bad")}>{l.hs}</td>
+                  {/* the code as the document states it: a foreign issuer's six or eight digits, never Kuwait's twelve (the checks compare them) */}
+                  <td className="ltr px-3 py-2.5 text-start font-mono text-[11.5px]">{l.hs}</td>
                   {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums"><span className="ltr">{n(l.qty)} {l.unit}</span></td><td className="px-3 py-2.5 text-end tabular-nums">{l.unitPrice.toFixed(2)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
                   {doc.type === "PL" && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.packages)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.netKg)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.grossKg)}</td></>}
                   {doc.type === "COO" && <td className="px-3 py-2.5 text-end">{l.origin}</td>}
