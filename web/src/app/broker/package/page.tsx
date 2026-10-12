@@ -12,6 +12,7 @@ import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
+import { HasOwnBack } from "@/components/shell";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import { COUNTRY, DOC, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
@@ -81,7 +82,7 @@ function Inner() {
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
+          <HasOwnBack /><Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
           {/* the product: Sila's own PDF of the package, made on the server from the documents' files and kept with its
               fingerprint; the demo prints the page */}
           <button disabled={saving} onClick={() => {

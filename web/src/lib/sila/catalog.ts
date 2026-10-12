@@ -1,3 +1,4 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
@@ -5,7 +6,8 @@ import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Stage } from "./types";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** Names for every document type, from the library (research/08 §3). */
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;

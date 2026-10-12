@@ -1,4 +1,5 @@
 "use client";
+import { spellOut } from "@/lib/sila/spell";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
@@ -76,8 +77,9 @@ export function rel(iso: string | undefined, lang: Lang, now = nowCache) {
 
 export function useTx() {
   const { lang } = useT();
-  // a name that ends in a full stop ("Pvt. Ltd.") at the end of a sentence doesn't get a second one
-  return (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  // a name that ends in a full stop ("Pvt. Ltd.") at the end of a sentence doesn't get a second one; a body's
+  // initials are spelled out the first time a text uses them (spell.ts)
+  return (en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en));
 }
 
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {

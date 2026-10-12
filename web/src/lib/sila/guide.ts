@@ -1,7 +1,9 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import type { DocType } from "./types";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /**
  * What each document on a Kuwaiti import is, what it must show, who provides it, where it comes from and when.

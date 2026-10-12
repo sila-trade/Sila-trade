@@ -17,6 +17,7 @@ import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
+import { HasOwnBack } from "../shell";
 import { OrgLine, useTx } from "./bits";
 import { HashGlyph, Paper } from "./paper";
 import { SetAtBank, setStanding } from "./bank-acts";
@@ -100,7 +101,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
           <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule, a check against the credit's terms and a reference the bank can verify.", "اختر المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها وفحص مقابل شروط الاعتماد ومرجع يتحقق منه البنك.")
             : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
         </div>
-        <Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
+        <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -210,7 +211,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
+          <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
           {canMakeBankSet(st, s, me.actor) && <Link href={bankSetHref(me, s, undefined, token)} className={btn.secondary}><Plus className="size-4" />{tx("Make another", "أعدّ مجموعة أخرى")}</Link>}
           {/* the product: Sila's own PDF of the set, made on the server from the documents' files and kept with its
               fingerprint; the demo prints the page */}

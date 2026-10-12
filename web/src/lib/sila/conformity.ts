@@ -1,3 +1,4 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor } from "./agency";
@@ -31,7 +32,8 @@ import type { DocType, Line, Org, Shipment, State } from "./types";
 // Every judgement here is a fixed rule on the codes and the documents' confirmed fields. What is sampled and tested,
 // and the release, are the agency's, in its own system.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 /** Resolution 6/2023's provisions ("2.12": Art. 2, item 12), and the Gulf standards in the corpus */
 const r6 = (...a: string[]) => cite("pafn-res-6-2023", ...a);
 const gso = (...ids: string[]) => ids.flatMap((id) => cite(`gso-${id}`));

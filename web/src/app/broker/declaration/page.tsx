@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
+import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
@@ -173,7 +174,7 @@ function Inner() {
             <div className="mt-1.5 text-[14px]">{L(s.goods)} · <OrgLine org={imp} /></div>
             <div className="mt-1"><RouteLine s={s} /></div>
           </div>
-          <Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
+          <HasOwnBack /><Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
         </div>
       </div>
 

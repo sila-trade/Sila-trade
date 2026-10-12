@@ -298,18 +298,16 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
       <p className="text-[12px] text-faint">{tx("The first rule that applies sets the plan.", "أول قاعدة تنطبق تحدد الخطة.")}</p>
     </More>
   );
-  const why = call && (
-    <>
-      {!!call.triggers?.length && <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div>{reasons(call.triggers)}</div>}
-      {!!call.seizure?.length && <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("Grounds to seize the consignment until put right", "أسباب للحجز على الإرسالية حتى تُصحَّح")}</div>{reasons(call.seizure, "bad")}</div>}
-    </>
-  );
+  // what's missing comes first: the plan is what it therefore takes
+  const missing = !!call?.seizure?.length && <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("What's missing: grounds to seize the consignment until put right", "الناقص: أسباب للحجز على الإرسالية حتى تُصحَّح")}</div>{reasons(call!.seizure!, "bad")}</div>;
+  const why = !!call?.triggers?.length && <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div>{reasons(call!.triggers!)}</div>;
   // the goods can't come in: nothing to plan
-  if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{why}{how}</div>;
+  if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{missing}{why}{how}</div>;
   if (call?.path && !choosing) {
     const book = needsBooking(me.org.id, call.path) || (!!call.alt && needsBooking(me.org.id, call.alt));
     return (
       <div className="space-y-3">
+        {missing}
         <div className="rounded-xl bg-accent-soft px-3 py-2.5">
           <div className="font-medium text-fg">{L(pathName(me.org.id, call.path))}</div>
           {call.required && <div className="text-fg">{L(call.required)}</div>}
@@ -333,6 +331,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   }
   return (
     <div className="space-y-3">
+      {missing}
       {call?.path && <p className="text-muted">{call.set ? tx("The rules' plan", "خطة القواعد") : tx("The rules' plan, unless the condition below applies", "خطة القواعد، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(pathName(me.org.id, call.path))}</span> <Cites cs={call.cite} /></p>}
       {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org.id, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
       {why}

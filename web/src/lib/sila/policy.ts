@@ -108,7 +108,9 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (!isLive(s) || !person(st, a)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
+  // the importer sends on to the parties on its file; under a credit, also to the bank the credit nominates, which the
+  // credit reaches only when the importer sends it (UCP 600, Art. 9, 12)
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, ...(s.payment === "lc" ? [s.sellerBank] : []), CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
   return [];
 }

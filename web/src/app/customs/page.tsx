@@ -37,7 +37,7 @@ const dayOffset = (iso: string, now: number) => {
   return kw(new Date(iso).getTime()) - kw(now);
 };
 
-type Tab = "close" | "check" | "none" | "reviewed";
+type Tab = "all" | "close" | "check" | "none" | "reviewed";
 type Window = "all" | "3" | "7";
 const WINDOW = "sila:customs-window";
 
@@ -51,9 +51,10 @@ function useWindow(): [Window, (w: Window) => void] {
 
 /**
  * The pre-arrival desk. Every officer sees every file sent to customs; the desk opens on the officer's own post, and
- * the location and the arrival window narrow it. Review before arrival is by risk, so the files come by what their
- * signals say: those to look at closely, those worth a check, those with nothing found, and those reviewed. Within
- * each, by the day they arrive. A file leaves the desk once its goods are in (look-up still finds it).
+ * the location and the arrival window narrow it. It opens on every file still to review, ranked by what their signals
+ * say: those to look at closely first, then those worth a check, then those with nothing found, each by the day they
+ * arrive. One level alone, or the files reviewed, are a tab away. A file leaves the desk once its goods are in
+ * (look-up still finds it).
  */
 export default function CustomsDesk() {
   const me = useMe();
@@ -66,17 +67,24 @@ export default function CustomsDesk() {
   const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within).sort((a, b) => cmpDate(a.eta, b.eta)) : [];
   const level = (x: Shipment) => (me ? attentionOf(signalsOf(me.st, x, now)) : undefined);
   const toReview = files.filter((x) => !x.customs.reviewed);
-  const lists: Record<Tab, Shipment[]> = {
+  const lists: Record<Exclude<Tab, "all">, Shipment[]> = {
     close: toReview.filter((x) => level(x) === "high"),
     check: toReview.filter((x) => level(x) === "medium"),
     none: toReview.filter((x) => level(x) !== "high" && level(x) !== "medium"),
     reviewed: files.filter((x) => x.customs.reviewed),
   };
-  // opens on the most serious list that has files in it
-  const { tab, go, bar } = useHashTab(["close", "check", "none", "reviewed"] as const, (["close", "check", "none"] as const).find((t) => lists[t].length) ?? "close");
+  // opens on every file to review, the most serious first
+  const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
   if (!me) return null;
   const st = me.st;
-  const rows = lists[tab];
+  const rows = tab === "all" ? toReview : lists[tab];
+  // all of them: one section per level, in rank order
+  const ranks: { key: string; title: string; files: Shipment[] }[] = [
+    { key: "close", title: tx("Look closely", "يستحق التدقيق"), files: lists.close },
+    { key: "check", title: tx("Worth a check", "يستحق المراجعة"), files: lists.check },
+    { key: "low", title: tx("Minor", "طفيف"), files: lists.none.filter((x) => level(x) === "low") },
+    { key: "none", title: tx("No signals", "لا مؤشرات"), files: lists.none.filter((x) => level(x) !== "low") },
+  ].filter((r) => r.files.length);
   const days: { key: string; title: string; files: Shipment[] }[] = [
     { key: "past", title: tx("Due already", "فات موعد وصولها"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) < 0) },
     { key: "today", title: tx("Today", "اليوم"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 0) },
@@ -103,12 +111,22 @@ export default function CustomsDesk() {
       <div className="mb-5"><QuickLookup /></div>
 
       <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
+        { value: "all", label: tx("All", "الكل"), count: toReview.length },
         { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: lists.close.length ? "bad" : undefined },
         { value: "check", label: tx("Worth a check", "يستحق المراجعة"), count: lists.check.length, tone: lists.check.length ? "warn" : undefined },
         { value: "none", label: tx("No signals", "لا مؤشرات"), count: lists.none.length },
         { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
       ]} />
-      {days.length ? (
+      {tab === "all" && ranks.length ? (
+        <div className="space-y-5">
+          {ranks.map((d) => (
+            <Card key={d.key}>
+              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>
+              <div className="divide-y divide-line">{d.files.map((x) => <PackRow key={x.id} s={x} st={st} ranked />)}</div>
+            </Card>
+          ))}
+        </div>
+      ) : tab !== "all" && days.length ? (
         <div className="space-y-5">
           {days.map((d) => (
             <Card key={d.key}>

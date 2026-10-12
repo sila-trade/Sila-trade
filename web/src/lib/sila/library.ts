@@ -1,8 +1,10 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import type { DocType, Goods, Mode, Shipment } from "./types";
 import { kwDay, kwDays } from "../format";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /**
  * The document library: every document a Kuwaiti shipment file can meet, by family, with how Sila handles it.

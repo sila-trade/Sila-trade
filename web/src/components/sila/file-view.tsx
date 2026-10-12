@@ -1,6 +1,7 @@
 "use client";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
+import { HasOwnBack } from "../shell";
 import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
   const tx = useTx();
   return (
     <div className="rise mb-5">
-      {back && <Link href={back.href} className="-mt-2 mb-1 inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>}
+      {back && <><HasOwnBack /><Link href={back.href} className="-mt-2 mb-1 inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link></>}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>

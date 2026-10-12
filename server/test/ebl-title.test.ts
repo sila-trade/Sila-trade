@@ -4,6 +4,8 @@ import { resetEnv, setEnv } from "@core/env";
 import { PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
 import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
+import { releaseTargets } from "@core/policy";
+import { REGISTRY } from "../src/core/registry";
 import { seesDoc, usersOf } from "@core/view";
 import type { Doc, State } from "@core/types";
 
@@ -100,6 +102,10 @@ describe("the documents under the credit", () => {
     if (lc) {
       expect(seesDoc(st, file(), "krung", lc)).toBe(false);
       expect(usersOf(st, file(), "LC", lc)).toEqual(expect.arrayContaining(["siam", "krung"]));
+      // and the importer can send it to both: its send offers the nominated bank under a credit
+      expect(releaseTargets(st, imp, file())).toEqual(expect.arrayContaining(["siam", "krung"]));
+      COMMANDS.releaseDocuments(st, imp, FILE, ["siam", "krung"], [lc]);
+      expect(seesDoc(st, file(), "krung", lc)).toBe(true);
     }
   });
 });
@@ -251,6 +257,9 @@ describe("the parties", () => {
     expect(st.orgs.krung.signatories).toEqual(["Nok Sirikul", "Somchai Prasert"]);
     expect(signatoriesOf(st.orgs.krung)).toEqual(["Nok Sirikul", "Somchai Prasert"]);
     expect(v().evidence.some((e) => e.label.en === "Authorised to sign" && e.note?.en.startsWith("Nok Sirikul, Somchai Prasert"))).toBe(true);
+    // the server takes the names with the paper (its command's arguments are checked before the command runs)
+    expect(REGISTRY.addPaper!.args.safeParse(["AUTH", f("au2"), { number: "BR-2026-12" }, { signatories: ["Nok Sirikul"] }]).success).toBe(true);
+    expect(REGISTRY.addPaper!.args.safeParse(["AUTH", f("au2"), { number: "BR-2026-12" }, { signatories: Array(31).fill("Nok Sirikul") }]).success).toBe(false);
     // every paper given: the application is complete for Sila's reviewer, who decides it
     expect(v().ready).toBeTruthy();
     expect(st.orgs.krung.verified).toBe("pending");

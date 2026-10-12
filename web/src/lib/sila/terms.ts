@@ -1,3 +1,4 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { SHEET } from "./guide";
 import { LIBRARY } from "./library";
@@ -7,7 +8,8 @@ import type { DocType } from "./types";
 // components/sila/explain.tsx): each term in a sentence or two, the Incoterms 2020 rules, and each document from the
 // library. Plain facts about the trade and Kuwait's procedure, not advice.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** The Incoterms 2020 rules: where the seller's costs and risk end. */
 export const INCOTERM_HELP: Record<string, Bi> = {

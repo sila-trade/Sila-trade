@@ -10,6 +10,7 @@ import { Thread } from "@/components/sila/messages";
 import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
+import { HasOwnBack } from "@/components/shell";
 import { fmtDate } from "@/lib/format";
 import { DOC, HS_NAME } from "@/lib/sila/catalog";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -61,7 +62,7 @@ function Profile() {
   return (
     <>
       <div className="rise mb-6">
-        <Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
+        <HasOwnBack /><Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}

@@ -116,7 +116,7 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
  * A shared file as a row, compact for long lists: what it is and when it lands; who sends it to whom and where; its
  * flag; then the agencies' state, the documents still to come and whether it's declared or reviewed.
  */
-export function PackRow({ s, st }: { s: Shipment; st: State }) {
+export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -141,7 +141,8 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         {s.eta && <span className="shrink-0">{rel(s.eta, lang, now)}</span>}
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
-        <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
+        {/* under its level's heading the row doesn't say the level again */}
+        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
         {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}</span>}
       </div>
       {(notes.length > 0 || s.customs.reviewed) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">

@@ -1,3 +1,4 @@
+import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN } from "../i18n";
@@ -7,7 +8,8 @@ import { type Cite, cite, citeText } from "./law";
 import { dotted, lineOf } from "./tariff";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 // The agencies that approve goods besides customs see what is coming to them before it arrives: the files whose goods
 // Kuwait's tariff sends to them, with their documents checked against the agency's own rules, so they can have

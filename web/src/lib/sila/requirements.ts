@@ -1,10 +1,12 @@
+import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "./law";
 import { GMARK_LIST2 } from "./catalog";
 import { lineOf } from "./tariff";
 import type { DocType, Line, Mode, Shipment, State } from "./types";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 // What the law requires of an import, as data (docs/adr/0025): each requirement says what brings it in (the trigger, read
 // from the file's tariff lines, origin, mode and history), what it asks for (a document, an approval, an inspection, a

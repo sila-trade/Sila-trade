@@ -3,9 +3,9 @@ import { openFindings } from "@/lib/sila/diligence";
 import { alertsOf } from "@/lib/sila/kyb";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Archive, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
+  Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   Eye, Inbox, Landmark, LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
@@ -164,6 +164,39 @@ function Notifications({ me }: { me: Me }) {
   );
 }
 
+/**
+ * What a page says about the way back: it shows its own at the top (a file's "← Pre-arrival"), so the bar shows none.
+ */
+type BackSay = { own: true } | null;
+const OwnBack = createContext<((b: BackSay) => void) | null>(null);
+/** Rendered by a page with its own back link at the top, so there is one way back on the screen. */
+export function HasOwnBack() {
+  const set = useContext(OwnBack);
+  useEffect(() => { set?.({ own: true }); return () => set?.(null); }, [set]);
+  return null;
+}
+
+
+/**
+ * The way back, on every screen: from a page inside a workspace to its home, and from the home to the choice of
+ * company when the account has more than one. A page that names its own way back (a file's) keeps that one.
+ */
+function Back({ me, path }: { me: Me; path: string }) {
+  const { lang } = useT();
+  const session = useSession();
+  const seats = useSyncExternalStore(subscribeMe, () => (currentMe()?.seats.length ?? 0) + (currentMe()?.invitations?.length ?? 0), () => 0);
+  const home = `/${me.ws}`;
+  const atHome = path === home;
+  const to = !atHome ? `${home}/` : !session?.scope && (!LIVE || seats > 1) ? "/workspaces/" : null;
+  if (!to) return null;
+  const label = to === "/workspaces/" ? (lang === "ar" ? "اختر الشركة" : "Choose company") : lang === "ar" ? "رجوع" : "Back";
+  return (
+    <Link href={to} aria-label={label} title={label} className="-ms-1 flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
+      <ArrowLeft className="size-5 rtl:-scale-x-100" /><span className="hidden sm:inline">{label}</span>
+    </Link>
+  );
+}
+
 /** The account menu: who you are, your team (or the post's officers, and the other posts), other workspaces, start over, sign out. */
 function Account({ me }: { me: Me }) {
   const { L, lang } = useT();
@@ -240,6 +273,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { L, lang } = useT();
   const path = usePathname().replace(/\/$/, "") || "/";
   const [open, setOpen] = useState(false);
+  const [backSay, setBackSay] = useState<BackSay>(null);
   // below lg the menu is a drawer: out of reach while closed, holding focus while open, Escape closes it
   const [wide, setWide] = useState(true);
   const drawer = useRef<HTMLElement>(null);
@@ -262,7 +296,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const sub = me.ws === "trade" && me.org.profile ? { importer: me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
-    : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
+    : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "Kuwait Conformity Assessment Scheme (KUCAS)", me.org.id === "pafn" ? "إفراج الأغذية" : "نظام الكويت لتقييم المطابقة (KUCAS)")
     // a bank, a shipping line or a ship agent in the trade workspace: what it is to an eBL
     : me.org.kind === "bank" || me.org.kind === "carrier" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
     : b("Platform operator", "مشغّل المنصة");
@@ -327,6 +361,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">
           <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-2 px-4 sm:px-8">
             <button className="-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"} aria-expanded={open}><Menu className="size-5" /></button>
+            {!backSay && !viewing && <Back me={me} path={path} />}
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
             <div className="ms-auto flex items-center gap-1">
               <Notifications me={me} />
@@ -356,7 +391,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
               <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
               <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتك محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
             </div>
-          ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : children}
+          ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : <OwnBack.Provider value={setBackSay}>{children}</OwnBack.Provider>}
         </main>
       </div>
     </div>
