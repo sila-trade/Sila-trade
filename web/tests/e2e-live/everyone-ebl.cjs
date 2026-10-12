@@ -9,7 +9,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send, release, giveChecklist, verifyApp } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release, giveChecklist, verifyApp, registerOnLink } = t;
   const { adm, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
 
   // ================================================================ the file: rice from India, open account, a forwarder booked
@@ -44,7 +44,7 @@ let t;
     const p = await page(who); p.link = token;
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     await p.getByLabel("Your name").fill(name);
-    await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
+    await p.getByRole("button", { name: /^(Register|Create my account)$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await main(p)), `${who} asks for its account from its link; Sila e-mails its contact`);
     // the account is set up from the e-mail, which proves the mailbox: holding the link doesn't
     await p.goto(t.local(await t.mailTo(email))); await p.waitForTimeout(1200);
@@ -66,11 +66,11 @@ let t;
     p.link = viaLink;
     return p;
   };
-  // a supplier may work from an account; here it works from its link, where it signs with its name (and, for the eBL's title, a code
-  // Sila e-mails it)
-  const sp = await page("the supplier"); sp.link = tok(sup);
-  await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
-  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
+  // by sea on open account the bill is an eBL issued to the supplier's order: the supplier registers from its link
+  // before it does anything on the file, then works from the link as a company on Sila
+  const SUP_PW = "deccan-grain-2026-z";
+  const sp = await page("the supplier");
+  await registerOnLink(sp, tok(sup), "Arvind Rao", SUP_PW, sup.email, "the supplier");
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
   // the supplier gives what Sila verifies a supplier on, from its link: its extract, who signs for it, and the account
   // it is paid to with its bank's letter, signed; then Sila's reviewer decides each application
@@ -93,7 +93,7 @@ let t;
     await fill();
     const b = sp.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await sp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-    await b.click(); await sp.waitForTimeout(400); await sign(sp, "Arvind Rao");
+    await b.click(); await sp.waitForTimeout(400); await sign(sp, SUP_PW);
     return ok(true, `the supplier sends the ${name.toLowerCase()}, signed`);
   };
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
@@ -162,7 +162,7 @@ let t;
   const sTerms = sp.getByText("We accept Sila's eBL terms", { exact: false });
   if (await sTerms.count()) await sTerms.first().click();
   await sp.getByRole("button", { name: /^Endorse to Bayan Foods/ }).click(); await sp.waitForTimeout(400);
-  await sign(sp, "Arvind Rao");
+  await sign(sp, SUP_PW);
   const endorsed = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.holder !== sup.id, 20000);
   const e2 = Object.values(endorsed.docs).find((d) => d.number === "NSCM2609881");
   ok(e2?.ebl?.holder === endorsed.shipments.find((x) => x.id === fileId)?.importer && e2.ebl.steps.some((x) => x.kind === "endorsed"), "once paid, the supplier endorses the eBL to the importer, signed: title passes");
@@ -212,6 +212,8 @@ let t;
   const agentReq = named.requests.find((r) => r.shipment === fileId && named.orgs[r.to]?.email === "do@gulfgateway-kw.example");
   ok(named.shipments.find((x) => x.id === fileId)?.agent === agentReq?.to, "the forwarder's agent at Shuwaikh is the file's shipping agent, with its own request link");
   const ag = await page("agent");
+  // the eBL is surrendered to it for the delivery order: it registers from its link first
+  await registerOnLink(ag, agentReq?.token, "Khaled Al-Enezi", "gulf-gateway-2026-q", "do@gulfgateway-kw.example", "the shipping agent");
   const fwdDoc = async (name, number, extra) => {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
     const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });

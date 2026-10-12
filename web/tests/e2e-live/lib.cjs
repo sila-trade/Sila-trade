@@ -201,6 +201,26 @@ async function start() {
     }
     return n;
   };
+  /**
+   * A party the file's eBL passes through registers from its link before it acts (policy: mustRegister): its link
+   * shows nothing to upload until then. Sila e-mails the company's contact; the account is set up from that e-mail,
+   * and the page is signed in as the company, on the link.
+   */
+  const registerOnLink = async (p, token, name, pw, email, who = "the party") => {
+    p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    const text = await p.locator("main").innerText();
+    ok(/Register your company first/.test(text) && !(await p.getByRole("button", { name: /^Upload$/ }).count()), `${who}'s link asks it to register first, with nothing to upload until then`);
+    await p.getByLabel("Your name").fill(name);
+    await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
+    ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);
+    await p.goto(local(await mailTo(email))); await p.waitForTimeout(1200);
+    if (await p.locator("#password").count()) { await p.fill("#password", pw); await p.fill("#again", pw); }
+    await p.getByRole("button", { name: /^Accept$/ }).click();
+    await keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
+    // back on its link, now as a company on Sila
+    await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    return p;
+  };
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
   const openOnLink = async (p, token, name) => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
@@ -340,7 +360,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, registerOnLink, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

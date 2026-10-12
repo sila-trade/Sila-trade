@@ -5,7 +5,7 @@ import { fabricating } from "./env";
 import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
-import { CUSTOMS, seesDoc } from "./view";
+import { CUSTOMS, docsOn, seesDoc } from "./view";
 
 /**
  * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
@@ -197,6 +197,39 @@ export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => regi
  */
 export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member" | "verified">) =>
   registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank") && o.verified !== "verified");
+
+/**
+ * A file whose bill of lading is an eBL: by sea, unless paid in advance (a sea waybill then, and no title passes). An eBL
+ * on the file settles it; a bill that came in another way (paper, a sea waybill, one issued outside Sila) settles it too.
+ */
+export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
+  if (docsOn(s).some((id) => !!st.docs[id]?.ebl)) return true;
+  if (s.mode !== "sea" || s.payment === "advance") return false;
+  const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  if (bill?.doc || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
+  return true;
+}
+
+/**
+ * The companies an eBL on the file passes through, besides the importer and its broker (on Sila already): who issues it
+ * (the shipping line, or the forwarder for its own house bill), the shipper it is issued to the order of, the banks a
+ * credit or a collection takes it through, and the shipping agent it is surrendered to for delivery (research/26).
+ */
+export function eblParties(s: Shipment): string[] {
+  const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const issuer = s.bl?.issuer ?? (bill && bill.owner !== s.exporter && bill.owner !== s.importer ? bill.owner : undefined);
+  const shipper = !s.bl || s.bl.toOrder ? s.exporter : undefined;
+  const banks = s.payment === "lc" || s.payment === "cad" ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
+  return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && x !== s.importer && x !== s.broker))];
+}
+
+/**
+ * A party the file's eBL passes through registers on Sila from its link before it does anything on the file: an eBL
+ * holds only between companies with their own accounts and people (Law 20/2014, Art. 9, 11). Every other party works
+ * from its link, or from an account if it chooses.
+ */
+export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) =>
+  !!st.orgs[org] && !st.orgs[org].member && eblFile(st, s) && eblParties(s).includes(org);
 
 /** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {

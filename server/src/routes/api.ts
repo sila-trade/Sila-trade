@@ -10,9 +10,9 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
-import { awaitsVerification } from "@core/policy";
+import { awaitsVerification, mustRegister } from "@core/policy";
 import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
-import type { Brief, Org, Person } from "@core/types";
+import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { blobStream, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
@@ -137,6 +137,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     reply.header("cache-control", "no-store");
     return {
       state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer), sandbox: sandboxOn(config) || undefined,
+      // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
+      // it doesn't show (another's draft bill, documents not released to it)
+      register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
   });
@@ -441,4 +444,13 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const { rows } = await pool.query("select id, checksum, source, lines, created_at as imported_at from ref_tariff_versions where active");
     return rows[0] ?? null;
   });
+}
+
+/** Whether a link's party must register before it acts on the file (policy: mustRegister), on the whole file. */
+async function registerFirst(pool: Pool, shipment: string, org: string): Promise<boolean> {
+  const s = (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [shipment])).rows[0]?.data;
+  const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
+  if (!s || !o) return false;
+  const docs = Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where shipment = $1", [shipment])).rows.map((r) => [r.id, r.data]));
+  return mustRegister({ orgs: { [o.id]: o }, docs }, s, org);
 }

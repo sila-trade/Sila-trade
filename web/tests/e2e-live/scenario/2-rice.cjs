@@ -37,9 +37,8 @@ stage("rice", async (k) => {
   await F.message(col, `/trade/shipment/?id=${id}#messages`, "Dear Rajesh, file opened for PO SAN-PO-2026-118. Please upload the invoice, packing list and certificates here; the health certificate must carry the EIC verification code.", "Shree Annapurna");
 
   // ---------------------------------------------------------------- the forwarder signs up from its link; the supplier works from its own; Sila checks both
-  const sp = await k.page(f.supplier.email); sp.link = o.supTok;
-  await go(sp, `/request/?t=${o.supTok}`);
-  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
+  // by sea on open account the bill is an eBL to the supplier's order: the supplier registers from its link first
+  const sp = await F.claim(o.supTok, f.supplier);
   const fw = await F.claim(o.fwdTok, f.forwarder, { title: "Certificate of incorporation", number: f.forwarder.reg, date: day(-2200), issuer: "Registrar of Companies, Mumbai", place: "Ministry of Corporate Affairs, India", activity: "freight forwarding" });
   // the supplier verifies its company once, from its link: its extract, who signs, the account its invoices are paid to
   ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Registrar of Companies, Delhi and Haryana", issued: day(-30),

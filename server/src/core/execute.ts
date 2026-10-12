@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
-import { agencySees, customsSees, isParty, type Actor } from "@core/policy";
+import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { Conflict, tx, type Q } from "../db/q";
@@ -89,6 +89,16 @@ function checkLinkScope(slice: Slice, caller: Caller) {
   }
 }
 
+/** What a party the file's eBL passes through does from its link before it registers: open it, write, verify itself. */
+const BEFORE_REGISTERING = new Set<string>(["openedLink", "sendMessage", "readMessages", "giveKyb"]);
+
+/** A party the file's eBL passes through registers from its link before it acts on the file (policy: mustRegister). */
+function checkRegistered(slice: Slice, caller: Caller, name: string) {
+  if (caller.kind !== "link" || BEFORE_REGISTERING.has(name)) return;
+  const s = slice.st.shipments.find((x) => x.id === caller.shipment);
+  if (s && mustRegister(slice.st, s, caller.actor.org)) throw new HttpError(403, "register_first");
+}
+
 export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
@@ -104,6 +114,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await slice.load(spec.need(args as never[], caller.actor, caller.kind === "link" ? caller.shipment : undefined), caller.actor);
         checkActor(slice.st, caller);
         checkLinkScope(slice, caller);
+        checkRegistered(slice, caller, name);
         const ref = name === "createShipment" ? await nextFileRef(q) : undefined;
         const fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
 

@@ -45,7 +45,7 @@ let t;
     const p = await page(who); p.link = token;
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     await p.getByLabel("Your name").fill(name);
-    await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
+    await p.getByRole("button", { name: /^(Register|Create my account)$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await main(p)), `${who} asks for its account from its link; Sila e-mails its contact`);
     await p.goto(t.local(await t.mailTo(email))); await p.waitForTimeout(1200);
     await p.fill("#password", pw); await p.fill("#again", pw);
@@ -71,14 +71,16 @@ let t;
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
   ok(!!bankUrl, "Sila e-mails the importer's bank its link");
   const bkToken = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
-  const bl = await page("the issuing bank"); bl.link = bkToken;
-  if (bkToken) await t.creditOnLink(bl, bkToken, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 19200, latest: day(10), expiry: day(30),
+  const BANK_PW = "burgan-tf-2026-w", SBANK_PW = "boc-foshan-2026-z", FWD_PW = "pearl-freight-2026-y", SUP_PW = "hongda-foshan-2026-v";
+  // by sea under a credit the bill is an eBL, and the issuing bank is on its way: it registers from its link before it
+  // uploads the credit there
+  const ib = await claim("the issuing bank", bkToken, "Hamad Al-Ghanim", BANK_PW, "tradefinance@burgan.example");
+  ib.link = bkToken;
+  if (bkToken) await t.creditOnLink(ib, bkToken, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 19200, latest: day(10), expiry: day(30),
     calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
   const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc);
   ok(credited.docs[fileOf(credited)?.checklist.find((i) => i.type === "LC")?.doc]?.total === 19200, "the issuing bank uploads the credit for USD 19,200 from its link");
   const issuing = fileOf(credited)?.bank;
-  const BANK_PW = "burgan-tf-2026-w", SBANK_PW = "boc-foshan-2026-z", FWD_PW = "pearl-freight-2026-y";
-  const ib = await claim("the issuing bank", bkToken, "Hamad Al-Ghanim", BANK_PW, "tradefinance@burgan.example");
   // its account starts with its papers: a bank's two, each with the law it is asked under
   await ib.goto(`${B}/trade/`); await ib.waitForTimeout(1500);
   const asked = await main(ib);
@@ -101,7 +103,9 @@ let t;
   await ib.screenshot({ path: `${t.OUT}/credit-1-bank-seat.png`, fullPage: true });
 
   // ================================================================ the supplier: its checklist, its documents, its bank
-  const sp = await page("the supplier"); sp.link = tok(opened, sup);
+  const sp = await page("the supplier");
+  // the shipper the eBL is issued to: it registers from its link first
+  await t.registerOnLink(sp, tok(opened, sup), "Chen Jie", SUP_PW, sup.email, "the supplier");
   ok(await t.giveChecklist(sp, `/request/?t=${tok(opened, sup)}`, "Chen Jie", { registryNo: "91440606MA4UJ8KQ2X", authority: "Foshan Shunde Market Supervision Administration", issued: day(-90),
     signatory: "Chen Jie", title: "General Manager", iban: "CN0001234567890123", bank: "Bank of China, BKCHCNBJ500" }), "the supplier gives its registry extract, signatory and account from its link, signed");
   for (const [name, fill] of [
@@ -233,7 +237,8 @@ let t;
   const gone = await until(col, (st) => eblOf(st)?.ebl?.state !== "active", 20000);
   ok(eblOf(gone)?.ebl?.steps.some((x) => x.kind === "surrendered"), "the importer surrenders the eBL to the agent");
   const ag = await page("agent");
-  await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
+  // the eBL is surrendered to it for the delivery order: it registers from its link first
+  await t.registerOnLink(ag, agentReq?.token, "Khaled Al-Enezi", "gulf-gateway-2026-q", "do@gulfgateway-kw.example", "the shipping agent");
   const row = ag.locator("li").filter({ hasText: "Delivery order" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
   if (await row.count()) {
     await row.first().click(); await ag.waitForTimeout(500);

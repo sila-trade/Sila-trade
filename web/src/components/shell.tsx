@@ -293,12 +293,12 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   }, [open]);
   const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
-  const sub = me.ws === "trade" && me.org.profile ? { importer: me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
+  const sub = me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"))
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "Kuwait Conformity Assessment Scheme (KUCAS)", me.org.id === "pafn" ? "إفراج الأغذية" : "نظام الكويت لتقييم المطابقة (KUCAS)")
-    // a bank, a shipping line or a ship agent in the trade workspace: what it is to an eBL
-    : me.org.kind === "bank" || me.org.kind === "carrier" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
+    // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
+    : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
     : b("Platform operator", "مشغّل المنصة");
 
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)

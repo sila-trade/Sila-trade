@@ -13,7 +13,7 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; register?: boolean };
 
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
@@ -26,7 +26,10 @@ const stateUrl = () => {
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; setEnv({ sandbox: !!r.sandbox }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; setEnv({ sandbox: !!r.sandbox }); };
+/** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
+let register = false;
+export const linkMustRegister = () => register;
 
 let ready: Promise<void> | null = null;
 let loaded = false;
@@ -121,6 +124,7 @@ const SAID: Record<string, Bi> = {
   not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتك اتخاذ هذه الخطوة." },
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
+  register_first: { en: "This shipment's bill of lading is electronic: register your company on Sila from this link first.", ar: "بوليصة شحن هذه الشحنة إلكترونية: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلب رابطاً جديداً من المرسل." },
   preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "أنت مسجّل الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
   image_too_large: { en: "Images up to 25 megapixels. Save it smaller, or as a JPEG.", ar: "الصور حتى 25 ميغابكسل. احفظها بحجم أصغر أو بصيغة JPEG." },

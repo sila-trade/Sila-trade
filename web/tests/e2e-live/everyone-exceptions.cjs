@@ -40,7 +40,9 @@ let t;
   const fileOf = (st) => st.shipments.find((x) => x.id === fileId);
 
   // ================================================================ the invoice, sent back and corrected
-  const sp = await page("supplier"); sp.link = tok(opened, sup);
+  const sp = await page("supplier");
+  // by sea under a credit the bill is an eBL issued to the supplier's order: it registers from its link first
+  await t.registerOnLink(sp, tok(opened, sup), "Chen Jie", "hongda-foshan-2026-v", sup.email, "the supplier");
   const invoice = async (number, price) => {
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", price);
@@ -96,7 +98,9 @@ let t;
   ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");
 
   // ================================================================ the draft bill, changed once before it is approved
-  const fw = await page("forwarder"); fw.link = tok(opened, fwd);
+  const fw = await page("forwarder");
+  // it issues the bill: it registers from its link first
+  await t.registerOnLink(fw, tok(opened, fwd), "Lin Hao", "pearl-freight-2026-y", fwd.email, "the forwarder");
   const draft = async (marks) => {
     await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
     const fill = fw.getByRole("button", { name: /Fill in the form/ });
@@ -141,6 +145,8 @@ let t;
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
   ok(!!bankUrl, "Sila e-mails the bank its link");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
+  // the credit's bank is on the eBL's way: it registers from its link before it uploads the credit
+  if (bk.link) await t.registerOnLink(bk, bk.link, "Hamad Al-Ghanim", "burgan-tf-2026-w", "tradefinance@burgan.example", "the bank");
   if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 18000, latest: day(10), expiry: day(30),
     calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
   const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc);

@@ -1,5 +1,6 @@
 "use client";
 import type { Bi } from "../i18n";
+import type { PartyRole } from "../sila/parties";
 import type { Ws } from "../sila/types";
 import { api, ApiError, setCsrf } from "./api";
 import { keepSignInAwake } from "./wake";
@@ -9,7 +10,8 @@ import { clearPreview } from "./preview";
 // use, and whether they have a second factor. People sign in at Keycloak (docs/adr/0015); the rest of the app reads
 // this through useSession() in lib/auth.ts.
 
-export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; admin: boolean; post: string | null; invited: boolean };
+/** `role`: what the company is, for the companies that share the trade workspace (an importer, a supplier, a forwarder, a line, a ship agent, a bank). */
+export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; role?: PartyRole | null; admin: boolean; post: string | null; invited: boolean };
 export type Me = {
   user: { id: string; email: string; name: string; lang: string };
   mfa: { enabled: boolean; done: boolean };

@@ -58,7 +58,7 @@ export const PARTY: Record<PartyRole, Party> = {
     does: b("The carrier: issues and signs the bill of lading, and delivers the goods to its lawful holder.", "الناقل: يصدر بوليصة الشحن ويوقّعها، ويسلّم البضاعة لحاملها الشرعي."), cite: mar("176", "177", "185") },
   nvocc: { name: b("Carrier without its own ships (NVOCC)", "ناقل لا يملك سفناً (NVOCC)"),
     does: b("Issues its own bills of lading as the carrier, and carries on a line's ship.", "يصدر بوالصه الخاصة بوصفه الناقل، وينقل على سفينة خط ملاحي."), cite: mar("176", "185") },
-  agent: { name: b("Shipping agent in Kuwait", "وكيل ملاحي في الكويت"), kuwaitOnly: true,
+  agent: { name: b("Shipping agent", "وكيل ملاحي"), kuwaitOnly: true,
     does: b("The carrier's agent at the port: takes the surrendered bill and delivers the goods, through its delivery order, for the carrier.", "وكيل الناقل في الميناء: يتسلم البوليصة المسلَّمة ويسلّم البضاعة بإذن التسليم نيابة عن الناقل."), cite: mar("136", "138", "139", "184", "185") },
   bank: { name: b("Bank", "بنك"),
     does: b("Under a credit or a collection: holds the bill while it examines or presents the documents, and passes it on, or returns it, as it decides under its own reference.", "في الاعتماد أو التحصيل: يحمل البوليصة أثناء فحص المستندات أو تقديمها، وينقلها أو يعيدها بقراره ومرجعه."), cite: [...ucp("7", "14", "15", "16"), ...urc("3", "7")] },

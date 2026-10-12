@@ -71,7 +71,7 @@ function flows(k) {
     await go(p, `/request/?t=${token}`);
     await p.getByLabel("Your name").fill(who.contact);
     await shot(p, `claim-${who.name.split(" ")[0]}`);
-    await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
+    await p.getByRole("button", { name: /^(Register|Create my account)$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await main(p)), `${who.name} asks for its account from its link; Sila e-mails its contact`);
     // the account is set up from the e-mail, which proves the mailbox: holding the link doesn't
     const m = await k.mail(who.email, /account/i);
@@ -80,6 +80,8 @@ function flows(k) {
     await p.fill("#password", PW); await p.fill("#again", PW);
     await p.getByRole("button", { name: /^Accept$/ }).click();
     await k.keycloak(p, who.email, PW); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
+    // a supplier verifies itself through its checklist on the link instead of an extract on its papers
+    if (!extract) { await go(p, `/request/?t=${token}`); return p; }
     await go(p, "/trade/papers/", 1500);
     await p.locator("main li").filter({ hasText: "Trade-registry extract" }).getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
     const spec = C.certificate(null, { title: extract.title, number: extract.number, date: extract.date, issuer: extract.issuer, issuerColor: "#334155",

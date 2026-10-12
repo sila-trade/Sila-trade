@@ -11,6 +11,7 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
+import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
 import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe, type Seat } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
@@ -130,6 +131,8 @@ export default function Page() {
   return LIVE ? <Seats /> : <Workspaces />;
 }
 
+// what each seat's company is: in the trade workspace its own role (an importer, a supplier, a forwarder, a line, a
+// ship agent, a bank), else the workspace
 const KIND: Record<Ws, Bi> = { trade: b("Trading company", "شركة تجارية"), broker: b("Customs brokerage", "مكتب تخليص جمركي"), customs: b("Customs", "الجمارك"), agency: b("Government agency", "جهة حكومية"), admin: b("Sila", "صلة") };
 const ICON: Record<Ws, LucideIcon> = { trade: Building2, broker: BriefcaseBusiness, customs: Landmark, agency: ClipboardCheck, admin: ShieldCheck };
 
@@ -163,7 +166,7 @@ function Seats() {
       <section key={x.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", me.seat === x.person && "border-sea-300")}>
         <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-5" strokeWidth={1.75} /></span>
         <h2 className="mt-4 text-[16px] font-semibold">{L(x.orgName)}</h2>
-        <p className="mb-5 mt-1 text-[13px] text-muted">{L(KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
+        <p className="mb-5 mt-1 text-[13px] text-muted">{L(x.ws === "trade" && x.role ? PARTY[x.role].name : KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
         {failed === x.person && <p role="alert" className="-mt-3 mb-3 text-[12.5px] text-bad">{invited ? (lang === "ar" ? "لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة." : "This invitation is no longer valid. Ask for a new one.") : (lang === "ar" ? "تعذّر الفتح. حاول مرة أخرى." : "It didn't open. Try again.")}</p>}
         <button disabled={!!busy} onClick={() => void open(x.person, x.ws, invited)} className={cx(invited ? btn.primary : btn.secondary, "mt-auto w-full justify-between")}>
           {invited ? (lang === "ar" ? "قبول الدعوة والفتح" : "Accept the invitation and open") : lang === "ar" ? "فتح" : "Open"}<ArrowRight className={cx("size-4 rtl:-scale-x-100", !invited && "text-faint")} />

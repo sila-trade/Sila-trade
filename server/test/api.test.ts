@@ -327,7 +327,9 @@ describe("invitations", () => {
     expect(me.seats.map((x: { org: string }) => x.org)).toEqual(["gulf"]);
     expect(me.invitations).toHaveLength(1);
     const inv = me.invitations[0];
-    expect(inv).toMatchObject({ org: "kgac", ws: "customs", invited: true });
+    expect(inv).toMatchObject({ org: "kgac", ws: "customs", invited: true, role: null });
+    // each seat says what its company is, not only the workspace it opens in
+    expect(me.seats[0]).toMatchObject({ org: "gulf", ws: "trade", role: "importer" });
     // the invitation is for her address only: someone else signed in can't take it
     const other = new Browser();
     await other.login("talal@kap.com.kw");
@@ -422,6 +424,35 @@ describe("request links", () => {
     expect(r.json()).toEqual({ sent: true });
     expect(await lastLink("sales@cmteak.example")).toMatch(/\/accept\/\?token=/);
   });
+  it("a party the file's eBL passes through registers from its link before it acts; on a file paid in advance it needn't", async () => {
+    const imp = new Browser();
+    await imp.login("talal@kap.com.kw");
+    const open = (exporter: string, payment: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment }]);
+    const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
+    const coo = { number: "TCC-26-0091", issuedIn: "TH", form: "general" };
+    // by sea on open account the bill is an eBL to the supplier's order: its link opens the file, and acts only once it registered
+    const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
+    const file = (await open(seller, "open")).json().result as string;
+    const s = new Browser();
+    s.link = await linkOf(file, seller);
+    expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
+    const refused = await s.cmd("submitDocument", [file, "COO", null, null, null, coo]);
+    expect([refused.statusCode, refused.json().error]).toEqual([403, "register_first"]);
+    // it writes to the buyer meanwhile, and registers: its contact sets the password from the e-mail
+    expect((await s.cmd("sendMessage", [(await imp.call("GET", "/api/state")).json().me.org, { en: "Registering now", ar: "نسجّل الآن" }, file])).statusCode).toBe(200);
+    // from its own address: account requests are limited per address, and the tests below make theirs from the default one
+    const office = new Browser(); office.ip = "203.0.113.31";
+    expect((await office.call("POST", "/api/auth/claim", { link: s.link, name: "Somchai Rattana" })).statusCode).toBe(200);
+    const accepted = await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("export@hatyai-rubber.example")), password: "hat-yai-rubber-2026-x" });
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    expect((await s.cmd("submitDocument", [file, "COO", null, null, null, coo])).json().changed).toBe(true);
+    // paid in advance the bill is a sea waybill: no title passes, and the supplier works from its link as it is
+    const cash = (await imp.cmd("inviteOrg", ["Songkhla Latex Co", "TH", "export@songkhla-latex.example", "exporter"])).json().result as string;
+    const paid = (await open(cash, "advance")).json().result as string;
+    const c = new Browser();
+    c.link = await linkOf(paid, cash);
+    expect((await c.cmd("submitDocument", [paid, "COO", null, null, null, { ...coo, number: "TCC-26-0092" }])).json().changed).toBe(true);
+  });
   it("a forwarder abroad finishes sign-up from its link and then signs in like anyone", async () => {
     const imp = new Browser();
     await imp.login("talal@kap.com.kw");
@@ -448,6 +479,8 @@ describe("request links", () => {
     expect(st.me.org).toBe(org);
     expect(st.state.orgs[org].member).toBe(true);
     expect(st.state.shipments.map((x: { id: string }) => x.id)).toContain(file);
+    // its seat says it is a forwarder, though it works in the same workspace as the importer
+    expect((await s.call("GET", "/api/auth/me")).json().seats).toEqual([expect.objectContaining({ org, ws: "trade", role: "forwarder" })]);
     expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else" })).json().error).toBe("already_claimed");
     expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
   });

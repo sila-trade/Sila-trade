@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { roleOf } from "@core/parties";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open } from "../auth/crypto";
@@ -52,7 +53,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
     "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
   const strictSeat = (org: Org) => org.kind === "customs" || org.kind === "operator";
-  const seatView = (s: { person: Person; org: Org }) => ({ person: s.person.id, name: s.person.name, org: s.org.id, orgName: s.org.short, ws: wsOfKind(s.org.kind), admin: !!s.person.admin, post: s.person.post ?? null, invited: !!s.person.invited });
+  // `role`: what the company is (a supplier, a forwarder, a line, a ship agent, a bank), beside the workspace it opens in
+  const seatView = (s: { person: Person; org: Org }) => ({ person: s.person.id, name: s.person.name, org: s.org.id, orgName: s.org.short, ws: wsOfKind(s.org.kind), role: roleOf(s.org) ?? null, admin: !!s.person.admin, post: s.person.post ?? null, invited: !!s.person.invited });
   const body = <T extends z.ZodType>(schema: T, req: FastifyRequest): z.infer<T> => {
     const p = schema.safeParse(req.body);
     if (!p.success) throw new HttpError(422, "invalid", p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
