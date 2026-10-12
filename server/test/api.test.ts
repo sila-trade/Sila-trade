@@ -316,6 +316,36 @@ describe("invitations", () => {
     expect(files.every((s) => s.customs.shared)).toBe(true);
     expect(new Set(files.map((s) => s.post)).size).toBeGreaterThan(1);
   });
+  it("someone already on Sila takes an invitation from inside it, and picks the seat", async () => {
+    const admin = new Browser();
+    await admin.login("mariam@sila.kw");
+    // Noor works at Gulf Horizon (her invitation above); customs adds her too, at her address as she wrote it
+    expect((await admin.cmd("addPersonAt", ["kgac", { name: "Noor Al-Rashed", email: "Noor@gulfhorizon.com.kw" }])).json().changed).toBe(true);
+    const noor = new Browser();
+    await noor.login("noor@gulfhorizon.com.kw", "harbour-lights-2026-x");
+    const me = (await noor.call("GET", "/api/auth/me")).json();
+    expect(me.seats.map((x: { org: string }) => x.org)).toEqual(["gulf"]);
+    expect(me.invitations).toHaveLength(1);
+    const inv = me.invitations[0];
+    expect(inv).toMatchObject({ org: "kgac", ws: "customs", invited: true });
+    // the invitation is for her address only: someone else signed in can't take it
+    const other = new Browser();
+    await other.login("talal@kap.com.kw");
+    expect((await other.call("GET", "/api/auth/me")).json().invitations).toEqual([]);
+    expect((await other.call("POST", "/api/auth/invitations/accept", { person: inv.person })).statusCode).toBe(410);
+    // she takes it: a second seat, in use once chosen, and the team no longer shows her as invited
+    expect((await noor.call("POST", "/api/auth/invitations/accept", { person: inv.person })).statusCode).toBe(200);
+    const after = (await noor.call("GET", "/api/auth/me")).json();
+    expect(after.seats.map((x: { org: string }) => x.org).sort()).toEqual(["gulf", "kgac"]);
+    expect(after.invitations).toEqual([]);
+    expect((await noor.call("POST", "/api/auth/seat", { person: inv.person })).statusCode).toBe(200);
+    const st = (await noor.call("GET", "/api/state")).json();
+    expect(st.viewer).toMatchObject({ ws: "customs" });
+    expect(st.state.people[inv.person].invited).toBeUndefined();
+    // and the e-mail's link is used up with it
+    expect((await new Browser().call("GET", `/api/auth/invite?token=${encodeURIComponent(tokenIn(await lastLink("noor@gulfhorizon.com.kw")))}`)).statusCode).toBe(410);
+    expect((await noor.call("POST", "/api/auth/invitations/accept", { person: inv.person })).statusCode).toBe(410);
+  });
 });
 
 describe("request links", () => {

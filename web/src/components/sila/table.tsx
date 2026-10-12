@@ -41,8 +41,9 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   const tx = useTx();
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<Stage | "all" | "archive">("all");
   const archived = (s: Shipment) => ARCHIVED.includes(stage(s));
+  // nothing open: the archive is what there is to see
+  const [tab, setTab] = useState<Stage | "all" | "archive">(() => (rows.length && rows.every(archived) ? "archive" : "all"));
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
     const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : stage(s) === tab;

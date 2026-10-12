@@ -125,6 +125,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
     [unread, tx(`new message${unread === 1 ? "" : "s"}`, unread === 1 ? "رسالة جديدة" : "رسائل جديدة"), "text-sea-600"],
   ];
   const shown = c.open.slice(0, 3);
+  const past = c.files.length - c.open.length;
   return (
     <Link href={`/broker/clients/?id=${c.id}`}
       className="group flex flex-col rounded-2xl border border-line bg-white shadow-card transition hover:border-sea-300 hover:shadow-raised">
@@ -133,6 +134,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
           <div className="flex min-w-0 text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>
           <div className="mt-0.5 text-[12.5px] text-muted">
             {c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${arOpenFiles(c.open.length)}`)}
+            {c.open.length === 0 && past > 0 && <> · {tx(`${past} past file${past === 1 ? "" : "s"}`, arN(past, ["ملف سابق واحد", "ملفان سابقان", "ملفات سابقة", "ملفاً سابقاً"]))}</>}
             {c.open.length > 0 && <> · {outstanding ? tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : tx("nothing outstanding", "لا شيء مطلوب")}</>}
           </div>
         </div>

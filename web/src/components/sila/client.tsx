@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
-import { POSTS } from "@/lib/sila/catalog";
+import { ARCHIVED, POSTS } from "@/lib/sila/catalog";
 import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
@@ -13,8 +13,8 @@ import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-/** A client's files declared (Sila's part done): folded away. */
-const DONE: Stage[] = ["declared"];
+/** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
+const DONE: Stage[] = ARCHIVED;
 const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
@@ -34,12 +34,12 @@ export function clientsOf(me: Me): Client[] {
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }
 
-/** A client's files: the open ones with what each still needs, and the released ones folded away. */
+/** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
   const tx = useTx();
-  const [showDone, setShowDone] = useState(false);
   const open = files.filter((s) => !DONE.includes(stage(s)));
   const done = files.filter((s) => DONE.includes(stage(s)));
+  const [showDone, setShowDone] = useState(open.length === 0);
   return (
     <>
       {open.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">{tx("No open files.", "لا ملفات مفتوحة.")}</p>}
@@ -49,7 +49,7 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
       {done.length > 0 && (
         <div className="border-t border-line">
           <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-[12.5px] font-medium text-muted hover:text-fg">
-            {tx(`Released · ${done.length}`, `أُفرج عنها · ${done.length}`)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
+            {tx(`Past files · ${done.length}`, `الملفات السابقة · ${done.length}`)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
           </button>
           {showDone && <ul className="divide-y divide-line border-t border-line">{done.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}</ul>}
         </div>

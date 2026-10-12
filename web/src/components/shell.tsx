@@ -67,6 +67,7 @@ const NAV: Record<Ws, Group[]> = {
   broker: [
     { items: [
       { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
+      { href: "/broker/files", label: b("All files", "كل الملفات"), icon: Files },
       { href: "/broker/requests", label: b("Requests", "الطلبات"), icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/broker/questions", label: b("Government questions", "أسئلة الجهات الحكومية"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
@@ -169,7 +170,8 @@ function Account({ me }: { me: Me }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
-  const seats = useSyncExternalStore(subscribeMe, () => currentMe()?.seats.length ?? 0, () => 0);
+  // the seats this account has, and those waiting for it: more than one, and the chooser is a step away
+  const seats = useSyncExternalStore(subscribeMe, () => (currentMe()?.seats.length ?? 0) + (currentMe()?.invitations?.length ?? 0), () => 0);
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };

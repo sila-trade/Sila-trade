@@ -9,6 +9,7 @@ import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idp
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
 import { emailChangeAfterReauth } from "../auth/email-change";
+import { invitationsFor } from "../auth/invitations";
 import { peekAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -185,8 +186,9 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
     await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
     reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
-    // one company: straight into its workspace; more: the chooser
-    const home = seats.length === 1 ? `/${wsOfKind(seats[0].org.kind) === "admin" ? "admin" : wsOfKind(seats[0].org.kind)}/` : "/workspaces/";
+    // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser
+    const waiting = (await invitationsFor(pool, user.email)).length > 0;
+    const home = seats.length === 1 && !waiting ? `/${wsOfKind(seats[0].org.kind) === "admin" ? "admin" : wsOfKind(seats[0].org.kind)}/` : "/workspaces/";
     return reply.redirect(!flow.return_to || flow.return_to === "/workspaces/" ? home : flow.return_to);
   });
 

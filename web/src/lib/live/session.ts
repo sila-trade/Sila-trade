@@ -16,6 +16,8 @@ export type Me = {
   /** the day's e-mail of what is new for them */
   mail?: { daily: boolean };
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
+  /** seats waiting for this address: an invitation taken here, as from its e-mail */
+  invitations?: Seat[];
 };
 
 let me: Me | null | undefined = undefined;
@@ -54,6 +56,11 @@ export const accountStepUrl = (step: "password" | "code" | "recovery" | "passkey
 export async function chooseSeat(person: string) {
   await api("POST", "/api/auth/seat", { person });
   await refreshMe();
+}
+/** Take an invitation waiting for this address: the seat joins the account, and is the one in use. */
+export async function acceptInvitation(person: string) {
+  await api("POST", "/api/auth/invitations/accept", { person });
+  await chooseSeat(person);
 }
 export async function signOut() {
   clearPreview();

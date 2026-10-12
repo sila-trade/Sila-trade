@@ -10,7 +10,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
   const d = s.declaration;
-  if (k === "declared") return { text: b("Declared · file it in MicroClear", "تم البيان · قدّمه في مايكروكلير"), tone: "mark" };
+  if (k === "declared") return d.tempNo
+    ? { text: b(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`), tone: "neutral" }
+    : { text: b("Approved · file it in MicroClear and record its number", "معتمد · قدّمه في مايكروكلير وسجّل رقمه"), tone: "mark" };
   if (k === "ready") {
     if (d.state === "draft") return { text: b("Approve the declaration", "اعتمد البيان"), tone: "ok" };
     if (d.state === "approved") return { text: b("Key into MicroClear, record the number", "أدخله في مايكروكلير وسجّل الرقم"), tone: "ok" };

@@ -8,6 +8,7 @@ import { open } from "../auth/crypto";
 import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
+import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
@@ -183,6 +184,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       // the day's e-mail of what is new for them (actions.ts sendDigests): on unless they turned it off
       mail: { daily: (seats.find((x) => x.person.id === s.person) ?? seats[0])?.person.daily !== false },
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
+      // seats waiting for this address (auth/invitations.ts): taken here as from the e-mail's link
+      invitations: u.email_verified_at ? (await invitationsFor(pool, u.email)).map(seatView) : [],
     };
   });
 
@@ -243,6 +246,20 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const seat = (await seatsOf(s.userId)).find((x) => x.person.id === b.person);
     if (!seat) throw new HttpError(403, "not_your_seat");
     await pool.query("update sessions set person = $2, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleFor(strictSeat(seat.org))]);
+    return { ok: true, seat: seatView(seat) };
+  });
+
+  /** An invitation waiting for the signed-in address, taken without its e-mail: the seat joins the account. */
+  route("POST", "/api/auth/invitations/accept", async (req) => {
+    const s = await sessionFor(req);
+    const b = body(z.object({ person: z.string().max(120) }), req);
+    const u = await userById(s.userId);
+    if (!u.email_verified_at) throw new HttpError(403, "email_not_verified");
+    const seat = (await invitationsFor(pool, u.email)).find((x) => x.person.id === b.person);
+    if (!seat) throw new HttpError(410, "invitation_expired");
+    await tx(pool, async (q) => { if (!(await takeInvitation(q, u.email, seat.person.id, u.id))) throw new HttpError(410, "invitation_expired"); });
+    // the team no longer shows them as invited
+    await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "joined", [], `joined:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
     return { ok: true, seat: seatView(seat) };
   });
 

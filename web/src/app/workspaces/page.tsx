@@ -12,7 +12,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { LIVE } from "@/lib/mode";
-import { chooseSeat, currentMe, ensureMe, subscribeMe } from "@/lib/live/session";
+import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe, type Seat } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
 
@@ -139,14 +139,37 @@ function Seats() {
   const { L, lang } = useT();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => { ensureMe(); }, []);
   useEffect(() => { if (me === null || (me && !me.mfa.done)) router.replace("/login/"); }, [me, router]);
   if (!me) return <main className="min-h-screen bg-ice" />;
-  const open = async (person: string, ws: Ws) => {
+  const invitations = me.invitations ?? [];
+  const open = async (person: string, ws: Ws, invited = false) => {
     setBusy(person);
-    await chooseSeat(person);
+    setFailed(null);
+    try {
+      await (invited ? acceptInvitation(person) : chooseSeat(person));
+    } catch {
+      setBusy(null);
+      setFailed(person);
+      return;
+    }
     resetLiveState();
     router.push(HOME[ws]);
+  };
+  const card = (x: Seat, invited: boolean) => {
+    const Icon = ICON[x.ws];
+    return (
+      <section key={x.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", me.seat === x.person && "border-sea-300")}>
+        <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-5" strokeWidth={1.75} /></span>
+        <h2 className="mt-4 text-[16px] font-semibold">{L(x.orgName)}</h2>
+        <p className="mb-5 mt-1 text-[13px] text-muted">{L(KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
+        {failed === x.person && <p role="alert" className="-mt-3 mb-3 text-[12.5px] text-bad">{invited ? (lang === "ar" ? "لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة." : "This invitation is no longer valid. Ask for a new one.") : (lang === "ar" ? "تعذّر الفتح. حاول مرة أخرى." : "It didn't open. Try again.")}</p>}
+        <button disabled={!!busy} onClick={() => void open(x.person, x.ws, invited)} className={cx(invited ? btn.primary : btn.secondary, "mt-auto w-full justify-between")}>
+          {invited ? (lang === "ar" ? "قبول الدعوة والفتح" : "Accept the invitation and open") : lang === "ar" ? "فتح" : "Open"}<ArrowRight className={cx("size-4 rtl:-scale-x-100", !invited && "text-faint")} />
+        </button>
+      </section>
+    );
   };
   return (
     <main className="min-h-screen bg-ice text-fg">
@@ -164,24 +187,16 @@ function Seats() {
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر الجهة" : "Choose where to work"}</h1>
-        {me.seats.length === 0 ? (
+        {me.seats.length > 0 ? (
+          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.seats.map((x) => card(x, false))}</div>
+        ) : !invitations.length && (
           <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابك ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link></p>
-        ) : (
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {me.seats.map((x) => {
-              const Icon = ICON[x.ws];
-              return (
-                <section key={x.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", me.seat === x.person && "border-sea-300")}>
-                  <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-5" strokeWidth={1.75} /></span>
-                  <h2 className="mt-4 text-[16px] font-semibold">{L(x.orgName)}</h2>
-                  <p className="mb-5 mt-1 text-[13px] text-muted">{L(KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
-                  <button disabled={!!busy} onClick={() => void open(x.person, x.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
-                    {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
-                  </button>
-                </section>
-              );
-            })}
-          </div>
+        )}
+        {invitations.length > 0 && (
+          <>
+            <h2 className={cx("text-[16px] font-semibold", me.seats.length ? "mt-10" : "mt-8")}>{lang === "ar" ? "دعوات بانتظارك" : "Invitations waiting for you"}<span className="ms-2 font-normal tabular-nums text-faint">{invitations.length}</span></h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{invitations.map((x) => card(x, true))}</div>
+          </>
         )}
       </div>
     </main>
