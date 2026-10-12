@@ -17,13 +17,13 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const link = async (url) => { await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "admin", org: "sila", person: "p-mariam", exp: Date.now() + 36e5 }))); await p.goto(base + url); await p.reload(); await p.waitForTimeout(900); };
   const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
   const sign = async () => { const d = p.getByRole("dialog", { name: "Review and sign" }); await d.locator("input[type=checkbox]").check(); await d.locator("button").last().click(); await p.waitForTimeout(3300); };
-  const newFile = async (payment, forwarder) => {
+  const newFile = async (payment, forwarder, bill) => {
     await as("trade", "gulf", "p-fatima", "/trade/new/");
     await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await transport(p, "Ningbo", { payment, forwarder });
+    await transport(p, "Ningbo", { payment, forwarder, bill });
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];
@@ -31,8 +31,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
   try {
 
-  // 1. open account, with a forwarder: it issues a house bill as an eBL
-  const f1 = await newFile(/Pay later/, "Al-Wafra Logistics");
+  // 1. open account, with a forwarder, an eBL agreed: it issues a house bill as an eBL
+  const f1 = await newFile(/Pay later/, "Al-Wafra Logistics", /^Electronic bill of lading/);
   let s = await st();
   const fw = s.requests.find((r) => r.shipment === f1.id && r.to === "wafra");
   const sup = s.requests.find((r) => r.shipment === f1.id && r.to === "ningbo");
@@ -41,10 +41,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: /Fill in the form/ }).click(); await p.waitForTimeout(500);
   s = await st();
   let bl = s.shipments.find((x) => x.id === f1.id).bl;
-  ok(bl && bl.issuer === "wafra" && bl.house && bl.shipper === "ningbo" && bl.consignee === "gulf" && bl.toOrder && bl.kind === "ebl", "draft pre-filled from the file: house bill, to order, eBL suggested");
+  ok(bl && bl.issuer === "wafra" && bl.house && bl.shipper === "ningbo" && bl.consignee === "gulf" && bl.toOrder && bl.kind === "ebl", "draft pre-filled from the file: house bill, to order, the eBL agreed");
   ok(await p.getByRole("button", { name: /Send to Ningbo/ }).isDisabled(), "can't send before the vessel and voyage are in");
   // the booking's facts the file didn't have: the date the goods go on board
   await p.fill("#bl-onboard", new Date(Date.now()).toISOString().slice(0, 10));
+  // the port of loading, from UN/LOCODE's list (the bill must state it, Art. 176(3)); FOB named no place here
+  await p.fill("#bl-pol", "Ningbo"); await p.locator("ul[aria-label] button").first().click(); await p.waitForTimeout(150);
   await p.fill("#bl-vessel", "Gulf Pearl"); await p.fill("#bl-voyage", "GP214E"); await p.fill("#bl-p0", "120"); await p.fill("#bl-w0", "1850"); await p.fill("#bl-m0", "9.6");
   await p.screenshot({ path: "bl/1-editor.png", fullPage: true });
   await p.getByRole("button", { name: /Send to Ningbo/ }).click(); await p.waitForTimeout(500);
@@ -71,7 +73,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   s = await st(); ok(s.shipments.find((x) => x.id === f1.id).bl.state === "approved", "supplier approved the draft");
   // the forwarder issues the eBL
   await link(`/request/bl/?t=${fw.token}`);
-  ok(await p.getByText("Issue it", { exact: true }).isVisible() && await p.getByText(/Suggested for goods paid on open account/).isVisible(), "issue panel with the suggestion");
+  ok(await p.getByText("Issue it", { exact: true }).isVisible() && await p.getByText(/The form the buyer and seller agreed/).isVisible() && await p.locator("input[name=bl-kind]").count() === 1, "issue panel: the one form the file asks for");
   ok(await p.getByRole("button", { name: "Sign and issue" }).isDisabled(), "eBL needs Sila's eBL terms accepted");
   await p.getByText("We accept Sila's eBL terms", { exact: false }).click();
   await p.screenshot({ path: "bl/3-issue.png", fullPage: true });
@@ -84,7 +86,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await link(`/request/?t=${sup.token}`);
   ok(await p.getByRole("heading", { name: "You hold the eBL for this shipment" }).isVisible(), "supplier holds the eBL");
   if (await p.getByText("We accept Sila's eBL terms", { exact: false }).count()) await p.getByText("We accept Sila's eBL terms", { exact: false }).click();
-  await p.getByRole("button", { name: /Transfer to Gulf Horizon/ }).click(); await p.waitForTimeout(300); await sign();
+  await p.getByRole("button", { name: /(Transfer|Endorse) to Gulf Horizon/ }).click(); await p.waitForTimeout(300); await sign();
   s = await st(); doc = s.docs[s.shipments.find((x) => x.id === f1.id).bl.doc];
   ok(doc.ebl.holder === "gulf" && doc.ebl.steps.map((x) => x.kind).join(">") === "issued>endorsed", "endorsed to the buyer, who now holds title");
   // the buyer asks for an amendment; the forwarder reissues
@@ -106,8 +108,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   s = await st(); f = s.shipments.find((x) => x.id === f1.id); doc = s.docs[f.bl.doc];
   ok(f.bl.version === 2 && doc.version === 2 && doc.ebl.steps.some((x) => x.kind === "amended") && doc.ebl.holder === "gulf", "reissued as version 2, the holder unchanged");
 
-  // 2. paid in advance: a sea waybill is suggested; without a forwarder the supplier names the line
-  const f2 = await newFile(/Paid in advance/);
+  // 2. paid in advance, a sea waybill agreed; without a forwarder the supplier names the line
+  const f2 = await newFile(/Paid in advance/, undefined, /^Sea waybill/);
   s = await st();
   const sup2 = s.requests.find((r) => r.shipment === f2.id && r.to === "ningbo");
   await link(`/request/?t=${sup2.token}`);
@@ -122,7 +124,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.goto(base + `/request/bl/?t=${lineReq.token}`); await p.waitForTimeout(600);
   await p.getByRole("button", { name: /Use an example/ }).click(); await p.waitForTimeout(1800);
   s = await st(); f = s.shipments.find((x) => x.id === f2.id);
-  ok(f.bl && f.bl.source === "pdf" && !f.bl.house && f.bl.kind === "swb" && !f.bl.toOrder, "started from the line's PDF; sea waybill suggested for goods paid in advance");
+  ok(f.bl && f.bl.source === "pdf" && !f.bl.house && f.bl.kind === "swb" && !f.bl.toOrder, "started from the line's PDF; the sea waybill agreed");
   ok(f.bl.containers.length > 0 && /^MSKU/.test(f.bl.containers[0].no), "a full container from the file, with a seal");
 
   // phone, Arabic

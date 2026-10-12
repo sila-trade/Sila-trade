@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.screenshot({ path: `${OUT}/goods-short.png`, fullPage: true });
   await p.getByRole("button", { name: /0804\.10\.29/ }).click(); await p.waitForTimeout(300);
   const body2 = await p.locator("main").innerText();
-  ok(/released by .*PAFN.*PAAF \(plant resources\)/i.test(body2), "picked line shows its releases");
+  ok(/released by .*(PAFN|Food and Nutrition).*(PAAF|Agricultur)/i.test(body2), "picked line shows its releases");
   ok(/free of duty/.test(body2), "dates are free of duty");
   ok(!(await p.getByRole("button", { name: "Continue" }).isDisabled()), "continue enabled with a 12-digit line");
   const side = await p.locator("aside, .xl\\:sticky").first().innerText().catch(() => "");

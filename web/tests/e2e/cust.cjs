@@ -34,10 +34,12 @@ fs.mkdirSync("cust", { recursive: true });
   await as("customs", "kgac", "p-fahad", "/customs/");
   ok(await p.getByRole("heading", { name: "Pre-arrival" }).isVisible(), "the pre-arrival desk");
   ok(await p.getByRole("combobox").filter({ has: p.locator("option", { hasText: /^Shuwaikh Port/ }) }).inputValue() === "shuwaikh", "the location opens on the head's own post");
-  ok(await p.getByRole("tab", { name: /To review/ }).isVisible() && await p.getByRole("tab", { name: /Reviewed/ }).isVisible() && await p.getByRole("tab", { name: /Declared/ }).isVisible(), "tabs: to review, reviewed, declared");
+  ok(await p.getByRole("tab", { name: /^All/ }).isVisible() && await p.getByRole("tab", { name: /Look closely/ }).isVisible() && await p.getByRole("tab", { name: /Reviewed/ }).isVisible(), "tabs: all, then by what to do (look closely first), reviewed");
   const ids = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => as.map((a) => a.getAttribute("href").split("id=")[1]));
   ok(ids.indexOf("SF-26-0416") >= 0 && ids.indexOf("SF-26-0416") < ids.indexOf("SF-26-0415"), "within the week, the reused invoice comes before the tyres (look closely first)");
-  ok(await p.locator("main a[href*='SF-26-0416']").getByText(/Look closely/).isVisible(), "0416 row: Look closely");
+  await p.getByRole("tab", { name: /Look closely/ }).click(); await p.waitForTimeout(400);
+  ok((await p.locator("main a[href*='/customs/pack/']").first().getAttribute("href")).includes("SF-26-0416"), "Look closely: the reused invoice first");
+  await p.getByRole("tab", { name: /^All/ }).click(); await p.waitForTimeout(300);
   await p.screenshot({ path: "cust/1-head-arrivals.png", fullPage: true });
 
   // 2. the pack: signals, and the declaration from what the broker recorded
@@ -57,8 +59,7 @@ fs.mkdirSync("cust", { recursive: true });
 
   // 3. the customs home: look at first
   await p.goto(base + "/customs/"); await p.waitForTimeout(900);
-  const first = p.locator("main").getByRole("heading", { name: "Look at first" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
-  ok(await first.isVisible() && (await first.locator("a").first().textContent()).includes("SF-26-0416"), "home: the reused invoice is first to look at");
+  ok((await p.locator("main a[href*='/customs/pack/']").first().getAttribute("href")).includes("SF-26-0416"), "home: the desk opens on all files, the reused invoice first");
 
   // 4. the head's post settings: notice and rules
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
@@ -124,7 +125,7 @@ fs.mkdirSync("cust", { recursive: true });
 
   // 7. the all-posts desk and the brief
   await as("customs", "kgac", "p-noura", "/customs/arrivals/");
-  ok(await p.getByRole("heading", { name: "Arrivals at every post" }).isVisible(), "pre-arrival desk sees every post");
+  ok(await p.getByRole("combobox").first().inputValue() === "all", "pre-arrival desk sees every post");
   await as("customs", "kgac", "p-fahad", "/customs/brief/");
   ok(await p.getByRole("heading", { name: "Summary" }).isVisible() && !(await p.getByRole("heading", { name: "Signals on the files" }).isVisible()), "brief: opens on its overview");
   await p.emulateMedia({ media: "print" });
