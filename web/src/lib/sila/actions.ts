@@ -1150,17 +1150,21 @@ export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, a
  * documents (UCP 600, Art. 6, 12), or its remitting bank for a collection (URC 522, Art. 3). Only a bank verified on
  * Sila takes part in an eBL's title.
  */
-export function nameSellerBank(st: State, a: Actor, shipId: string, bank: string) {
+export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string | NewParty) {
   const s = ship(st, shipId);
   need(canNameSellerBank(st, s, a), "not_seller", "Only the seller names its bank, on a file paid through the banks", "لا يسمّي بنكه إلا البائع، في ملف يُدفع عبر البنوك");
-  need(st.orgs[bank]?.kind === "bank" && !st.orgs[bank].removed, "not_a_bank", "Pick a bank on Sila", "اختر بنكاً في صلة");
+  need(typeof pick !== "string" || (st.orgs[pick]?.kind === "bank" && !st.orgs[pick].removed), "not_a_bank", "Pick a bank on Sila, or name yours by its trade finance e-mail", "اختر بنكاً في صلة، أو سمِّ بنككم ببريد تمويل التجارة لديه");
+  need(typeof pick === "string" || (!!pick.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pick.email.trim()) && !!pick.country), "no_bank", "Give the bank's name, country and trade finance e-mail", "أدخل اسم البنك وبلده وبريد تمويل التجارة لديه");
+  // a bank not on Sila yet joins from the link Sila sends it: it takes the eBL once Sila has verified it
+  const bank = named(st, pick, "bank");
   need(bank !== s.bank, "same_bank", "That is the buyer's bank on this file", "هذا بنك المشتري في هذا الملف");
-  need(st.orgs[bank].verified === "verified", "not_verified", "Sila hasn't verified that bank yet", "لم توثّق صلة هذا البنك بعد");
   if (s.sellerBank === bank) return;
   // once its bank took the eBL, the seller changes bank only after the bill came back to it
   const ebl = s.docs.map((id) => st.docs[id]?.ebl).find((e) => e?.state === "active");
   need(!ebl || ebl.holder === s.exporter || !ebl.steps.some((x) => x.kind === "endorsed" && x.to === s.sellerBank), "already_holding", "Your bank already took the eBL", "تسلّم بنككم البوليصة بالفعل");
   s.sellerBank = bank;
+  // its link to the file, from the seller: where it sees the eBL come to it and passes it on
+  spaceFor(st, s, a.org, bank);
   const role = s.payment === "lc" ? b("the bank the credit nominates", "البنك الذي يسمّيه الاعتماد") : b("the remitting bank", "البنك المحوِّل");
   addEvent(s, now(), b(`${orgName(st, a.org).en} named ${orgName(st, bank).en} as ${role.en}`, `سمّت ${orgName(st, a.org).ar} ${orgName(st, bank).ar} ${role.ar}`), nameOf(st, a), "banks");
   notify(st, "trade", bank, b(`${orgName(st, a.org).en} names you as ${role.en} · ${s.id}`, `${orgName(st, a.org).ar} تسمّيكم ${role.ar} · ${s.id}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });

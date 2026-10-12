@@ -120,17 +120,26 @@ describe("a straight bill", () => {
 });
 
 describe("the seller's bank", () => {
-  it("is a bank verified on Sila, not the buyer's bank, and changes only before it takes the bill", () => {
+  it("is a bank, not the buyer's bank, and changes only before it takes the bill", () => {
     expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "qibla")).toThrow(/buyer's bank/);
     expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "pearl")).toThrow(/Pick a bank/);
     expect(() => COMMANDS.nameSellerBank(st, imp, FILE, "krung")).toThrow(/Only the seller/);
-    st.orgs.krung.verified = "pending";
-    expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "krung")).toThrow(/verified/);
-    st.orgs.krung.verified = "verified";
     COMMANDS.nameSellerBank(st, seller, FILE, "krung");
     pass(seller, "krung");
     st.orgs.other = { ...st.orgs.krung, id: "other" };
     expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "other")).toThrow(/already took/);
+  });
+
+  it("a bank not on Sila is named by its e-mail: it gets its link to the file, and takes the eBL once verified", () => {
+    COMMANDS.nameSellerBank(st, seller, FILE, { name: "Kasikorn Trade Finance", country: "TH", email: "tf@kasikorn.example" });
+    const id = file().sellerBank!;
+    expect(st.orgs[id]).toMatchObject({ kind: "bank", country: "TH", verified: "unverified", member: false });
+    expect(st.requests.some((r) => r.shipment === FILE && r.to === id && r.from === "siam" && r.state === "open")).toBe(true);
+    expect(() => pass(seller, id)).toThrow(/verified/);
+    // the same e-mail is the same bank
+    file().sellerBank = undefined;
+    COMMANDS.nameSellerBank(st, seller, FILE, { name: "KTF", country: "TH", email: "TF@kasikorn.example" });
+    expect(file().sellerBank).toBe(id);
   });
 
   it("an unverified party takes no title", () => {

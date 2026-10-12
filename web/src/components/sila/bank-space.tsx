@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { BANK_DOCS } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -214,27 +214,46 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
 
 /**
  * The seller's own bank on a file paid through the banks: the bank its credit nominates to take the documents, or its
- * remitting bank for a collection. Picked from the banks verified on Sila: the eBL passes to it with the documents.
+ * remitting bank for a collection. Picked from the banks on Sila, or named by its trade finance e-mail: Sila sends it
+ * its link to the file, and the eBL passes to it once Sila has verified it.
  */
 export function SellerBankCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const [pick, setPick] = useState("");
+  const [other, setOther] = useState({ name: "", country: "", email: "" });
   if (me.org.id !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return null;
-  const banks = Object.values(me.st.orgs).filter((o) => o.kind === "bank" && o.member && o.verified === "verified" && !o.removed && o.id !== s.bank);
+  const banks = Object.values(me.st.orgs).filter((o) => o.kind === "bank" && o.verified === "verified" && !o.removed && o.id !== s.bank);
   const role = s.payment === "lc" ? tx("The bank your credit nominates to take the documents", "البنك الذي يسمّيه اعتمادكم لتسلّم المستندات") : tx("Your remitting bank, which sends the documents for collection", "بنككم المحوِّل الذي يرسل المستندات للتحصيل");
+  const named = s.sellerBank ? me.st.orgs[s.sellerBank] : undefined;
+  const ok = pick === "__new" ? !!other.name.trim() && !!other.country && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(other.email.trim()) : !!pick;
+  const countries = Object.entries(COUNTRY).sort((x, y) => L(x[1]).localeCompare(L(y[1])));
   return (
     <Card className="mt-6">
       <CardHeader title={tx("Your bank", "بنككم")} sub={role} />
       <div className="space-y-2 px-5 py-4 text-[13px]">
-        {s.sellerBank ? <p><span className="font-medium">{L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}</span></p>
-          : banks.length ? <>
-            <select aria-label={tx("Your bank", "بنككم")} value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
-              <option value="">{tx("Pick your bank", "اختر بنككم")}</option>
-              {banks.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}
-            </select>
-            <button disabled={!pick} onClick={() => nameSellerBank(me.actor, s.id, pick)} className={btn.primary}>{tx("Name this bank", "سمّوا هذا البنك")}</button>
-          </> : <p className="text-muted">{tx("No bank is verified on Sila yet. Your bank registers on Sila to take the eBL with the documents.", "لا يوجد بنك موثّق في صلة بعد. يسجّل بنككم في صلة ليتسلّم البوليصة مع المستندات.")}</p>}
+        {named ? <>
+          <p className="font-medium">{L(named.name)}</p>
+          {named.verified !== "verified" && <p className="text-[12px] text-muted">{tx("Sila sent it its link. The eBL passes to it once Sila has verified it.", "أرسلت صلة إليه رابطه. تنتقل إليه البوليصة الإلكترونية بعد أن توثّقه صلة.")}</p>}
+        </> : <>
+          <select aria-label={tx("Your bank", "بنككم")} value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+            <option value="">{tx("Pick your bank", "اختر بنككم")}</option>
+            {banks.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}
+            <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+          </select>
+          {pick === "__new" && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div><label htmlFor="sb-name" className={label}>{tx("Bank", "البنك")}</label><input id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
+              <div><label htmlFor="sb-country" className={label}>{tx("Country", "البلد")}</label>
+                <select id="sb-country" value={other.country} onChange={(e) => setOther({ ...other, country: e.target.value })} className={field}>
+                  <option value="" />
+                  {countries.map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
+                </select></div>
+              <div><label htmlFor="sb-email" className={label}>{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            </div>
+          )}
+          <button disabled={!ok} onClick={() => nameSellerBank(me.actor, s.id, pick === "__new" ? { name: other.name.trim(), country: other.country, email: other.email.trim() } : pick)} className={btn.primary}>{tx("Name this bank", "سمّوا هذا البنك")}</button>
+        </>}
       </div>
     </Card>
   );

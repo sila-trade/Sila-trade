@@ -157,7 +157,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   endorseEbl: spec(t(id, id, z.boolean().optional()), onFile, { link: true }),
   // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
   transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
-  nameSellerBank: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
+  nameSellerBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { link: true, ws: ["trade"] }),
   surrenderEbl: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   eblToPaper: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   askAmendment: spec(t(id, text(1000)), onFile, { ws: ["trade", "broker"] }),

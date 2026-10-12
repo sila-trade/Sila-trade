@@ -32,11 +32,15 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const ready = (id: string) => eblReady(me.st, id);
   const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim());
   const close = () => { setPick(null); setRef(""); setNote(""); };
+  // a step that asks nothing more (no reference, no reasons) goes straight to the signature
+  const plain = (x: TitleStep) => !x.ref && x.kind !== "return";
+  const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   return (
     <div className="space-y-2">
-      {!pick ? next.map((x) => (
+      {!pick && !me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
+      {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
-          <button onClick={() => setPick(x)} className={cx(x.expected || x.kind === "return" ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+          <button disabled={plain(x) && (!terms || !ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(x.expected || x.kind === "return" ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
             {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
           </button>
@@ -57,7 +61,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
         </div>
       )}
       {pick && (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "transferEbl", subject: s.id }}
+        <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "transferEbl", subject: s.id }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },

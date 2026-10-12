@@ -34,7 +34,7 @@ import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { creditOf } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
-import { bankSpace, viewFor } from "@/lib/sila/view";
+import { bankSpace, docsOn, viewFor } from "@/lib/sila/view";
 import { inSandbox } from "@/lib/sila/env";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
@@ -96,7 +96,9 @@ function Inner() {
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
   // a bank the goods are consigned to still releases them after its space closed
-  if (bank && !space && !(s.bankHold?.bank === org.id && !s.bankHold.released)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
+  // and a bank holding the file's eBL still passes it on
+  const holdsEbl = docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === org.id);
+  if (bank && !space && !holdsEbl && !(s.bankHold?.bank === org.id && !s.bankHold.released)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
@@ -138,7 +140,7 @@ function Inner() {
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {bank ? <>{tx(`The documents sent to you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المرسلة إليكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}. It goes straight into the shipment file.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"}. يدخل مباشرة في ملف الشحنة.`)
@@ -170,7 +172,7 @@ function Inner() {
         </Card>
       )}
       {org.id === s.exporter && <SellerBankCard s={s} me={me} />}
-      {org.id === s.exporter && <EblHeld s={s} me={me} />}
+      <EblHeld s={s} me={me} />
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
       {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
       {(!bank || items.length > 0) && <Card className="mt-6">
@@ -235,8 +237,9 @@ function Inner() {
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} onLink />}
 
-      {/* a supplier works from its links: no account is offered to it */}
-      {!org.member && !bank && org.id !== s.exporter && <Card className="mt-6 p-6">
+      {/* a supplier works from its links: no account is offered to it. A bank may hold eBLs across many files: it may
+          work from an account, where its bills of lading are in one place */}
+      {!org.member && org.id !== s.exporter && <Card className="mt-6 p-6">
         {claimed && LIVE ? (
           // the account is made from the e-mail, which proves the company's mailbox; holding this link doesn't
           <div className="flex items-start gap-3"><Mail className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted">{tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)}</p></div></div>
@@ -481,21 +484,34 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The supplier holds the eBL: it passes title on, to the buyer once paid, or to the bank on a file paid through the banks. */
+/**
+ * The eBL on a link: the supplier passes title on, to the buyer once paid or to the bank on a file paid through the
+ * banks; a bank on the file passes it on or returns it under its own reference, and sees where it is meanwhile.
+ */
 function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
   if (!doc?.ebl) return null;
-  const buyer = L(me.st.orgs[s.importer].short);
-  const held = doc.ebl.holder === me.org.id && doc.ebl.state === "active";
+  const e = doc.ebl, org = me.org.id;
+  const bank = me.org.kind === "bank";
+  const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
+  if (org !== s.exporter && !named && !e.steps.some((x) => x.to === org || x.by === org)) return null;
+  const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
+  const held = e.holder === org && e.state === "active";
+  const had = e.steps.some((x) => x.to === org);
   const banks = s.payment === "lc" || s.payment === "cad";
+  const sub = held
+    ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference: title passes the moment you sign.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم: تنتقل الملكية لحظة توقيعكم.")
+      : banks ? tx("Pass it to the bank for the documents: title passes the moment you sign.", "انقلوها إلى البنك مع المستندات: تنتقل الملكية لحظة توقيعكم.")
+      : tx(`Transfer it to ${name(s.importer)} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${name(s.importer)} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`)
+    : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
+    : had || org === s.exporter ? tx(`Transferred to ${name(e.holder)}.`, `نُقلت إلى ${name(e.holder)}.`)
+    : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card className={cx("mt-6", held && "border-sea-300")}>
-      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")}
-        sub={held ? (banks ? tx("Pass it to the bank for the documents: title passes the moment you sign.", "انقلوها إلى البنك مع المستندات: تنتقل الملكية لحظة توقيعكم.") : tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${buyer} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`))
-          : tx(`Transferred to ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`, `نُقلت إلى ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`)} />
+      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
     </Card>
   );
