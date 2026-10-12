@@ -39,7 +39,7 @@ stage("rice", async (k) => {
   // ---------------------------------------------------------------- the forwarder signs up from its link; the supplier works from its own; Sila checks both
   const sp = await k.page(f.supplier.email); sp.link = o.supTok;
   await go(sp, `/request/?t=${o.supTok}`);
-  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
+  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
   const fw = await F.claim(o.fwdTok, f.forwarder, { title: "Certificate of incorporation", number: f.forwarder.reg, date: day(-2200), issuer: "Registrar of Companies, Mumbai", place: "Ministry of Corporate Affairs, India", activity: "freight forwarding" });
   // the supplier verifies its company once, from its link: its extract, who signs, the account its invoices are paid to
   ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Registrar of Companies, Delhi and Haryana", issued: day(-30),

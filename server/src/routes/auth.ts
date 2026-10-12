@@ -430,9 +430,6 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     // only a company that works from links can ask: never customs, an agency, Sila or a brokerage (they register)
     if (!org || !CLAIMABLE.has(org.kind)) throw new HttpError(409, "not_claimable");
     if (org.member) throw new HttpError(409, "already_claimed");
-    // a supplier works from its links (it sends, signs and, verified, holds an eBL there): Sila opens no account for it
-    const exporter = (await pool.query<{ exporter: string | null }>("select data->>'exporter' as exporter from shipments where id = $1", [request.data.shipment])).rows[0]?.exporter;
-    if (exporter === org.id) throw new HttpError(409, "supplier_by_link");
     const people = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [request.data.to]);
     const contact = people.rows[0];
     if (!contact?.data.email) throw new HttpError(409, "no_contact");

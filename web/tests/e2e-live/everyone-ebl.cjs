@@ -66,11 +66,11 @@ let t;
     p.link = viaLink;
     return p;
   };
-  // a supplier gets no account: it works from its link, where it signs with its name (and, for the eBL's title, a code
+  // a supplier may work from an account; here it works from its link, where it signs with its name (and, for the eBL's title, a code
   // Sila e-mails it)
   const sp = await page("the supplier"); sp.link = tok(sup);
   await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
-  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
+  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
   // the supplier gives what Sila verifies a supplier on, from its link: its extract, who signs for it, and the account
   // it is paid to with its bank's letter, signed; then Sila's reviewer decides each application

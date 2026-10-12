@@ -410,7 +410,7 @@ describe("request links", () => {
     other.ip = "203.0.113.8"; other.link = "t-0412";
     expect((await other.call("GET", "/api/state")).statusCode).toBe(200);
   });
-  it("a supplier works from its link: Sila opens no account for it", async () => {
+  it("a supplier may work from an account too: asking for it e-mails the company's contact, as any party's", async () => {
     const imp = new Browser();
     await imp.login("talal@kap.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Chiang Mai Teak Co", "TH", "sales@cmteak.example", "exporter"])).json().result as string;
@@ -418,9 +418,9 @@ describe("request links", () => {
     expect(made.statusCode, made.body).toBe(200);
     const link = ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === made.json().result && r.to === org)!.token;
     const r = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak" });
-    expect(r.statusCode).toBe(409);
-    expect(r.json().error).toBe("supplier_by_link");
-    expect(await lastLink("sales@cmteak.example").catch(() => null)).toBeFalsy();
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toEqual({ sent: true });
+    expect(await lastLink("sales@cmteak.example")).toMatch(/\/accept\/\?token=/);
   });
   it("a forwarder abroad finishes sign-up from its link and then signs in like anyone", async () => {
     const imp = new Browser();

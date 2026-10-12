@@ -34,10 +34,10 @@ stage("breakers", async (k) => {
   ok(!!s0, "the client sees the file its broker opened");
   ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the codes bring in the KUCAS inspection report; PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
-  // ---------------------------------------------------------------- the supplier, verified from its link (a supplier gets no account)
+  // ---------------------------------------------------------------- the supplier, verified from its link (an account is optional; it stays on the link)
   const sp = await k.page(f.supplier.email); sp.link = o.supTok;
   await go(sp, `/request/?t=${o.supTok}`);
-  ok(!(await sp.getByRole("button", { name: "Create my account" }).count()), "the supplier's link offers it no account");
+  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
   ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
     signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account from its link, signed`);
   await k.verifyApp(adm, f.supplier.name, `Handelsregister Köln ${f.supplier.reg}: GmbH, active, manufacture of electrical installation equipment`, "maker");
