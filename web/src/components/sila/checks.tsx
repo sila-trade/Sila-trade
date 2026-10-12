@@ -1,4 +1,5 @@
 "use client";
+import { atCustoms } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
@@ -143,7 +144,7 @@ function otherFile(st: State, s: Shipment) {
 /** Where the viewer could open a file, if they may see it at all (need to know: a party to it, or customs once it's sent in). */
 function hrefFor(o: Shipment, me?: Me) {
   if (!me) return undefined;
-  if (me.ws === "customs") return o.customs.shared ? `/customs/pack/?id=${o.id}` : undefined;
+  if (me.ws === "customs") return atCustoms(o) ? `/customs/pack/?id=${o.id}` : undefined;
   if (me.ws === "broker") return o.broker === me.org.id ? `/broker/file/?id=${o.id}` : undefined;
   if (me.ws === "trade") return [o.importer, o.exporter, o.forwarder].includes(me.org.id) ? `/trade/shipment/?id=${o.id}` : undefined;
   return undefined;

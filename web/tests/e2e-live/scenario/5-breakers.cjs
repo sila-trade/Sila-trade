@@ -37,9 +37,10 @@ stage("breakers", async (k) => {
   // ---------------------------------------------------------------- the supplier, verified from its link (an account is optional; it stays on the link)
   const sp = await k.page(f.supplier.email); sp.link = o.supTok;
   await go(sp, `/request/?t=${o.supTok}`);
-  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "the supplier's link offers it an account, optional: it works from the link here");
   ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
     signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account from its link, signed`);
+  await go(sp, `/request/?t=${o.supTok}`);
+  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "once its verification is given, the supplier's link offers it an account in the same card, optional: it works from the link here");
   await k.verifyApp(adm, f.supplier.name, `Handelsregister Köln ${f.supplier.reg}: GmbH, active, manufacture of electrical installation equipment`, "maker");
   const ver = await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified" && st.orgs[o.sup?.id]?.activity === "maker");
   ok(ver.orgs[o.sup?.id]?.verified === "verified" && ver.orgs[o.sup?.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");

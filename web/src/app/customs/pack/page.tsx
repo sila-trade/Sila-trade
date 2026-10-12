@@ -1,4 +1,5 @@
 "use client";
+import { atCustoms } from "@/lib/sila/policy";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
@@ -42,7 +43,7 @@ function Inner() {
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
   const { tab, go: pick, bar } = useHashTab(TABS);
-  const s = me?.st.shipments.find((x) => x.id === id && x.customs.shared);
+  const s = me?.st.shipments.find((x) => x.id === id && atCustoms(x));
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
@@ -133,7 +134,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const now = useNow();
   const { done, total } = progress(s);
-  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
+  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
   const left = s.eta ? Math.round((new Date(s.eta).getTime() - now) / 86_400_000) : undefined;
   const rows: [string, React.ReactNode][] = [
     [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${left >= 0 ? rel(s.eta, lang, now) : tx("arrived", "وصل")}`}</>],

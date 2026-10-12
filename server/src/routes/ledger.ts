@@ -68,7 +68,7 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   async function seesFile(v: Viewer, id: string) {
     if (v.kind === "seat" && v.ws === "admin") return true;
     if (v.kind === "link") return v.shipment === id;
-    const where = v.ws === "customs" ? "shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "$2 = any(agency_orgs) and shared" : "$2 = any(parties)";
+    const where = v.ws === "customs" ? "shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "$2 = any(agency_orgs)" : "$2 = any(parties)";
     return !!(await pool.query(`select 1 from shipments where id = $1 and ${where}`, [id, v.ws === "customs" ? v.post ?? null : v.org])).rowCount;
   }
 

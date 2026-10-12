@@ -1,4 +1,5 @@
 import { type Bi } from "../i18n";
+import { atCustoms } from "./policy";
 import { DAY, docOf, stage } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
@@ -63,7 +64,7 @@ export type BriefFigures = {
 /** The brief's figures over the files given (shared with the post), as they stand now. */
 export function briefOf(st: State, files: Shipment[], now: number): BriefFigures {
   // the notice customs had: from sharing to the arrival date, on the files whose arrival date is known
-  const notice = files.filter((s) => !!s.eta).map((s) => (new Date(s.eta!).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
+  const notice = files.filter((s) => !!s.eta).map((s) => (new Date(s.eta!).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
   const flagged = (k: string) => files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length;
   const problems = Object.fromEntries(Object.keys(PROBLEMS).map((k) => [k, flagged(k)])) as Record<Problem, number>;
   const all = files.map((s) => signalsOf(st, s, now));
@@ -91,7 +92,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
 /** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
 export const sharedAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);
-  return st.shipments.filter((s) => s.customs.shared && set.has(s.post));
+  return st.shipments.filter((s) => atCustoms(s) && set.has(s.post));
 };
 
 /** The month a moment falls in, in Kuwait (UTC+3 all year), as YYYY-MM. */
@@ -107,4 +108,4 @@ export const monthName = (month: string, lang: "en" | "ar" = "en") =>
 
 /** The files shared with the post during the month, in Kuwait time (not cancelled). */
 export const sharedIn = (st: State, post: string, month: string) =>
-  sharedAt(st, post).filter((s) => !s.cancelled && monthOf(s.customs.sharedAt ?? s.createdAt) === month);
+  sharedAt(st, post).filter((s) => !s.cancelled && monthOf(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt) === month);

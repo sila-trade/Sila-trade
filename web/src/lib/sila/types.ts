@@ -256,6 +256,8 @@ export type Doc = {
   premium?: number;
   /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */
   cover?: number;
+  /** a letter of credit: the bank it is available with, as it names it ("Any bank" when any bank may take the documents) */
+  availableWith?: string;
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -445,9 +447,17 @@ export type Question = {
 };
 
 export type CustomsSide = {
+  /** The importer's consent to customs and the agencies seeing the file before arrival (given at opening, or later). */
   shared: boolean;
   sharedAt?: string;
   sharedBy?: string;
+  /**
+   * When the file reached the post: the first time customs was sent documents it uses (the supplier's invoice among
+   * them). Consent alone sends nothing; until then the post neither lists the file nor hears of it.
+   */
+  reachedAt?: string;
+  /** The agencies the file reached: each was sent documents it uses, once the invoice confirmed the goods are its own. */
+  agencies?: string[];
   /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
   shareOnAccept?: boolean;
   reviewed?: { by: string; at: string };

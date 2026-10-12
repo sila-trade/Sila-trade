@@ -17,14 +17,17 @@ export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"
  * The letter of credit on the file: the importer's copy, as it was stated when it went in. Its number, amount and
  * currency, the latest shipment date, the expiry, the documents it calls for and the bank that issued it.
  */
-export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi };
+export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi; availableWith?: string };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = docOf(st, s, "LC");
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
-    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody };
+    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith };
 }
+
+/** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
+export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
 
 /** The currency an invoice under the credit is made out in: the credit's, or the file's until the credit is in. */
 export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.currency ?? s.currency;

@@ -36,7 +36,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the KUCAS inspection report: the exporter books it; PAI's certificate follows in KUCAS
     r = await sheet("SF-26-0412", "KTIR", "ktir");
     if (r) {
-      ok(E ? /Nothing for you to do yet|Waiting on Ningbo/.test(r.t) && /Ningbo Everbright Lighting books the inspection with a PAI-approved body/.test(r.t) && /PAI's certificate of conformity is applied for with it in KUCAS/.test(r.t) : /يحجز الفحص/.test(r.t), `${lang} inspection report: Ningbo books the inspection; PAI's certificate follows in KUCAS`);
+      ok(E ? /Nothing for you to do yet|Waiting on Ningbo/.test(r.t) && /Ningbo Everbright Lighting books the inspection with a Public Authority for Industry \(PAI\)-approved body/.test(r.t) && /the Public Authority for Industry's certificate of conformity is applied for with it in Kuwait Conformity Assessment Scheme \(KUCAS\)/.test(r.t) : /يحجز الفحص/.test(r.t), `${lang} inspection report: Ningbo books the inspection; PAI's certificate follows in KUCAS`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     } else ok(false, `${lang} KTIR on SF-26-0412`);
     // a checked document

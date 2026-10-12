@@ -102,8 +102,11 @@ describe("the walkthrough's file", () => {
   it("a certificate sent again in answer to an agency's question is the one the checks read", () => {
     const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab", payment: "open" }) as string;
     const hc = file(id).checklist.find((i) => i.type === "HEALTH")!;
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, hc.key, { name: "hc.pdf", size: 1000 }, "link", undefined, { number: "HC-1" });
     const first = docOf(st, file(id), "HEALTH")!;
+    // sent on: the file reaches PAFN with the invoice and the certificate
+    COMMANDS.setDistribution(st, imp, id, true);
     COMMANDS.askQuestion(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, id, { en: "No verification code", ar: "لا رمز تحقق" }, "HEALTH");
     const q = file(id).checklist.find((i) => i.question && i.type === "HEALTH")!;
     COMMANDS.passOn(st, imp, id, [q.key]);

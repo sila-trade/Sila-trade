@@ -37,6 +37,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(!ship(s, "SF-26-0398").checks.find((c) => c.key === "declared").detail.en.includes("origin "), "the declared check is codes and quantities only");
 
   // ---- the export declaration: customs asks the exporter; the answer is checked against the invoice
+  // the lamps reach the post with the supplier's invoice: the supplier sends it, the importer sends it on
+  await p.goto(B + "/request/?t=t-0412"); await p.waitForTimeout(900);
+  await p.locator("li", { hasText: "Commercial invoice" }).getByRole("button", { name: /^Upload$/ }).first().click();
+  await p.getByRole("button", { name: /Use an example document/ }).click();
+  await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
+  { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and send" }).click(); await p.waitForTimeout(3300); }
+  // the example invoice is back for a correction, so it waits; the importer sends it on by hand all the same
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412#documents");
+  await p.getByRole("button", { name: "Send documents" }).first().click(); await p.waitForTimeout(400);
+  if (await p.getByRole("dialog").getByRole("button", { name: "Choose documents" }).count()) await p.getByRole("dialog").getByRole("button", { name: "Choose documents" }).click();
+  await p.getByRole("dialog").getByRole("checkbox", { name: "Commercial invoice" }).check(); await p.waitForTimeout(300);
+  await p.getByRole("dialog").getByRole("button", { name: /^Send$/ }).click(); await p.waitForTimeout(600);
+  ok(!!ship(await st(), "SF-26-0412").customs.reachedAt, "lamps: the file reaches the post with the supplier's invoice");
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0412#goods");
   t = await text();
   ok(/Export declaration/.test(t) && /Not on the file\. The export declaration filed in China states the goods and their value on leaving/.test(t), "lamps: no export declaration yet");
@@ -74,7 +87,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/Precautionary measures\s*2/.test(t) && /Dried chillies and peppers/.test(t) && /Poultry meat/.test(t), "PAFN overview: the measures in force");
   await p.goto(B + "/agency/file/?id=SF-26-0398"); await p.waitForTimeout(900);
   // the documents were checked: their checks open on demand
-  await p.getByRole("button", { name: /Show all \d+ checks/ }).click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: /What Sila checked/ }).click(); await p.waitForTimeout(300);
   t = await text();
   ok(/Goods not under a precautionary measure/.test(t) && /Every consignment of dried chillies and peppers from India is sampled for aflatoxins \(PAFN-PM-26-014\)/.test(t), "turmeric file: the aflatoxin measure on the chillies");
   ok(/Record the outcome decided in your system/.test(t) && !/Released\s+decided in your system/.test(t), "turmeric file: the goods are here; PAFN's outcome is its own to record");
@@ -94,7 +107,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/In force\s*3/.test(t) && /Every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t) && /1 file/.test(t), "measures: added, covering one file");
   await p.goto(B + "/agency/file/?id=SF-26-0389"); await p.waitForTimeout(900);
   t = await text();
-  ok(/Suggested: Samples for the lab; goods held until the results\. PAFN-PM-26-021: every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t), "dates file: the measure decides the suggested plan");
+  ok(/Plan on arrival\s+Samples for the lab; goods held until the results/.test(t) && /PAFN-PM-26-021/.test(t) && /dates from Saudi Arabia is sampled for pesticide residues/i.test(t), "dates file: the measure decides the plan");
   await as("trade", "dhow", "p-saud", "/trade/shipment/?id=SF-26-0389#customs");
   t = await text();
   ok(/Every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t) && /PAFN-PM-26-021/.test(t), "importer: the measure on its file");

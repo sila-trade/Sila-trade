@@ -14,7 +14,7 @@ import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { partyLabel, ReleaseModal } from "./release";
-import { autoRoute, CUSTOMS, hadEarlier, needsDoc, releasePlan, usersOf } from "@/lib/sila/view";
+import { autoRoute, CUSTOMS, hadEarlier, invoiceIn, needsDoc, releasePlan, usersOf } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet, canNameBank, canSetDistribution, canShare, releaseTargets } from "@/lib/sila/policy";
 import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
@@ -575,7 +575,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
         <Switch checked={on} onChange={(v) => setDistribution(me.actor, s.id, v)} label={label} />
         <div className="min-w-0">
           <div className="font-medium text-fg">{label}</div>
-          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}`, `إلى ${who.join("، ")}`)}{!s.customs.shared && tx(". Customs and the agencies once you share the file", ". والجمارك والجهات بعد مشاركة الملف")}</div>}
+          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}`, `إلى ${who.join("، ")}`)}{!s.customs.shared ? tx(". Customs and the agencies once you share the file", ". والجمارك والجهات بعد مشاركة الملف") : !invoiceIn(s) ? tx(". Customs and the agencies from the supplier's invoice", ". والجمارك والجهات ابتداءً من فاتورة المورد") : ""}</div>}
           {route.length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>

@@ -16,6 +16,8 @@ let st: State;
 const file = (x = st) => x.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string, x = st) => file(x).checklist.find((i) => i.type === type)!;
 const send = (type: string, a = supplier) => COMMANDS.submitDocument(st, a, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
+// the file reaches the post with the supplier's invoice, sent to customs
+const reach = () => { send("INV"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
@@ -164,6 +166,7 @@ describe("what the rules of a step give a party without a release", () => {
     for (const d of papers) expect(seesDoc(st, s, "ningbo", d), d).toBe(false);
   });
   it("a customs question the importer answers with a document reaches customs as it is sent", () => {
+    reach();
     COMMANDS.askQuestion(st, { org: CUSTOMS, person: "p-fahad" }, FILE, { en: "Send the inspection report", ar: "أرسلوا تقرير الفحص" }, "INSPECTION");
     const it = file().checklist.find((i) => i.question)!;
     it.owner = "gulf";
@@ -173,6 +176,7 @@ describe("what the rules of a step give a party without a release", () => {
     expect(q.state).toBe("answered");
   });
   it("the supplier's answer waits for the importer, and the question is answered on release", () => {
+    reach();
     COMMANDS.askQuestion(st, { org: CUSTOMS, person: "p-fahad" }, FILE, { en: "Send the export declaration", ar: "أرسلوا بيان التصدير" }, "EXPORTDECL");
     const it = file().checklist.find((i) => i.question)!;
     // with the importer to decide, who passes it on to the supplier

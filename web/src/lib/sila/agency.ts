@@ -83,8 +83,8 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
   !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0 || s.checklist.some((i) => AGENCY[o.id]?.approves.includes(i.type)));
 
-/** The files an agency sees: shared by the trader before arrival, not cancelled, with goods the agency approves. */
-export const agencyFiles = (st: State, o: Org) => st.shipments.filter((s) => s.customs.shared && !s.cancelled && forAgency(st, s, o));
+/** The files an agency sees: ones that reached it before arrival (policy: atAgency), not cancelled, with goods it approves. */
+export const agencyFiles = (st: State, o: Org) => st.shipments.filter((s) => s.customs.shared && !!s.customs.agencies?.includes(o.id) && !s.cancelled && forAgency(st, s, o));
 
 /** The goods lines that need the agency (all of them for KUCAS goods the tariff lists under a decree). */
 export function agencyLines(st: Pick<State, "docs">, s: Shipment, o: Org) {

@@ -160,6 +160,10 @@ describe("the importer's release", () => {
 describe("an agency's question", () => {
   it("its answer reaches the agency that asked; once the file is declared, it asks in its own system", () => {
     const id = open("FOB Mundra", "INMUN", { share: true });
+    // the file reaches PAFN with the supplier's invoice, sent on
+    invoice(id, "FOB Mundra");
+    const sent = releasePlan(st, file(id))!;
+    COMMANDS.releaseDocuments(st, imp, id, sent.to, sent.docs, sent.plan);
     const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && o.short.en === "PAFN")!.id;
     const officer = { org: pafn, person: Object.values(st.people).find((p) => p.org === pafn)!.id };
     COMMANDS.askQuestion(st, officer, id, { en: "Send the health certificate", ar: "أرسلوا الشهادة الصحية" }, "HEALTH");

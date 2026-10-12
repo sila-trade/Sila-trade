@@ -80,13 +80,14 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
   producerName: /^(producer|producer and exporter|exporter and producer|producer \/ exporter|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
-  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier)$/,
+  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
   validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date)$/,
   issuedIn: /^(issued in|country of issue|place of issue)$/,
   latestShipment: /^(latest shipment|latest date of shipment|latest shipment date)$/,
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
-  produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on)$/,
+  produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
+  creditRef: /^((documentary )?credit (no|number|ref)\.?|l\/c (no|number|ref)\.?|lc (no|number)\.?|letter of credit (no|number)\.?|documentary credit|l\/c|credit ref(erence)?\.?)$/,
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
 const NUMBER: Record<EntryKind, RegExp> = {
@@ -306,7 +307,8 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     head.forEach((r, at) => r.cells.forEach((top) => {
       if (used.has(top)) return;
       const stack = [top];
-      for (const below of head.slice(at + 1)) { const c = below.cells.find((x) => !used.has(x) && overlap(x, stack[stack.length - 1]) > 0); if (c) stack.push(c); else break; }
+      // (a heading set over lines may skip the line between: "Best" over "before" with the other headings on the line in the middle)
+      for (const below of head.slice(at + 1)) { const c = below.cells.find((x) => !used.has(x) && overlap(x, stack[stack.length - 1]) > 0); if (c) stack.push(c); else if (below.cells.some((x) => overlap(x, stack[stack.length - 1]) > 0)) break; }
       const whole = stack.map((c) => c.s).join(" "), k = column(whole);
       if (stack.length > 1 && k) { stack.forEach((c) => used.add(c)); add(k, { s: whole, x0: Math.min(...stack.map((c) => c.x0)), x1: Math.max(...stack.map((c) => c.x1)), c: Math.min(...stack.map((c) => c.c)) }); return; }
       const alone = column(top.s);
@@ -546,7 +548,7 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   }
   if (asked("consigneeName")) {
     const f = labeled(rows, LABEL.consigneeName!);
-    if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : f.s, 0.9);
+    if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : f.s.replace(/[,;:\s]+$/, ""), 0.9);
   }
   if (asked("producerName")) {
     const f = labeled(rows, LABEL.producerName!);
@@ -565,6 +567,11 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as\s+(?:the\s+)?carrier.*)?$/i.exec(c.s) })).find((x) => x.m && /\p{L}{3}/u.test(x.m[1]));
     if (by) put("issuingBody", by.m![1].trim(), Math.min(0.8, by.c.c));
+  }
+  // a credit's issuer is the bank whose letterhead it is: never its applicant's or beneficiary's name
+  if (asked("issuingBody") && !r.issuingBody && kind === "credit") {
+    const bank = rows.slice(0, 4).flatMap((x) => x.cells).find((c) => /\bbank\b|\bbanque\b|\bbanco\b|بنك|مصرف/i.test(c.s) && !/[:：]/.test(c.s) && !known(c.s));
+    if (bank) put("issuingBody", bank.s, Math.min(0.9, bank.c));
   }
   // a government office or chamber in the letterhead ("Ministry of Commerce and Industry", "Kuwait Chamber of Commerce
   // and" over "Industry"): the issuer of a licence or a certificate, its name run on where the line broke it
@@ -588,10 +595,12 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
       put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(0.85, c.c));
     }
   }
+  const PARTY = /^(applicant|beneficiary|consignee|buyer|buyer \/ consignee|notify|notify party|sold to|bill to|ship to|importer|for account of)$/;
+  const party = (c: Cell) => rows.some((row, i) => row.cells.includes(c) && rows.slice(Math.max(0, i - 2), i).some((up) => up.cells.some((u) => overlap(u, c) > 0 && PARTY.test(key(u.s)))));
   if (asked("issuingBody") && !r.issuingBody) {
     const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber)\b/i;
     // a heading that only says "Company" is a label, not a name
-    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s));
+    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c));
     if (named) put("issuingBody", named.s, Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
@@ -697,23 +706,87 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   } else if (kind === "transport") {
     for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!), n = f && amountIn(f.s); if (n !== undefined) put(k, n, 0.9); }
   }
+  // the credit an invoice is drawn under: its label, else "documentary credit STB-ILC-26-001027" in the payment terms
+  if (asked("creditRef")) {
+    const REF = /^[A-Z0-9][A-Z0-9/.-]{4,}$/i;
+    const f = labeled(rows, LABEL.creditRef!, false, (x) => REF.test(x.trim().split(/\s+/)[0]) && /\d/.test(x));
+    const flat = text.replace(/-\n/g, "-").replace(/\s+/g, " ");
+    const m = /(?:documentary credit|letter of credit|\bl\/c|\blc)\s*(?:no\.?|number|ref\.?|#)?\s*[:.]?\s*([A-Z0-9][A-Z0-9/.-]{4,}\d[A-Z0-9/.-]*)/i.exec(flat);
+    if (f) put("creditRef", f.s.trim().split(/\s+/)[0].replace(/[.,;]$/, ""), f.conf);
+    else if (m) put("creditRef", m[1].replace(/[.,;]$/, ""), 0.85);
+  }
+  // a credit's amount ("Amount  USD 20,000.00", MT700's "Currency code, amount"), and its currency with it
+  if (kind === "credit" && asked("total") && !r.total) {
+    const f = labeled(rows, /^(amount|credit amount|amount of credit|currency code,? amount|maximum (credit )?amount|32b)$/), n = f && amountIn(f.s);
+    if (n !== undefined) {
+      put("total", n, f!.conf);
+      const code = /\b([A-Z]{3})\b/.exec(f!.s)?.[1];
+      if (code && CURRENCIES.has(code)) { delete (r as Record<string, unknown>).currency; put("currency", code, f!.conf); }
+    }
+  }
+  // the documents a credit calls for: the lines of its documents-required clause (MT700 field 46A)
+  if (asked("calls")) {
+    const at = rows.findIndex((x) => /^(46a:?\s*)?(documents required|required documents|documents called for|documents to be presented)\b/i.test(x.text.trim()));
+    if (at >= 0) {
+      const got: string[] = [];
+      for (let i = at + 1; i < rows.length && rows[i].page === rows[at].page && got.length < 20; i++) {
+        if (rows[i - 1].y - rows[i].y > 4 * Math.max(rows[i].h, rows[i - 1].h)) break;
+        if (/^(47a|additional conditions|charges|period for presentation|this credit is subject)\b/i.test(rows[i].text.trim())) break;
+        got.push(rows[i].text);
+      }
+      if (got.length) put("calls", got.join("; "), 0.9);
+    }
+  }
+  // the insurance cover a credit calls for ("insurance certificate for 110 % of the CIF value")
+  if (asked("cover")) {
+    const m = /insurance[^;\n]{0,80}?\b(1\d\d)\s*%/i.exec(text) ?? /\b(1\d\d)\s*%\s*(?:of\s+(?:the\s+)?)?(?:cif|cip|invoice)/i.exec(text);
+    if (m) put("cover", Number(m[1]), 0.85);
+  }
+  // the bank a credit is available with ("Available with: Any bank, by negotiation"; MT700 field 41a)
+  if (asked("availableWith")) {
+    const f = labeled(rows, /^((41a:?\s*)?available with( by)?|available with \.\.\. by \.\.\.|credit available with)$/);
+    const bank = f?.s.split(/,|\bby (?:negotiation|payment|acceptance|deferred payment)\b/i)[0].trim();
+    if (bank) put("availableWith", /^any bank\b/i.test(bank) ? "Any bank" : bank, f!.conf);
+  }
+  // an insurance certificate's sum insured, and its currency with it
+  if (kind === "charges" && asked("total") && !r.total) {
+    const f = labeled(rows, /^(sum insured|amount insured|insured amount|insured value|total sum insured)$/), n = f && amountIn(f.s);
+    if (n !== undefined) {
+      put("total", n, f!.conf);
+      const code = /\b([A-Z]{3})\b/.exec(f!.s)?.[1];
+      if (code && CURRENCIES.has(code)) { delete (r as Record<string, unknown>).currency; put("currency", code, f!.conf); }
+    }
+  }
+  // a certificate's coverage: the batches, packages and net weight it names
+  if (kind === "certificate") {
+    const cov: NonNullable<Reading["covers"]> = {};
+    const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
+    if (b) cov.batches = rv(b.s.trim(), b.conf);
+    const p = labeled(rows, /^(packages|number of packages|quantity|no\.? of packages)$/), pn = p && amountIn(p.s.split(",")[0]);
+    if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
+    const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
+    if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
+    if (Object.keys(cov).length) r.covers = cov;
+  }
+  // a certificate of origin's legalisation, where it says so
+  if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, 0.8);
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!), n = f && amountIn(f.s); if (n !== undefined) put(k, n, 0.9); }
-  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || FIELDS[kind].includes(k as Scalar))) as Reading;
+  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || FIELDS[kind].includes(k as Scalar))) as Reading;
 }
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
-import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn } from "@/lib/sila/bank";
+import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditNames, creditOf, notIn } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -79,7 +79,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   const router = useRouter();
   const st = me.st;
   const [picked, setPicked] = useState<string[]>(() => bankSetDefault(st, s));
-  const [bank, setBank] = useState("");
+  // the seller's: the bank the credit is available with, where it names one
+  const [bank, setBank] = useState(() => (me.org.id === s.exporter ? creditNames(creditOf(st, s)) ?? "" : ""));
   const [ref, setRef] = useState("");
   const docs = bankSetDocs(st, s);
   const k = creditOf(st, s);
@@ -145,11 +146,12 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 {k.bank && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Issuing bank", "البنك المصدر")}</dt><dd className="text-end">{L(k.bank)}</dd></div>}
                 {k.amount !== undefined && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Amount", "المبلغ")}</dt><dd>{money(st, s, k.amount, lang)}</dd></div>}
                 {k.expiry && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Expiry", "انتهاء الصلاحية")}</dt><dd>{fmtDate(k.expiry, lang)}</dd></div>}
+                {k.availableWith && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Available with", "متاح لدى")}</dt><dd className="text-end">{k.availableWith}</dd></div>}
               </dl>
             )}
             {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
             {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنكك")}</span><span className="text-end">{L(own.short)}</span></div>
-              : <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("Through your bank", "عبر بنكك") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
+              : <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("The bank you present the documents through (optional)", "البنك الذي تقدّمون المستندات عبره (اختياري)") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
             <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>

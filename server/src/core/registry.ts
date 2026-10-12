@@ -44,7 +44,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(),
+  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(),
   marks: text(500).optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
@@ -186,7 +186,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   planAgency: spec(t(id, z.enum(["documents", "inspection", "sample"]), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
   recordOutcome: spec(t(id, z.enum(["released", "reexport", "destroy", "retest"]), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
   addMeasure: spec(t(z.object({ ref: text(80), hs: z.string().regex(/^\d{4,6}$/), product: bi, country: z.string().length(2).optional(), exporter: id.optional(), action: z.enum(["ban", "test"]), hazard: bi }).strict()),
-    (_a, actor) => ({ filesWhere: [{ where: "$1 = any(agency_orgs) and shared and not cancelled", params: [actor.org] }] }), { ws: ["agency"] }),
+    (_a, actor) => ({ filesWhere: [{ where: "$1 = any(agency_orgs) and not cancelled", params: [actor.org] }] }), { ws: ["agency"] }),
   liftMeasure: spec(t(id), () => ({}), { ws: ["agency"] }),
 
   // ---- companies, teams and appointments

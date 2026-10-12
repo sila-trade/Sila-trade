@@ -6,6 +6,7 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { Cites } from "./law";
+import { SellerBankLine } from "./bank-space";
 import { eblReady } from "@/lib/sila/policy";
 import { titleNext, type TitleStep } from "@/lib/sila/parties";
 import { transferEbl } from "@/lib/sila/store";
@@ -47,6 +48,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   return (
     <div className="space-y-2">
+      {/* the seller may present through its own bank: named here, it is the next one to endorse to */}
+      {!pick && !s.sellerBank && <SellerBankLine s={s} me={me} />}
       {set && !decided && !pick && <p className="text-[12.5px] text-muted">{coll
         ? tx(`Present the documents (${set.id}) to the buyer first and record it: paid, you endorse the eBL to the buyer; unpaid, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن دفع ظهّرتم البوليصة إليه، وإن لم يدفع أعدتموها.`)
         : tx(`Record your decision on the documents presented (${set.id}) first: honoured, you endorse the eBL on; refused, you return it.`, `سجّلوا قراركم على المستندات المقدّمة (${set.id}) أولاً: إن قبلتموها ظهّرتم البوليصة، وإن رفضتموها أعدتموها.`)}</p>}

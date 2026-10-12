@@ -24,7 +24,7 @@ The code it describes: `web/src/lib/sila/`. `store.ts` holds every action, `poli
 | Importer's bank | bank | Request link per file | Letters of credit and collections |
 | Customs broker | broker | Broker workspace | Clients by appointment; a licensed broker approves declarations |
 | Customs | customs (one administration) | Customs workspace | Officers belong to a post; the head of a post is its admin; the pre-arrival desk has no post and sees every post |
-| Agencies | agency (PAFN, PAI) | Agency workspace | See shared files whose goods they approve |
+| Agencies | agency (PAFN, PAI) | Agency workspace | See the files that reached them, whose goods they approve |
 | Sila | operator | Admin workspace | Verification, monitoring, rules, organisations, audit |
 
 Two switches on a person: **admin** (adds and removes people; at customs, the head of the post) and **licensed** (a broker's own licence, checked by Sila, needed to approve a declaration).
@@ -53,7 +53,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration, 
 | Document set for a bank | The documents picked for a bank, each at its version then, with Sila's pre-check against the terms (16 §5.1) | reference; documents; pre-check; maker; a bank outside the case and its reference |
 | Bill of lading | Prepared, checked by the shipper and issued in Sila | draft, checking, changes, approved, issued; amendment |
 | eBL | Title record of an electronic bill of lading | active, surrendered, paper; holder; endorsement chain |
-| Customs side | Sharing, review before arrival, questions, views | shared; reviewed |
+| Customs side | The importer's consent, when the file reached the post and each agency, review before arrival, questions, views | consented; reached; reviewed |
 | Question | From customs or an agency: in words, answered in words; about a document, a checklist item with the importer (an amended invoice or packing list, a replacement certificate), which it passes on to the issuer or answers without the document; a reply in the conversation keeps it open | open, answered |
 | Agency side | An agency's work on a file: checked, plan, expected day, warehouse request, outcome | each recorded with the agency's reference |
 | Measure | An agency's precautionary measure on a product, by country or company | in force, lifted |
@@ -89,9 +89,9 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
-| Open a file | Importer; or a broker for a client who appointed it | The importer's papers in (and the broker's) | File, checklist from the post's rules (no company papers), broker appointment attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
+| Open a file | Importer; or a broker for a client who appointed it | The importer's papers in (and the broker's) | File, checklist from the post's rules (no company papers), broker appointment attached, requests to supplier and forwarder, bank case; the importer's consent to customs before arrival recorded; nobody at customs or an agency is told yet |
 | Submit a document (its form starts empty: the sender types or confirms what this document says, nothing is taken from the file or another document) | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
-| Release documents (Update parties), or send them automatically (the file's setting) | Importer; its broker to customs and the agencies, with the appointment's consent. Not signed: kept in the history with who and when; set to send automatically, each document goes to the parties that use it as it comes in | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
+| Release documents (Update parties), or send them automatically (the file's setting) | Importer; its broker to customs and the agencies, with the appointment's consent. Not signed: kept in the history with who and when; set to send automatically, each document goes to the parties that use it as it comes in | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; customs and the agencies get nothing before the supplier's invoice is in. The first documents sent to customs, or to an agency, are when the file reaches it: one notice (customs' e-mail goes at once only when the goods arrive within the post's notice window, otherwise in the officers' daily e-mail), none per later document; questions they answer are answered |
 | Confirm or correct an uncertain read | The company that uploaded the document | Read open | Value applied; checks run |
 | Add a document from the library | Anyone on the file | | Document added; checks run |
 | Name its forwarder | The supplier, under C and D terms (it books the transport) | No forwarder yet; transport document still to send | The forwarder gets its own link and owes the transport document; the importer is told. Under E and F terms the importer names its forwarder when opening the file |
@@ -102,7 +102,8 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Send back a document | The importer, or the broker once it is released to it | Document submitted | Needs correction with the reason; owner told |
 | Move dates | Anyone on the file | Until released | Due dates move; everyone told |
 | Correct details, cancel | Importer, or the broker who opened it | Until the declaration is approved | Goods, payment, supplier or forwarder (while they've sent nothing), broker, type of goods (checklist rebuilt); cancel closes links |
-| Share with customs, stop sharing | Importer; or its broker with consent | | Customs post and agencies told |
+| Consent to customs before arrival, or withdraw it | Importer; or its broker with consent | | Consent only: the file reaches customs and each agency with the documents later sent to them (from the supplier's invoice). Withdrawn, a desk it had reached is told and the file leaves it |
+| (Automatic) goods no longer an agency's | Sila | The supplier's invoice, or a correction of the goods, drops all goods an agency approves after the file reached it | The agency is told once; the file leaves its desk. An agency the file never reached hears nothing |
 | Track an agency approval | Importer's side | Item open | Applied (reference), inspection day |
 | Confirm the codes | The file's broker | Once | Codes confirmed, by whom |
 | Message | Companies on the same file, or a broker and its client | | Message; e-mail if the other side works by link |
@@ -136,6 +137,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Documents comply, or discrepancies; accept a waiver | The bank | Letter of credit, examining (or discrepant and waived) | Payable, or discrepant (exporter told) |
 | Waive the discrepancies | The importer | Discrepant | Waiver for the bank to accept |
 | Release the documents | The bank | Payable | Released; paper originals received |
+| Name the bank it presents through (optional) | The seller | Paid by letter of credit or collection. Offered beside an eBL (before it is endorsed on; the bank the credit is available with first) and as one optional field when it makes its set | With an eBL, that bank is endorsed to next once Sila has verified it; otherwise its name goes on the set |
 | Make a document set for a bank | The seller, the importer or its broker | Paid by letter of credit or collection; not cancelled; only current documents of the kinds a bank takes | A set with its reference and pre-check, verifiable by anyone; history entry. Seen by its maker and the importer's side |
 | (Automatic) the credit's documents | Sila | A letter of credit goes in, or a new version of it | Each document it calls for that the checklist doesn't hold goes on the seller's list, due by the last day to present (21 days after shipment, never after expiry); one a new version no longer calls for, not sent yet, comes off. Only the bank gets them (in the seller's set), the broker only what customs uses too |
 | Refuse with the documents named | The bank the set was presented to | Its refusal, with the discrepancies | The documents named go back to their sender as returned for correction, with the bank's words; the importer may waive or wait for corrected ones |
@@ -146,9 +148,9 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 | Action | Who | When | What it changes |
 |---|---|---|---|
-| Open a shared file | An officer at the file's post, or the pre-arrival desk | Shared | View in the access log the trader sees |
+| Open a file that reached the post | An officer at the file's post, or the pre-arrival desk | Reached the post | View in the access log the trader sees |
 | Mark reviewed before arrival | Same | Not yet reviewed | Reviewed; parties told |
-| Ask a question, or ask for documents again (all at once) | Same, or an agency for its files | Shared | One checklist item per document, with the importer to decide (its broker's own document stays the broker's), naming who issues it; in the step of the document it replaces; the history names what was asked; the importer and its broker are told once, the asker named in full. The supplier hears only once the importer passes it on |
+| Ask a question, or ask for documents again (all at once) | Same, or an agency for its files | Reached it | One checklist item per document, with the importer to decide (its broker's own document stays the broker's), naming who issues it; in the step of the document it replaces; the history names what was asked; the importer and its broker are told once, the asker named in full. The supplier hears only once the importer passes it on |
 | Post settings: notice, rules; sign the rules | Head of the post | Baseline rules can't be turned off | Rules for new files at the post |
 | Shift-start e-mail | Any officer, for themselves | | Counts and a link only |
 
@@ -156,7 +158,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 | Action | Who | When | What it changes |
 |---|---|---|---|
-| Open, check the documents, plan the goods' check with the expected day | The agency | Shared file whose goods it approves | Importer and broker see it; the appointment itself is made in the agency's system |
+| Open, check the documents, plan the goods' check with the expected day | The agency | A file that reached it, whose goods it approves | Importer and broker see it; the appointment itself is made in the agency's system |
 | Ask the warehouse release (importer) | The importer | Agency plans samples | Request to the agency |
 | Record the warehouse decision | The agency | Request open | Agreed or declined, with the agency's reference |
 | Record the outcome | The agency | Goods arrived; once | Released, re-test, re-export or destruction, with reference; a refusal goes on the supplier's record |
@@ -240,7 +242,8 @@ No warnings in advance. What the law requires a document to state is a required 
 - Reminders add to the party's open request instead of opening a second one, and name the documents properly.
 - Messages only between companies on the same file, or a broker and its client.
 - An invited supplier is one record per e-mail.
-- Customs hears when a file stops being shared.
+- Customs hears when a file stops being shared, where the file had reached it.
+- Consent and delivery are two things: the importer's consent at opening tells nobody; the file reaches the post and each agency with the first documents sent to it, from the supplier's invoice on, with one notice (FIXES #4).
 - The audit log now records the audit result and the release.
 - A missing file makes an action do nothing instead of failing.
 - The GCC and Arab certificates of origin are forms of the certificate of origin, not separate documents in the library (they could be added but nothing read them).

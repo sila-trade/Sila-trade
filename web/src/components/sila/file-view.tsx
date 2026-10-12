@@ -14,7 +14,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -28,7 +28,7 @@ import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } 
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
-import { BankSpaceCard, SellerBankCard } from "./bank-space";
+import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
@@ -124,17 +124,19 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{s.customs.shared ? tx("Sent to customs", "أُرسل إلى الجمارك") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx("Goes to customs from the supplier's invoice", "يُرسل إلى الجمارك ابتداءً من فاتورة المورد") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
-        ) : canShare ? null : s.customs.shared ? (
+        ) : canShare ? null : atCustoms(s) ? (
           <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents sent to it.", "يطّلع المركز الجمركي على هذا الملف قبل الوصول، مع المستندات المرسلة إليه.")}</p>
+        ) : s.customs.shared ? (
+          <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice is in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وإرسالها.")}</p>
         ) : (
           <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}
-        {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
-        {s.customs.shared && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
+        {atCustoms(s) && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
+        {atCustoms(s) && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
@@ -168,9 +170,11 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
     <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
       <div className="min-w-0">
         <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
-        <div className="text-muted">{s.customs.shared
+        <div className="text-muted">{s.customs.shared && !atCustoms(s)
+          ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : s.customs.shared
           ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : pending ? tx(`Once the broker accepts, ${who} see it and the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : pending ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
           : tx("Off: customs sees the goods only when the broker declares them in MicroClear.", "متوقف: لا ترى الجمارك البضاعة إلا عند تقديم المخلّص البيان في مايكروكلير.")}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
@@ -179,7 +183,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
           <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقِه مفعّلاً")}</button>
           <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقف")}</button>
         </>}>
-        <p className="text-[13px] text-muted">{pending ? tx(`${who} won't see the file when the broker accepts, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف عند قبول المخلّص، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)
+        <p className="text-[13px] text-muted">{pending || !atCustoms(s) ? tx(`${who} won't see the file, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)
           : tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)}</p>
       </Modal>
     </div>
@@ -681,7 +685,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
               {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>
-            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><SellerBankCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
+            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {tab === "customs" && (

@@ -5,7 +5,7 @@ import { fabricating } from "./env";
 import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
-import { CUSTOMS, docsOn, seesDoc } from "./view";
+import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
 
 /**
  * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
@@ -31,13 +31,20 @@ export const onImporterSide = (s: Shipment, org: string) => org === s.importer |
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
 
-/** Customs sees a file the trader shared: every officer, at whichever post it arrives (their own post is where they start). */
+/**
+ * The file reached the post: the importer consents to customs seeing it before arrival, and customs was sent the
+ * documents it uses. Consent alone puts nothing on a government desk.
+ */
+export const atCustoms = (s: Shipment) => s.customs.shared && !!s.customs.reachedAt;
+/** The file reached this agency: consented, and the documents it uses were sent to it. */
+export const atAgency = (s: Shipment, org: string) => s.customs.shared && !!s.customs.agencies?.includes(org);
+/** Customs sees a file that reached it: every officer, at whichever post it arrives (their own post is where they start). */
 export function customsSees(st: St, a: Actor, s: Shipment) {
-  return kind(st, a) === "customs" && !!person(st, a) && s.customs.shared;
+  return kind(st, a) === "customs" && !!person(st, a) && atCustoms(s);
 }
-/** An agency sees a shared file whose goods it approves. */
+/** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
-  kind(st, a) === "agency" && !!person(st, a) && s.customs.shared && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
+  kind(st, a) === "agency" && !!person(st, a) && atAgency(s, a.org) && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
 
 /**
  * Correcting the e-mail of a company not on Sila yet (a typo, the wrong person): the company that brought it in. The
@@ -110,8 +117,9 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
   // the importer sends on to the parties on its file; under a credit, also to the bank the credit nominates, which the
   // credit reaches only when the importer sends it (UCP 600, Art. 9, 12)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, ...(s.payment === "lc" ? [s.sellerBank] : []), CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
-  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
+  // customs and the agencies the file hasn't reached yet: only from the supplier's invoice (view.ts waitsForInvoice)
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, ...(s.payment === "lc" ? [s.sellerBank] : []), CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
+  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
   return [];
 }
 /**

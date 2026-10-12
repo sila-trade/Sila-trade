@@ -33,7 +33,7 @@ import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { awaitsVerification, papersMissing } from "@/lib/sila/policy";
+import { atCustoms, awaitsVerification, papersMissing } from "@/lib/sila/policy";
 import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
 
@@ -82,7 +82,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       // the files still to review before they arrive at the officer's own post (every post for the pre-arrival desk)
       { href: "/customs", label: b("Pre-arrival", "ما قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
-        count: (me) => me.st.shipments.filter((s) => s.customs.shared && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
+        count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
       { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },

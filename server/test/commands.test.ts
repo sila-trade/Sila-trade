@@ -88,8 +88,9 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
   ["licensed broker approves the declaration", seat("broker", "mirqab", "p-khalid"), "approveDeclaration", ["SF-26-0398"]],
-  ["officer opens the pack", seat("customs", "kgac", "p-fahad"), "viewPack", ["SF-26-0412"]],
-  ["officer asks a question", seat("customs", "kgac", "p-fahad"), "askQuestion", ["SF-26-0412", { en: "Send the mill certificate", ar: "أرسلوا شهادة المصنع" }, "INSPECTION"]],
+  // a file that reached the post: its invoice in and sent to customs
+  ["officer opens the pack", seat("customs", "kgac", "p-fahad"), "viewPack", ["SF-26-0418"]],
+  ["officer asks a question", seat("customs", "kgac", "p-fahad"), "askQuestion", ["SF-26-0418", { en: "Send the mill certificate", ar: "أرسلوا شهادة المصنع" }, "INSPECTION"]],
   ["officer marks a file reviewed", seat("customs", "kgac", "p-fahad"), "markReviewed", ["SF-26-0418"]],
   ["agency opens a file", seat("agency", "pafn", "p-dana"), "viewAgencyFile", ["SF-26-0389"]],
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],

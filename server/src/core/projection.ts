@@ -66,7 +66,7 @@ function scopeOf(v: Viewer): [string, unknown[]] {
   if (v.ws === "admin") return ["true", []];
   // every officer sees every file sent in; each one's own post is only where their desk starts (web: the location filter)
   if (v.ws === "customs") return ["shared", []];
-  if (v.ws === "agency") return ["$1 = any(agency_orgs) and shared and not cancelled", [v.org]];
+  if (v.ws === "agency") return ["$1 = any(agency_orgs) and not cancelled", [v.org]];
   return ["$1 = any(parties)", [v.org]];
 }
 
@@ -223,7 +223,7 @@ export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: 
     const key = r.shipment ?? r.id;
     const files = v.kind === "link"
       ? await pool.query<{ data: Shipment }>(`select data from shipments where id = $2 and ${on}`, [key, v.shipment])
-      : await pool.query<{ data: Shipment }>(`select data from shipments where ${on} and ${v.ws === "customs" ? "shared" : v.ws === "agency" ? "$2 = any(agency_orgs) and shared" : "$2 = any(parties)"}`, v.ws === "customs" ? [key] : [key, v.org]);
+      : await pool.query<{ data: Shipment }>(`select data from shipments where ${on} and ${v.ws === "customs" ? "shared" : v.ws === "agency" ? "$2 = any(agency_orgs)" : "$2 = any(parties)"}`, v.ws === "customs" ? [key] : [key, v.org]);
     for (const { data: s } of files.rows) {
       const mandates = (await pool.query<{ data: State["mandates"][number] }>("select data from mandates where importer = $1 and broker = $2", [s.importer, v.org])).rows.map((x) => x.data);
       if (seesDoc({ docs: { [r.id]: r.data }, orgs: org ? { [org.id]: org } : {}, mandates }, s, v.org, r.id)) return true;

@@ -1,4 +1,5 @@
 "use client";
+import { atCustoms } from "@/lib/sila/policy";
 import { govName } from "@/lib/sila/law";
 import Link from "next/link";
 import { useState } from "react";
@@ -361,7 +362,7 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   if (!g) return (
     <Card>
       <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={asked ? tx(`Asked of ${L(exp?.short ?? { en: "", ar: "" })} on ${fmtDate(asked.at, lang)}`, `طُلب من ${L(exp?.short ?? { en: "", ar: "" })} في ${fmtDate(asked.at, lang)}`) : tx(`Not on the file. The export declaration filed in ${landIn(s.origin.from ?? s.origin.country).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${from} البضاعة وقيمتها عند المغادرة.`)}
-        action={me?.ws === "customs" && !asked && s.customs.shared ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the exporter", "اطلبه من المصدّر")}</button> : undefined} />
+        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the exporter", "اطلبه من المصدّر")}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;

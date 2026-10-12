@@ -31,7 +31,7 @@ export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal 
     if (!head) continue;
     const ids = (await pool.query<{ id: string }>(
       `select id from shipments where shared and post = $1
-        and coalesce(data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz >= $2 and coalesce(data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz < $3`,
+        and coalesce(data->'customs'->>'reachedAt', data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz >= $2 and coalesce(data->'customs'->>'reachedAt', data->'customs'->>'sharedAt', data->>'createdAt')::timestamptz < $3`,
       [post, from, to])).rows.map((r) => r.id);
     if (!ids.length) continue;
     const st = await projection(pool, { kind: "seat", ws: "customs", org: head.org, person: head.id, post }, { files: ids });

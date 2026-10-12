@@ -596,6 +596,12 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
     if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
   }
+  // a shared file with its supplier's invoice in has reached the post and the agencies whose goods it is
+  if (s.customs.shared && s.checklist.some((i) => i.type === "INV" && i.doc)) {
+    s.customs.reachedAt = s.customs.sharedAt;
+    const ags = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
+    if (ags.length) s.customs.agencies = ags;
+  }
   // keep the timeline in time order, and the hash chain over that order
   const events = [...s.events].sort((x, y) => x.at.localeCompare(y.at));
   s.events = [];

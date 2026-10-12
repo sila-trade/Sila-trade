@@ -1,5 +1,7 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
+import { kybStatus } from "@/lib/sila/kyb";
+import { SellerBankLine } from "@/components/sila/bank-space";
 import { VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
@@ -29,7 +31,6 @@ import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { TitlePass } from "@/components/sila/title-pass";
-import { SellerBankCard } from "@/components/sila/bank-space";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
@@ -213,9 +214,10 @@ function Inner() {
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
           <div className="font-semibold text-fg">{tx("Bill of lading", "بوليصة الشحن")}</div>
           <p className="mt-0.5 text-muted">{tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} issues it in Sila. Its draft comes here for you to check first.`, `يصدرها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} في صلة، وتصل مسودتها إلى هنا لتراجعوها أولاً.`)}</p>
+          {/* an eBL passes to the bank the seller presents through: named ahead, so Sila can verify it before then */}
+          {s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
         </Card>
       )}
-      {org.id === s.exporter && <SellerBankCard s={s} me={me} />}
       <EblHeld s={s} me={me} />
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
       {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
@@ -256,6 +258,7 @@ function Inner() {
                     </>
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
+                  {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
                 </div>
@@ -283,7 +286,8 @@ function Inner() {
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SentByYou s={s} me={me} />
-      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
+      {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
+      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
@@ -291,48 +295,82 @@ function Inner() {
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
-      {!org.member && <AccountCard org={org} token={token} />}
+      {!org.member && (!org.kyb || kybStatus(org) === "verified") && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحققوا من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
   );
 }
 
+/** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
+function useClaim(org: Org, token: string) {
+  const tx = useTx();
+  const [claimed, setClaimed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const claim = async (name: string) => {
+    if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
+    setProblem(null);
+    try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); }
+    catch (e) { setProblem(problemText(e, tx)); }
+  };
+  return { claimed, problem, claim };
+}
+
+/** Once claimed: where the account stands. */
+function Claimed({ org }: { org: Org }) {
+  const tx = useTx();
+  return LIVE
+    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted">{tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)}</p></div></div>
+    : <div className="flex items-start gap-3"><BadgeCheck className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div></div></div>;
+}
+
 /**
- * A party on a link takes an account for its company: Sila e-mails the company's contact the link that sets the
- * password (routes/auth.ts, claim), since holding this link proves nothing about the mailbox. Required of a party the
- * file's eBL passes through; anyone else may.
+ * Optional: the party works from an account instead of a link for each file (a supplier, a line, a bank holding eBLs
+ * across many files). One line, opened on demand; for a supplier, offered once its verification is given.
  */
-function AccountCard({ org, token, required }: { org: Org; token: string; required?: boolean }) {
+function AccountLine({ org, token }: { org: Org; token: string }) {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const { claimed, problem, claim } = useClaim(org, token);
+  if (claimed) return <Claimed org={org} />;
+  return (
+    <div className="text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="min-w-0"><span className="font-medium">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</span>
+          <span className="block text-[12.5px] text-muted">{tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
+        {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "أنشئ حسابي")}</button>}
+      </div>
+      {open && <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{tx("Your name", "اسمكم")}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+        <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{tx("Create my account", "أنشئ حسابي")}</button>
+      </div>}
+      {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
+    </div>
+  );
+}
+
+/**
+ * A party the file's eBL passes through registers its company first: the eBL passes only between companies on Sila.
+ */
+function AccountCard({ org, token }: { org: Org; token: string; required?: boolean }) {
   const { L } = useT();
   const tx = useTx();
   const [name, setName] = useState("");
-  const [claimed, setClaimed] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { claimed, problem, claim } = useClaim(org, token);
   return (
-    <Card className={cx("mt-6 p-6", required && "border-sea-300")}>
-      {claimed && LIVE ? (
-        <div className="flex items-start gap-3"><Mail className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted">{tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)}</p></div></div>
-      ) : claimed ? (
-        <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتكم قيد الإجراء.")}</p></div></div>
-      ) : (
+    <Card className="mt-6 border-sea-300 p-6">
+      {claimed ? <Claimed org={org} /> : (
         <>
-          <h2 className="text-[15px] font-semibold">{required ? tx("Register your company first", "سجّلوا شركتكم أولاً") : tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</h2>
-          <p className="mt-1 text-[12.5px] text-muted">{required
-            ? tx("This shipment's bill of lading is electronic (an eBL), and it passes only between companies registered on Sila. Register, then work on the shipment here or from your account.", "بوليصة شحن هذه الشحنة إلكترونية، ولا تنتقل إلا بين شركات مسجّلة في صلة. سجّلوا، ثم اعملوا على الشحنة هنا أو من حسابكم.")
-            : tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</p>
+          <h2 className="text-[15px] font-semibold">{tx("Register your company first", "سجّلوا شركتكم أولاً")}</h2>
+          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL), and it passes only between companies registered on Sila. Register, then work on the shipment here or from your account.", "بوليصة شحن هذه الشحنة إلكترونية، ولا تنتقل إلا بين شركات مسجّلة في صلة. سجّلوا، ثم اعملوا على الشحنة هنا أو من حسابكم.")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
             <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
             <div><label className={label}>{tx("Your name", "اسمكم")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمكم")} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
-          <button disabled={!name.trim()} onClick={async () => {
-            if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
-            setProblem(null);
-            try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); }
-            catch (e) { setProblem(problemText(e, tx)); }
-          }} className={cx(required ? btn.primary : btn.secondary, "mt-4")}>{required ? tx("Register", "سجّلوا") : tx("Create my account", "أنشئ حسابي")}</button>
+          <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{tx("Register", "سجّلوا")}</button>
         </>
       )}
     </Card>

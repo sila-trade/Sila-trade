@@ -1,4 +1,5 @@
 "use client";
+import { atCustoms } from "@/lib/sila/policy";
 import { lowerFirst, arDocsOf, arN, arProblems } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
@@ -550,7 +551,7 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const needed = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(me.st, s, o)).map((o) => o.id);
   const ids = [...new Set([...needed, ...Object.keys(s.agencies ?? {}), ...measures.map((m) => m.org)])];
   const sides = ids.map((id) => ({ o: me.st.orgs[id], side: s.agencies?.[id] ?? { views: [] }, ms: measures.filter((m) => m.org === id) })).filter((x) => x.o);
-  if (!s.customs.shared || !sides.length) return null;
+  if (!atCustoms(s) || !sides.length) return null;
   const customs = me.ws === "customs";
   return (
     <Card>

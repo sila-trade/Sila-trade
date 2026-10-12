@@ -45,6 +45,8 @@ let t;
   const claim = async (who, token, name, pw, email) => {
     const p = await page(who); p.link = token;
     await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    // an account that is optional opens from its line first
+    if (!(await p.getByLabel("Your name").count())) { await p.getByRole("button", { name: "Create my account" }).first().click(); await p.waitForTimeout(300); }
     await p.getByLabel("Your name").fill(name);
     await p.getByRole("button", { name: /^(Register|Create my account)$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await main(p)), `${who} asks for its account from its link; Sila e-mails its contact`);
@@ -122,9 +124,11 @@ let t;
   }
   // its own bank, which the credit nominates to take the documents: named by its trade finance e-mail
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
-  await sp.getByLabel("Your bank").selectOption("__new"); await sp.waitForTimeout(300);
+  // optional, offered beside the eBL: the bank the supplier presents through
+  await sp.getByRole("button", { name: "Present through your bank (optional)" }).first().click(); await sp.waitForTimeout(300);
+  await sp.selectOption("#sb-pick", "__new"); await sp.waitForTimeout(300);
   await sp.fill("#sb-name", "Bank of China, Foshan Branch"); await sp.selectOption("#sb-country", "CN"); await sp.fill("#sb-email", "tradeservices@boc-foshan.example");
-  await sp.getByRole("button", { name: "Name this bank" }).click(); await sp.waitForTimeout(1500);
+  await sp.getByRole("button", { name: "Present through this bank" }).click(); await sp.waitForTimeout(1500);
   const sbNamed = await until(col, (st) => !!fileOf(st)?.sellerBank);
   const nominated = fileOf(sbNamed)?.sellerBank;
   ok(!!nominated && sbNamed.orgs[nominated]?.kind === "bank" && sbNamed.orgs[nominated]?.country === "CN", "the supplier names its own bank, the one the credit nominates, by its e-mail");

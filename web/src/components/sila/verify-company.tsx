@@ -22,7 +22,7 @@ type File = { name: string; size?: number; sha256?: string; mime?: string };
  * kybByRules), each check saying where it was made, or what would settle it; Sila's reviewer decides the application.
  * Its buyers see its documents as from a verified company once the reviewer verifies it.
  */
-export function VerifyCompany({ me, className, onLink }: { me: Me; className?: string; onLink?: boolean }) {
+export function VerifyCompany({ me, className, onLink, footer }: { me: Me; className?: string; onLink?: boolean; footer?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   // a link's party is a company, addressed as one; in its workspace, the person
@@ -65,6 +65,7 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
           </ul>
         )}
         {given && (!k.refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
+        {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
         footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجع ووقّع")}</button></>}>

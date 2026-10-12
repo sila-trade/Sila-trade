@@ -1,5 +1,6 @@
 import { forAgency } from "@core/agency";
 import { partiesOf, stage } from "@core/engine";
+import { atCustoms } from "@core/policy";
 import type { AuditEntry, Org, Shipment, State } from "@core/types";
 import { sha256 } from "./env";
 
@@ -21,8 +22,9 @@ export type Coll = {
   appendOnly?: boolean;
 };
 
+/** The agencies the file reached (sent the documents they use, with the importer's consent) whose goods it still is. */
 const agencyOrgsOf = (s: Shipment, ctx: Ctx) =>
-  Object.values(ctx.st.orgs).filter((o) => o.kind === "agency" && forAgency(ctx.st, s, o)).map((o) => o.id);
+  !s.customs.shared ? [] : (s.customs.agencies ?? []).filter((id) => ctx.st.orgs[id]?.kind === "agency" && forAgency(ctx.st, s, ctx.st.orgs[id]));
 
 /** Every company on a file, for the index: the parties, and the shipping line asked to issue its bill. */
 /** The companies a file is shown to in their workspace: its parties, its line, and the banks on it (the buyer's, the
@@ -41,7 +43,8 @@ export const COLLS: Coll[] = [
   c<State["docs"][string]>("docs", "docs", "record", (d) => d.id, (d) => ({ shipment: d.shipment ?? null, type: d.type, number: d.number ?? null, submitted_by: d.submittedBy ?? null, fingerprint: d.fingerprint ?? null, supersedes: d.supersedes ?? null, blob: (d as { file?: { sha256?: string } }).file?.sha256 ?? null })),
   c<Shipment>("shipments", "shipments", "array", (s) => s.id, (s, ctx) => ({
     importer: s.importer, exporter: s.exporter, broker: s.broker ?? null, post: s.post, parties: fileParties(s), agency_orgs: agencyOrgsOf(s, ctx),
-    shared: !!s.customs.shared, cancelled: !!s.cancelled, decl_state: s.declaration.state, stage: stage(s), eta: s.eta, opened_at: s.createdAt,
+    // the file reached the post (policy: atCustoms): customs' seats read it from then
+    shared: atCustoms(s), cancelled: !!s.cancelled, decl_state: s.declaration.state, stage: stage(s), eta: s.eta, opened_at: s.createdAt,
   })),
   c<State["papers"][number]>("papers", "papers", "array", (p) => `${p.org}:${p.type}`, (p) => ({ org: p.org, type: p.type })),
   c<State["mandates"][number]>("mandates", "mandates", "array", (m) => m.id, (m) => ({ importer: m.importer, broker: m.broker, state: m.state })),

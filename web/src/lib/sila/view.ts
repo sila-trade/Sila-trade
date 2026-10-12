@@ -155,11 +155,23 @@ export function hadEarlier(st: St, s: Shipment, id: string): string[] {
 }
 
 /** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
+/**
+ * The supplier's invoice is in: until then the goods and their value on the file are the importer's stand-ins. (One
+ * back for correction still states the supplier's goods; what is sent on waits for its correction as any document does.)
+ */
+export const invoiceIn = (s: Shipment) => s.checklist.some((i) => i.type === "INV" && (!!i.doc || !!i.held));
+/**
+ * Customs or an agency the file hasn't reached yet: it gets nothing until the supplier's invoice is in, which confirms
+ * the goods (an agency's own among them) and their value. Once reached, what it uses and what it asked for go to it.
+ */
+export const waitsForInvoice = (st: St, s: Shipment, o: string) =>
+  !invoiceIn(s) && (o === CUSTOMS ? !s.customs.reachedAt : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o));
+
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
@@ -172,7 +184,7 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
  */
 export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs: string[] } {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
-  const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
+  const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
   const docs = currentDocs(st, s).filter((id) => seesDoc(st, s, by, id) && s.checklist.find((i) => i.doc === id)?.state !== "needs_correction"
     && gov.some((o) => govNeeds(st, s, o, id) && !seesDoc(st, s, o, id)));
   return { to: gov.filter((o) => docs.some((d) => govNeeds(st, s, o, d))), docs };

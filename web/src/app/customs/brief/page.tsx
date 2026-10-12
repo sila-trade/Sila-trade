@@ -38,7 +38,7 @@ export default function Brief() {
   const counts = (Object.keys(PROBLEMS) as Problem[]).map((k) => ({ k, n: g.problems[k] }));
   // files shared with the post in each of the last eight weeks, oldest first, this week last
   const weekly = Array.from({ length: 8 }, (_, i) => files.filter((s) => {
-    const ago = Math.floor((now - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
+    const ago = Math.floor((now - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
     return ago === 7 - i;
   }).length);
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));

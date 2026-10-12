@@ -92,7 +92,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                         const wait = isLater(it, s, now), from = availableFrom(it, s);
                         // the step names who sends: a row says it only when it is someone else; the step's date is the
                         // row's unless it has its own
-                        const who = st.who.length === 1 && st.who[0] === it.owner ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
+                        // a request the importer holds names who issues it: the importer decides who sends it
+                        const who = it.from && it.owner === me.org.id && me.st.orgs[it.from] ? tx(`Issued by ${me.st.orgs[it.from].short.en}`, `تصدره ${me.st.orgs[it.from].short.ar}`)
+                          : st.who.length === 1 && st.who[0] === it.owner ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
                         const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
                         // asked for by customs or an agency: who asked; the one it replaces waits on it, not checked
                         const asker = it.question && isOpen(it) ? askerOf(it) : undefined;

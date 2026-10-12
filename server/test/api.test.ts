@@ -559,9 +559,10 @@ describe("uploads", () => {
     expect(r.json().changed, r.body).toBe(true);
     expect((await broker.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(200);
     expect((await broker.call("GET", "/api/state")).json().state.docs[doc.id]?.number).toBe("COSU6123456780");
-    // the broker may not release on to the supplier: only to customs and the agencies, with the appointment's consent
+    // the broker may not release on to the supplier: only to customs and the agencies, with the appointment's consent,
+    // and to them only from the supplier's invoice (not in yet here: the broker has nobody to send to)
     const onward = await broker.cmd("releaseDocuments", ["SF-26-0412", ["ningbo"], [doc.id]]);
-    expect([onward.statusCode, onward.json().refused]).toEqual([409, "not_a_party"]);
+    expect([onward.statusCode, onward.json().refused]).toEqual([409, "not_releaser"]);
     expect(onward.json().reason.ar).toMatch(/[\u0600-\u06FF]/);
     // customs still doesn't have it
     const officer = new Browser();

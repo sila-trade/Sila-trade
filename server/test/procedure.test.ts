@@ -94,7 +94,8 @@ describe("a food import by land, step by step", () => {
     const st = await dbState(pool);
     expect(open(prepareBlockers(st, await file(), CLERK.actor))).toContain("not_released");
     const docs = (await file()).checklist.filter((i) => i.doc && i.owner === "najd").map((i) => i.doc!);
-    await run(IMP, "releaseDocuments", [FILE, ["mirqab", "kgac"], docs]);
+    // sent on: the file reaches the post and PAFN with them
+    await run(IMP, "releaseDocuments", [FILE, ["mirqab", "kgac", "pafn"], docs]);
     // nothing is left before the declaration
     const left = prepareBlockers(await dbState(pool), await file(), CLERK.actor);
     expect(left, JSON.stringify(left.map((b) => b.reason.en))).toEqual([]);
@@ -165,6 +166,12 @@ describe("going ahead past what is still open", () => {
   });
 
   it("PAFN notes its outcome before the goods are here: its call, recorded the same way", async () => {
+    // the supplier's invoice in and sent on: the file reaches PAFN
+    const req = (await dbState(pool)).requests.find((r) => r.shipment === AHEAD && r.to === "najd")!;
+    const sup = { kind: "link" as const, requestId: req.id, shipment: AHEAD, actor: { org: "najd", person: "p-qahtani" } };
+    await run(sup, "submitDocument", [AHEAD, (await ahead()).checklist.find((i) => i.type === "INV")!.key, pdf("inv-ahead"), null, null, { number: "NFI-INV-26-3302", date: day(0), currency: "SAR", incoterm: "DAP Kuwait", total: 32000,
+      lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200899900000", qty: 8000, unit: "kg", unitPrice: 4, value: 32000, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA" }] }]);
+    await run(IMP, "releaseDocuments", [AHEAD, ["pafn"], [(await ahead()).checklist.find((i) => i.type === "INV")!.doc!]]);
     await run(PAFN, "recordOutcome", [AHEAD, "released", "PAFN-REL-26-0077"]);
     const s = await ahead();
     expect(s.agencies?.pafn?.outcome?.ref).toBe("PAFN-REL-26-0077");

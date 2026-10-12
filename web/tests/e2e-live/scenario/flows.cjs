@@ -77,6 +77,8 @@ function flows(k) {
   async function claim(token, who, extract) {
     const p = await k.page(who.email); p.link = token;
     await go(p, `/request/?t=${token}`);
+    // an account that is optional opens from its line first
+    if (!(await p.getByLabel("Your name").count())) { await p.getByRole("button", { name: "Create my account" }).first().click(); await p.waitForTimeout(300); }
     await p.getByLabel("Your name").fill(who.contact);
     await shot(p, `claim-${who.name.split(" ")[0]}`);
     await p.getByRole("button", { name: /^(Register|Create my account)$/ }).click(); await p.waitForTimeout(2000);

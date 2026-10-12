@@ -1,4 +1,5 @@
 "use client";
+import { atCustoms } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -93,7 +94,7 @@ export default function AdminHome() {
   const docs = Object.values(st.docs).filter((d) => d.source !== "papers");
   const direct = docs.filter((d) => st.orgs[d.submittedBy]?.profile === "exporter" || st.orgs[d.submittedBy]?.profile === "forwarder").length;
   const live = st.shipments.filter((s) => stage(s) !== "declared" && stage(s) !== "cancelled");
-  const shared = live.filter((s) => s.customs.shared).length;
+  const shared = live.filter((s) => atCustoms(s)).length;
   // documents signed into files, per day for the last two weeks, counted from the files themselves
   const perDay = Array.from({ length: 14 }, (_, i) => docs.filter((d) => kwDays(Date.now(), d.at) === 13 - i).length);
   const orgs = Object.values(st.orgs).filter((o) => !o.removed);

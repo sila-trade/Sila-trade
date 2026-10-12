@@ -12,7 +12,8 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks";
+  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks"
+  | "creditRef" | "calls" | "cover" | "availableWith";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -42,19 +43,23 @@ const F: Record<Scalar, Spec> = {
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
   latestShipment: { type: "string", format: "date", about: "the latest date the credit allows the goods to ship (YYYY-MM-DD)" },
   marks: { type: "string", about: "the shipping marks printed on the packages (marks and numbers), as printed" },
+  creditRef: { type: "string", about: "the number of the documentary credit (letter of credit) the invoice is drawn under, as printed" },
+  calls: { type: "string", about: "each document the credit calls for, as its documents-required clause lists them, separated by semicolons" },
+  cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
+  availableWith: { type: "string", about: "the bank the credit is available with, as it names it (\"Any bank\" when it is freely available), without the manner (\"by negotiation\")" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
   origin: ["desc", "hs", "origin"],
 };
@@ -136,7 +141,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
     fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
   };
   for (const k of SCALARS[kind]) {
-    if (k === "consigneeName" || k === "producerName") continue;
+    if (k === "consigneeName" || k === "producerName" || k === "calls") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];
@@ -153,12 +158,33 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   return { agreed: counted.filter((x) => x === "agreed").length, total: counted.length, fields };
 }
 
+/** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for). */
+const CALLED: [RegExp, DocType][] = [
+  [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)/, "WEIGHT"],
+  [/certificate of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
+  [/house bill of lading/, "HBL"], [/bill of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
+  [/insurance policy/, "INSPOL"], [/insurance certificate|certificate of insurance|\binsurance\b/, "INSCERT"],
+  [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|sanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
+  [/fumigation/, "FUMIGATION"], [/certificate of analysis|analysis certificate/, "COA"], [/inspection (certificate|report)/, "INSPECTION"],
+  [/free sale/, "FREESALE"], [/certificate of conformity|conformity certificate/, "COC"],
+];
+export function callsIn(text: string): DocType[] {
+  const out: DocType[] = [];
+  for (const part of text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\s)|\s\+\s/)) {
+    const hit = CALLED.find(([re]) => re.test(part));
+    if (hit && !out.includes(hit[1])) out.push(hit[1]);
+  }
+  return out;
+}
+
 /** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
 export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
   for (const [k, v] of Object.entries(r)) {
     if (k === "lines" || k === "covers" || !v) continue;
     const rv = v as ReadValue;
+    // the documents a credit calls for, as the form ticks them
+    if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold) doubt.push(k); } continue; }
     entered[k] = typeof rv.value === "string" && F[k as Scalar]?.format === "date" ? rv.value.slice(0, 10) : rv.value;
     if (rv.confidence < threshold) doubt.push(k);
   }
