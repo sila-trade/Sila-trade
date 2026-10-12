@@ -527,6 +527,21 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
     <Card className={cx("mt-6", held && "border-sea-300")}>
       <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
+      {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
+      {e.state === "surrendered" && e.holder === org && (
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
+          {([
+            [tx("eBL", "البوليصة"), doc.number, true],
+            [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
+            [tx("Containers", "الحاويات"), doc.container ?? "", true],
+            [tx("Packages · gross weight", "الطرود · الوزن القائم"), [doc.packages !== undefined ? tx(`${doc.packages} packages`, `${doc.packages} طرد`) : "", doc.grossKg !== undefined ? `${doc.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "), false],
+            [tx("Consignee", "المرسل إليه"), doc.consignee ? L(me.st.orgs[doc.consignee]?.name ?? { en: doc.consignee, ar: doc.consignee }) : "", false],
+            [tx("Deliver to", "التسليم إلى"), name(s.importer), false],
+          ] as [string, string, boolean][]).filter(([, v]) => !!v).map(([k, v, mono]) => (
+            <div key={k}><dt className="text-muted">{k}</dt><dd className={cx("font-medium", mono && "ltr font-mono")}>{v}</dd></div>
+          ))}
+        </dl>
+      )}
     </Card>
   );
 }

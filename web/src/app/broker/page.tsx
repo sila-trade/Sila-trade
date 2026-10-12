@@ -31,7 +31,8 @@ export default function Desk() {
   const [sent, setSent] = useState<{ org: string; name: string } | null>(null);
   const close = () => { setInviting(false); setSent(null); setInv({ name: "", email: "" }); };
   if (!me) return null;
-  const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s));
+  // still moving, and an approved declaration until its MicroClear number is recorded (filing it is the broker's step)
+  const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s) || (!s.cancelled && s.declaration.state === "approved"));
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;

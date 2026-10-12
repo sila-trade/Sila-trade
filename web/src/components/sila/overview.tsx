@@ -24,8 +24,12 @@ function withRef(text: string, id: string) {
   return <>{text.slice(0, i)}<span className="ltr text-sea-600 underline decoration-sea-300 underline-offset-2">{id}</span>{text.slice(i + id.length)}</>;
 }
 
-/** The files this organisation is on and that are still moving. */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id) && !isClosed(s));
+/**
+ * The files this organisation is on and that are still moving; for the broker, also one approved and not yet filed in
+ * MicroClear, until it records the number MicroClear gave.
+ */
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id)
+  && (!isClosed(s) || (!s.cancelled && s.declaration.state === "approved" && s.broker === me.org.id)));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
