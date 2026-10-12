@@ -5,6 +5,10 @@ Sila: `README.md`. What runs on its own, how much it holds and what waits on a d
 
 ## Where it stands
 
+**12 Oct 2026: the regulatory corpus, the eBL's parties, and two hosted test matters A–Z** (a letter of credit and a
+documentary collection, every party in its own seat or link, own test mailboxes): what was built, tested, fixed and
+left for the owner is in `NIGHT_2026-10-12.md`.
+
 **11 Oct 2026: the workflow simulation is out of the hosted product** (ADR 0017, superseded). Its companies, people,
 officers and files were removed from hosted, and its code with them (seat opening, mail reader, resets, starting
 points, the two-world rules). Hosted holds only real parties; the demo site is where made-up parties live.

@@ -548,7 +548,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
             [tx("eBL", "البوليصة"), doc.number, true],
             [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
             [tx("Containers", "الحاويات"), doc.container ?? "", true],
-            [tx("Packages · gross weight", "الطرود · الوزن القائم"), [doc.packages !== undefined ? tx(`${doc.packages} packages`, `${doc.packages} طرد`) : "", doc.grossKg !== undefined ? `${doc.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "), false],
+            [tx("Packages · gross weight", "الطرود · الوزن القائم"), [doc.packages !== undefined ? tx(`${doc.packages} packages`, `${doc.packages} طرد`) : "", doc.grossKg !== undefined ? tx(`${doc.grossKg.toLocaleString("en-GB")} kg`, `${doc.grossKg.toLocaleString("en-GB")} كغ`) : ""].filter(Boolean).join(" · "), false],
             [tx("Consignee", "المرسل إليه"), doc.consignee ? L(me.st.orgs[doc.consignee]?.name ?? { en: doc.consignee, ar: doc.consignee }) : "", false],
             [tx("Deliver to", "التسليم إلى"), name(s.importer), false],
           ] as [string, string, boolean][]).filter(([, v]) => !!v).map(([k, v, mono]) => (
