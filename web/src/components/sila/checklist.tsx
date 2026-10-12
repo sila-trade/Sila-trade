@@ -258,7 +258,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       )}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx(`Got it outside Sila? Upload it yourself`, `استلمته خارج صلة؟ ارفعه بنفسك`)}</button>}
+          {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعه كما استلمته خارج صلة")}</button>}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
