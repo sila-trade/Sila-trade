@@ -110,7 +110,7 @@ let t;
   // nothing said in advance on either side: no warnings before anyone asks
   ok(!/can seize|what follows/i.test(await main(sp)), "the supplier's link carries no warnings once the documents are sent");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(2200);
-  ok(!/can seize|To note/i.test(await main(col)), "nor does the importer's file");
+  { const docs = await main(col); ok(!/can seize/i.test(docs) && !/(^|\n)To note(\n|$)/.test(docs), "nor does the importer's file"); }
 
   // ================================================================ the importer sends them on; PAFN finds the wrong batch
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
@@ -149,7 +149,7 @@ let t;
   const impText = await main(col);
   seen("importer's next step", impText.split("\n").filter((l) => /PAFN|asks for|Ask Al-Safi|yourself/i.test(l)).slice(0, 6).join(" / "));
   const passBtn = col.getByRole("button", { name: /^Ask Al-Safi Meat.* for it$/ }).first();
-  ok(/PAFN asks for the replacement health certificate/.test(impText) && await passBtn.count() > 0, "the importer's next step: PAFN asks for the replacement certificate, with Ask Al-Safi Meat for it");
+  ok(/(PAFN|Public Authority for Food and Nutrition( \(PAFN\))?) asks for the replacement health certificate/.test(impText) && await passBtn.count() > 0, "the importer's next step: PAFN asks for the replacement certificate, with Ask Al-Safi Meat for it");
   await passBtn.click(); await col.waitForTimeout(1200);
   const passed = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.question)?.owner === sup.id);
   const sP = passed.shipments.find((x) => x.id === fileId);

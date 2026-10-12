@@ -2942,7 +2942,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   // one line per document (the notice and the e-mail end each with a full stop)
   const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
   const line = (it: ChecklistItem): Bi => b(`${it.label.en}: ${bare(it.reason!.en)}`, `${it.label.ar}: ${bare(it.reason!.ar)}`);
-  const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(lowerFirst(its[0].label.en), its[0].label.ar) : b(`${its.length} documents`, arDocsOf(its.length, true));
+  const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(`the ${lowerFirst(its[0].label.en)}`, its[0].label.ar) : b(`${its.length} documents`, arDocsOf(its.length, true));
   const due = fmtDate(items[0].dueAt!, "en"), dueAr = fmtDate(items[0].dueAt!, "ar");
   // the importer and its broker, only: what was asked and by when; the supplier hears once the importer passes it on
   const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));
@@ -2971,7 +2971,7 @@ export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
     // who asked, in full: a supplier abroad doesn't know the initials
     const askers = [...new Set(theirs.map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS))]
       .map((x) => (x === CUSTOMS ? st.orgs.kgac?.name ?? b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك") : st.orgs[x]?.name ?? b("", "")));
-    const what = theirs.length === 1 ? b(lowerFirst(theirs[0].label.en), theirs[0].label.ar) : b(`${theirs.length} documents`, arDocsOf(theirs.length, true));
+    const what = theirs.length === 1 ? b(`the ${lowerFirst(theirs[0].label.en)}`, theirs[0].label.ar) : b(`${theirs.length} documents`, arDocsOf(theirs.length, true));
     const due = theirs.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
     notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} asks for ${what.en}`, `${orgName(st, s.importer).ar} تطلب ${what.ar}`),
       b(`Asked by the ${askers.map((x) => x.en).join(" and the ")}${due ? `, before ${fmtDate(due, "en")}` : ""}.`, `بطلب من ${askers.map((x) => x.ar).join(" و")}${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
