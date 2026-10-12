@@ -114,6 +114,9 @@ describe("what is at stake, said before anyone asks", () => {
     const draft = { ...sent, id: "draft", lines: (sent.lines ?? s.lines).map((l) => ({ ...l, batch: "B-1", expires: "2027-10-01T00:00:00.000Z" })) };
     expect(ruleProblems(st, s, "PL", draft)).toEqual([]);
     expect(ruleProblems(st, s, "HEALTH").map((p) => p.check.key)).toContain("hc-verify");
+    // a certificate half filled in, no date yet: the rules read what is there and don't trip on what isn't
+    const half = { id: "draft", type: "HEALTH", number: "HC-2", date: "", ter: undefined } as unknown as typeof sent;
+    expect(() => ruleProblems(st, s, "HEALTH", half)).not.toThrow();
   });
 
   it("goods under PAI's scheme: without an inspection report, PAI inspects at the port", () => {

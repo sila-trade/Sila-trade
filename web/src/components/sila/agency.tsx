@@ -536,7 +536,9 @@ export function StakeLines({ s, st, type, className }: { s: Shipment; st: State;
  */
 export function RuleFlags({ s, st, type, draft, className }: { s: Shipment; st: State; type: DocType; draft?: Doc; className?: string }) {
   const { L } = useT();
-  const problems = ruleProblems(st, s, type, draft);
+  // a form half filled in can't stop the form: what the rules can't read yet, they don't flag
+  let problems: ReturnType<typeof ruleProblems> = [];
+  try { problems = ruleProblems(st, s, type, draft); } catch { problems = []; }
   if (!problems.length) return null;
   const stakes = stakesOf(st, s, type);
   return (

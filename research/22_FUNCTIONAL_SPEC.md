@@ -54,7 +54,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration, 
 | Bill of lading | Prepared, checked by the shipper and issued in Sila | draft, checking, changes, approved, issued; amendment |
 | eBL | Title record of an electronic bill of lading | active, surrendered, paper; holder; endorsement chain |
 | Customs side | Sharing, review before arrival, questions, views | shared; reviewed |
-| Question | From customs or an agency; becomes a checklist item for whoever owes the document | open, answered |
+| Question | From customs or an agency: in words, answered in words; about a document, a checklist item for whoever owes it (an amended invoice or packing list, a replacement certificate), answered by the document, not by words | open, answered |
 | Agency side | An agency's work on a file: checked, plan, expected day, warehouse request, outcome | each recorded with the agency's reference |
 | Measure | An agency's precautionary measure on a product, by country or company | in force, lifted |
 | Uncertain read | A field read with low confidence, for the uploader to confirm | open, confirmed, corrected |
@@ -145,7 +145,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 |---|---|---|---|
 | Open a shared file | An officer at the file's post, or the pre-arrival desk | Shared | View in the access log the trader sees |
 | Mark reviewed before arrival | Same | Not yet reviewed | Reviewed; parties told |
-| Ask a question (or for the export declaration) | Same, or an agency for its files | Shared | Checklist item for whoever owes the document (the exporter for its export declaration) |
+| Ask a question, or ask for documents again (all at once) | Same, or an agency for its files | Shared | One checklist item per document for whoever owes it (the exporter for its export declaration), in the step of the document it replaces; the history names what was asked of whom; the importer and its broker are told once, each party that owes one once with its own, the asker named in full |
 | Post settings: notice, rules; sign the rules | Head of the post | Baseline rules can't be turned off | Rules for new files at the post |
 | Shift-start e-mail | Any officer, for themselves | | Counts and a link only |
 
@@ -207,6 +207,8 @@ Failed checks; the supplier's verification (suspended, on hold, pending); value 
 ### 6.4 Agency rules
 
 PAFN (Resolution 6/2023): batches and expiry on the packing list, the health certificate covering them and verifiable, issued after production and before shipping, halal where needed, shelf life on arrival, precautionary measures; the risk by type, first import and the supplier's record. PAI (KUCAS): inspection report from an approved body, covering this consignment, technical evaluation valid, inspected before shipping; the product class (20).
+
+The same rules are said to the trade side before anything is sent: under each document what it must show and what follows if it doesn't (grounds to seize under Art. 54; PAI's inspection at the port without an approved report; no market for List 2 goods without a G-mark; the duty a duty-free origin saves), on the sender's form as it is filled in, and on a document already in as a flag ("To note"). Before an agency plans, the importer's side sees what its rules call for on arrival. Flags only: the agency decides in its own system.
 
 ## 7. What the prototype simulates
 
