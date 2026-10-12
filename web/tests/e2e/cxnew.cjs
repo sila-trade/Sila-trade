@@ -12,26 +12,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const screens = () => p.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); });
 
-  // overview: one screen, the three cards, links into each section
-  await as("customs", "kgac", "p-fahad", "/customs/");
-  const main = await p.locator("main").innerText();
-  ok(/Arriving next/.test(main) && /Look at first/.test(main) && /Open questions/.test(main), "overview: arriving next, look at first, open questions");
-  ok((await screens()) <= 1.15, `overview fits one screen (${(await screens()).toFixed(2)})`);
-  ok(await p.getByRole("link", { name: "Overview" }).first().isVisible() && !(await p.locator("aside").getByRole("link", { name: "Home" }).count()), "the sidebar calls it Overview");
-  await p.getByLabel("Look up a number").fill("CL-2026-0871"); await p.keyboard.press("Enter"); await p.waitForURL(/lookup/); await p.waitForTimeout(700);
-  ok(/q=CL-2026-0871/.test(p.url()) && (await sel()) === "Look up a number" && /match/.test(await p.locator("main").innerText()), "overview look-up opens the results");
-  await as("customs", "kgac", "p-fahad", "/customs/");
-  await p.getByRole("link", { name: "Scan" }).click(); await p.waitForURL(/lookup/); await p.waitForTimeout(700);
-  ok((await sel()) === "Scan a QR" && /#scan/.test(p.url()), "overview Scan opens the scan tab");
-  // the desk: a tab per post, one screen each
-  await as("customs", "kgac", "p-noura", "/customs/#airport");
+  // look-up: a number finds its files; the scan tab opens from the address
+  await as("customs", "kgac", "p-fahad", "/customs/lookup/?q=CL-2026-0871");
+  ok((await sel()) === "Look up a number" && /match/.test(await p.locator("main").innerText()), "look-up opens on the results for a number in the address");
+  // the desk: one list, its location filter picks a post or all of them
+  await as("customs", "kgac", "p-noura", "/customs/");
+  await p.getByRole("combobox").first().selectOption("airport"); await p.waitForTimeout(400);
   const airportRows = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href").split("id=")[1]))]);
-  ok((await sel()) === "Kuwait International Airport" && airportRows.length > 0 && airportRows.every((id) => id === "SF-26-0398"), `desk: a post's tab opens from the address (${airportRows.join(", ")})`);
-  await p.getByRole("tab", { name: /All posts/ }).click(); await p.waitForTimeout(300);
-  ok(/#all$/.test(p.url()) && (await screens()) <= 1.2, `desk: all posts on about one screen (${(await screens()).toFixed(2)})`);
+  ok(airportRows.length > 0 && airportRows.every((id) => id === "SF-26-0398"), `desk: the location filter shows one post's files (${airportRows.join(", ")})`);
+  await p.getByRole("combobox").first().selectOption("all"); await p.waitForTimeout(300);
+  ok((await p.locator("main a[href*='/customs/pack/']").count()) > airportRows.length, "desk: all posts together on the one list");
 
   // tabs live in the address: links and reloads open them
-  for (const [u, want] of [["/customs/", "Pre-arrival"], ["/customs/officers/#log", "Access log"], ["/customs/brief/#problems", "Problems and signals"], ["/customs/post/#origin", "Origin"], ["/customs/lookup/?scan=1", "Scan a QR"]]) {
+  for (const [u, want] of [["/customs/", "All"], ["/customs/officers/#log", "Access log"], ["/customs/brief/#problems", "Problems and signals"], ["/customs/post/#origin", "Origin"], ["/customs/lookup/?scan=1", "Scan a QR"]]) {
     await as("customs", "kgac", "p-fahad", u);
     ok((await sel()) === want, `${u} opens ${want}`);
   }
@@ -40,7 +33,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/#reviewed$/.test(p.url()), "picking a tab writes it to the address");
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(700);
   ok((await sel()) === "Reviewed", "a reload keeps the tab");
-  ok(await p.getByLabel(/E-mail me this list/).isVisible(), "the shift e-mail option stays on arrivals");
+  ok(await p.getByLabel(/E-mail me .*arrivals/).isVisible(), "the shift e-mail option stays on arrivals");
   // questions open where the work is
   await as("customs", "kgac", "p-fahad", "/customs/questions/");
   ok((await sel()) === "Answered", "questions: none waiting, so it opens on the answers");
@@ -49,13 +42,6 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: "Send", exact: true }).last().click(); await p.waitForTimeout(500);
   await as("customs", "kgac", "p-noura", "/customs/questions/");
   ok((await sel()) === "Waiting on a broker" && /Is the conformity certificate applied for/.test(await p.locator("main").innerText()), "a question waiting: it opens on Waiting on a broker");
-  await as("customs", "kgac", "p-noura", "/customs/");
-  ok(/Is the conformity certificate applied for/.test(await p.locator("main").innerText()), "the overview lists the open question");
-  await p.locator("main a[href*='#questions']").first().click(); await p.waitForURL(/pack/); await p.waitForTimeout(800);
-  ok((await sel()) === "Questions", "the overview's question opens the file on its Questions tab");
-  await as("customs", "kgac", "p-noura", "/customs/arrivals/");
-  await p.locator("aside").getByRole("link", { name: "Overview" }).click(); await p.waitForURL(/\/customs\/?(#.*)?$/); await p.waitForTimeout(600);
-  ok((await sel()) === "All posts", "back to the overview from the sidebar: All posts");
 
   // the file: missing documents in yellow, the agent's delivery order after arrival; PAI's certificate is PAI's, after
   // the declaration in its own system, so not on the list
