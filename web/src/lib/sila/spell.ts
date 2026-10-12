@@ -26,10 +26,22 @@ export const SPELLED: Record<string, string> = {
   GSO: "GCC Standardization Organization",
   KUCAS: "Kuwait Conformity Assessment Scheme",
 };
-const INITIALS = new RegExp(`(?<![A-Za-z(])(${Object.keys(SPELLED).sort((a, z) => z.length - a.length).join("|")})(?![A-Za-z)])`, "g");
+const INITIALS = new RegExp(`(?<![A-Za-z(])(${Object.keys(SPELLED).sort((a, z) => z.length - a.length).join("|")})('s)?(?![A-Za-z)])`, "g");
 
-/** Initials spelled out, each body once (the first time the text names it), the abbreviation kept in brackets after. */
+/**
+ * Initials spelled out, each body once (the first time the text names it), the abbreviation kept in brackets after. A
+ * possessive reads as one ("PAI's list" is "the Public Authority for Industry's list", not "…Industry (PAI)'s list").
+ */
 export function spellOut(en: string): string {
   const seen = new Set<string>();
-  return en.replace(INITIALS, (m) => (seen.has(m) || en.includes(`${SPELLED[m]} (${m})`) ? m : (seen.add(m), `${SPELLED[m]} (${m})`)));
+  return en.replace(INITIALS, (m: string, abbr: string, poss: string | undefined, at: number) => {
+    const name = SPELLED[abbr];
+    if (poss) {
+      if (seen.has(abbr) || en.includes(`${name} (${abbr})`)) return m;
+      const start = at === 0 || /[.:]\s*$/.test(en.slice(0, at));
+      const the = /\bthe\s*$/i.test(en.slice(0, at)) ? "" : start ? "The " : "the ";
+      return `${the}${name}${name.endsWith("s") ? "'" : "'s"}`;
+    }
+    return seen.has(abbr) || en.includes(`${name} (${abbr})`) ? m : (seen.add(abbr), `${name} (${abbr})`);
+  });
 }

@@ -71,6 +71,8 @@ const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "
 /** The file's document of that type, or the one being entered in its place (a sender's form, before it signs). */
 const docIn = (st: Pick<State, "docs">, s: Shipment, type: DocType, draft?: Doc) => (draft?.type === type ? draft : docOf(st, s, type));
 const hs6 = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
+/** A sentence carried into another, its first word lower-cased: never a number or a code ("BV-ES-26-1187 was used"). */
+const lc = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 
 /** The agencies Kuwait's tariff names for a file's goods, by KGAC's numbers. */
 export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
@@ -114,7 +116,7 @@ export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem
 
 /** Resolution 6/2023's risk classes (Art. 1), and "unset" for a food its examples don't name: PAFN's system sets its path (Art. 32). */
 export type Risk = "high" | "medium" | "low" | "unset";
-export const RISK: Record<Risk, Bi> = { high: b("High risk", "عالية الخطورة"), medium: b("Medium risk", "متوسطة الخطورة"), low: b("Low risk", "منخفضة الخطورة"), unset: b("Risk set by PAFN's system", "الخطورة يحددها نظام الهيئة") };
+export const RISK: Record<Risk, Bi> = { high: b("High risk", "عالية الخطورة"), medium: b("Medium risk", "متوسطة الخطورة"), low: b("Low risk", "منخفضة الخطورة"), unset: b("Risk set in the system of the Public Authority for Food and Nutrition (PAFN)", "الخطورة يحددها نظام الهيئة") };
 
 /**
  * By type, as Resolution 6/2023 Art. 1 names the classes, by example: high, meat of all kinds and their products, birds,
@@ -285,7 +287,7 @@ function paiChecks(st: State, s: Shipment, o: Org, draft?: Doc): AgencyCheck[] {
   out.push({ key: "tir", doc: "KTIR", ...by(ks("1", "3")), label: b("Inspection report from a PAI-approved body", "تقرير فحص من جهة معتمدة لدى الهيئة العامة للصناعة"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : approvedBody(r.body) ? { state: "pass" as const, detail: b(`${r.body} · ${r.number}`, `${r.body} · ${r.number}`) }
-        : { state: "fail" as const, detail: b(`Issued by ${r.body ?? "a body"} that isn't on PAI's list of approved inspection bodies`, `صادر عن ${r.body ?? "جهة"} ليست في قائمة جهات الفحص المعتمدة لدى الهيئة`) }) });
+        : { state: "fail" as const, detail: b(`Issued by ${r.body ?? "a body"} , which isn't on the list of inspection bodies the Public Authority for Industry (PAI) approves`, `صادر عن ${r.body ?? "جهة"} ليست في قائمة جهات الفحص المعتمدة لدى الهيئة`) }) });
   // one report per consignment: the same report on another file
   const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);
   const otherDoc = other ? docOf(st, other, "KTIR") : undefined;
@@ -413,13 +415,13 @@ export const PLAN_RULES: Record<string, PlanRule[]> = {
     rule(b("A PAFN measure has every consignment of the goods sampled", "إجراء من الهيئة يقضي بسحب عينات من كل إرسالية من هذه البضاعة"), b("Samples for the lab; the food held until the results", "عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج"), art6("6", "32", "34")),
     rule(b("The food is imported for the first time, or its record shows repeated non-compliance", "الغذاء مستورد لأول مرة، أو يبين سجله تكرار عدم المطابقة"), b("High risk whatever the food: strict control and further documents; samples for the lab; the food held until the results", "عالي الخطورة أياً كان نوعه: إجراءات مشددة ووثائق إضافية، وعينات للمختبر، ويُتحفظ عليه حتى ظهور النتائج"), art6("6", "34", "49")),
     rule(b("Meat of all kinds, poultry, birds, fish, dairy, and their products", "اللحوم بأنواعها والدواجن والطيور والأسماك والألبان ومنتجاتها"), b("High-risk food: samples for the lab after the visual inspection; the food held until the results", "أغذية عالية الخطورة: عينات للمختبر بعد الفحص الظاهري، ويُتحفظ عليها حتى ظهور النتائج"), art6("1", "34", "49")),
-    rule(b("Any other food", "أي غذاء آخر"), b("Samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء"), art6("1", "32", "34", "35")),
+    rule(b("Any other food", "أي غذاء آخر"), b("Samples for the lab after the visual inspection, or the visual inspection alone where the risk programme of the Public Authority for Food and Nutrition (PAFN) for the food provides for it", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء"), art6("1", "32", "34", "35")),
   ],
   pai: [
     rule(b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), b("Technical inspection at the port: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), cite("gso-lvd")),
-    rule(b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), b("Local procedures: technical inspection, and a sample tested in PAI's laboratory", "الإجراءات المحلية: فحص فني، وعينة تُختبر في مختبر الهيئة"), ks("1", "2", "4")),
+    rule(b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), b("Local procedures: technical inspection, and a sample tested in the laboratory of the Public Authority for Industry (PAI)", "الإجراءات المحلية: فحص فني، وعينة تُختبر في مختبر الهيئة"), ks("1", "2", "4")),
     rule(b("No inspection report from a PAI-approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة لدى الهيئة، أو تقرير لم يكتمل فحصه"), b("Local procedures: technical inspection at the port", "الإجراءات المحلية: فحص فني في المنفذ"), ks("1", "3", "4")),
-    rule(b("Inspection report in order", "تقرير الفحص سليم"), b("Clearance Approval on the report; samples where PAI's risk assessment system selects the consignment: frequently for process products, from time to time for others", "موافقة إفراج على التقرير؛ وعينات حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), ks("3", "4")),
+    rule(b("Inspection report in order", "تقرير الفحص سليم"), b("Clearance Approval on the report; samples where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment: frequently for process products, from time to time for others", "موافقة إفراج على التقرير؛ وعينات حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), ks("3", "4")),
   ],
 };
 
@@ -447,7 +449,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     ];
     // documents that are grounds to seize the consignment until they are put right
     const checks = pafnChecks(st, s);
-    const seizure: Reason[] = checks.filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: b(`${SEIZURE[c.key].text.en}: ${c.detail.en.charAt(0).toLowerCase()}${c.detail.en.slice(1)}`, `${SEIZURE[c.key].text.ar}: ${c.detail.ar}`), cite: SEIZURE[c.key].cite }));
+    const seizure: Reason[] = checks.filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: b(`${SEIZURE[c.key].text.en}: ${lc(c.detail.en)}`, `${SEIZURE[c.key].text.ar}: ${c.detail.ar}`), cite: SEIZURE[c.key].cite }));
     // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
     if (!docOf(st, s, "HALAL") && lines.some((l) => /^02/.test(hs6(l.hs)))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
     if (ban) return { why: text(ban), basis: res("57", "58"), cite: art6("57", "58"), set: true, required: b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), triggers: [{ text: text(ban), cite: art6("57", "58") }], seizure, always };
@@ -471,13 +473,13 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const named = top.risk !== "unset";
     const classed: Reason = named
       ? { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): ${top.kind.en}, ${RISK[top.risk].en.toLowerCase()} food`, `${top.l.desc.ar} (${dotted(top.l.hs)}): ${top.kind.ar}، أغذية ${RISK[top.risk].ar}`), cite: art6("1") }
-      : { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): Art. 1 names no risk class for it; PAFN's automated system for imported food sets its path`, `${top.l.desc.ar} (${dotted(top.l.hs)}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة`), cite: art6("1", "32") };
+      : { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): Art. 1 names no risk class for it; its path is set in the automated system for imported food of the Public Authority for Food and Nutrition (PAFN)`, `${top.l.desc.ar} (${dotted(top.l.hs)}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة`), cite: art6("1", "32") };
     return {
       path: "sample", alt: "documents", set: false,
       why: classed.text,
       basis: res("32", "34", "35"), cite: art6("32", "34", "35"),
       required: sampled,
-      altWhen: { text: b("Visual inspection alone, where PAFN's risk programme for this food provides for it, in PAFN's automated system for imported food", "الاكتفاء بالفحص الظاهري، حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
+      altWhen: { text: b("Visual inspection alone, where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "الاكتفاء بالفحص الظاهري، حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
       triggers: [classed],
       seizure, always,
     };
@@ -485,26 +487,26 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
   if (o.id === "pai") {
     const checks = paiChecks(st, s, o);
     const has = (k: string) => checks.find((c) => c.key === k);
-    const local = b("Technical inspection at the port by PAI's Conformity Unit, which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
-    const always: Reason[] = [{ text: b("Customs refers the consignment to PAI's Conformity Unit; its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }];
+    const local = b("Technical inspection at the port by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
+    const always: Reason[] = [{ text: b("Customs refers the consignment to the Conformity Unit of the Public Authority for Industry (PAI); its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }];
     const g = has("gmark");
     if (g && g.state !== "pass") return { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
-      required: local, triggers: [{ text: b(`${g.label.en}: ${g.detail.en.charAt(0).toLowerCase()}${g.detail.en.slice(1)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always };
+      required: local, triggers: [{ text: b(`${g.label.en}: ${lc(g.detail.en)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always };
     // a report that fails a check decides it, whatever is still to check on it
     const bad = checks.find((c) => c.state === "fail");
-    if (bad) return { path: "sample", set: true, why: b(`The inspection report doesn't stand: ${bad.detail.en.charAt(0).toLowerCase()}${bad.detail.en.slice(1)}`, `تقرير الفحص لا يُعتد به: ${bad.detail.ar}`), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
-      required: b("Local procedures: technical inspection, and a sample tested in full in PAI's laboratory; where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
-      triggers: checks.filter((c) => c.state === "fail").map((c) => ({ text: b(`${c.label.en}: ${c.detail.en.charAt(0).toLowerCase()}${c.detail.en.slice(1)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })), always };
+    if (bad) return { path: "sample", set: true, why: b(`The inspection report doesn't stand: ${lc(bad.detail.en)}`, `تقرير الفحص لا يُعتد به: ${bad.detail.ar}`), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
+      required: b("Local procedures: technical inspection, and a sample tested in full in the laboratory of the Public Authority for Industry (PAI); where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
+      triggers: checks.filter((c) => c.state === "fail").map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })), always };
     if (checks.some((c) => c.state === "pending")) {
       const tir = docOf(st, s, "KTIR");
       return { path: "inspection", set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: local, always,
         why: tir ? b("The inspection report can't be fully checked yet: the local route applies unless it passes", "لا يمكن فحص تقرير الفحص كاملاً بعد: يُطبق المسار المحلي ما لم يجتز الفحص")
           : b("No inspection report from a PAI-approved body yet: the local route applies unless one arrives", "لا تقرير فحص من جهة معتمدة لدى الهيئة بعد: يُطبق المسار المحلي ما لم يصل"),
-        triggers: checks.filter((c) => c.state === "pending").map((c) => ({ text: b(`${c.label.en}: ${c.detail.en.charAt(0).toLowerCase()}${c.detail.en.slice(1)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })) };
+        triggers: checks.filter((c) => c.state === "pending").map((c) => ({ text: b(`${c.label.en}: ${lc(c.detail.en)}`, `${c.label.ar}: ${c.detail.ar}`), cite: c.cite })) };
     }
     const proc = lines.filter((l) => kucasClass(l.hs) === "process");
     const clearance = b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة");
-    const select = { text: b("PAI's risk assessment system selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
+    const select = { text: b("The risk assessment system of the Public Authority for Industry (PAI) selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
     const triggers: Reason[] = (proc.length ? proc : lines).map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].en.toLowerCase()}`, `${l.desc.ar} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].ar}`), cite: ks("1", "3") }));
     return proc.length
       ? { path: "sample", alt: "documents", set: false, why: b(`Inspection report in order; ${CLASS.process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.process.ar}`), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
