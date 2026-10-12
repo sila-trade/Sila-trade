@@ -85,6 +85,19 @@ Rules the hosted run of 12 October tightened:
   declaration (the same rule that decides what the importer sends it).
 - **E-mail:** each endorsement e-mails only the new holder (it has to act); the others on the file see it in Sila.
 
+The collection run on hosted the same night (SF-26-01025, cash against documents) added:
+
+- **A collection is not a credit.** Under a collection the banks don't examine or refuse documents: the collecting
+  bank presents them to the buyer (URC 522, Art. 5), endorses the bill to it once paid, and a bill goes back when the
+  collection is unpaid or unaccepted (Art. 26), never "refused" under UCP 600, Art. 16. The bank consignee is named
+  as the collecting bank, not the credit's bank.
+- **The buyer pays before it passes documents on.** Once its bank presents the documents for payment, paying (the
+  amount the invoice states) leads the importer's file; the bank then endorses the eBL to it.
+- **The bill comes before the set.** The seller is asked to present to the bank only once the bill of lading is
+  issued; until then its page says the line issues it and the draft comes back to check.
+- **No agent named:** the importer holding the eBL is asked to name the shipping agent at the port, then surrenders
+  the eBL to it for the delivery order.
+
 ## 4. Screens
 
 - **The holder** passes title from the file (supplier, importer) or its link (a party without a workspace): the
@@ -110,3 +123,8 @@ Rules the hosted run of 12 October tightened:
   the company's mailbox; the name isn't checked against the authority to sign on the company's papers. A company with
   people on Sila could be asked to act on title from its seat only.
 - **Place of issue and the vessel's flag** are particulars Art. 176(3) also lists; the bill form doesn't ask for them yet.
+- **Goods consigned to a collecting bank.** Under a collection the bill is drafted to the order of the collecting bank,
+  as under a credit, so the goods are released only on its endorsement. URC 522, Art. 10(a) says goods should not be
+  consigned to a bank's order without its prior agreement: the bank sees itself named on the file, but Sila doesn't ask
+  it to agree before the bill is issued. The other way is a bill to the shipper's order, endorsed through the banks;
+  which one Sila drafts by default is the owner's call.

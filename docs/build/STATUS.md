@@ -353,6 +353,14 @@ discrepancy for an invoice that doesn't state the credit number; one endorsement
 (no separate release); the importer's bank card without the seller's bank; the broker held up only by what it declares
 from; endorsements e-mailing only the new holder; the agent told the eBL was surrendered to it.
 
+The same night a second file between the same parties, paid by cash against documents (SF-26-01025): supplier's
+documents, the line's draft and eBL, endorsed to the remitting bank, the set presented through it to the collecting
+bank, presented to the importer, endorsed to it on payment, the agent named, surrendered, the delivery order, the
+declaration approved and filed (2026/IMP/551877). Fixed from it (§3 of the same note): URC 522 for a collection's
+return, the collecting bank named as such, the supplier presenting only once the bill is issued, the importer told to
+pay its bank first, the importer asked to name a missing agent, bank-step mails worded for who reads them, the line
+offered the agents it already named.
+
 ## Next
 
 1. The hosted sandbox runs (Render `sila` on the Starter plan, `sila-signin` on the free plan) with the workflow simulation's parties; the

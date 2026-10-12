@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS } from "@core/actions";
+import { byLink, COMMANDS } from "@core/actions";
 import { nextActs } from "@core/bank";
-import { itemFor, runChecks } from "@core/engine";
+import { isOpen, itemFor, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -199,5 +199,22 @@ describe("the file takes the goods' name from the invoice", () => {
     expect(file(id).openedGoods).toEqual(tariffName);
     // the forwarder hasn't been given the invoice: it sees the tariff's name
     expect(viewFor(st, "wafra").shipments.find((s) => s.id === id)!.goods).toEqual(tariffName);
+  });
+});
+
+describe("a party on a link with nothing left to send", () => {
+  it("sees new dates on its link and isn't e-mailed for them; one still owing a document is", () => {
+    const s = file();
+    expect(byLink(st, "jebel")).toBe(true);
+    // a party on a link hears by e-mail only
+    const mailsTo = () => st.mails.filter((m) => m.to === "jebel" && /^New dates/.test(m.subject.en)).length;
+    // everything it owes is in: the change shows on its link, with no e-mail
+    expect(s.checklist.filter((i) => i.owner === "jebel").every((i) => !isOpen(i))).toBe(true);
+    COMMANDS.updateDates(st, imp, FILE, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z");
+    expect(mailsTo()).toBe(0);
+    // a document sent back for correction: it owes one again, and the next change reaches its mailbox
+    s.checklist.find((i) => i.owner === "jebel")!.state = "needs_correction";
+    COMMANDS.updateDates(st, imp, FILE, "2026-10-07T06:00:00.000Z", "2026-10-27T06:00:00.000Z");
+    expect(mailsTo()).toBe(1);
   });
 });

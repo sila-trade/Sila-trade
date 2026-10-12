@@ -237,9 +237,13 @@ function tellBrokerIfReady(st: State, s: Shipment) {
 function tellParties(st: State, s: Shipment, except: string | string[], title: Bi, body: Bi, mail?: MailKind, here = false) {
   const not = [except].flat();
   // a notice with no e-mail is for the workspace: a party on a link sees it on its link, and isn't e-mailed for it
-  const parties = partiesOf(s).filter((x) => !not.includes(x) && !(here && x === s.exporter && x !== s.agent && x !== s.forwarder) && (!!mail || !byLink(st, x)));
+  // nor for a plain update once it has nothing left to send: the file as it stands is on its link
+  const parties = partiesOf(s).filter((x) => !not.includes(x) && !(here && x === s.exporter && x !== s.agent && x !== s.forwarder) && (!!mail || !byLink(st, x)) && !(mail === "update" && doneOnLink(st, s, x)));
   for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
 }
+
+/** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
+const doneOnLink = (st: State, s: Shipment, org: string) => byLink(st, org) && !s.checklist.some((i) => i.owner === org && isOpen(i));
 
 /** The declaration, its duty and customs' check before release concern only the importer and its broker. */
 function tellDeclarant(st: State, s: Shipment, except: string, title: Bi, body: Bi, mail?: MailKind) {
@@ -1483,7 +1487,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const moved = !shared.length && !!was && was !== s.broker;
   const title = moved ? b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`) : b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
   const by = moved ? b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّمت ${orgName(st, a.org).ar} الشحنة إلى مخلّص آخر.`) : b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
-  const tell = (org: string, which: "shared" | "all") => notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
+  const tell = (org: string, which: "shared" | "all") => { if (!doneOnLink(st, s, org)) notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) }); };
   if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
