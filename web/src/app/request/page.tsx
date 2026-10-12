@@ -31,7 +31,7 @@ import { SellerBankCard } from "@/components/sila/bank-space";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { creditOf } from "@/lib/sila/bank";
+import { actName, creditOf } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, docsOn, viewFor } from "@/lib/sila/view";
@@ -106,7 +106,10 @@ function Inner() {
   // the bill of lading (another party's to issue) comes first: it is the set's title document
   const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
   const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" || s.payment === "cad") && !billOut;
-  const presented = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy);
+  const mySet = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
+  const presented = !!mySet;
+  // what the bank last recorded on it (honoured, refused, paid): the seller hears the outcome in the same line
+  const bankSaid = mySet?.acts?.at(-1);
   // returned for correction, of what is left: those are fixes, not uploads
   const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
   // most documents still to send are due the same day (the supplier's, before shipping): that day is said once, above
@@ -151,7 +154,7 @@ function Inner() {
             : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}. It goes straight into the shipment file.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"}. يدخل مباشرة في ملف الشحنة.`)
             // all in: where things stand, and under the banks what comes next
             : items.length > 0 && !left ? (presentFirst && presented
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)
+              ? `${tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? ` (${bankSaid.ref})` : ""}.` : ""}`
               : presentFirst
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Next, present the documents to the bank: make the set below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. الخطوة التالية تقديم المستندات للبنك: أعدّوا المجموعة أدناه.`)
               : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
