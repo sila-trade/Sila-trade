@@ -91,7 +91,8 @@ let t;
   ok(await ib.getByRole("button", { name: /^Sign and add$/ }).isDisabled(), "a BIC that isn't 8 or 11 letters and digits can't be signed");
   await ib.getByRole("button", { name: /^Cancel$/ }).click(); await ib.waitForTimeout(300);
   ok(await paper(ib, BANK_PW, "Banking licence", "CBK-REG-1977-019", async (p) => { await p.fill("#p-bic", "BRGNKWKW"); await p.fill("#p-lei", "5493001KJTIIGC8Y1R12"); }), "the issuing bank gives its banking licence with its BIC and LEI, signed");
-  ok(await paper(ib, BANK_PW, "Authority to sign", "BB-SIG-2026-04"), "and its list of authorised signatures, signed");
+  ok(await paper(ib, BANK_PW, "Authority to sign", "BB-SIG-2026-04", async (p) => { await p.fill("#p-signatories", "Hamad Al-Ghanim\nNoura Al-Sabah"); }), "and its list of authorised signatures, with who signs for it, signed");
+  ok((await until(ib, (st) => st.orgs[issuing]?.signatories?.length === 2)).orgs[issuing]?.signatories?.join(", ") === "Hamad Al-Ghanim, Noura Al-Sabah", "Sila keeps who signs for the bank, from its authority to sign");
   const ibPapers = await until(ib, (st) => st.papers.filter((x) => x.org === issuing).length === 2 && st.orgs[issuing]?.ids?.bic === "BRGNKWKW");
   ok(ibPapers.orgs[issuing]?.ids?.lei === "5493001KJTIIGC8Y1R12", "Sila keeps the bank's BIC and LEI from its licence");
   await ib.goto("about:blank"); await ib.goto(`${B}/trade/`); await ib.waitForTimeout(1500);
@@ -127,7 +128,7 @@ let t;
   const sbToken = sbUrl ? new URL(t.local(sbUrl)).searchParams.get("t") : undefined;
   const nb = await claim("the nominated bank", sbToken, "Li Wei", SBANK_PW, "tradeservices@boc-foshan.example");
   ok(await paper(nb, SBANK_PW, "Banking licence", "NFRA-B0003H244060001", async (p) => { await p.fill("#p-bic", "BKCHCNBJ500"); }), "the nominated bank gives its banking licence with its BIC, signed");
-  ok(await paper(nb, SBANK_PW, "Authority to sign", "BOC-FS-SIG-2026"), "and its list of authorised signatures, signed");
+  ok(await paper(nb, SBANK_PW, "Authority to sign", "BOC-FS-SIG-2026", async (p) => { await p.fill("#p-signatories", "Liang Xiaoming"); }), "and its list of authorised signatures, with who signs for it, signed");
 
   // ================================================================ the forwarder's account; Sila verifies the supplier, the forwarder and both banks
   const fw = await claim("the forwarder", tok(opened, fwd), "Lin Hao", FWD_PW, fwd.email);

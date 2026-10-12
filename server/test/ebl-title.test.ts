@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { PAPER_BASIS, partyPapers, roleOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
+import { PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei } from "@core/parties";
+import { blDraft, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { seesDoc, usersOf } from "@core/view";
 import type { Doc, State } from "@core/types";
@@ -122,6 +123,24 @@ describe("under a collection", () => {
   });
 });
 
+describe("the bill's consignee under a collection", () => {
+  it("is drafted to the shipper's own order and reaches the drawee by endorsement through the banks; a bank only by the parties' choice", () => {
+    file().payment = "cad";
+    COMMANDS.nameSellerBank(st, seller, FILE, "krung");
+    // the draft: to the shipper's order, transferable (a bank is consignee only with its agreement, URC 522, Art. 10(a))
+    expect(blDraft(st, file(), "pearl")).toMatchObject({ consignee: "siam", toOrder: true });
+    // customs' consignee check: the licence holder is reached by endorsement
+    const tr = st.docs[file().checklist.find((i) => i.type === "BL")!.doc!];
+    tr.consignee = "siam";
+    const check = () => runChecks(st, file()).find((c) => c.key === "consignee")!;
+    expect(check().state).toBe("pass");
+    expect(check().detail.en).toMatch(/^To the shipper's order, endorsed through the banks to .+ once paid; licence .+ valid$/);
+    // on open account a bill to the shipper's order passes only once the importer holds it
+    file().payment = "open";
+    expect(check().state).toBe("fail");
+  });
+});
+
 describe("paid on open account", () => {
   it("passes from the shipper to the buyer; the seller names no bank", () => {
     file().payment = "open";
@@ -225,7 +244,13 @@ describe("the parties", () => {
     expect(st.orgs.krung.ids).toMatchObject({ bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R12" });
     expect(v().evidence.some((e) => e.label.en.startsWith("BIC") && e.note?.en.startsWith("KRTHTHBK"))).toBe(true);
     expect(v().ready).toBeFalsy();
-    COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" });
+    // its authority to sign names who signs for it: on its links, its signer is one of them
+    expect(() => COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" })).toThrow(/authorises to sign/);
+    expect(() => COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: ["NS"] })).toThrow(/full name/);
+    COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: [" Nok  Sirikul", "Somchai Prasert", "Nok Sirikul"] });
+    expect(st.orgs.krung.signatories).toEqual(["Nok Sirikul", "Somchai Prasert"]);
+    expect(signatoriesOf(st.orgs.krung)).toEqual(["Nok Sirikul", "Somchai Prasert"]);
+    expect(v().evidence.some((e) => e.label.en === "Authorised to sign" && e.note?.en.startsWith("Nok Sirikul, Somchai Prasert"))).toBe(true);
     // every paper given: the application is complete for Sila's reviewer, who decides it
     expect(v().ready).toBeTruthy();
     expect(st.orgs.krung.verified).toBe("pending");

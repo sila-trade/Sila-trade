@@ -31,13 +31,14 @@ export const released = (s: Shipment, org: string, id: string) =>
 
 /**
  * Whether a request link still opens its file. A cancelled file's links stop. A bank's link (its exchange space) lives
- * while the space is open, or while the goods are consigned to that bank and not yet released. Anyone else's lives while
- * that party is still on the file: one of its parties, its line or bank, the bill of lading's issuer or shipper, a
- * document it still owes, or documents sent to it that it still holds.
+ * while the space is open, while the goods are consigned to that bank and not yet released, or while it holds the
+ * file's eBL (`holdsTitle`), to pass it on. Anyone else's lives while that party is still on the file: one of its
+ * parties, its line or bank, the bill of lading's issuer or shipper, a document it still owes, or documents sent to it
+ * that it still holds.
  */
-export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock()): "live" | "cancelled" | "closed" {
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" {
   if (s.cancelled) return "cancelled";
-  if (r.until) return (r.state === "open" && Date.parse(r.until) > at) || (s.bankHold?.bank === r.to && !s.bankHold.released) ? "live" : "closed";
+  if (r.until) return (r.state === "open" && Date.parse(r.until) > at) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
   return on.includes(r.to) ? "live" : "closed";

@@ -130,7 +130,7 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
 
     /** Start signing a statement for one act: the signed command and what it acts on (its first argument). */
     async begin(title: string, fields: { label: string; value: string }[] = [{ label: "Details", value: title }], act: { name: string; subject?: string } = { name: "addDocument" }) {
-      return (await this.call("POST", "/api/sign/begin", { title, fields, act })).json() as { id: string; digest: string; methods: string[]; idp?: string; to?: string; error?: string; confirmed?: { at: string; until: string } };
+      return (await this.call("POST", "/api/sign/begin", { title, fields, act })).json() as { id: string; digest: string; methods: string[]; idp?: string; to?: string; error?: string; confirmed?: { at: string; until: string }; signatories?: string[] };
     }
     async finish(id: string, proof: unknown) { return this.call("POST", "/api/sign/finish", { id, proof }); }
 

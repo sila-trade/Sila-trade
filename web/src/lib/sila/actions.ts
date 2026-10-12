@@ -17,7 +17,7 @@ import { isAdmin } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, givesPapers } from "./policy";
-import { titleNext, validBic, validCarrierCode, validLei } from "./parties";
+import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
@@ -950,8 +950,13 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
-  // consigned to the importer, or under a letter of credit to the order of the bank that issued it; notify the importer or its broker
-  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s), "bad_consignee", "The consignee is the importer, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو البنك الذي يمر عبره اعتماده أو تحصيله");
+  // consigned to the importer; under a credit or a collection, to the shipper's own order or to the order of the bank it
+  // goes through, as the parties instructed (a bank only with its agreement, URC 522, Art. 10(a)); notify the importer or its broker
+  const viaBanks = s.payment === "lc" || s.payment === "cad";
+  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s) || (viaBanks && consignee === s.exporter), "bad_consignee",
+    "The consignee is the importer, the shipper's own order, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو لأمر الشاحن، أو البنك الذي يمر عبره اعتماده أو تحصيله");
+  // a bill to the shipper's order is to order: it reaches the importer only by endorsement
+  need((consignee ?? s.bl.consignee) !== s.exporter || (toOrder ?? s.bl.toOrder), "shipper_to_order", "A bill to the shipper is made out to its order, to be endorsed on", "البوليصة باسم الشاحن تكون لأمره لتُظهَّر");
   need(to === undefined || to === s.importer || to === s.broker, "bad_notify", "Notify the importer or its broker", "جهة الإخطار هي المستورد أو مخلّصه");
   let { pol, polCode } = patch;
   // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
@@ -1055,6 +1060,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها`);
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
+  // a sea waybill carries no title: it names the buyer, never the shipper's order
+  need(kind !== "swb" || bl.consignee !== bl.shipper, "swb_to_buyer", "A sea waybill names the buyer as consignee: make the bill out to the importer", "البوليصة غير القابلة للتداول تسمّي المشتري مرسلاً إليه: اجعلها باسم المستورد");
   need(kind !== "ebl" || (eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee)), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
   if (kind === "ebl" && acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
@@ -1972,7 +1979,9 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
  * What a paper states beside its number: on a commercial registration, the legal name and address; on a bank's licence,
  * its BIC and LEI; on a carrier's terms, its carrier code (a line's SMDG code, an NVOCC's SCAC).
  */
-export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: "SMDG" | "NMFTA" };
+export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: "SMDG" | "NMFTA";
+  /** on an authority to sign: the people it names as signing for the company */
+  signatories?: string[] };
 
 /**
  * A verified company's new paper: the company's own details follow it (its numbers; on its commercial registration,
@@ -2008,6 +2017,9 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   }
   if (type === "CARRIAGE" && details?.code)
     change(b("Carrier code", "رمز الناقل"), o.carrier?.code, details.code.toUpperCase(), (v) => { o.carrier = { ...o.carrier, code: v, provider: details.provider ?? o.carrier?.provider ?? "SMDG" }; });
+  // who the authority names as signing for the company: its signer on a request link is one of them
+  const names = NAMES_SIGNERS.includes(type) ? signerNames(details?.signatories) : [];
+  if (names.length) change(b("Authorised to sign", "المفوضون بالتوقيع"), o.signatories?.join(", "), names.join(", "), () => { o.signatories = names; });
   if (!verified) {
     // still being verified: what it gave goes beside its papers on the application
     const open = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
@@ -2029,6 +2041,20 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
 }
 
+/** The names an authority to sign gives, each once, as typed. */
+const signerNames = (ns?: string[]) => [...new Set((ns ?? []).map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
+
+/**
+ * A company that acts from request links gives, with the paper naming who signs for it, those people's names: its
+ * signer on a link picks one (Law 20/2014, Art. 11, 19).
+ */
+function paperSigners(st: State, a: Actor, type: DocType, d?: PaperDetails) {
+  if (!NAMES_SIGNERS.includes(type)) return;
+  const ns = signerNames(d?.signatories);
+  need(!byLink(st, a.org) || fabricating() || ns.length, "no_signatories", "Name who it authorises to sign for the company", "اذكر من تفوّضهم الورقة بالتوقيع عن الشركة");
+  need(ns.length <= 30 && ns.every((n) => n.length >= 3 && n.length <= 120), "bad_signatories", "Give each signatory's full name, one per line", "أدخل الاسم الكامل لكل مفوض، اسماً في كل سطر");
+}
+
 /** The identifiers a paper carries, in the form their standards set: a bank's BIC and LEI, a carrier's code. */
 function paperIds(type: DocType, d?: PaperDetails) {
   need(type !== "BANKLIC" || fabricating() || !!d?.bic?.trim(), "no_bic", "Give the bank's BIC (SWIFT code)", "أدخل رمز BIC (سويفت) للبنك");
@@ -2044,6 +2070,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   // the real product: the renewed paper's own number and expiry, from the paper itself
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
   if (details) paperIds(type, { ...details, bic: details.bic ?? st.orgs[a.org].ids.bic, code: details.code ?? st.orgs[a.org].carrier?.code });
+  paperSigners(st, a, type, details?.signatories ? details : { signatories: st.orgs[a.org].signatories });
   const old = st.docs[p.doc];
   const id = uid("DOC");
   const valid = !fabricating() ? undefined : old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
@@ -2068,6 +2095,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   paperIds(type, details);
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered, details);
+  paperSigners(st, a, type, details);
   const id = uid("DOC"), t = now();
   const doc: Doc = { id, type, number: "", issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: file?.sha256 ?? digest(`${id}|${t}`), source: "papers", date: t, holder: a.org, ...(file ? { file } : {}) };
   applyEntered(doc, entered);

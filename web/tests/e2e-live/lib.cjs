@@ -27,7 +27,11 @@ async function signHereImpl(p, secret, button) {
   const sd = p.getByLabel("Review and sign");
   await sd.getByText(/^(Sign in again|Password confirmed at .+|Your full name|Your full name and the code Sila e-mailed)$/).first().waitFor({ timeout: 10000 });
   const name = sd.locator("#sign-name");
-  if (await name.count()) await name.fill(secret);
+  // a company whose papers name its signatories: the signer picks theirs (the one named, else the first on the list)
+  if (await name.count() && (await name.evaluate((e) => e.tagName)) === "SELECT") {
+    const listed = await name.locator("option").allInnerTexts();
+    await name.selectOption(listed.includes(secret) ? secret : listed[1]);
+  } else if (await name.count()) await name.fill(secret);
   const code = sd.locator("#sign-code");
   if (await code.count()) await code.fill(await mailedCode(p));
   await sd.locator("input[type=checkbox]").check();

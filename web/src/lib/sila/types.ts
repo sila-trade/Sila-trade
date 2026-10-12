@@ -48,6 +48,9 @@ export type Org = {
   activity?: "maker" | "trader";
   /** Where it is: the street and postcode beside its city and country (an issuing carrier's address goes on its bills). */
   address?: { street: string; postCode?: string };
+  /** Who its authority to sign (or, in Kuwait, its authenticated signatories) names as signing for it: on a request
+   * link its signer is one of them. */
+  signatories?: string[];
   /** A shipping line or NVOCC: its carrier code (SMDG for lines, SCAC from NMFTA for NVOCCs) and its standard terms. */
   carrier?: { code: string; provider: "SMDG" | "NMFTA"; terms?: string };
   /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */

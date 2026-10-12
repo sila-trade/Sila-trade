@@ -109,9 +109,11 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   );
   const place = { CY: tx("Container yard", "ساحة الحاويات"), CFS: tx("Freight station", "محطة الشحن"), SD: tx("Store door", "باب المستودع") };
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
-  // under a letter of credit or a collection the bill may be made out to the order of the bank (the issuing or the collecting bank)
+  // under a letter of credit or a collection the bill may be made out to the shipper's own order, endorsed through the
+  // banks, or to the order of the bank (the issuing or the collecting bank), as the parties instructed
   const bank = creditBank(st, s);
-  const consignees = [s.importer, ...(bank ? [bank] : [])];
+  const viaBanks = s.payment === "lc" || s.payment === "cad";
+  const consignees = [s.importer, ...(viaBanks ? [s.exporter] : []), ...(bank ? [bank] : [])];
   // the shipper's invoice and packing list came in after the draft was started: their lines, on request
   const fromDocs = readOnly ? [] : blDraft(st, s, f.issuer).goods.filter((g) => g.packages > 0);
   const blank = f.goods.every((g) => !g.packages && !g.grossKg);
@@ -121,8 +123,10 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><span className={label}>{tx("Shipper", "الشاحن")}</span><div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.shipper]?.name ?? { en: "", ar: "" })}</div></div>
           <div><label className={label} htmlFor="bl-consignee">{tx("Consignee", "المرسل إليه")}</label>
-            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value })} className={field}>{consignees.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>
-            <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>
+            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? tx(`To the shipper's order (${L(st.orgs[id].short)})`, `لأمر الشاحن (${L(st.orgs[id].short)})`) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>
+            {f.consignee === s.exporter ? <p className="mt-2 text-[12.5px] text-muted">{tx("Endorsed by the shipper through the banks to the importer.", "يظهّرها الشاحن عبر البنوك إلى المستورد.")}</p>
+              : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>}
+            {f.consignee === bank && s.payment === "cad" && <p className="mt-1 text-[12px] text-muted">{tx("Only with the collecting bank's agreement (URC 522, Art. 10).", "بموافقة البنك المحصِّل فقط (URC 522، المادة 10).")}</p>}
           </div>
           <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>
             <select id="bl-notify" value={f.notify} onChange={(e) => set({ notify: e.target.value })} className={field}>{parties.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select></div>

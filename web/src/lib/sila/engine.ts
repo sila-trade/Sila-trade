@@ -427,13 +427,19 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
       const bank = creditBank(st, s);
       const toBank = !!bank && tr.consignee === bank;
-      const named = (tr.consignee === s.importer || toBank) && il.holder === s.importer;
+      // a bill to the shipper's own order reaches the importer by endorsement: through the banks under a credit or a
+      // collection (their path ends with the importer), or once the importer holds it
+      const toShipper = tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
+      const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
+      const viaBanks = toShipper && (s.payment === "lc" || s.payment === "cad");
+      const named = (tr.consignee === s.importer || toBank || (toShipper && (viaBanks || reached))) && il.holder === s.importer;
       // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
       const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `${DOC[tr.type].short.ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
+          : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
             : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
           : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في ${DOC[tr.type].short.ar}؛ الرخصة ${il.number} سارية`),
@@ -910,8 +916,10 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const terms = incotermOf(s.incoterm), atPort = /^(FOB|FAS)$/.test(terms.rule) ? terms.place : "";
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
-    // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid)
-    shipper: s.exporter, consignee: creditBank(st, s) ?? s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
+    // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid);
+    // under a collection, to the shipper's own order, endorsed through the banks (a bank is consignee only with its
+    // agreement, URC 522, Art. 10(a)); the parties may agree otherwise, and the issuer writes what they instructed
+    shipper: s.exporter, consignee: s.payment === "lc" ? creditBank(st, s) ?? s.importer : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)

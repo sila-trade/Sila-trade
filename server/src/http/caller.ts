@@ -30,7 +30,10 @@ export async function liveLink(pool: Pool, token: string) {
     "select r.id, r.state, r.data, s.data as file from requests r left join shipments s on s.id = r.shipment where r.token_hash = $1", [sha256hex(token)]);
   const r = rows[0];
   if (!r) return null;
-  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until }) : "closed";
+  // a bank whose space closed still passes on the file's eBL it holds
+  const docs = r.file && r.data.until ? r.file.checklist.map((i) => i.doc).filter((d): d is string => !!d) : [];
+  const holds = docs.length > 0 && (await pool.query("select 1 from docs where id = any($1) and data->'ebl'->>'state' = 'active' and data->'ebl'->>'holder' = $2 limit 1", [docs, r.data.to])).rowCount! > 0;
+  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until }, undefined, holds) : "closed";
   if (live === "cancelled") throw new HttpError(410, "file_cancelled");
   if (live !== "live") throw new HttpError(410, "link_closed");
   return r;

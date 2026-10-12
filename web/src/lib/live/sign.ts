@@ -10,7 +10,8 @@ import { api, ApiError } from "./api";
 export type Method = "idp" | "name" | "code";
 /** `to`: the mailbox a code went to, masked */
 /** `confirmed`: the person signed in again a little while ago in this session, so this statement signs without it */
-export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string } };
+/** `signatories`: on a link, the people the company's papers name as signing for it; the signer is one of them */
+export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; signatories?: string[] };
 /** `act`: the signed command it is for and what it acts on (the file, the broker, the paper, the post): the server
  * takes the signature for that act only */
 export type Statement = { title: string; fields: { label: string; value: string }[]; act: { name: string; subject?: string } };

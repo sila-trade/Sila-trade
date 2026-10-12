@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
+import { signatoriesOf } from "@core/parties";
 import type { Org } from "@core/types";
 import { canonical } from "@ledger/index";
 import type { Config } from "../config";
@@ -55,6 +56,12 @@ async function bankOn(pool: Pool, org: string) {
   const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
   return o?.kind === "bank" && o.email ? o : null;
 }
+/** Who signs for a link party: the names its papers give (an authority to sign, a supplier's signatory); none, any name. */
+async function signersOf(pool: Pool, org: string) {
+  const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
+  return signatoriesOf(o);
+}
+const same = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
 /** Where a link party's code goes for an act on title: the company's address on record, or its contact's. */
 async function mailboxOf(pool: Pool, org: string) {
   const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
@@ -83,9 +90,11 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   if (bank && code) {
     // an account e-mail, not one of the bank's workflow e-mails: those show on the link, and so would the code
     await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, bank.country === "KW" ? "ar" : "en");
-    return { id, digest, methods: ["code"] as Method[], to: masked(bank.email) };
+    const signatories = await signersOf(pool, signer.org);
+    return { id, digest, methods: ["code"] as Method[], to: masked(bank.email), ...(signatories.length ? { signatories } : {}) };
   }
-  if (!signer.userId) return { id, digest, methods: ["name"] as Method[] };
+  // on a link, the signer is one of the people the company's papers name, when it has given them
+  if (!signer.userId) { const signatories = await signersOf(pool, signer.org); return { id, digest, methods: ["name"] as Method[], ...(signatories.length ? { signatories } : {}) }; }
   // signed in again for a statement a little while ago, in this same session: this one signs on that, without the password
   // again (an act on an eBL's title always takes its own)
   const recent = TITLE.has(act.name) ? undefined : (await pool.query<{ id: string; evidence: { authTime: number; issuer: string } }>(
@@ -122,8 +131,12 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   if (row.state !== "pending") throw new HttpError(404, "no_signature", "start signing again");
   if (!(await hit(pool, LIMITS.sign(`link:${signer.request}`)))) throw new HttpError(429, "too_many_attempts");
   if (signer.userId) throw new HttpError(422, "use_your_account");
-  const name = proof.name.trim();
-  if (name.length < 3 || name.length > 120) throw new HttpError(422, "type_your_full_name");
+  const typed = proof.name.trim();
+  if (typed.length < 3 || typed.length > 120) throw new HttpError(422, "type_your_full_name");
+  // a company whose papers name who signs for it signs by one of them (Law 20/2014, Art. 11), named as its papers name them
+  const signatories = await signersOf(pool, signer.org);
+  const name = signatories.length ? signatories.find((n) => same(n, typed)) : typed;
+  if (!name) throw new HttpError(422, "not_a_signatory", "choose one of the company's authorised signatories");
   // a bank signs with the code from its mailbox, never with a name alone
   const pending = row.evidence ?? {};
   if (proof.method === "name") {

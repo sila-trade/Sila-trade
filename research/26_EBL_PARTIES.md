@@ -76,8 +76,10 @@ Rules the hosted run of 12 October tightened:
 - **One act releases the goods under a credit.** With an eBL on the file, the bank releases the documents and the goods
   by endorsing the bill to the applicant, under its one reference; Sila records the presented set as released with it
   and offers no separate "release" while the eBL is active (Art. 178: an order bill passes by endorsement).
-- **The credit reaches its beneficiary and the bank it nominates** (UCP 600, Art. 9, 12): the seller sees the credit's
-  terms when it makes its set; the importer still sends the rest of its documents as before.
+- **The credit goes on only when the importer sends it** (owner's decision, 12 October, reversing that night's
+  rule): it reaches the importer first, like every document, and the importer's Send offers it to the beneficiary
+  and the bank the credit nominates (UCP 600, Art. 9, 12). No document given to one party reaches another without the
+  consent of whoever it was given to.
 - **A missing credit number on the invoice is no discrepancy**; a different one is (UCP 600, Art. 14(d)).
 - **An eBL is suggested under a credit or a collection** once every bank named on the file is verified on Sila; paper
   otherwise.
@@ -98,6 +100,25 @@ The collection run on hosted the same night (SF-26-01025, cash against documents
 - **No agent named:** the importer holding the eBL is asked to name the shipping agent at the port, then surrenders
   the eBL to it for the delivery order.
 
+The owner's decisions of 12 October added:
+
+- **A collection's bill goes to the shipper's own order by default**, endorsed through the remitting and the collecting
+  bank to the drawee once paid. A bank is consignee only with its agreement (URC 522, Art. 10(a)), so the bank's order
+  stays a choice the issuer makes on the parties' instruction, with that article beside it; a credit's bill stays to the
+  issuing bank's order unless the credit calls for the shipper's. Customs' consignee check accepts a shipper-order bill
+  under a credit or a collection (the banks' path ends with the importer), and otherwise once the importer holds it. A
+  sea waybill names the buyer, never the shipper's order. A bank on its link that holds the eBL keeps its link while it
+  does, to pass it on.
+- **A party that won't use its link isn't a dead end.** The importer or its broker may add a document the supplier,
+  line, forwarder or agent sent outside Sila. It is recorded as that party's document, added and signed by the uploader,
+  not signed by its issuer; the issuer check says so, and the party sees it on its link if it opens it later. The eBL
+  and the broker's appointment are never added this way. With no shipping agent named, the eBL is surrendered to the
+  line that issued it.
+- **A link signer is one of the company's signatories.** A company that works from links names, on its authority to
+  sign (or, in Kuwait, its signature authentication), who signs for it; a supplier's signatory comes from its checklist.
+  On its link the signer picks a name from that list (Law 20/2014, Art. 11, 19), and the server refuses any other. With
+  no names on file the signer types its name, as before.
+
 ## 4. Screens
 
 - **The holder** passes title from the file (supplier, importer) or its link (a party without a workspace): the
@@ -116,15 +137,7 @@ The collection run on hosted the same night (SF-26-01025, cash against documents
 - **MLETR.** Should Kuwait adopt it, an eBL would rest on the law rather than on the parties' agreement; the record
   Sila keeps already meets its reliability test (Art. 10–12: one record, its holder identified, its integrity kept).
 - **Bank examination** of the documents stays in the bank's own system and the bank space it is given on the file;
-  Sila carries the set and records the bank's word with its reference. Today the set goes to the issuing bank "through"
-  the nominated bank by name: the nominated bank holds and passes the eBL with its reference, but doesn't record an
-  examination of its own (UCP 600, Art. 12, 15(c)). Carrying the set through it, with its own decision, is the next step.
-- **Who signs for a company on a link.** A link party types its name and, for an act on title, the code Sila e-mails to
-  the company's mailbox; the name isn't checked against the authority to sign on the company's papers. A company with
-  people on Sila could be asked to act on title from its seat only.
+  Sila carries the set and records the bank's word with its reference. The nominated bank holds and passes the eBL with
+  its reference but records no examination of its own (UCP 600, Art. 12, 15(c)). Kept so until a nominated bank asks
+  for it (owner's decision, 12 October).
 - **Place of issue and the vessel's flag** are particulars Art. 176(3) also lists; the bill form doesn't ask for them yet.
-- **Goods consigned to a collecting bank.** Under a collection the bill is drafted to the order of the collecting bank,
-  as under a credit, so the goods are released only on its endorsement. URC 522, Art. 10(a) says goods should not be
-  consigned to a bank's order without its prior agreement: the bank sees itself named on the file, but Sila doesn't ask
-  it to agree before the bill is issued. The other way is a bill to the shipper's order, endorsed through the banks;
-  which one Sila drafts by default is the owner's call.

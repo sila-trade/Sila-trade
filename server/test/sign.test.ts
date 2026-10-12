@@ -177,6 +177,23 @@ describe("signing a consequential act", () => {
     expect(named.unnamed).toBeUndefined();
   });
 
+  it("on a link, a company whose papers name who signs for it signs by one of them", async () => {
+    const supplier = (await pool.query<{ id: string }>("select id from orgs where data->'name'->>'en' = 'Shenzhen Brightway Lighting Co., Ltd.'")).rows[0].id;
+    const token = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1", [supplier])).rows.find((r) => r.data.token)!.data.token!;
+    const file = (await pool.query<{ id: string }>("select id from shipments where data->>'exporter' = $1", [supplier])).rows[0].id;
+    // what its authority to sign gives (core: addPaper keeps the names from the paper)
+    await pool.query("update orgs set data = jsonb_set(data, '{signatories}', '[\"Li Na\", \"Zhang Wei\"]') where id = $1", [supplier]);
+    const sup = new Browser(); sup.link = token;
+    const begun = await sup.begin(undefined, undefined, { name: "submitDocument", subject: file });
+    expect(begun).toMatchObject({ methods: ["name"], signatories: ["Li Na", "Zhang Wei"] });
+    expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json().error).toBe("not_a_signatory");
+    expect((await sup.finish(begun.id, { method: "name", name: " li  na " })).json()).toEqual({ signature: begun.id, method: "name" });
+    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Li Na" });
+    // none on file: whoever holds the link types its name, as before
+    await pool.query("update orgs set data = data - 'signatories' where id = $1", [supplier]);
+    expect((await sup.begin(undefined, undefined, { name: "submitDocument", subject: file })).signatories).toBeUndefined();
+  });
+
   it("on a bank's link, the bank signs with the code Sila e-mails to the bank: holding the link isn't enough", async () => {
     // a document on the file to send the bank
     expect((await fatima.cmd("addDocument", ADD("N-BANK"))).json().changed).toBe(true);

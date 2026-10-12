@@ -89,6 +89,15 @@ export function partyPapers(role: PartyRole, country = "KW"): DocType[] {
   }
 }
 
+/**
+ * Who signs for a company on its request links: the names its authority to sign gives (Law 20/2014, Art. 11, 19), and
+ * the signatory a foreign supplier gave on its checklist. Empty: Sila holds no names yet, and the signer types theirs.
+ */
+export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
+  [...new Set([...(o?.signatories ?? []), ...(o?.kyb?.given?.signatory ? [o.kyb.given.signatory] : [])].map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
+/** The papers that name who signs for a company. */
+export const NAMES_SIGNERS: DocType[] = ["AUTH", "SIG"];
+
 /** Why Sila asks for each paper: the provision it rests on. */
 export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
   CR: etl("9"), EXTRACT: etl("9"), KCCI: etl("9"),

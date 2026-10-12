@@ -72,7 +72,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // someone on a request link Sila knows only by its company's e-mail signs with the name they type below
   // on a request link whoever holds the link signs, with the name they type: no name is shown for them
   const unnamed = (signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code"));
-  const who = { name: unnamed ? { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" } : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+  const who = { name: unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختاره أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
@@ -88,7 +88,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (e.code === "signed_out") return tx("You were signed out. Sign in again, then sign.", "خرجت من صلة. سجّل الدخول مجدداً ثم وقّع.");
       if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.");
       if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
-      if (e.code === "type_your_full_name") return tx("Type your full name.", "اكتب اسمك الكامل.");
+      if (e.code === "type_your_full_name") return begun?.signatories?.length ? tx("Choose who signs.", "اختر من يوقّع.") : tx("Type your full name.", "اكتب اسمك الكامل.");
+      if (e.code === "not_a_signatory") return tx("Choose one of your company's authorised signatories.", "اختر أحد المفوضين بالتوقيع لدى شركتكم.");
       if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتب الرمز من آخر رسالة.");
       if (e.code === "code_needed") return tx("Type the code Sila e-mailed.", "اكتب الرمز الذي أرسلته صلة.");
     }
@@ -213,6 +214,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
                       : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}`, `أُرسل إلى ${begun.to}`)] as const
                       : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], tx(`Password confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّدت كلمة المرور عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا تُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
+                      : LIVE && k === "name" && begun?.signatories?.length ? [LIVE_METHODS.name[0], L(LIVE_METHODS.name[1]), tx("One of your company's authorised signatories", "أحد المفوضين بالتوقيع لدى شركتكم")] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
                     return (
@@ -233,7 +235,13 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     );
                   })}
                 </div>
-                {LIVE && begun && (method === "name" || method === "code") && (
+                {LIVE && begun && (method === "name" || method === "code") && !!begun.signatories?.length && (
+                  <select id="sign-name" aria-label={tx("Who signs", "من يوقّع")} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
+                    <option value="">{tx("Who signs", "من يوقّع")}</option>
+                    {begun.signatories.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                )}
+                {LIVE && begun && (method === "name" || method === "code") && !begun.signatories?.length && (
                   <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}
                     type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
