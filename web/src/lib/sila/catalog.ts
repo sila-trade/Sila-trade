@@ -1,5 +1,5 @@
 import { spellOut } from "./spell";
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
@@ -341,6 +341,16 @@ export const DOC_GROUPS = {
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;
+/**
+ * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
+ * it; the supplier's own papers (the invoice, the packing list) are amended.
+ */
+export const reissuedByIssuer = (t: DocType) => (DOC_GROUPS.certificate as readonly DocType[]).includes(t) || t === "COO";
+export const againName = (t: DocType): Bi => (reissuedByIssuer(t)
+  ? { en: `Replacement ${lowerFirst(DOC[t].name.en)}`, ar: `نسخة بديلة من ${DOC[t].name.ar}` }
+  : { en: `Amended ${lowerFirst(DOC[t].name.en)}`, ar: `نسخة معدّلة من ${DOC[t].name.ar}` });
+/** The one sent before, while its replacement or amendment is asked for. */
+export const askedAgain = (t: DocType): Bi => (reissuedByIssuer(t) ? b("Replacement requested", "طُلب بديل عنه") : b("Amendment requested", "طُلب تعديله"));
 export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit" | "charges";
 /** How a document type is entered or read; none for a type that states nothing beyond its number and date. */
 export function entryKind(t: DocType): EntryKind | undefined {

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { AGENCY, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
-import { DOC, POSTS } from "@/lib/sila/catalog";
+import { AGENCY, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, ruleProblems, sidesFor, stakesOf, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
@@ -17,7 +17,7 @@ import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { type Cite, govName } from "@/lib/sila/law";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
-import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, Doc, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
@@ -139,9 +139,13 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
   const askAll = () => askDocuments(me.actor, s.id, toAsk.map((g) => {
     const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
     const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
+    // a certificate is replaced by whoever issued it; the supplier's own papers are amended
+    const by = reissuedByIssuer(g.doc!)
+      ? { en: "Please send a replacement from the authority that issued it", ar: "يرجى إرسال نسخة بديلة من الجهة التي أصدرتها" }
+      : { en: "Please send an amended one", ar: "يرجى إرسال نسخة معدّلة" };
     return { type: g.doc!, text: ahead
-      ? { en: `${en}. Please send a corrected one before the goods arrive.`, ar: `${ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
-      : { en: `${en}. Please send a corrected one.`, ar: `${ar}. يرجى إرسال نسخة مصحّحة.` } };
+      ? { en: `${en}. ${by.en} before the goods arrive.`, ar: `${ar}. ${by.ar} قبل وصول البضاعة.` }
+      : { en: `${en}. ${by.en}.`, ar: `${ar}. ${by.ar}.` } };
   }));
   const names = (gs: About[]) => gs.map((g) => L(g.name)).join(tx(", ", "، "));
   return (
@@ -155,7 +159,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
                 <div className="flex items-center gap-2">
                   {worst(g) === "fail" ? <CircleX className="size-4 shrink-0 text-bad" /> : <TriangleAlert className="size-4 shrink-0 text-warn" />}
                   <span className="min-w-0 flex-1 font-medium text-fg">{L(g.name)}</span>
-                  {q ? <span className="shrink-0 text-[12px] text-muted">{tx(`Correction asked ${fmtDate(q.at, "en")}`, `طُلب التصحيح ${fmtDate(q.at, "ar")}`)}</span>
+                  {q ? <span className="shrink-0 text-[12px] text-muted">{tx(`Requested ${fmtDate(q.at, "en")}`, `طُلب ${fmtDate(q.at, "ar")}`)}</span>
                     : !g.doc && <span className="shrink-0 text-[12px] text-muted">{tx("Can't be corrected on paper", "لا يُصحَّح بمستند")}</span>}
                 </div>
                 <ul className="mt-1 space-y-0.5 ps-6">
@@ -168,7 +172,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
       )}
       {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{tx("Not sent yet: ", "لم تُرسل بعد: ")}{names(coming)}</span></p>}
       {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{tx("In order: ", "سليمة: ")}{names(fine)}</span></p>}
-      {toAsk.length > 0 && <button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for a corrected ${lowerFirst(L(toAsk[0].name))}`, `اطلب ${L(toAsk[0].name)} مصحّحة`) : tx(`Ask for the ${toAsk.length} corrections`, `اطلب التصحيحات (${toAsk.length})`)}</button>}
+      {toAsk.length > 0 && <button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for ${reissuedByIssuer(toAsk[0].doc!) ? "a" : "an"} ${lowerFirst(againName(toAsk[0].doc!).en)}`, `اطلب ${againName(toAsk[0].doc!).ar}`) : tx(`Ask for the ${toAsk.length} documents again`, `اطلب المستندات مجدداً (${toAsk.length})`)}</button>}
       <div><More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More></div>
     </div>
   );
@@ -206,8 +210,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
-    : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
-    : before && owed.length ? tx(`Corrections asked: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلب التصحيح: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
+    : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
+    : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && !side?.plan ? (s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
@@ -224,7 +228,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       body: <>
         {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} /> : <p className="text-muted">{tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
         {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّم المستندات مراجَعةً")}</button>}
-        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're corrected.", "تعلّمها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمها مراجَعةً بعد وصولها كلها.")}</p>}
+        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're put right.", "تعلّمها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمها مراجَعةً بعد وصولها كلها.")}</p>}
       </>,
     } : {
       name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
@@ -515,6 +519,37 @@ export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** On an approval, for the importer and the broker: what the agency plans and checked ahead of arrival. */
+/**
+ * What a document must show under the rules that apply to this file, and what follows if it doesn't: under "What it
+ * needs", for whoever sends it and the importer's side, before anything is sent.
+ */
+export function StakeLines({ s, st, type, className }: { s: Shipment; st: State; type: DocType; className?: string }) {
+  const { L } = useT();
+  const stakes = stakesOf(st, s, type);
+  if (!stakes.length) return null;
+  return <>{stakes.map((x, i) => <p key={i} className={cx("mt-1.5 text-[12.5px] text-muted", className)}>{L(x.text)} <Cites cs={x.cite} /></p>)}</>;
+}
+
+/**
+ * A document those rules find wanting, the one sent or the one being entered (`draft`): what they find, and what follows,
+ * said before anyone asks for it again. A flag: sending it, or going ahead with it, stays the sender's call.
+ */
+export function RuleFlags({ s, st, type, draft, className }: { s: Shipment; st: State; type: DocType; draft?: Doc; className?: string }) {
+  const { L } = useT();
+  const problems = ruleProblems(st, s, type, draft);
+  if (!problems.length) return null;
+  const stakes = stakesOf(st, s, type);
+  return (
+    <div className={cx("mt-2 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn", className)}>
+      <TriangleAlert className="mt-px size-3.5 shrink-0" />
+      <div className="space-y-1">
+        {problems.map(({ check }) => <p key={check.key} className="font-medium">{L(check.detail)}</p>)}
+        {stakes.filter((x) => problems.some((p) => p.org === x.org)).map((x, i) => <p key={i}>{L(x.text)} <Cites cs={x.cite} /></p>)}
+      </div>
+    </div>
+  );
+}
+
 export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; it: ChecklistItem; className?: string }) {
   const { L } = useT();
   const tx = useTx();
@@ -564,6 +599,11 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
               {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o.id, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
               {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
               {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
+              {/* before it plans: what its rules call for on arrival, so the importer can plan for it; the agency decides */}
+              {!side.outcome && !side.plan && (() => {
+                const call = suggestPath(me.st, s, o);
+                return call?.required ? <p className="text-muted">{tx("Its rules on arrival: ", "قواعدها عند الوصول: ")}<span className="text-fg">{L(call.required)}</span> <Cites cs={call.cite} /></p> : null;
+              })()}
               {!side.outcome && <p className="text-muted">{side.checked ? tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`) : tx(`${o.short.en} hasn't checked the documents yet`, `لم تراجع ${o.short.ar} المستندات بعد`)}</p>}
             </li>
           );

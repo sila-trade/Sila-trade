@@ -63,6 +63,12 @@ let t;
   await docOnLink("Packing list", async () => {
     await sp.fill("#e-number", "ASM-PL-26-1207"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Frozen bovine half-carcasses, halal slaughtered");
     await sp.fill("#l0-packages", "120"); await sp.fill("#l0-netKg", "9600"); await sp.fill("#l0-grossKg", "9900");
+    // said before it is signed: the food rules want each item's batch and expiry, and what follows without them
+    await sp.waitForTimeout(400);
+    const form = await sp.locator("[role=dialog]").last().innerText();
+    seen("supplier's packing list form", form.split("\n").filter((l) => /batch|seize/i.test(l)).join(" / "));
+    ok(/No batch number or expiry date/.test(form) && /can seize the consignment until it is put right/.test(form), "before signing, the supplier's form says the batch and expiry are missing and that the consignment can be seized without them");
+    await sp.screenshot({ path: `${t.OUT}/meat-0-supplier-form.png`, fullPage: true });
   });
   await docOnLink("Certificate of origin", async () => {
     await sp.fill("#e-number", "RCC-GCC-26-44190");
@@ -84,6 +90,14 @@ let t;
     await sp.fill("#e-number", "ASM-CMR-26-1207"); await sp.selectOption("#e-consignee", s0.importer); await fillIf([["#e-plate", "KSA 7713 RBD"], ["#e-date", day(0)], ["#l0-packages", "120"], ["#l0-grossKg", "9900"]]);
   });
   await sp.screenshot({ path: `${t.OUT}/meat-1-supplier.png`, fullPage: true });
+  // sent as they are, the supplier's link and the importer's file say it before PAFN looks: what the rules find, what follows
+  const spSent = await main(sp);
+  ok((spSent.match(/can seize the consignment until it is put right/g) ?? []).length >= 2, "the supplier's link flags the packing list and the health certificate, with what follows");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(2200);
+  const impDocs = await main(col);
+  seen("importer's documents before PAFN looks", impDocs.split("\n").filter((l) => /batch|QR|seize|arrival/i.test(l)).join(" / "));
+  ok(/No batch number or expiry date/.test(impDocs) && /No reference number or QR code/.test(impDocs) && /can seize the consignment/.test(impDocs), "the importer's file flags both documents, with what follows, before PAFN looks");
+  await col.screenshot({ path: `${t.OUT}/meat-1b-importer-flags.png`, fullPage: true });
 
   // ================================================================ the importer sends them on; PAFN finds the two problems
   await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
@@ -94,8 +108,8 @@ let t;
   ok(/No batch number or expiry date/.test(before) && /No reference number or QR code/.test(before), "PAFN sees the packing list without batch or expiry, and the health certificate it can't verify");
   ok(/grounds to seize/i.test(before), "PAFN's plan names them as grounds to seize the consignment until put right, with the articles");
   seen("PAFN before asking", before.split("\n").filter((l) => /batch|QR|seize|Samples|held|Ask for/i.test(l)).join(" / "));
-  const ask = pafn.getByRole("button", { name: /^Ask for (the \d+ corrections|a corrected)/ });
-  ok(await ask.count() > 0, `PAFN's one button asks for the corrections (${(await ask.allInnerTexts()).join(", ")})`);
+  const ask = pafn.getByRole("button", { name: /^Ask for (the \d+ documents again|an amended|a replacement)/ });
+  ok(await ask.count() > 0, `PAFN's one button asks for the documents again (${(await ask.allInnerTexts()).join(", ")})`);
   await ask.first().click(); await pafn.waitForTimeout(1500);
   const askedSt = await until(col, (st) => (st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.question) ?? []).length >= 2);
   const sA = askedSt.shipments.find((x) => x.id === fileId);
@@ -104,18 +118,18 @@ let t;
   ok(added.every((i) => i.owner === sup.id), "each is the supplier's to send, as it sent the documents");
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
   const pafnAfter = await main(pafn);
-  seen("PAFN after asking", pafnAfter.split("\n").filter((l) => /asked|Correction|corrected/i.test(l)).join(" / "));
-  ok(/Corrections asked: waiting on Al-Safi Meat/.test(pafnAfter) && !/ask for corrections before arrival/.test(pafnAfter), "PAFN's file now says the corrections are asked and who owes them");
+  seen("PAFN after asking", pafnAfter.split("\n").filter((l) => /asked|requested|amended|replacement/i.test(l)).join(" / "));
+  ok(/Documents requested: waiting on Al-Safi Meat/.test(pafnAfter) && !/ask for them to be put right/.test(pafnAfter), "PAFN's file now says the documents are requested and who owes them");
 
   // ================================================================ where the request shows up, party by party
   seen("history", sA.events.slice(-4).map((e) => e.action.en).join(" / "));
-  ok(["packing list", "health certificate"].every((d) => sA.events.some((e) => new RegExp(`^PAFN asked Al-Safi Meat .* for corrected ${d}: `).test(e.action.en))), "the history says what PAFN asked for, of whom, and why");
+  ok(["packing list", "health certificate"].every((d) => sA.events.some((e) => new RegExp(`^PAFN asked Al-Safi Meat .* for (amended|replacement) ${d}: `).test(e.action.en))), "the history says what PAFN asked for, of whom, and why");
   const notes = (st, org) => st.notices.filter((n) => n.org === org && (n.href ?? "").includes(fileId)).map((n) => `${n.title.en} — ${n.body.en}`);
   // the importer
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(2000);
   await col.screenshot({ path: `${t.OUT}/meat-3-importer.png`, fullPage: true });
   const impText = await main(col);
-  seen("importer's file", impText.split("\n").filter((l) => /PAFN|correct|asks|question|Corrected/i.test(l)).join(" / "));
+  seen("importer's file", impText.split("\n").filter((l) => /PAFN|Food and Nutrition|requested|asks|Amended|Replacement|seize/i.test(l)).join(" / "));
   seen("importer's notices", notes(await t.state(col), sA.importer).join(" | ") || "none");
   ok(/PAFN/.test(impText), "the importer's file shows PAFN's request");
   const impNotes = notes(await t.state(col), sA.importer).filter((n) => /Public Authority for Food and Nutrition asks/.test(n));
@@ -124,7 +138,7 @@ let t;
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(2000);
   await brk.screenshot({ path: `${t.OUT}/meat-4-broker.png`, fullPage: true });
   const brkText = await main(brk);
-  seen("broker's file", brkText.split("\n").filter((l) => /PAFN|correct|asks|question|Corrected/i.test(l)).join(" / "));
+  seen("broker's file", brkText.split("\n").filter((l) => /PAFN|Food and Nutrition|requested|asks|Amended|Replacement|seize/i.test(l)).join(" / "));
   await brk.goto(`${B}/broker/questions/`); await brk.waitForTimeout(1800);
   await brk.screenshot({ path: `${t.OUT}/meat-5-broker-questions.png`, fullPage: true });
   seen("broker's questions page", (await main(brk)).split("\n").slice(0, 25).join(" / "));
@@ -134,8 +148,8 @@ let t;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(askedSt)}`); await sp.waitForTimeout(1800);
   await sp.screenshot({ path: `${t.OUT}/meat-6-supplier-asked.png`, fullPage: true });
   const spText = await main(sp);
-  seen("supplier's link", spText.split("\n").filter((l) => /PAFN|correct|asks|Corrected|batch|QR/i.test(l)).join(" / "));
-  ok(/Corrected packing list/.test(spText) && /Corrected health certificate/.test(spText), "the supplier's link lists both, each with what PAFN found");
+  seen("supplier's link", spText.split("\n").filter((l) => /PAFN|Food and Nutrition|requested|Amended|Replacement|batch|QR|seize/i.test(l)).join(" / "));
+  ok(/Amended packing list/.test(spText) && /Replacement health certificate/.test(spText), "the supplier's link lists both: an amended packing list, a replacement health certificate, each with what PAFN found");
   ok((spText.match(/Asked by the Public Authority for Food and Nutrition/g) ?? []).length === 2, "each names who asked, in full");
   const mail = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent("export@alsafimeat.example")}`)).json())?.payload;
   const subject = mail?.subject?.en ?? mail?.rendered?.subject ?? "";
@@ -143,12 +157,12 @@ let t;
   ok(/Public Authority for Food and Nutrition asks for 2 documents/.test(subject), `the supplier gets one e-mail for both, the agency named in full (${subject})`);
 
   // ================================================================ the supplier puts them right; PAFN signs the documents off
-  await docOnLink("Corrected packing list", async () => {
+  await docOnLink("Amended packing list", async () => {
     await sp.fill("#e-number", "ASM-PL-26-1207-A"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Frozen bovine half-carcasses, halal slaughtered");
     await sp.fill("#l0-packages", "120"); await sp.fill("#l0-netKg", "9600"); await sp.fill("#l0-grossKg", "9900");
     await fillIf([["#l0-batch", "ASM-B-2610-07"], ["#l0-produced", day(-10)], ["#l0-expires", day(360)]]);
   });
-  await docOnLink("Corrected health certificate", async () => {
+  await docOnLink("Replacement health certificate", async () => {
     await sp.fill("#e-number", "MEWA-HC-26-33012-R");
     await fillIf([["#e-issuingBody", "Ministry of Environment, Water and Agriculture"], ["#e-validUntil", day(30)], ["#e-verifyRef", "MEWA-HC-26-33012-R"], ["#e-produced", day(-10)], ["#e-date", day(0)], ["#c-packages", "120"], ["#c-net", "9600"], ["#c-batches", "ASM-B-2610-07"]]);
   });

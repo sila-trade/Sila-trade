@@ -1,6 +1,6 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
-import { BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
+import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -2901,8 +2901,8 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
 
 /**
  * Documents asked for by customs or an agency, all at once: each becomes a question, and an item on the checklist of
- * whoever owes it (one in already is asked for again, corrected; one not on the file yet by name). The importer and its
- * broker hear once with every document; each party that owes one hears once with its own.
+ * whoever owes it (one in already is asked for again, amended or replaced; one not on the file yet by name). The
+ * importer and its broker hear once with every document; each party that owes one hears once with its own.
  */
 export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[]) {
   const s = ship(st, shipId);
@@ -2920,7 +2920,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
     // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
     const base = s.checklist.find((i) => i.type === type && !i.question);
     const owner = base?.owner ?? (FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
-    const label = base?.doc ? b(`Corrected ${lowerFirst(DOC[type].name.en)}`, `نسخة مصحّحة من ${DOC[type].name.ar}`)
+    const label = base?.doc ? againName(type)
       : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
     const item: ChecklistItem = {
       key: `Q-${qid}`, type, label,

@@ -177,11 +177,11 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 
-/** The tag on a checklist item a question added: "Customs question", or the agency's ("PAFN question"). */
+/** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */
 export function questionTag(s: Shipment, st: State, it: ChecklistItem): Bi {
   const org = s.customs.questions.find((q) => q.id === it.question)?.org;
   const a = org ? st.orgs[org]?.short : undefined;
-  return a ? { en: `${a.en} question`, ar: `سؤال ${a.ar}` } : { en: "Customs question", ar: "سؤال الجمارك" };
+  return a ? { en: `Requested by ${a.en}`, ar: `بطلب من ${a.ar}` } : { en: "Requested by customs", ar: "بطلب من الجمارك" };
 }
 
 /** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold or refused. */

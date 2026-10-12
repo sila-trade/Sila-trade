@@ -18,9 +18,10 @@ import { submitBlockers } from "@/lib/sila/procedure";
 import { canDate, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
+import { RuleFlags, StakeLines } from "@/components/sila/agency";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
+import { askedAgain, DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
@@ -225,7 +226,7 @@ function Inner() {
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
-            // a document in that customs or an agency asked for again, corrected: its new row carries the status
+            // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
             const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
             // who asked, named in full: a supplier abroad doesn't know the initials
             const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? "kgac"]; return o ? govName(o) : undefined; };
@@ -250,6 +251,7 @@ function Inner() {
                       </button>
                       {how === it.key && <>
                         {rule && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
+                        <StakeLines s={s} st={st} type={it.type} />
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
                         {SHEET[it.type] && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
                       </>}
@@ -257,11 +259,13 @@ function Inner() {
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
+                  {/* sent, and the rules that apply to the goods find it wanting: said now, before anyone asks for it again */}
+                  {!isOpen(it) && !it.question && !correcting(it) && <RuleFlags s={s} st={st} type={it.type} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
                 </div>
-                {/* a corrected copy asked for: its own row carries the status */}
+                {/* an amended or replacement copy asked for: its own row carries the status */}
                 {correcting(it)
-                  ? <span className="text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span>
+                  ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
                   : <ItemBadge it={it} quiet />}
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>

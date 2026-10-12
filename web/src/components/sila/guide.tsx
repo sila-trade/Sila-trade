@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
+import { askedAgain } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
@@ -103,7 +104,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
                                 {(who || when || asker) && <span className="block text-[12px] text-muted">{[asker && tx(`Asked by the ${L(asker)}`, `بطلب من ${L(asker)}`), who, when].filter(Boolean).join(" · ")}</span>}
                               </span>
-                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span> : <ItemBadge it={it} quiet />}
+                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{L(askedAgain(it.type))}</span> : <ItemBadge it={it} quiet />}
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
                           </li>

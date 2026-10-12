@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, GOODS, readField } from "@/lib/sila/catalog";
+import { askedAgain, DOC, GOODS, readField } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { resolveReview } from "@/lib/sila/store";
@@ -13,7 +13,8 @@ import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
-import { AgencyNote } from "./agency";
+import { AgencyNote, RuleFlags } from "./agency";
+import { ruleProblems, stakesOf } from "@/lib/sila/agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, seenBy } from "./release";
@@ -55,7 +56,10 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
+  // in, but the rules that apply to the goods find it wanting (and nobody has asked for it again yet): to note, not done
+  const flagged = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held && !!i.doc && !i.question
+    && !s.checklist.some((x) => x.question && x.type === i.type && isOpen(x)) && ruleProblems(me.st, s, i.type).length > 0);
+  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held && !flagged.includes(i));
   // in, and with the importer until it releases them to this party (docs/adr/0014)
   const held = s.checklist.filter((i) => i.held && !isOpen(i));
   const party = !readOnly;
@@ -93,7 +97,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               {/* in counts what is with the importer too, as the bar beside it does */}
-              {open.length ? tx(`${done.length + held.length} of ${s.checklist.length} in`, `${done.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
+              {open.length ? tx(`${done.length + flagged.length + held.length} of ${s.checklist.length} in`, `${done.length + flagged.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
               {" · "}{lang === "en" ? `Kuwait's rules for ${lowerFirst(L(GOODS[s.category].name))}` : `قواعد الكويت الخاصة ب${RULES_FOR_AR[s.category] ?? GOODS[s.category].name.ar}`}
             </p>
           </div>
@@ -135,6 +139,13 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
               </div>
             );
           })}
+        </section>
+      )}
+
+      {flagged.length > 0 && (
+        <section>
+          {head(tx("To note", "للملاحظة"), tx(`${flagged.length} in, but short of the rules for these goods`, `${flagged.length} مقدّمة لكنها لا تفي بقواعد هذه البضاعة`))}
+          <ul className="divide-y divide-line">{flagged.map((i) => row(i, false, true))}</ul>
         </section>
       )}
 
@@ -187,7 +198,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
-  // a corrected copy asked for by customs or an agency: the request's own row carries the status
+  // an amended or replacement copy asked for by customs or an agency: the request's own row carries the status
   const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
   const [signing, setSigning] = useState<string | null>(null);
   return (
@@ -200,7 +211,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : []),
+              // what it must show under the rules that apply to these goods, and what follows if it doesn't
+              ...stakesOf(me.st, s, it.type).map((x) => x.text)]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
@@ -234,6 +247,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
+          {/* sent, and the rules that apply to the goods find it wanting: said now, before anyone asks for it again */}
+          {doc && !isOpen(it) && !it.question && !correcting && <RuleFlags s={s} st={me.st} type={it.type} />}
           {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
@@ -243,7 +258,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {correcting ? <span className="px-1 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span>
+          {correcting ? <span className="px-1 text-[12px] text-muted">{L(askedAgain(it.type))}</span>
             : !waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
