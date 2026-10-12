@@ -7,11 +7,14 @@ import { useTx } from "./bits";
 import { ISSUER, PaperUpload } from "./paper-upload";
 import { papersFor, DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
+import { PAPER_BASIS } from "@/lib/sila/parties";
 import { papersMissing } from "@/lib/sila/policy";
+import { Cites } from "./law";
 import type { DocType } from "@/lib/sila/types";
 
 /**
- * Registering's second step, for an importer and a brokerage: the company's papers, given once. Until they are on its
+ * Registering's second step, for an importer, a brokerage, and a carrier, ship agent or bank that took an account: the
+ * company's papers, given once. Until they are on its
  * account the company doesn't open files or take appointments; every shipment, its broker and customs' checks then
  * use them from there, and none of them asks for them again.
  */
@@ -25,7 +28,9 @@ export function FinishRegistering({ me }: { me: Me }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <PageHeader title={tx("Finish registering", "أكمل التسجيل")}
-        sub={me.org.kind === "broker"
+        sub={me.org.kind === "bank" || me.org.kind === "carrier"
+          ? tx(`${L(me.org.name)}'s papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.`)
+          : me.org.kind === "broker"
           ? tx(`${L(me.org.name)}'s papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلك تفويضات عملائك وملفاتهم بعد إضافتها.`)
           : tx(`${L(me.org.name)}'s papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصك والجمارك من حسابك.`)} />
       <Card>
@@ -39,7 +44,7 @@ export function FinishRegistering({ me }: { me: Me }) {
               <li key={t} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block text-[14px] font-semibold text-fg">{L(DOC[t].name)}</span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : ""}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : PAPER_BASIS[t] ? <>{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[t]!} /></> : ""}</span>
                 </span>
                 {given
                   ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok"><Check className="size-4" />{tx("Added", "أُضيفت")}</span>

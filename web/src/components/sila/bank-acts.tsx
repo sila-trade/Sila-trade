@@ -101,7 +101,8 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         <div className="space-y-3 text-[13px]">
           <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
           {/* the bank it gave when it made the set isn't asked again */}
-          {set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
+          {s.sellerBank ? <p>{tx(`Through ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`, `عبر ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`)}</p>
+            : set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
             : <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
@@ -111,7 +112,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Documents", "المستندات"), value: tx(`${set.docs.length} documents`, `${arDocs(set.docs.length)}`) },
           { label: tx("Presented to", "يُقدَّم إلى"), value: bank },
-          ...(through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
+          ...(s.sellerBank ? [{ label: tx("Through", "عبر"), value: L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" }) }] : through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
           { label: tx("Under", "بموجب"), value: s.payment === "lc" ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي") },
         ]}
         confirmLabel={tx("Sign and present", "وقّع وقدّم")}

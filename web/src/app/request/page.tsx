@@ -313,7 +313,8 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const [view, setView] = useState<string | null>(null);
   // a document set presented to this bank lists its own documents
   const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id).flatMap((x) => x.docs));
-  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id));
+  // an eBL this party is on has its own card (EblHeld): it isn't something the importer sent
+  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id) && !d.ebl);
   // each document at its latest version released to this party: one replaced since isn't listed
   const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
   if (!docs.length) return null;

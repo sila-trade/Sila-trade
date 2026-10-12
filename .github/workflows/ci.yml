@@ -241,6 +241,7 @@ jobs:
           node tests/e2e-live/empty.cjs | tee -a live.log
           node tests/e2e-live/everyone.cjs | tee -a live.log
           node tests/e2e-live/everyone-ebl.cjs | tee -a live.log
+          node tests/e2e-live/everyone-ebl-credit.cjs | tee -a live.log
           node tests/e2e-live/everyone-air.cjs | tee -a live.log
           node tests/e2e-live/everyone-road.cjs | tee -a live.log
           node tests/e2e-live/everyone-exceptions.cjs | tee -a live.log

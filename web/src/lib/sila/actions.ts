@@ -1725,7 +1725,9 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   // a presentation is examined over days: the bank keeps its link for at least SPACE_DAYS from now
   if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
   set.to = bank; set.presentedAt = t;
-  if (through.trim()) set.through = through.trim();
+  // through the seller's own bank: the one it named on the file, else the one it says
+  const own = s.sellerBank ? orgName(st, s.sellerBank).en : "";
+  if (own || through.trim()) set.through = own || through.trim();
   s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank], docs: set.docs, until: space.until, set: set.id }];
   const via = set.through ? b(` through ${set.through}`, ` عبر ${set.through}`) : b("", "");
   const kindOf = s.payment === "lc" ? b("under the letter of credit", "بموجب الاعتماد المستندي") : b("for collection", "للتحصيل");
@@ -2268,10 +2270,12 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
     // what its role asks it to give (parties.ts partyPapers), each to be uploaded on its papers and checked
     const papers = papersFor(o);
+    // vouched for only by a verified Kuwaiti company that sent it its link (a supplier abroad naming its bank vouches nothing)
+    const by = st.requests.filter((r) => r.to === orgId).map((r) => st.orgs[r.from]).find((x) => x?.country === "KW" && x.verified === "verified");
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
       ...(papers.length ? papers : ["EXTRACT" as DocType]).map((t) => ({ label: DOC[t].name, ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") })),
       ...(papers.length ? [] : [{ label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") }]),
-      { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited through a request link", "دُعي عبر رابط طلب") },
+      ...(by ? [{ label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b(`Invited by ${by.name.en} through a request link`, `دعته ${by.name.ar} عبر رابط طلب`) }] : []),
       NOT_SCREENED(),
     ] });
   }
@@ -3728,7 +3732,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  * document rules. Everything else is a plain act, kept in the file's history with who did it and when.
  */
 export const SIGNED = [
-  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "nameSellerBank", "surrenderEbl", "eblToPaper",
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);

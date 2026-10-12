@@ -34,6 +34,7 @@ import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
 import { awaitsVerification, papersMissing } from "@/lib/sila/policy";
+import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
@@ -262,6 +263,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
+    // a bank, a shipping line or a ship agent in the trade workspace: what it is to an eBL
+    : me.org.kind === "bank" || me.org.kind === "carrier" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
     : b("Platform operator", "مشغّل المنصة");
 
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
