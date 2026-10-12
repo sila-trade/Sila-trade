@@ -5,6 +5,7 @@ import { fmtDate, kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
+import { kybNeed } from "@/lib/sila/engine";
 import { KYB_KEYS, kybStatus } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
@@ -17,7 +18,13 @@ import { KybChecks } from "./kyb";
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
 /**
- * A foreign supplier verifies its company once, from its link or its workspace: its registry extract, who signs for
+ * Whether a supplier is shown "Verify your company": a file requires it (kybNeed), or it gave something or was refused.
+ * Any other supplier is asked nothing.
+ */
+export const asksVerify = (st: Me["st"], o: Me["org"]) => !!o.kyb && kybStatus(o) !== "verified" && (!!kybNeed(st, o.id) || !!o.kyb.given || !!o.kyb.refused);
+
+/**
+ * A foreign supplier verifies its company once, when a file requires it, from its link or its workspace: its registry extract, who signs for
  * it and the account its invoices are paid to, with its bank's letter. Sila's fixed rules check it at once (actions.ts
  * kybByRules), each check saying where it was made, or what would settle it; Sila's reviewer decides the application.
  * Its buyers see its documents as from a verified company once the reviewer verifies it.
@@ -37,7 +44,8 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
-  if (!k || kybStatus(o) === "verified") return null;
+  if (!k || !asksVerify(me.st, o)) return null;
+  const why = kybNeed(me.st, o.id);
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;
@@ -53,7 +61,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتك. صحّح ما يلي وقدّمه مجدداً.")
     : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(given.at, "ar")}. تراجعه صلة.`)
-      : tx(`Sila verifies every supplier once: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `توثّق صلة كل مورد مرة واحدة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
+      : tx(`${why === "producer" ? "Duty-free entry for the goods rests on your company being their producer" : "An electronic bill of lading passes only between verified companies"}: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `${why === "producer" ? "يقوم الإعفاء الجمركي للبضاعة على كون شركتكم منتِجتها" : "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة"}: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
   return (
     <>
       <Card className={cx(className, k.refused && !again && "border-bad/40")}>

@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
 import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -3589,15 +3589,20 @@ function applicationOf(st: State, o: Org) {
 }
 
 /**
- * Sila asks a foreign supplier for what verifies it, once, when it first comes into play and its registry isn't
- * confirmed by a register Sila reads: due in KYB_DAYS; Sila's reviewers hear if nothing came by then (kybRound).
+ * Sila asks a foreign supplier for what verifies it, once, when a file requires it (kybNeed: an eBL, or a duty-free
+ * origin it is the producer for) and its registry isn't confirmed by a register Sila reads: due in KYB_DAYS; Sila's
+ * reviewers hear if nothing came by then (kybRound). Any other supplier is asked nothing.
  */
 function askKyb(st: State, o: Org, mail = true) {
   if (!o.kyb || o.kyb.asked || o.kyb.given || o.kyb.checks.registry.state === "ok") return;
+  const why = kybNeed(st, o.id);
+  if (!why) return;
   o.kyb.asked = { at: now(), due: addDays(now(), KYB_DAYS) };
   const file = lastFileOf(st, o.id);
+  const reason = why === "ebl" ? b("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة")
+    : b("Duty-free entry for the goods rests on your company being their producer", "يقوم الإعفاء الجمركي للبضاعة على كون شركتكم منتِجتها");
   if (mail && file) notify(st, wsOf(st, o.id), o.id, b("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
-    b(`Give your registry extract, who signs for the company and the account your invoices are paid to, by ${fmtDate(o.kyb.asked.due, "en")}, from your link.`, `قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، قبل ${fmtDate(o.kyb.asked.due, "ar")}، من رابطكم.`),
+    b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, by ${fmtDate(o.kyb.asked.due, "en")}, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، قبل ${fmtDate(o.kyb.asked.due, "ar")}، من رابطكم.`),
     fileHref("trade", file), { mail: "verification" });
 }
 
@@ -3610,7 +3615,7 @@ function kybRound(st: State) {
     const k = o.kyb;
     if (!k) continue;
     askKyb(st, o);
-    if (k.asked && !k.given && !k.asked.lapsed && Date.parse(k.asked.due) < clock()) {
+    if (k.asked && !k.given && !k.asked.lapsed && Date.parse(k.asked.due) < clock() && kybNeed(st, o.id)) {
       k.asked.lapsed = now();
       notify(st, "admin", "sila", b(`Gave nothing to verify it: ${o.short.en}`, `لم تقدّم ما يوثّقها: ${o.short.ar}`),
         b(`Asked on ${fmtDate(k.asked.at, "en")}, due ${fmtDate(k.asked.due, "en")}. Its buyers' files show it as not verified.`, `طُلب منها في ${fmtDate(k.asked.at, "ar")}، والموعد ${fmtDate(k.asked.due, "ar")}. تظهر في ملفات مشتريها غير موثّقة.`), "/admin/monitoring/");

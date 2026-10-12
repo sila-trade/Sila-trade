@@ -1,8 +1,7 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { kybStatus } from "@/lib/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
-import { VerifyCompany } from "@/components/sila/verify-company";
+import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -295,7 +294,7 @@ function Inner() {
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
-      {!org.member && (!org.kyb || kybStatus(org) === "verified") && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
+      {!org.member && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحققوا من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,

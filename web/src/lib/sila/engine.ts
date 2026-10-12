@@ -650,6 +650,18 @@ export type OriginProof = { key: string; need: Bi; state: "ok" | "missing" | "op
  * goods that come out of a free zone count as foreign goods (Common Customs Law, Art. 85 and 88). The duty at stake is
  * what each line would carry at the tariff's rate if the claim failed. Customs decides the claim on the declaration.
  */
+/**
+ * Why a foreign supplier must verify its company, when something requires it: it ships under an electronic bill of
+ * lading (title passes only between verified companies), or it is the producer a duty-free GCC or Arab origin rests on
+ * (it must be registered to make the goods). Nothing else does, a letter of credit included (the banks deal in
+ * documents and know their own customers): Sila then asks nothing of it, and screens its name each day.
+ */
+export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: string): "ebl" | "producer" | undefined {
+  const files = st.shipments.filter((s) => s.exporter === org && !s.cancelled);
+  if (files.some((s) => s.billKind === "ebl")) return "ebl";
+  if (files.some((s) => docOf(st, s, "COO")?.producer === org && !!originClaim(st, s))) return "producer";
+}
+
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
   const lines = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");

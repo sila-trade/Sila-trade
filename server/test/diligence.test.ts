@@ -481,9 +481,16 @@ describe("a company that can't be what it says", () => {
     expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);
   });
 
-  it("a supplier asked for what verifies it and giving nothing by the day: Sila's reviewers hear it once; nothing is refused", async () => {
+  it("a supplier is asked to verify only when a file requires it (an eBL); asked and giving nothing by the day: Sila's reviewers hear it once; nothing is refused", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;
+    const open = (billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "AE", locode: "AEJEA", post: "shuwaikh", exporter: org, broker: "mirqab", currency: "USD", incoterm: "FOB Jebel Ali", codes: ["940542000000"], share: false, payment: "open", billKind }]);
+    // on a paper bill, nothing requires it: Sila asks nothing (its name is screened each day all the same)
+    expect((await open("paper")).statusCode).toBe(200);
+    await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-0");
+    expect((await admin.state()).orgs[org].kyb?.asked).toBeUndefined();
+    // an eBL passes only between verified companies: now it is asked
+    expect((await open("ebl")).statusCode).toBe(200);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
     expect((await admin.state()).orgs[org].kyb?.asked?.due).toBeTruthy();
     // fifteen days on
