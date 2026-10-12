@@ -604,6 +604,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [submitKey, setSubmitKey] = useState<string | null>(null);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const [details, setDetails] = useState(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
   const choosable = !s.broker && s.importer === me.org.id;
   useEffect(() => {
@@ -661,7 +662,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {tab === "overview" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
-              <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} />
+              <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />
               <Guide s={s} me={me} onOpen={setSheetKey} />
             </div>
             <Facts s={s} me={me} />
@@ -694,6 +695,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
       <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} onBroker={choosable ? () => setChoosing(true) : undefined} />
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
+      {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>
