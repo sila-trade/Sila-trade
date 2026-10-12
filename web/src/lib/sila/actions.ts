@@ -1,6 +1,6 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
-import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
+import { BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -267,6 +267,8 @@ export type NewShipment = {
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
   share: boolean; transportRef?: string; payment?: Payment;
+  /** by sea, the transport document the buyer and seller agreed on: an eBL, a paper bill of lading, or a sea waybill */
+  billKind?: BlKind;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
   /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
@@ -359,6 +361,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // the delivery terms are one of Incoterms 2020's rules; their named place, when given from the list, is one of its places
   need(!!incotermOf(d.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
+  need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -369,7 +372,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment,
+    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.billKind ? { billKind: d.billKind } : {}),
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
@@ -567,8 +570,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
   // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier
-  // (as for one issued in Sila); a sender may still say otherwise
-  if (type === "BL") s.originals = confirmed?.originals ? { ...confirmed.originals } : { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" };
+  // (as for one issued in Sila); a sender may still say otherwise. A sea waybill, as the parties agreed, has none
+  if (type === "BL" && s.billKind !== "swb") s.originals = confirmed?.originals ? { ...confirmed.originals } : { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   if (forOwner) addEvent(s, doc.at, b(`${DOC[type].name.en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${DOC[type].name.ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a));
   else addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a));
@@ -1057,6 +1060,10 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", "The bill of lading is already issued", "صدرت بوليصة الشحن بالفعل");
+  // the form the buyer and seller agreed, as the importer recorded it: the issuer issues that one, or the importer changes it
+  const agreed = s.billKind && { ebl: b("an eBL", "بوليصة إلكترونية"), paper: b("a paper bill of lading", "بوليصة ورقية"), swb: b("a sea waybill", "بوليصة بحرية غير قابلة للتداول") }[s.billKind];
+  need(amending || !agreed || kind === s.billKind, "bill_kind_agreed", `The file asks for ${agreed?.en}: issue that, or the importer changes it on the file`,
+    `يطلب الملف ${agreed?.ar}: أصدروها، أو يغيّرها المستورد في الملف`);
   need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها`);
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
@@ -1359,7 +1366,9 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
 }
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
-export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
+export type Correction = { codes?: string[]; payment?: Payment;
+  /** by sea, the transport document the buyer and seller agreed on, until it is issued */
+  billKind?: BlKind; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
   /** by sea, the agent at the port of discharge who issues the delivery order: one on Sila, or a company named by e-mail */
   agent?: string | NewParty;
   /** the delivery terms, when the deal changed: the Incoterms rule, and its named place from UN/LOCODE's list if the contract names one */
@@ -1383,12 +1392,16 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // what the shipping agent issues: the arrival notice and the delivery order
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
   need(!c.agent || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a shipping agent", "لا وكيل ملاحياً إلا للشحن البحري");
+  need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
+  const bill = blItemOf(s);
+  need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", "The bill of lading is in already: it stays as it was issued", "وصلت بوليصة الشحن بالفعل: تبقى كما صدرت");
   need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(i) && !!i.doc), "agent_sent", "The shipping agent has sent documents on this file already: it stays", "أرسل الوكيل الملاحي مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   const changed: Bi[] = [];
   // what it was, to say each change from what to what
-  const before = { goods: s.goods, payment: s.payment, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker };
+  const before = { goods: s.goods, payment: s.payment, billKind: s.billKind, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker };
   const swap = (from: string, to: string) => handOver(st, s, from, to);
   // a party the correction brings in hears of the file from its own request, not as a correction
   const fresh = new Set<string>();
@@ -1414,6 +1427,17 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("goods", "البضاعة"));
   }
   if (c.payment && c.payment !== s.payment) { s.payment = c.payment; changed.push(b("payment", "الدفع")); }
+  if (c.billKind && c.billKind !== s.billKind) {
+    s.billKind = c.billKind;
+    if (bill) bill.label = { ...DOC[c.billKind === "swb" ? "SWB" : "BL"].name };
+    // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
+    // lading to order, as drafted
+    if (s.bl && s.bl.state !== "issued") {
+      s.bl.kind = c.billKind; s.bl.toOrder = c.billKind !== "swb";
+      if (c.billKind === "swb" && s.bl.consignee === s.bl.shipper) s.bl.consignee = s.importer;
+    }
+    changed.push(b("bill of lading", "بوليصة الشحن"));
+  }
   if (c.terms) {
     const rule = incotermOf(c.terms.rule).rule;
     need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
@@ -1486,10 +1510,12 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // everyone on the file, the importer's choice of broker to the brokers alone (the one it goes to hears of the file)
   const none = b("none", "لا أحد"), name = (id?: string) => (id ? orgName(st, id) : none);
   const pay = (k?: Payment) => PAYMENTS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
+  const billName = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
   const line = (what: Bi, from: Bi, to: Bi) => b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${from.ar} ← ${to.ar}`);
   const lines = (which: "shared" | "all") => [
     changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
     changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
+    changed.some((x) => x.en === "bill of lading") && line(b("Bill of lading", "بوليصة الشحن"), billName(before.billKind), billName(s.billKind)),
     changed.some((x) => x.en === "supplier") && line(b("Supplier", "المورد"), name(before.exporter), name(s.exporter)),
     changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
     changed.some((x) => x.en === "shipping agent") && line(b("Shipping agent", "الوكيل الملاحي"), name(before.agent), name(s.agent)),

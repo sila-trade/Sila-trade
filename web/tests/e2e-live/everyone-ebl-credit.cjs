@@ -25,6 +25,7 @@ let t;
   await col.getByRole("button", { name: /^Sea$/ }).click();
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /Letter of credit/ }).click();
+  await col.getByRole("button", { name: /^Electronic bill of lading/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.selectOption("#post", "shuwaikh");
   await col.selectOption("#forwarder", "__new");
@@ -72,7 +73,7 @@ let t;
   ok(!!bankUrl, "Sila e-mails the importer's bank its link");
   const bkToken = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   const BANK_PW = "burgan-tf-2026-w", SBANK_PW = "boc-foshan-2026-z", FWD_PW = "pearl-freight-2026-y", SUP_PW = "hongda-foshan-2026-v";
-  // by sea under a credit the bill is an eBL, and the issuing bank is on its way: it registers from its link before it
+  // the eBL agreed passes through the banks under the credit, the issuing bank among them: it registers from its link before it
   // uploads the credit there
   const ib = await claim("the issuing bank", bkToken, "Hamad Al-Ghanim", BANK_PW, "tradefinance@burgan.example");
   ib.link = bkToken;

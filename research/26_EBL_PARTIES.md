@@ -48,19 +48,27 @@ request link a party on a file sends it, claims the account, and gives its paper
 verification lists the papers its role gives; once all are given, the application is ready for review. Until it is
 verified, an eBL can't pass to or from it (`eblReady`).
 
-**When it must register (the owner's decision, 12 October).** Parties join during the shipment, from the link Sila
-sends each. On its link a party uploads what it is asked for, or registers. Whether it must register depends on the
-transport: where the file's bill is an eBL, every party the eBL passes through registers from its link before it does
-anything on the file, since an eBL holds only between companies with their own accounts and people (Law 20/2014, Art. 9,
-11). It can still write to the buyer meanwhile (`mustRegister`, enforced on the server).
+**The bill's form, and when a party must register (the owner's decisions, 12 October).** By sea the transport
+document is what the buyer and seller agreed in their contract (a credit names the one it takes: UCP 600 Art. 20 for a
+bill of lading, Art. 21 for a sea waybill, eUCP for an electronic one). The shipper asks its carrier for it in its
+shipping instructions, and the carrier issues it. Sila records it on the file: the importer chooses it when it opens a
+sea shipment, with no default (an eBL issued in Sila, a paper bill of lading, or a sea waybill), and can change it until
+the bill is in. The issuer issues the form the file asks for (`issueBl` refuses another), the supplier's link shows it,
+and only a paper bill has originals to track.
 
-| On the file | eBL? | Must register from its link |
-|---|---|---|
-| By sea, on open account | Yes, to the shipper's order | The supplier (shipper), whoever issues the bill (the line, or the forwarder for its own house bill), the ship agent it is surrendered to |
-| By sea, under a letter of credit or a collection | Yes, through the banks | As above, and the bank the credit nominates or the remitting bank, and the issuing or collecting bank |
-| By sea, paid in advance | No: a sea waybill, nothing to endorse | Nobody; each works from its link, or registers if it chooses |
-| By air (air waybill) or road (CMR) | No: neither is a document of title | Nobody, as above |
-| A bill already in that isn't an eBL (paper, a sea waybill, one issued elsewhere) | No | Nobody from then on |
+Parties join during the shipment, from the link Sila sends each. On its link a party uploads what it is asked for, or
+opens an account if it chooses. Only an eBL makes registering necessary: every party it passes through registers from
+its link before it does anything on the file, since an eBL holds only between companies with their own accounts and
+people (Law 20/2014, Art. 9, 11). It can still write to the buyer meanwhile (`mustRegister`, enforced on the server).
+
+| On the file | Must register from its link |
+|---|---|
+| By sea, eBL agreed, on open account or paid in advance | The supplier (shipper, when to its order), whoever issues the bill (the line, or the forwarder for its own house bill), the ship agent it is surrendered to |
+| By sea, eBL agreed, under a letter of credit or a collection | As above, and the bank the credit nominates or the remitting bank, and the issuing or collecting bank |
+| By sea, paper bill of lading or sea waybill agreed | Nobody; each works from its link, or registers if it chooses |
+| By sea, no form recorded (files opened before the choice) | Nobody; the issuer chooses the form, suggested by the payment |
+| By air (air waybill) or road (CMR) | Nobody: neither is a document of title |
+| A bill already in that isn't an eBL (paper, a sea waybill, one issued elsewhere) | Nobody from then on |
 
 The importer and its broker are registered already. A forwarder that only books, with the line issuing the bill, is not
 on the eBL's way and works from its link. Registering is the account (the company's contact sets the password from the

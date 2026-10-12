@@ -4,7 +4,7 @@ import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
-import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Stage } from "./types";
+import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -178,6 +178,16 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   { k: "open", name: b("Pay later (open account)", "الدفع لاحقاً (حساب مفتوح)"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
   { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
+];
+
+/**
+ * By sea, how the transport document is issued, as the buyer and seller agreed in their contract (a credit names the one
+ * it takes): the importer records it on the file, and only an eBL needs the parties it passes through on Sila.
+ */
+export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
+  { k: "ebl", name: b("Electronic bill of lading (eBL)", "بوليصة شحن إلكترونية (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "تصدر وتنتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك تمر عبره.") },
+  { k: "paper", name: b("Paper bill of lading", "بوليصة شحن ورقية"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
+  { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usually for goods already paid for.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً عادةً.") },
 ];
 
 /**

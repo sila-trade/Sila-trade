@@ -22,6 +22,8 @@ let t;
   await col.getByRole("button", { name: /^Sea$/ }).click();
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /open account/i }).click();
+  // the buyer and seller agreed on an eBL: whoever it passes through registers on Sila
+  await col.getByRole("button", { name: /^Electronic bill of lading/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.selectOption("#post", "shuwaikh");
   await col.selectOption("#forwarder", "__new");
@@ -35,7 +37,7 @@ let t;
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Deccan Grain"), fwd = orgNamed("Nhava Sheva Cargo");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
-  ok(s0?.payment === "open" && s0?.forwarder === fwd?.id && !!tok(sup) && !!tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, the forwarder named`);
+  ok(s0?.payment === "open" && s0?.billKind === "ebl" && s0?.forwarder === fwd?.id && !!tok(sup) && !!tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, an eBL agreed, the forwarder named`);
   await col.screenshot({ path: `${t.OUT}/ebl-1-file.png`, fullPage: true });
 
   // ================================================================ the forwarder finishes sign-up from its link; the supplier works from its own
@@ -66,7 +68,7 @@ let t;
     p.link = viaLink;
     return p;
   };
-  // by sea on open account the bill is an eBL issued to the supplier's order: the supplier registers from its link
+  // the eBL agreed is issued to the supplier's order: the supplier registers from its link
   // before it does anything on the file, then works from the link as a company on Sila
   const SUP_PW = "deccan-grain-2026-z";
   const sp = await page("the supplier");
@@ -144,7 +146,7 @@ let t;
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);
   await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  ok(!(await fw.locator("input[name=bl-kind]").first().isDisabled()), "with both companies verified, an eBL can be issued (suggested for open account)");
+  ok(!(await fw.locator("input[name=bl-kind]").first().isDisabled()), "with both companies verified, the eBL the file asks for can be issued");
   await fw.locator("label").filter({ hasText: "eBL to order" }).click();
   // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
   await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Gulf Gateway Shipping Agencies"); await fw.fill("#bl-agent-email", "do@gulfgateway-kw.example");

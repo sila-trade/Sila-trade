@@ -92,14 +92,14 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
     return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])] };
   }, { ws: ["trade", "broker"] }),
-  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
+  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
     terms: z.object({ rule: z.string().min(3).max(3), place: text(80).optional(), code: locode.optional() }).strict().optional() }).strict()),
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };

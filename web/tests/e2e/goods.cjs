@@ -14,10 +14,12 @@ async function pickGoods(p, codes) {
  * and the forwarder. Dates and the port of loading aren't asked when a file opens: the booking gives them (setDates,
  * on the file). It ends on the transport step.
  */
-async function transport(p, _place, { mode = /^Sea$/, post = "shuwaikh", term = /^FOB/, payment = /Pay later/, forwarder } = {}) {
+async function transport(p, _place, { mode = /^Sea$/, post = "shuwaikh", term = /^FOB/, payment = /Pay later/, bill = /^(Paper bill of lading|بوليصة شحن ورقية)/, forwarder } = {}) {
   await p.getByRole("button", { name: mode }).click(); await p.waitForTimeout(200);
   if (term) await p.getByRole("button", { name: term }).first().click();
   if (payment) await p.getByRole("button", { name: payment }).click();
+  // by sea, the bill of lading the buyer and seller agreed on (asked only by sea)
+  if (bill && await p.getByRole("button", { name: bill }).count()) await p.getByRole("button", { name: bill }).click();
   await p.getByRole("button", { name: /^(Continue|متابعة)$/ }).click(); await p.waitForTimeout(300);
   if (await p.locator(`#post option[value=${post}]`).count()) await p.locator("#post").selectOption(post);
   if (forwarder) await p.locator("#forwarder").selectOption({ label: forwarder });

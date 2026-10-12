@@ -20,7 +20,7 @@ The code it describes: `web/src/lib/sila/`. `store.ts` holds every action, `poli
 |---|---|---|---|
 | Importer | trading (importer) | Trade workspace | Opens files, keeps company papers, appoints brokers, shares with customs |
 | Exporter or forwarder on Sila | trading (exporter, forwarder) | Trade workspace, or its request link | Sees the files it is on and what it owes |
-| Supplier not on Sila, shipping line, shipping agent | trading, carrier | Request link per file, e-mailed | Works from its links, or finishes a pre-filled sign-up from one and works from an account (its files in one place). Where the file's bill is an eBL (by sea, unless paid in advance) and the eBL passes through it (the shipper, the bill's issuer, the banks, the ship agent), it registers from its link before it does anything on the file (research/26 §2) |
+| Supplier not on Sila, shipping line, shipping agent | trading, carrier | Request link per file, e-mailed | Works from its links, or finishes a pre-filled sign-up from one and works from an account (its files in one place). Where the file's bill is an eBL (by sea, when the importer recorded that the buyer and seller agreed on one; paper or a sea waybill needs nobody on Sila) and the eBL passes through it (the shipper, the bill's issuer, the banks, the ship agent), it registers from its link before it does anything on the file (research/26 §2) |
 | Importer's bank | bank | Request link per file | Letters of credit and collections |
 | Customs broker | broker | Broker workspace | Clients by appointment; a licensed broker approves declarations |
 | Customs | customs (one administration) | Customs workspace | Officers belong to a post; the head of a post is its admin; the pre-arrival desk has no post and sees every post |

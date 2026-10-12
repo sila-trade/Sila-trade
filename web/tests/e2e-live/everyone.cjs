@@ -20,7 +20,7 @@ let t;
 
   // ================================================================ Part 2: the file, and the supplier's documents
   // the colleague opens it: LED panels from China by sea, paid by letter of credit, with a forwarder booked
-  const { openOnLink, send, registerOnLink } = t;
+  const { openOnLink, send } = t;
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Ningbo Brightway Lighting Co., Ltd."); await col.fill("#new-email", "export@brightway.example"); await col.selectOption("#new-country", "CN");
@@ -30,6 +30,8 @@ let t;
   await col.getByRole("button", { name: /^Sea$/ }).click();
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /Letter of credit/ }).click();
+  // the buyer and seller agreed on a paper bill: everyone works from links
+  await col.getByRole("button", { name: /^Paper bill of lading/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.selectOption("#post", "shuwaikh");
   await col.selectOption("#forwarder", "__new");
@@ -52,8 +54,6 @@ let t;
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
   ok(!!bankUrl, "Sila e-mails the bank its link");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
-  // by sea under a credit the bill is to be an eBL, and the issuing bank is on its way: it registers from its link first
-  if (bk.link) await registerOnLink(bk, bk.link, "Hamad Al-Ghanim", "burgan-trade-2026-k", "tradefinance@burgan.example", "the bank");
   if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-004417", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 23520, latest: day(10), expiry: day(30),
     calls: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
   const credited = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "LC")?.doc);
@@ -63,9 +63,7 @@ let t;
   await bk.screenshot({ path: `${t.OUT}/everyone-2b-bank.png`, fullPage: true });
 
   // the supplier's documents, from its link, signed with its name
-  const sp = await page("supplier");
-  // the shipper the eBL is issued to: it registers from its link before it sends anything
-  await registerOnLink(sp, tok(sup), "Wang Lei", "brightway-ningbo-2026-w", sup.email, "the supplier");
+  const sp = await page("supplier"); sp.link = tok(sup);
   if (await openOnLink(sp, tok(sup), "Commercial invoice")) {
     await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
@@ -103,9 +101,8 @@ let t;
   ok(supplierDocs.every((n) => Object.values(rel1.docs).some((d) => d.number === n)), "the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed; the broker sees them");
 
   // ================================================================ Part 3: the forwarder issues the bill of lading in Sila
-  const fw = await page("forwarder");
-  // it issues the bill: it registers from its link first (Sila verifying it comes after; until then no eBL)
-  await registerOnLink(fw, tok(fwd), "Li Ming", "ocean-link-2026-m", fwd.email, "the forwarder");
+  const fw = await page("forwarder"); fw.link = tok(fwd);
+  await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
   await fw.getByRole("link", { name: "Issue the bill of lading" }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
   const fill = await fw.getByRole("button", { name: /Fill in the form/ });
   if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
@@ -125,8 +122,7 @@ let t;
   else ok(false, `the supplier's link has no draft to approve: ${(await main(sp)).slice(0, 300)}`);
   // a credit's bill travels on paper through the banks: the forwarder issues it on paper, signed
   await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  const eblOff = await fw.locator("input[name=bl-kind]").first().isDisabled();
-  ok(eblOff, "an eBL is off while the forwarder isn't verified on Sila (the screen says why)");
+  ok(await fw.locator("input[name=bl-kind]").count() === 1, "the file asks for a paper bill of lading: the one form the forwarder is offered");
   await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
   // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
   await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Ocean Link Kuwait Shipping Agencies"); await fw.fill("#bl-agent-email", "do@oceanlink-kw.example");
@@ -185,16 +181,15 @@ let t;
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.email === "do@oceanlink-kw.example"));
   const agentReq = named.requests.find((r) => r.shipment === fileId && named.orgs[r.to]?.email === "do@oceanlink-kw.example");
   ok(named.shipments.find((x) => x.id === fileId)?.agent === agentReq?.to, "the forwarder's agent at Shuwaikh is the file's shipping agent, with its own request link");
-  const ag = await page("agent");
   const fwdDoc = async (name, number, extra) => {
-    ag.link = agentReq?.token; await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
-    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
-    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(ag)).split("\n").slice(0, 30).join(" / ")}`);
-    await row.first().click(); await ag.waitForTimeout(500);
-    await ag.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
-    await ag.fill("#e-number", number);
-    if (extra) await extra(ag);
-    return ok(await send(ag, "Fahad Al-Azmi", name), `the agent sends the ${name.toLowerCase()}, signed`);
+    await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${agentReq?.token}`); await fw.waitForTimeout(1800);
+    const row = fw.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
+    await row.first().click(); await fw.waitForTimeout(500);
+    await fw.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await fw.waitForTimeout(1500);
+    await fw.fill("#e-number", number);
+    if (extra) await extra();
+    return ok(await send(fw, "Fahad Al-Azmi", name), `the agent sends the ${name.toLowerCase()}, signed`);
   };
   // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);

@@ -24,7 +24,7 @@ stage("desks", async (k) => {
   const valuer = await k.as(C.CUSTOMS.shuwaikhValuer.email, /\/customs\//);
 
   // ---------------------------------------------------------------- the file, paid by letter of credit; the bank uploads the credit from its link
-  const o = await F.openFile(col, f, { payment: /Letter of credit/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "FOB", tag: "desks" });
+  const o = await F.openFile(col, f, { payment: /Letter of credit/, bill: /^Paper bill of lading/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "FOB", tag: "desks" });
   const id = o.id; ctx.desks = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.payment === "lc" && !!o.s?.checklist.some((i) => i.type === "LC" && i.owner === o.s.importer) && !!o.supTok && !!o.fwdTok, `${C.RAWABI.colleague.name} opens ${id}, paid by letter of credit: the credit is Rawabi's to bring`);
   await shot(col, "desks-file-opened");

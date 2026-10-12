@@ -126,6 +126,7 @@ const out = [];
   await imp.getByRole("button", { name: /^Sea$/ }).click();
   await imp.getByRole("button", { name: /^CFR/ }).click();
   await imp.getByRole("button", { name: /Pay later/ }).click();
+  await imp.getByRole("button", { name: /^Paper bill of lading/ }).click();
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.selectOption("#post", "shuwaikh");
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);

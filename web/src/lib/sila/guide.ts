@@ -198,10 +198,6 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
 };
 
-/**
- * What to ask the supplier for instead of paper originals: with the goods already paid for, a telex release or sea
- * waybill (no originals at all); otherwise an electronic bill of lading, transferred in the file.
- */
 /** By air the delivery order comes from the airline's cargo agent at the airport, against the air waybill. */
 const BY_MODE: Partial<Record<string, Partial<Record<DocType, Partial<Sheet>>>>> = {
   air: {
@@ -219,8 +215,17 @@ export function sheetFor(type: DocType, mode: string): Sheet | undefined {
   return g && o ? { ...g, ...o } : g;
 }
 
-export function blPreference(s: { mode: string; payment?: string }): Bi | undefined {
+/**
+ * What the bill's issuer is asked for: the form the file records. A file opened before the form was recorded is advised
+ * by how the goods are paid for: with the goods already paid for, a sea waybill (no originals at all); through the
+ * banks, paper; otherwise an electronic bill of lading, transferred in the file.
+ */
+export function blPreference(s: { mode: string; payment?: string; billKind?: string }): Bi | undefined {
   if (s.mode !== "sea") return undefined;
+  // the form the buyer and seller agreed, as the importer recorded it
+  if (s.billKind === "ebl") return b("Agreed as an eBL, issued in Sila: title passes in the file, with nothing to courier.", "اتُّفق على بوليصة إلكترونية تصدر في صلة: تنتقل الملكية في الملف دون بريد.");
+  if (s.billKind === "paper") return b("Agreed as a paper bill of lading: the originals follow by courier or through the banks.", "اتُّفق على بوليصة ورقية: تتبعها الأصول بالبريد السريع أو عبر البنوك.");
+  if (s.billKind === "swb") return b("Agreed as a sea waybill: no originals to send.", "اتُّفق على بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل.");
   return s.payment === "advance"
     ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
     : s.payment === "cad" || s.payment === "lc"

@@ -128,6 +128,8 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   const agencies = kw && r.when.agencies ? tariffMatch(r, kw).agencies : [];
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+    // a sea waybill is not a bill of lading: the file calls it what the parties agreed
+    : r.type === "BL" && s.billKind === "swb" ? DOC.SWB.name
     : r.label ?? DOC[r.type].name;
   return {
     key: r.type,
@@ -887,11 +889,13 @@ export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "vo
   && (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim()));
 
 /**
- * How a bill is best issued, by how the goods are paid for: a sea waybill for goods paid in advance; an eBL to order on
- * open account; under a collection or a credit the banks hold title, so an eBL when every bank named on the file can
- * hold one in Sila (`ready`: verified), else on paper.
+ * How a bill is issued: as the buyer and seller agreed, when the importer recorded it on the file. A file without it
+ * (opened before the choice) is suggested by how the goods are paid for: a sea waybill for goods paid in advance; an
+ * eBL to order on open account; under a collection or a credit the banks hold title, so an eBL when every bank named
+ * on the file can hold one in Sila (`ready`: verified), else on paper.
  */
-export const suggestKind = (s: Pick<Shipment, "payment" | "bank" | "sellerBank" | "bankHold">, ready?: (org: string) => boolean): BlKind => {
+export const suggestKind = (s: Pick<Shipment, "billKind" | "payment" | "bank" | "sellerBank" | "bankHold">, ready?: (org: string) => boolean): BlKind => {
+  if (s.billKind) return s.billKind;
   if (s.payment === "advance") return "swb";
   if (s.payment !== "cad" && s.payment !== "lc") return "ebl";
   const banks = [s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x);

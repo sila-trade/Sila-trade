@@ -199,12 +199,13 @@ export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" |
   registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank") && o.verified !== "verified");
 
 /**
- * A file whose bill of lading is an eBL: by sea, unless paid in advance (a sea waybill then, and no title passes). An eBL
- * on the file settles it; a bill that came in another way (paper, a sea waybill, one issued outside Sila) settles it too.
+ * A file whose bill of lading is an eBL: by sea, when the buyer and seller agreed on one (the importer records the form
+ * on the file; paper and a sea waybill need nobody on Sila). An eBL on the file settles it; a bill that came in another
+ * way (paper, a sea waybill, one issued outside Sila) settles it too.
  */
 export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
   if (docsOn(s).some((id) => !!st.docs[id]?.ebl)) return true;
-  if (s.mode !== "sea" || s.payment === "advance") return false;
+  if (s.mode !== "sea" || s.billKind !== "ebl") return false;
   const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   if (bill?.doc || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
   return true;

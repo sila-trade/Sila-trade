@@ -123,7 +123,9 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const eblOpen = eblReady(st, org) && eblReady(st, holder);
   const kindFor = suggestKind(s, (b) => eblReady(st, b));
-  const suggested: BlKind = kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor;
+  // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
+  const suggested: BlKind = s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor);
+  const offered: BlKind[] = s.billKind ? [s.billKind] : ["ebl", "swb", "paper"];
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);
@@ -163,14 +165,14 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
           {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
-                {(["ebl", "swb", "paper"] as BlKind[]).map((k) => {
+                {offered.map((k) => {
                   const off = k === "ebl" && !!eblBlocked;
                   return (
                     <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                       <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة غير قابلة للتداول أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
+                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة غير قابلة للتداول أو ورقية في الأثناء.")}`}` : kinds[k].hint}</span></span>
                     </label>
                   );
                 })}

@@ -85,7 +85,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
   await p.getByRole("button", { name: /^CFR/ }).click();
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: the payment still to say");
-  await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: /Pay later/ }).click();
+  // by sea, the bill of lading the buyer and seller agreed on: chosen, never assumed
+  ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: by sea, the bill of lading still to choose");
+  await p.getByRole("button", { name: /^Electronic bill of lading/ }).click(); await p.waitForTimeout(200);
+  ok(/The eBL passes to you in Sila, with nothing to courier/.test(await p.locator("main").innerText()), "an eBL: it passes in Sila, nothing to courier");
+  await p.getByRole("button", { name: /^Paper bill of lading/ }).click(); await p.waitForTimeout(200);
+  ok(/The paper originals come to you by courier/.test(await p.locator("main").innerText()), "paper: the originals come by courier");
+  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
   // the transport: the port it arrives at; no dates and no port of loading yet (not booked)
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "transport: the arrival port still to choose");
   await p.locator("#post").selectOption("shuwaikh");

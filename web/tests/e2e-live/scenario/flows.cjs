@@ -28,6 +28,8 @@ function flows(k) {
     await p.getByRole("button", { name: opts.mode }).click();
     await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click();
     await p.getByRole("button", { name: opts.payment }).click();
+    // by sea, the bill of lading the buyer and seller agreed on
+    if (opts.bill) await p.getByRole("button", { name: opts.bill }).click();
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the transport: where it arrives (by sea, one of two ports) and the forwarder; where it leaves and when come with
     // the booking, set on the file once it is open

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { eblFile, eblParties, mustRegister } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 
-// Who registers from its link before it takes part (research/26 §6): every company an eBL on the file passes through.
-// Every other party works from its link, or from an account if it chooses.
+// Who registers from its link before it takes part (research/26 §6): every company an eBL on the file passes through,
+// when the buyer and seller agreed on one. Every other party works from its link, or from an account if it chooses.
 
 const file = (x: Partial<Shipment> = {}) => ({
-  id: "SF-1", mode: "sea", payment: "open", importer: "imp", exporter: "sup", broker: "brk", agent: "agt", docs: [],
+  id: "SF-1", mode: "sea", payment: "open", billKind: "ebl", importer: "imp", exporter: "sup", broker: "brk", agent: "agt", docs: [],
   checklist: [{ key: "INV", type: "INV", owner: "sup" }, { key: "BL", type: "BL", owner: "fwd" }], ...x,
 }) as unknown as Shipment;
 const org = (member = false) => ({ member });
@@ -15,10 +15,12 @@ const st = (docs: State["docs"] = {}) => ({
 }) as unknown as Pick<State, "orgs" | "docs">;
 
 describe("who registers to take part", () => {
-  it("by sea, not paid in advance: whoever issues the bill, the shipper it is issued to and the agent it is surrendered to", () => {
+  it("an eBL agreed: whoever issues the bill, the shipper it is issued to and the agent it is surrendered to", () => {
     expect(eblFile(st(), file())).toBe(true);
     expect(eblParties(file()).sort()).toEqual(["agt", "fwd", "sup"]);
     for (const o of ["sup", "fwd", "agt"]) expect(mustRegister(st(), file(), o)).toBe(true);
+    // paid in advance makes no difference: the form agreed decides
+    expect(mustRegister(st(), file({ payment: "advance" }), "sup")).toBe(true);
     // the importer and its broker are on Sila already
     expect(mustRegister(st(), file(), "imp")).toBe(false);
   });
@@ -36,8 +38,8 @@ describe("who registers to take part", () => {
   it("a straight bill passes no title through the shipper", () => {
     expect(eblParties(file({ bl: { issuer: "line", toOrder: false } as never })).sort()).toEqual(["agt", "line"]);
   });
-  it("not by sea, or paid in advance (a sea waybill), nobody has to: each works from its link", () => {
-    for (const s of [file({ mode: "air" }), file({ mode: "land" }), file({ payment: "advance" })]) {
+  it("paper, a sea waybill, no form recorded, or not by sea: nobody has to, whatever the payment; each works from its link", () => {
+    for (const s of [file({ billKind: "paper" }), file({ billKind: "swb" }), file({ billKind: undefined }), file({ billKind: "paper", payment: "lc", bank: "ib", sellerBank: "sb" }), file({ mode: "air" }), file({ mode: "land" })]) {
       expect(eblFile(st(), s)).toBe(false);
       expect(mustRegister(st(), s, "sup")).toBe(false);
     }

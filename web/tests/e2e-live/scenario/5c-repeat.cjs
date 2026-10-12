@@ -18,7 +18,7 @@ stage("repeat", async (k) => {
   // ---------------------------------------------------------------- the file, with the supplier and forwarder already on Sila
   const before = await k.state(col);
   const count = (st, n) => Object.values(st.orgs).filter((o) => o.name.en === n).length;
-  const o = await F.openFile(col, f, { knownSupplier: true, knownForwarder: true, payment: /open account/i, mode: /^Sea$/, etd: day(3), eta: day(19), incoterm: "CFR", tag: "repeat" });
+  const o = await F.openFile(col, f, { knownSupplier: true, knownForwarder: true, payment: /open account/i, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: day(3), eta: day(19), incoterm: "CFR", tag: "repeat" });
   const id = o.id; ctx.repeat = { id };
   const st0 = await k.state(col);
   ok(!!id && o.s?.exporter === ctx.rice?.sup && o.s?.forwarder === ctx.rice?.fwd, `${C.SANABEL.colleague.name} opens ${id}, a repeat order: the same supplier and forwarder, chosen from those it has shipped with`);

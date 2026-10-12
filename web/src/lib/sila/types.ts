@@ -543,6 +543,12 @@ export type Shipment = {
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
+  /**
+   * By sea, the transport document the buyer and seller agreed on, as the importer recorded it when opening the file
+   * (no default): an eBL issued in Sila, a paper bill of lading, or a sea waybill. The shipper asks its carrier for it,
+   * the issuer issues it, and only with an eBL must the parties it passes through work from an account.
+   */
+  billKind?: BlKind;
   originals?: Originals;
   codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
   checklist: ChecklistItem[];

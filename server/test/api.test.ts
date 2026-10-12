@@ -424,15 +424,15 @@ describe("request links", () => {
     expect(r.json()).toEqual({ sent: true });
     expect(await lastLink("sales@cmteak.example")).toMatch(/\/accept\/\?token=/);
   });
-  it("a party the file's eBL passes through registers from its link before it acts; on a file paid in advance it needn't", async () => {
+  it("a party the file's eBL passes through registers from its link before it acts; on a paper bill it needn't", async () => {
     const imp = new Browser();
     await imp.login("talal@kap.com.kw");
-    const open = (exporter: string, payment: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment }]);
+    const open = (exporter: string, billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open", billKind }]);
     const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
     const coo = { number: "TCC-26-0091", issuedIn: "TH", form: "general" };
-    // by sea on open account the bill is an eBL to the supplier's order: its link opens the file, and acts only once it registered
+    // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file, and acts only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
-    const file = (await open(seller, "open")).json().result as string;
+    const file = (await open(seller, "ebl")).json().result as string;
     const s = new Browser();
     s.link = await linkOf(file, seller);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
@@ -446,9 +446,9 @@ describe("request links", () => {
     const accepted = await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("export@hatyai-rubber.example")), password: "hat-yai-rubber-2026-x" });
     expect(accepted.statusCode, accepted.body).toBe(200);
     expect((await s.cmd("submitDocument", [file, "COO", null, null, null, coo])).json().changed).toBe(true);
-    // paid in advance the bill is a sea waybill: no title passes, and the supplier works from its link as it is
+    // on the same terms with a paper bill agreed, the supplier works from its link as it is (an account stays its choice)
     const cash = (await imp.cmd("inviteOrg", ["Songkhla Latex Co", "TH", "export@songkhla-latex.example", "exporter"])).json().result as string;
-    const paid = (await open(cash, "advance")).json().result as string;
+    const paid = (await open(cash, "paper")).json().result as string;
     const c = new Browser();
     c.link = await linkOf(paid, cash);
     expect((await c.cmd("submitDocument", [paid, "COO", null, null, null, { ...coo, number: "TCC-26-0092" }])).json().changed).toBe(true);

@@ -26,7 +26,7 @@ stage("exceptions", async (k) => {
 
   // ---------------------------------------------------------------- an order, its line, a library document, then cancelled
   const f = { goods: C.CANCELLED.goods, supplier: { ...C.CANCELLED.supplier }, place: C.CANCELLED.place };
-  const o = await F.openFile(col, f, { codes: ["520932000000"], payment: /open account/i, mode: /^Sea$/, etd: day(6), eta: day(24), incoterm: "CFR", tag: "fabric" });
+  const o = await F.openFile(col, f, { codes: ["520932000000"], payment: /open account/i, bill: /^Paper bill of lading/, mode: /^Sea$/, etd: day(6), eta: day(24), incoterm: "CFR", tag: "fabric" });
   const id = o.id; ctx.fabric = { id, supTok: o.supTok };
   ok(!!id && !!o.supTok, `${C.RAWABI.colleague.name} opens ${id} for ${f.goods} from Izmir, the supplier on a link`);
   const sp = await k.page("ege"); sp.link = o.supTok;

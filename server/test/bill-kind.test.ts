@@ -1,0 +1,78 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// By sea, the bill of lading is what the buyer and seller agreed in their contract: an eBL, paper or a sea waybill. The
+// importer records it when it opens the file (nothing is assumed), may change it until the bill is in, and the issuer
+// issues that form. Only an eBL needs the parties it passes through on Sila (register.test.ts).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" };
+const fwd = { org: "wafra", person: "p-bader" };
+const supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const bill = (id: string) => file(id).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
+
+const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
+  mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", forwarder: "wafra", currency: "USD", incoterm: "FOB",
+  codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
+}) as string;
+// the forwarder drafts its house bill, the supplier approves it
+const drafted = (id: string) => {
+  COMMANDS.startBl(st, fwd, id, "form");
+  COMMANDS.saveBl(st, fwd, id, { number: "WAF-26-0042", booking: "BK-0042", vessel: "MSC Aurora", voyage: "AR241E", pol: "Mundra", onBoard: "2026-09-30T06:00:00.000Z",
+    goods: [{ desc: "1121 Basmati rice", packages: 1000, kind: "bags", grossKg: 25200, cbm: 34, hs: "100630" }], containers: [{ no: "TCLU1234567", seal: "SL0042" }] });
+  COMMANDS.sendBlForCheck(st, fwd, id);
+  COMMANDS.answerBl(st, supplier, id, true);
+};
+
+describe("the bill of lading the buyer and seller agreed", () => {
+  it("is recorded when the file opens, never assumed, and only by sea", () => {
+    expect(file(open({ billKind: "paper" })).billKind).toBe("paper");
+    expect(file(open()).billKind).toBeUndefined();
+    expect(() => open({ mode: "air", billKind: "ebl" })).toThrow(expect.objectContaining({ code: "not_by_sea" }));
+  });
+
+  it("a sea waybill is called what it is on the file", () => {
+    expect(bill(open({ billKind: "swb" })).label.en).toBe("Sea waybill");
+    expect(bill(open({ billKind: "ebl" })).label.en).toBe("Bill of lading");
+  });
+
+  it("the importer changes it until the bill is in; everyone on the file is told", () => {
+    const id = open({ billKind: "ebl" });
+    COMMANDS.correctDetails(st, imp, id, { billKind: "swb" });
+    expect(file(id).billKind).toBe("swb");
+    expect(bill(id).label.en).toBe("Sea waybill");
+    expect(file(id).events.some((e) => /Details corrected: bill of lading/.test(e.action.en))).toBe(true);
+    COMMANDS.correctDetails(st, imp, id, { billKind: "paper" });
+    drafted(id);
+    expect(file(id).bl!.kind).toBe("paper");
+    COMMANDS.issueBl(st, fwd, id, "paper");
+    expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "ebl" })).toThrow(expect.objectContaining({ code: "bill_in" }));
+  });
+
+  it("the issuer issues the form agreed, not another", () => {
+    const id = open({ billKind: "paper" });
+    drafted(id);
+    expect(() => COMMANDS.issueBl(st, fwd, id, "ebl", true)).toThrow(expect.objectContaining({ code: "bill_kind_agreed" }));
+    COMMANDS.issueBl(st, fwd, id, "paper");
+    expect(file(id).originals).toEqual({ how: "courier" });
+  });
+
+  it("with an eBL agreed, the draft is to order and issues as an eBL", () => {
+    const id = open({ billKind: "ebl" });
+    drafted(id);
+    expect(file(id).bl!).toMatchObject({ kind: "ebl", toOrder: true });
+    expect(() => COMMANDS.issueBl(st, fwd, id, "swb")).toThrow(expect.objectContaining({ code: "bill_kind_agreed" }));
+    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    expect(st.docs[bill(id).doc!].ebl).toMatchObject({ holder: "ningbo" });
+    expect(file(id).originals).toBeUndefined();
+  });
+});

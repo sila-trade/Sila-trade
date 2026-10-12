@@ -29,7 +29,7 @@ stage("rice", async (k) => {
   const adm = k.admin;
 
   // ---------------------------------------------------------------- the file
-  const o = await F.openFile(col, f, { payment: /open account/i, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "CFR", tag: "rice" });
+  const o = await F.openFile(col, f, { payment: /open account/i, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "CFR", tag: "rice" });
   const id = o.id; ctx.rice = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(/^SF-\d{2}-\d{5}$/.test(id ?? "") && o.s?.payment === "open" && o.s?.post === "shuwaikh" && !!o.supTok && !!o.fwdTok, `${C.SANABEL.colleague.name} opens ${id}: ${f.goods} from India on open account to Shuwaikh, the supplier and the forwarder each on a link`);
   await shot(col, "rice-file-opened");
@@ -37,7 +37,7 @@ stage("rice", async (k) => {
   await F.message(col, `/trade/shipment/?id=${id}#messages`, "Dear Rajesh, file opened for PO SAN-PO-2026-118. Please upload the invoice, packing list and certificates here; the health certificate must carry the EIC verification code.", "Shree Annapurna");
 
   // ---------------------------------------------------------------- the forwarder signs up from its link; the supplier works from its own; Sila checks both
-  // by sea on open account the bill is an eBL to the supplier's order: the supplier registers from its link first
+  // the eBL agreed is issued to the supplier's order: the supplier registers from its link first
   const sp = await F.claim(o.supTok, f.supplier);
   const fw = await F.claim(o.fwdTok, f.forwarder, { title: "Certificate of incorporation", number: f.forwarder.reg, date: day(-2200), issuer: "Registrar of Companies, Mumbai", place: "Ministry of Corporate Affairs, India", activity: "freight forwarding" });
   // the supplier verifies its company once, from its link: its extract, who signs, the account its invoices are paid to
@@ -235,7 +235,8 @@ stage("rice", async (k) => {
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.email === f.agent.email));
   const agReq = named.requests.find((r) => r.shipment === id && named.orgs[r.to]?.email === f.agent.email);
   ok(F.fileOf(named, id)?.agent === agReq?.to, `the forwarder's agent at Shuwaikh, ${f.agent.name}, is the file's shipping agent with its own link`);
-  const ag = await k.page("agent");
+  // the eBL is surrendered to it for delivery: it registers from its link first
+  const ag = await F.claim(agReq?.token, f.agent);
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Surrender to Gulf Bridge/)) {
     await signHere(col, k.PW, "Surrender for delivery");
     const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state !== "active", 20000);
