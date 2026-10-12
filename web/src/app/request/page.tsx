@@ -490,7 +490,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
  * banks; a bank on the file passes it on or returns it under its own reference, and sees where it is meanwhile.
  */
 function EblHeld({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
@@ -506,9 +506,12 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const sub = held
     ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference: title passes the moment you sign.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم: تنتقل الملكية لحظة توقيعكم.")
       : banks ? tx("Pass it to the bank for the documents: title passes the moment you sign.", "انقلوها إلى البنك مع المستندات: تنتقل الملكية لحظة توقيعكم.")
-      : tx(`Transfer it to ${name(s.importer)} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${name(s.importer)} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`)
+      : tx(`Endorse it to ${name(s.importer)} once you've been paid: title passes the moment you sign.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`)
+    : e.state === "surrendered" ? (e.holder === org
+      ? tx(`Surrendered to you for delivery by ${name(e.steps.at(-1)?.by ?? "")}, ${fmtDate(e.steps.at(-1)?.at, lang)}.`, `سلّمها إليكم ${name(e.steps.at(-1)?.by ?? "")} لاستلام البضاعة، ${fmtDate(e.steps.at(-1)?.at, lang)}.`)
+      : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
     : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
-    : had || org === s.exporter ? tx(`Transferred to ${name(e.holder)}.`, `نُقلت إلى ${name(e.holder)}.`)
+    : had || org === s.exporter ? tx(`Passed on; now with ${name(e.holder)}.`, `نُقلت؛ وهي الآن لدى ${name(e.holder)}.`)
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card className={cx("mt-6", held && "border-sea-300")}>

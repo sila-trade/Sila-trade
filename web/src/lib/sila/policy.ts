@@ -2,7 +2,7 @@ import { forAgency } from "./agency";
 import { DOC_GROUPS, papersFor } from "./catalog";
 import { isClosed, partiesOf } from "./engine";
 import { fabricating } from "./env";
-import { kybStatus } from "./kyb";
+import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { CUSTOMS, seesDoc } from "./view";
@@ -149,8 +149,11 @@ export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string;
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
+/** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
+export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");
+/** The bank the goods are consigned to releases them apart only without an eBL: with one, endorsing it to the importer releases them. */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
+  isLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a) && !eblActive(st, s);
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** ...and removes someone it added there (Sila's own staff are managed apart). */
@@ -166,9 +169,8 @@ export const canRemoveOrg = (st: St, a: Actor, org: string) =>
   isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
 export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
+export { eblReady };
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */
-/** A company title can go to or come from: verified by Sila, and not suspended or held on an open sanctions alert. */
-export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };
 export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
   !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && eblReady(st, a.org);
 /** A company's own people keep its papers: a trading company, a brokerage, a carrier or ship agent, a bank. */

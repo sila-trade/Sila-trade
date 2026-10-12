@@ -5,7 +5,7 @@ import { isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
-import { seesDoc } from "./view";
+import { seesDoc, usersOf } from "./view";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -69,6 +69,8 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
   for (const it of s.checklist) {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
+    // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never holds it up
+    if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
     else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك`));

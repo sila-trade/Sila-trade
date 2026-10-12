@@ -11,10 +11,14 @@ import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 
 /** What each way of issuing means, in a line. */
-export function useKinds() {
+export function useKinds(pay?: Shipment["payment"]) {
   const tx = useTx();
   return {
-    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: tx("Title passes by transfer in Sila: the shipper holds it until paid, then transfers it to the buyer.", "تنتقل الملكية بالتحويل في صلة: يحتفظ بها الشاحن حتى الدفع ثم يحوّلها إلى المشتري.") },
+    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: pay === "lc"
+      ? tx("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.")
+      : pay === "cad"
+        ? tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
+        : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
     swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;

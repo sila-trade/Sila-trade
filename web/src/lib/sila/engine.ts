@@ -6,6 +6,7 @@ import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemSta
 import { lowerFirst, arDocs } from "../i18n";
 import { kwDay, kwDays } from "../format";
 import { type Cite, cite, citeText } from "./law";
+import { eblReady } from "./kyb";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -570,7 +571,9 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else if (lc.total !== undefined && (inv.total ?? 0) > lc.total + 0.005) bad.push({ m: b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}`), doc: inv.id });
     else if (lc.total !== undefined) good.push(b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
-    if (!inv.creditRef?.trim()) bad.push({ m: b(`the invoice doesn't state credit ${lc.number}`, `لا تذكر الفاتورة الاعتماد ${lc.number}`), doc: inv.id });
+    // a document need not state the credit's number unless the credit asks it to; one that states another credit's
+    // conflicts with the credit (UCP 600, art. 14 (d))
+    if (!inv.creditRef?.trim()) { /* not stated: not a discrepancy */ }
     else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: b(`the invoice states credit ${inv.creditRef}, not ${lc.number}`, `تذكر الفاتورة الاعتماد ${inv.creditRef} وليس ${lc.number}`), doc: inv.id });
     else good.push(b(`states credit ${lc.number}`, `تذكر الاعتماد ${lc.number}`));
   }
@@ -861,15 +864,26 @@ export const heldByBank = (s: Shipment) => !!s.bankHold && !bankReleasedAt(s);
  * of credit the banks hold title, on paper until banks join Sila (research/13 §2).
  */
 /**
- * A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, date, goods, and
- * either its containers with their seals or the issuer's word that the goods share one (never assumed from a gap).
+ * A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, port of loading,
+ * date, goods, and either its containers with their seals or the issuer's word that the goods share one (never assumed
+ * from a gap). The port of loading is one of the particulars the bill must state (Maritime Commercial Law Art. 176(3)).
  */
-export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "onBoard" | "goods" | "containers" | "shared">) =>
-  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard
+export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "goods" | "containers" | "shared">) =>
+  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.pol?.trim() && !!f.onBoard
   && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0)
   && (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim()));
 
-export const suggestKind = (s: Pick<Shipment, "payment">): BlKind => (s.payment === "advance" ? "swb" : s.payment === "cad" || s.payment === "lc" ? "paper" : "ebl");
+/**
+ * How a bill is best issued, by how the goods are paid for: a sea waybill for goods paid in advance; an eBL to order on
+ * open account; under a collection or a credit the banks hold title, so an eBL when every bank named on the file can
+ * hold one in Sila (`ready`: verified), else on paper.
+ */
+export const suggestKind = (s: Pick<Shipment, "payment" | "bank" | "sellerBank" | "bankHold">, ready?: (org: string) => boolean): BlKind => {
+  if (s.payment === "advance") return "swb";
+  if (s.payment !== "cad" && s.payment !== "lc") return "ebl";
+  const banks = [s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x);
+  return ready && s.bank && banks.every(ready) ? "ebl" : "paper";
+};
 
 /** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */
 export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: string, source: BlForm["source"] = "form"): BlForm {
@@ -884,7 +898,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
     : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: fabricating() ? "packages" : "", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
   const boxes = containerList(readContainers(s));
-  const kind = suggestKind(s);
+  const kind = suggestKind(s, (b) => eblReady(st, b));
   // under FOB and FAS the named place is the port the goods are loaded at
   const terms = incotermOf(s.incoterm), atPort = /^(FOB|FAS)$/.test(terms.rule) ? terms.place : "";
   return {

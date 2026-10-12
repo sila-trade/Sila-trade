@@ -85,8 +85,10 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   const lc = s.payment === "lc";
   const missing = notIn(st, s, docs.map((d) => d.id));
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  // the seller's own bank, when it named one on the file: the set goes through it
+  const own = me.org.id === s.exporter && s.sellerBank ? st.orgs[s.sellerBank] : undefined;
   const make = async () => {
-    const id = await makeBankSet(me.actor, s.id, picked, { bank, ref: k?.ref ?? ref });
+    const id = await makeBankSet(me.actor, s.id, picked, { bank: own?.name.en ?? bank, ref: k?.ref ?? ref });
     if (id) router.replace(bankSetHref(me, s, id, token));
   };
   return (
@@ -145,7 +147,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
               </dl>
             )}
             {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
-            <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("Through your bank", "عبر بنكك") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>
+            {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنكك")}</span><span className="text-end">{L(own.short)}</span></div>
+              : <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("Through your bank", "عبر بنكك") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
             <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>

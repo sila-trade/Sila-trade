@@ -99,9 +99,15 @@ stage("breakers", async (k) => {
   if (await check.count() && await check.isEnabled()) { await check.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pai, `/agency/file/?id=${id}`, 1800);
-  const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
-  if (await docsOnly.count()) await docsOnly.click();
-  await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pai.waitForTimeout(1500);
+  // where the law leaves a choice, each path is its own button; a plan the law fixes is confirmed
+  const path = pai.getByRole("button", { name: /^(Clearance on the inspection report|Confirm the plan)$/ });
+  if (await path.count()) await path.first().click();
+  else {
+    const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
+    if (await docsOnly.count()) await docsOnly.click();
+    await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {});
+  }
+  await pai.waitForTimeout(1500);
   const planned = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.plan);
   ok(!!F.fileOf(planned, id)?.agencies?.pai?.checked && F.fileOf(planned, id)?.agencies?.pai?.plan?.path === "documents", "PAI checks the documents, signed, and plans clearance on the inspection report");
   // the collection: Al-Fanar shares the documents with Sharq Commercial Bank by link; the bank presents them and hands

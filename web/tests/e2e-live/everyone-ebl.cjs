@@ -139,7 +139,7 @@ let t;
   // the form states no container until someone does: the forwarder adds its own
   if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
   const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-  for (const [id, v] of [["#bl-number", "NSCM2609881"], ["#bl-booking", "NSCM-BK-9881"], ["#bl-vessel", "MAERSK KENSINGTON"], ["#bl-voyage", "641W"], ["#bl-p0", "1520"], ["#bl-w0", "38456"], ["#bl-m0", "46.2"], ["#bl-c0", "MRKU5308412"], ["#bl-s0", "IN7781204"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v);
+  for (const [id, v] of [["#bl-number", "NSCM2609881"], ["#bl-booking", "NSCM-BK-9881"], ["#bl-vessel", "MAERSK KENSINGTON"], ["#bl-voyage", "641W"], ["#bl-p0", "1520"], ["#bl-w0", "38456"], ["#bl-m0", "46.2"], ["#bl-c0", "MRKU5308412"], ["#bl-s0", "IN7781204"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Nhava Sheva");
   await fw.getByRole("button", { name: /Send to Deccan Grain/ }).click(); await fw.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);

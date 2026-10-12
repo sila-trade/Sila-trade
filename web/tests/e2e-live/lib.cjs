@@ -116,6 +116,13 @@ async function pickPortImpl(p, name, id = "e-pol") {
   await row.click(); await p.waitForTimeout(150);
 }
 
+/** The bill's port of loading, picked from UN/LOCODE's list when the form doesn't already name one (Art. 176(3)). */
+async function blPortImpl(p, name) {
+  const pol = p.locator("#bl-pol");
+  if (!(await pol.count()) || (await pol.inputValue()).trim()) return;
+  await pickPortImpl(p, name, "bl-pol");
+}
+
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
 async function signInImpl(p, user, pw, home) {
   await p.goto(`${B}/login/`);
@@ -327,7 +334,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**
@@ -342,4 +349,4 @@ async function addBrokerImpl(p, base, org) {
   await p.getByRole("button", { name: "Sign the appointment" }).first().click({ timeout: 15000 }); await p.waitForTimeout(400);
 }
 
-module.exports = { start, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, setDates: setDatesImpl, dotted };
+module.exports = { start, B, OUT, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, dotted };

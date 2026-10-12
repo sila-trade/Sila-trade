@@ -6,7 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { actName, nextActs } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { canActOnSet, canPresentSet, canReleaseGoods } from "@/lib/sila/policy";
+import { canActOnSet, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
 import { presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
 import type { BankActKind, BankSet, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -37,7 +37,10 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   const tx = useTx();
   const st = me.st;
   const present = canPresentSet(st, s, me.actor, set);
-  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets) : [];
+  // with an eBL on the file, the documents are released by endorsing it to the importer: never recorded apart
+  const viaEbl = eblActive(st, s);
+  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets).filter((k) => k !== "released" || !viaEbl) : [];
+  const toEndorse = viaEbl && canActOnSet(st, me.actor, set) && nextActs(s, set, st.bankSets).includes("released");
   if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
   return (
@@ -78,6 +81,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
         </ol>
       )}
       {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
+      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{tx(`Endorsing the eBL to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} releases these documents and the goods, under your reference.`, `تظهير البوليصة الإلكترونية إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} يُفرج عن هذه المستندات والبضاعة، بمرجعكم.`)}</p>}
     </Card>
   );
 }
@@ -222,7 +226,8 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   const [ref, setRef] = useState("");
   const [signing, setSigning] = useState(false);
   const hold = s.bankHold;
-  if (!hold || hold.bank !== me.org.id) return null;
+  // with an eBL, the bank releases the goods by endorsing it to the importer (its own card): nothing to do here till then
+  if (!hold || hold.bank !== me.org.id || (!hold.released && eblActive(me.st, s))) return null;
   const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   const can = canReleaseGoods(me.st, s, me.actor);
   return (

@@ -55,6 +55,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
   // an eBL: its carrier, and everyone who has held its title on Sila
   if (d.ebl && (d.ebl.carrier === org || d.ebl.holder === org || d.ebl.steps.some((x) => x.by === org || x.to === org))) return true;
+  // a letter of credit is advised to its beneficiary, and the bank it nominates acts on it (UCP 600 Art. 9, 12)
+  if (d.type === "LC" && s.payment === "lc" && (org === s.exporter || (!!s.sellerBank && org === s.sellerBank))) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker

@@ -43,6 +43,11 @@ export function TitlesDesk({ me }: { me: Me }) {
   const expected = me.org.kind === "bank"
     ? st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org) && !rows.some((r) => r.s.id === s.id && r.d.ebl!.steps.some((x) => x.to === org)))
     : [];
+  // a carrier asked to issue a file's bill of lading: from its own link to the file, where the bill is drafted
+  const toIssue = me.org.kind === "carrier"
+    ? st.shipments.filter((s) => !s.cancelled && (s.line === org || s.bl?.issuer === org) && !(s.bl?.state === "issued" && s.bl.doc))
+      .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open")?.token }))
+    : [];
   const ready = eblReady(st, org);
   return (
     <div className="space-y-6">
@@ -52,6 +57,22 @@ export function TitlesDesk({ me }: { me: Me }) {
             <p className="min-w-0 flex-1 basis-60 text-[13px]">{tx("Sila verifies your company before an eBL can pass to or from you.", "توثّق صلة شركتكم قبل أن تنتقل إليكم أو منكم أي بوليصة إلكترونية.")}</p>
             <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Company papers", "أوراق الشركة")}</Link>
           </div>
+        </Card>
+      )}
+      {toIssue.length > 0 && (
+        <Card>
+          <CardHeader title={tx("Bills to issue", "بوالص للإصدار")} count={toIssue.length} />
+          <ul className="divide-y divide-line">
+            {toIssue.map(({ s, token }) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                <div className="min-w-0 flex-1 basis-60">
+                  <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
+                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.bl?.state ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
+                </div>
+                {token && <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Open the bill", "افتح البوليصة")}</Link>}
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
       <Card>

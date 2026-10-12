@@ -126,3 +126,6 @@ export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> =>
   signatory: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
   bank: { state: "missing", source: b("Not given yet", "لم يُقدَّم بعد") },
 });
+
+/** A company title can go to or come from: verified by Sila, and not suspended or held on an open sanctions alert. */
+export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };

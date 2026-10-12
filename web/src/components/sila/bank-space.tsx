@@ -35,7 +35,8 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   const [naming, setNaming] = useState(false);
   if (me.org.id !== s.importer || s.cancelled) return null;
   const st = me.st;
-  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+  // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
+  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return null;
   // paid through the banks: the bank the credit or the collection goes through, named first
   const unnamed = canNameBank(st, s, me.actor) && !s.bank;

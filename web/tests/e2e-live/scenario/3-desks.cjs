@@ -82,7 +82,7 @@ stage("desks", async (k) => {
     // the form states no container until someone does: the forwarder adds its own
     if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
     const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-    for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"], ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v);
+    for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"], ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v); await k.blPort(fw, f.pol);
     const go2 = fw.getByRole("button", { name: /Send to Foshan Jiaxin/ });
     if (!(await go2.count()) || await go2.isDisabled()) return ok(false, `the forwarder can't send the draft: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
     await go2.click(); await fw.waitForTimeout(1200); return true;

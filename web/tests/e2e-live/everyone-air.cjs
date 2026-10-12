@@ -107,9 +107,15 @@ let t;
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
-  const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
-  if (await docsOnly.count()) await docsOnly.click();
-  await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {}); await pai.waitForTimeout(1500);
+  // where the law leaves a choice, each path is its own button; a plan the law fixes is confirmed
+  const path = pai.getByRole("button", { name: /^(Clearance on the inspection report|Confirm the plan)$/ });
+  if (await path.count()) await path.first().click();
+  else {
+    const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();
+    if (await docsOnly.count()) await docsOnly.click();
+    await pai.getByRole("button", { name: /Save the plan|Confirm the plan/ }).click().catch(() => {});
+  }
+  await pai.waitForTimeout(1500);
   const paiSide = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan)).shipments.find((x) => x.id === fileId)?.agencies?.pai;
   ok(!!paiSide?.checked && paiSide?.plan?.path === "documents", `PAI checks the documents (signed) and plans clearance on the inspection report (${paiSide?.plan?.path})`);
 
@@ -147,12 +153,12 @@ let t;
   const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,.]+\d|none[^.]*)/)?.[1];
   ok(!!est, `Sila estimates the duty from the tariff (${est})`);
   // approved: Sila's last step; the broker files it in MicroClear from the sheet
-  // the pre-arrival desk works every post; the officer at Shuwaikh Port sees only its own
+  // every officer sees every file (the desk starts on the officer's own post): the pre-arrival desk and the officer at Shuwaikh Port alike
   await desk.goto(`${B}/customs/pack/?id=${fileId}`); await desk.waitForTimeout(2000);
   const pack = await main(desk);
   ok(/Routers/i.test(pack) && /Approved/.test(pack), "customs' pre-arrival desk sees the declared air file");
   await officer.goto(`${B}/customs/pack/?id=${fileId}`); await officer.waitForTimeout(2000);
-  ok(!/Routers/i.test(await main(officer)), "the officer at Shuwaikh Port doesn't: the file is the airport's");
+  ok(/Routers/i.test(await main(officer)), "and the officer at Shuwaikh Port opens the airport's file too");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
   ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "by air: declared, nothing more asked");

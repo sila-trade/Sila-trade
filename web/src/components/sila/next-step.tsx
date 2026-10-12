@@ -266,7 +266,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const bankName = s.bank ? name(s.bank) : "";
   const lastAct = atBank?.acts?.[atBank.acts.length - 1];
   const bankPlan = (): Plan | undefined => {
-    if (!isImporter || !atBank || lastAct?.kind === "released") return undefined;
+    // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
+    const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
+    if (!isImporter || !atBank || lastAct?.kind === "released" || fromBank) return undefined;
     const ref = lastAct ? ` (${lastAct.ref})` : "";
     if (!lastAct) return s.payment === "lc"
       ? { tone: "wait", title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا.`), primary: message(s.bank) }

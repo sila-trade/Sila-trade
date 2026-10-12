@@ -108,7 +108,7 @@ let t;
   const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
   if (await sharedBox.count() && !(await sharedBox.isChecked())) { await sharedBox.check(); await fw.waitForTimeout(300); }
   const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-  for (const [id, v] of [["#bl-number", "OLKNB2604417"], ["#bl-booking", "OLK-BK-260417"], ["#bl-vessel", "MSC AURORA"], ["#bl-voyage", "FA642W"], ["#bl-p0", "240"], ["#bl-w0", "6860"], ["#bl-m0", "38.1"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v);
+  for (const [id, v] of [["#bl-number", "OLKNB2604417"], ["#bl-booking", "OLK-BK-260417"], ["#bl-vessel", "MSC AURORA"], ["#bl-voyage", "FA642W"], ["#bl-p0", "240"], ["#bl-w0", "6860"], ["#bl-m0", "38.1"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Ningbo");
   await fw.screenshot({ path: `${t.OUT}/everyone-3-bl-draft.png`, fullPage: true });
   const toCheck = fw.getByRole("button", { name: /Send to Ningbo Brightway/ });
   if (!(await toCheck.count()) || await toCheck.isDisabled()) ok(false, `the forwarder can't send the draft to the supplier: ${(await main(fw)).split("\n").slice(-6).join(" / ")} [fields: ${blIds.join(", ")}]`);
@@ -158,8 +158,11 @@ let t;
   const paiChecked = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked);
   ok(!!paiChecked.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked, "PAI checks the documents before arrival, signed (not a release)");
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
+  // where the law leaves a choice, each path is its own button that records it
+  const pathButton = pai.getByRole("button", { name: /^Clearance on the inspection report$/ });
   const savePlan = pai.getByRole("button", { name: /Save the plan|Confirm the plan/ });
-  if (await savePlan.count()) {
+  if (await pathButton.count()) { await pathButton.first().click(); await pai.waitForTimeout(1500); }
+  else if (await savePlan.count()) {
     { const another = pai.getByRole("button", { name: /Choose another|Record a different plan/ }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
     const docsOnly = pai.locator("label").filter({ hasText: /documents/i }).first();
     if (await docsOnly.count()) await docsOnly.click();

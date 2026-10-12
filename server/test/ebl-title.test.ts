@@ -109,6 +109,19 @@ describe("a bill to the order of a bank", () => {
     pass(bank, "kap", "QB-REL-4");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-4");
   });
+
+  it("under a credit, one endorsement releases the documents presented and the goods, under the bank's one reference", () => {
+    file().bankHold = { bank: "qibla" };
+    st.bankSets = [{ id: "BDS-26-0415-T1", shipment: FILE, org: "siam", by: "p-somchai", at: AT, docs: [], to: "qibla", presentedAt: AT,
+      acts: [{ kind: "complying", ref: "QB-HON-1", at: AT, by: "p-dalal" }] } as never];
+    pass(seller, "qibla");
+    // with the eBL on the file, neither the documents nor the goods are released apart from it
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, "BDS-26-0415-T1", "released", "QB-REL-0")).toThrow(expect.objectContaining({ code: "endorse_ebl" }));
+    expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-0")).toThrow(/Only the bank/);
+    pass(bank, "kap", "QB-REL-5");
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-5");
+    expect(st.bankSets![0].acts!.at(-1)).toMatchObject({ kind: "released", ref: "QB-REL-5" });
+  });
 });
 
 describe("a straight bill", () => {

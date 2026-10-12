@@ -342,6 +342,17 @@ goods are consigned to), a bank's move under its own reference, a refused set's 
 (`titles.tsx`). Tests: `ebl-title.test.ts`; citations in `law-corpus.test.ts`. Open: beneficial owners for every
 party, the owner's call (`research/26_EBL_PARTIES.md` §5).
 
+### The credit run on hosted (night of 12 October)
+
+A file under a letter of credit from a new importer, broker, supplier, line, ship agent and both banks, each from its
+own seat or link and its own test mailbox: draft bill, a change asked and made, the eBL issued to the issuing bank's
+order, endorsed to the nominated bank, presented through it, honoured, endorsed to the importer, surrendered, the
+delivery order issued. What it found, fixed (`research/26_EBL_PARTIES.md` §3): the port of loading required on a bill;
+an eBL suggested under a credit when the banks are verified; the credit shown to its beneficiary and nominated bank; no
+discrepancy for an invoice that doesn't state the credit number; one endorsement releasing the documents and the goods
+(no separate release); the importer's bank card without the seller's bank; the broker held up only by what it declares
+from; endorsements e-mailing only the new holder; the agent told the eBL was surrendered to it.
+
 ## Next
 
 1. The hosted sandbox runs (Render `sila` on the Starter plan, `sila-signin` on the free plan) with the workflow simulation's parties; the

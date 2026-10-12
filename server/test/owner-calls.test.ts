@@ -114,8 +114,11 @@ describe("the documents against the credit's terms, as they arrive", () => {
     COMMANDS.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
       { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
     const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
+    // no credit number on the invoice is no discrepancy (UCP 600 asks for none unless the credit does); another's is
+    expect(credit().state).toBe("pass");
+    inv.creditRef = "LC-26-NBK-0099";
     expect(credit()).toMatchObject({ state: "fail", docs: [inv.id] });
-    expect(credit().detail?.en).toMatch(/doesn't state credit LC-26-NBK-0042/);
+    expect(credit().detail?.en).toMatch(/states credit LC-26-NBK-0099, not LC-26-NBK-0042/);
     inv.creditRef = "LC 26 NBK 0042";
     expect(credit().state).toBe("pass");
     inv.total = (inv.total ?? 0) + 5000;

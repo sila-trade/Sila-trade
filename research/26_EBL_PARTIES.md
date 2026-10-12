@@ -69,6 +69,22 @@ endorsed it to it, saying why (UCP 600, Art. 16); the presenter can present agai
 signed (an act on title), kept in the file's history, recorded on chain where one is connected (a return moves
 possession as an endorsement does), and carried over DCSA's PINT when the bill leaves Sila.
 
+Rules the hosted run of 12 October tightened:
+
+- **The bill states its port of loading** before it goes to the shipper or is issued (Maritime Commercial Law,
+  Art. 176(3), lists the port of departure among the particulars a bill must state).
+- **One act releases the goods under a credit.** With an eBL on the file, the bank releases the documents and the goods
+  by endorsing the bill to the applicant, under its one reference; Sila records the presented set as released with it
+  and offers no separate "release" while the eBL is active (Art. 178: an order bill passes by endorsement).
+- **The credit reaches its beneficiary and the bank it nominates** (UCP 600, Art. 9, 12): the seller sees the credit's
+  terms when it makes its set; the importer still sends the rest of its documents as before.
+- **A missing credit number on the invoice is no discrepancy**; a different one is (UCP 600, Art. 14(d)).
+- **An eBL is suggested under a credit or a collection** once every bank named on the file is verified on Sila; paper
+  otherwise.
+- **The broker is held up only by what it declares from**: the letter of credit and the banks' papers never block the
+  declaration (the same rule that decides what the importer sends it).
+- **E-mail:** each endorsement e-mails only the new holder (it has to act); the others on the file see it in Sila.
+
 ## 4. Screens
 
 - **The holder** passes title from the file (supplier, importer) or its link (a party without a workspace): the
@@ -87,4 +103,10 @@ possession as an endorsement does), and carried over DCSA's PINT when the bill l
 - **MLETR.** Should Kuwait adopt it, an eBL would rest on the law rather than on the parties' agreement; the record
   Sila keeps already meets its reliability test (Art. 10–12: one record, its holder identified, its integrity kept).
 - **Bank examination** of the documents stays in the bank's own system and the bank space it is given on the file;
-  Sila carries the set and records the bank's word with its reference.
+  Sila carries the set and records the bank's word with its reference. Today the set goes to the issuing bank "through"
+  the nominated bank by name: the nominated bank holds and passes the eBL with its reference, but doesn't record an
+  examination of its own (UCP 600, Art. 12, 15(c)). Carrying the set through it, with its own decision, is the next step.
+- **Who signs for a company on a link.** A link party types its name and, for an act on title, the code Sila e-mails to
+  the company's mailbox; the name isn't checked against the authority to sign on the company's papers. A company with
+  people on Sila could be asked to act on title from its seat only.
+- **Place of issue and the vessel's flag** are particulars Art. 176(3) also lists; the bill form doesn't ask for them yet.

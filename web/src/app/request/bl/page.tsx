@@ -115,14 +115,15 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
 function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const { L } = useT();
   const tx = useTx();
-  const kinds = useKinds();
+  const kinds = useKinds(s.payment);
   const bl = s.bl!;
   const [f, setF] = useState<BlForm>(bl);
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
-  // on open account usually travel
+  // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const eblOpen = eblReady(st, org) && eblReady(st, holder);
-  const suggested: BlKind = suggestKind(s) === "ebl" && !eblOpen ? "swb" : suggestKind(s);
+  const kindFor = suggestKind(s, (b) => eblReady(st, b));
+  const suggested: BlKind = kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor;
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);
@@ -189,7 +190,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                 {amending
                   ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا إصدارها (الإصدار ${bl.version + 1})`)}</button>
                   : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
-                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
               </div>
             )}
           </Card>}
