@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor } from "./agency";
+import { type Cite, cite, citeText, INSTRUMENT } from "./law";
 import { GMARK_LIST2 } from "./catalog";
 import { docOf } from "./engine";
 import { clock } from "./env";
@@ -21,16 +22,28 @@ import type { DocType, Line, Org, Shipment, State } from "./types";
 //   and the declaration of conformity are the proof for routine import inspection; test reports are asked for only
 //   where there is reason to doubt them.
 // - PAFN (Ministerial Resolution 6/2023): a health certificate from the exporting country's competent authority, halal
-//   certificates from bodies Kuwait accredits for meat and animal-origin ingredients; food is high, medium or low risk
-//   (first imports and past refusals high), and the inspector may release on a visual inspection by risk (Art. 34) or
-//   sample to PAFN's laboratories or those it accredits.
+//   certificates from bodies Kuwait accredits for meat and animal-origin ingredients (Art. 18–26). After the visual
+//   inspection the inspector samples for PAFN's laboratories or those it accredits (Art. 34), or keeps to the visual
+//   inspection where PAFN's risk programme provides for it (Art. 35); high-risk food is sampled and held (Art. 1, 6, 49).
+//   What the laboratory looks for is what Art. 2–4 make food harmful, spoiled or adulterated for, against the Gulf
+//   standards that set the limits (Art. 5(5): Kuwaiti, then Gulf, then international standards).
 //
 // Every judgement here is a fixed rule on the codes and the documents' confirmed fields. What is sampled and tested,
 // and the release, are the agency's, in its own system.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+/** Resolution 6/2023's provisions ("2.12": Art. 2, item 12), and the Gulf standards in the corpus */
+const r6 = (...a: string[]) => cite("pafn-res-6-2023", ...a);
+const gso = (...ids: string[]) => ids.flatMap((id) => cite(`gso-${id}`));
+/** a test resting on the corpus: its basis in words is the standards' numbers (the article shows beside it) */
+const test = (what: Bi, ...cs: Cite[][]): TestItem => {
+  const all = cs.flat();
+  const std = all.filter((c) => INSTRUMENT[c.law]?.kind === "standard").map((c) => INSTRUMENT[c.law].short.en);
+  return { what, cite: all, basis: std.length ? std.join(" · ") : citeText(all).en };
+};
 
-export type TestItem = { what: Bi; basis: string };
+/** A test: what it looks for, and where that is written (the article that makes a failure unlawful, the standard with the limit). */
+export type TestItem = { what: Bi; cite?: Cite[]; basis: string };
 export type Source = { name: string; url: string };
 /** How Kuwait asks the goods to show conformity. */
 export type Scheme = "gmark" | "kucas" | "gcc" | "food";
@@ -58,7 +71,11 @@ const PLUG = b("UK plug: BS 1363 up to 2.5 kW, BS 546 up to 3.5 kW", "قابس �
 const MANUAL = b("Instructions in Arabic and English", "التعليمات بالعربية والإنجليزية");
 const GCTS = b("G-mark with its QR code on the product or the rating plate", "علامة G مع رمز QR على المنتج أو لوحة البيانات");
 const ELECTRICAL = [MAINS, PLUG, MANUAL, MARKED];
-const LABEL: TestItem = { what: b("Label in Arabic and English, and the production and expiry dates", "البطاقة بالعربية والإنجليزية، وتاريخا الإنتاج والانتهاء"), basis: "GSO 9 · GSO 150" };
+const LABEL = test(b("Label in Arabic and English, and the production and expiry dates", "البطاقة بالعربية والإنجليزية، وتاريخا الإنتاج والانتهاء"), r6("17", "31"), gso("9", "150-1"));
+const MICRO = (what = b("Pathogens and the other microbiological limits set for this food", "الكائنات الممرضة وبقية الحدود الميكروبيولوجية المقررة لهذا الغذاء")) => test(what, r6("2.2"), gso("1016"));
+const VET = test(b("Veterinary drug and hormone residues", "متبقيات الأدوية البيطرية والهرمونات"), r6("2.12"), gso("2481"));
+const METALS = (what = b("Lead, cadmium and the other contaminants with limits for this food", "الرصاص والكادميوم وبقية الملوثات المحددة لهذا الغذاء")) => test(what, r6("2.11"), gso("193"));
+const PESTICIDES = test(b("Pesticide residues", "متبقيات المبيدات"), r6("2.11"), gso("382"));
 const FOOD_INSPECT = [
   b("The goods match the documents: items, packages, batches", "البضاعة مطابقة للمستندات: الأصناف والطرود والتشغيلات"),
   b("Label in Arabic per GSO 9; production and expiry dates; shelf life per GSO 150", "البطاقة بالعربية وفق GSO 9؛ تاريخا الإنتاج والانتهاء؛ مدة الصلاحية وفق GSO 150"),
@@ -71,35 +88,65 @@ const SAFETY_EMC = (part: string): TestItem[] => [
 
 export const GROUPS: Group[] = [
   // ------------------------------------------------------------------ food (PAFN)
+  { id: "meat", agency: "pafn", scheme: "food", hs: ["0201", "0202", "0204", "0206", "0208", "0209", "0210", "1601", "1602"], goods: b("Meat and meat products", "اللحوم ومنتجاتها"),
+    tests: [
+      MICRO(b("Salmonella, E. coli and the other microbiological limits for meat", "السالمونيلا والإشريكية القولونية وبقية الحدود الميكروبيولوجية للحوم")),
+      VET,
+      METALS(),
+      test(b("Species: only the animal declared, and no pork", "النوع: الحيوان المصرح به فقط، ولا لحم خنزير"), r6("4.2", "4.4", "5.4")),
+      test(b("Chilled and frozen livestock meat: the requirements of its Gulf regulation", "لحوم الماشية المبردة والمجمدة: اشتراطات لائحتها الخليجية"), r6("5.5"), gso("996")),
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "poultry", agency: "pafn", scheme: "food", hs: ["0207"], goods: b("Poultry meat", "لحوم الدواجن"),
+    tests: [
+      MICRO(b("Salmonella and the other microbiological limits for poultry", "السالمونيلا وبقية الحدود الميكروبيولوجية للدواجن")),
+      VET,
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "fish", agency: "pafn", scheme: "food", hs: ["0302", "0303", "0304", "0305", "0306", "0307", "0308", "1604", "1605"], goods: b("Fish and seafood", "الأسماك والمأكولات البحرية"),
+    tests: [
+      test(b("Histamine, in tuna, mackerel, sardines and the other fish that form it", "الهستامين في التونة والماكريل والسردين وغيرها من الأسماك التي يتكون فيها"), r6("2.1"), gso("1753", "1861")),
+      METALS(b("Mercury, cadmium and lead", "الزئبق والكادميوم والرصاص")),
+      MICRO(),
+      test(b("Veterinary drug residues, in farmed fish and shrimp", "متبقيات الأدوية البيطرية في الأسماك والروبيان المستزرعة"), r6("2.12"), gso("2481")),
+      LABEL,
+    ], inspect: [], sources: [] },
+  { id: "dairy", agency: "pafn", scheme: "food", hs: ["0401", "0402", "0403", "0404", "0405", "0406"], goods: b("Milk and dairy products", "الألبان ومنتجاتها"),
+    tests: [
+      test(b("Aflatoxin M1", "الأفلاتوكسين M1"), r6("2.1", "2.11"), gso("193")),
+      MICRO(),
+      VET,
+      LABEL,
+    ], inspect: [], sources: [] },
   { id: "spices", agency: "pafn", scheme: "food", hs: ["0904", "0905", "0906", "0907", "0908", "0909", "0910"], goods: b("Spices", "التوابل"),
     tests: [
-      { what: b("Aflatoxins (B1 and total); ochratoxin A in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), basis: "GSO 193" },
-      { what: b("Lead and other heavy metals", "الرصاص والمعادن الثقيلة الأخرى"), basis: "GSO 193" },
-      { what: b("Pesticide residues", "متبقيات المبيدات"), basis: "GSO 382" },
-      { what: b("Salmonella and the other microbiological limits", "السالمونيلا وبقية الحدود الميكروبيولوجية"), basis: "GSO 1016" },
-      { what: b("Colours: only those permitted in food (chilli powder is a known target for illegal dyes)", "الألوان: المسموح بها في الغذاء فقط (مسحوق الفلفل الحار عرضة للأصباغ المحظورة)"), basis: "GCC food additives" },
+      test(b("Aflatoxins (B1 and total); ochratoxin A in chillies and paprika", "الأفلاتوكسينات (B1 والكلية)، والأوكراتوكسين A في الفلفل الحار والبابريكا"), r6("2.1", "2.11"), gso("193")),
+      METALS(b("Lead and other heavy metals", "الرصاص والمعادن الثقيلة الأخرى")),
+      PESTICIDES,
+      MICRO(b("Salmonella and the other microbiological limits", "السالمونيلا وبقية الحدود الميكروبيولوجية")),
+      test(b("Sudan I and Para red dyes, in ground red pepper", "صبغتا سودان 1 والبارا الحمراء في الفلفل الأحمر المطحون"), r6("2.5"), cite("pafn-arrival-docs", "16")),
       LABEL,
-    ], inspect: FOOD_INSPECT, sources: [SRC.pafn, SRC.codex193, SRC.gso382, SRC.gso1016] },
+    ], inspect: [], sources: [] },
   { id: "dates", agency: "pafn", scheme: "food", hs: ["080410"], goods: b("Dates", "التمور"),
     tests: [
-      { what: b("Moisture, insect damage and infestation, and defects", "الرطوبة وإصابة الحشرات والعيوب"), basis: "GSO 656" },
-      { what: b("Pesticide residues", "متبقيات المبيدات"), basis: "GSO 382" },
+      test(b("Moisture, insect damage and infestation, and defects", "الرطوبة وإصابة الحشرات والعيوب"), r6("3"), gso("656")),
+      PESTICIDES,
       LABEL,
-    ], inspect: FOOD_INSPECT, sources: [SRC.pafn, SRC.gso656, SRC.gso382] },
+    ], inspect: [], sources: [] },
   { id: "syrups", agency: "pafn", scheme: "food", hs: ["2009", "1702", "2106"], goods: b("Fruit syrups and molasses", "شراب الفاكهة والدبس"),
     tests: [
-      { what: b("Yeasts, moulds and the other microbiological limits", "الخمائر والفطريات وبقية الحدود الميكروبيولوجية"), basis: "GSO 1016" },
-      { what: b("Contaminants", "الملوّثات"), basis: "GSO 193" },
+      MICRO(b("Yeasts, moulds and the other microbiological limits", "الخمائر والفطريات وبقية الحدود الميكروبيولوجية")),
+      METALS(b("Contaminants", "الملوّثات")),
       LABEL,
-    ], inspect: FOOD_INSPECT, sources: [SRC.pafn, SRC.gso1016, SRC.codex193] },
+    ], inspect: [], sources: [] },
   // any other food PAFN releases: the general rules
   { id: "food", agency: "pafn", scheme: "food", hs: [], goods: b("Food", "الأغذية"),
     tests: [
       LABEL,
-      { what: b("Microbiological limits, where the regulation sets them for this food", "الحدود الميكروبيولوجية حيث تحددها اللائحة لهذا الغذاء"), basis: "GSO 1016" },
-      { what: b("Contaminants and toxins", "الملوّثات والسموم"), basis: "GSO 193" },
-      { what: b("Pesticide residues, for plant products", "متبقيات المبيدات للمنتجات النباتية"), basis: "GSO 382" },
-    ], inspect: FOOD_INSPECT, sources: [SRC.pafn, SRC.gso1016, SRC.codex193, SRC.gso382] },
+      MICRO(b("Microbiological limits, where the standard sets them for this food", "الحدود الميكروبيولوجية حيث تحددها المواصفة لهذا الغذاء")),
+      METALS(b("Contaminants and toxins", "الملوّثات والسموم")),
+      test(b("Pesticide residues, for plant products", "متبقيات المبيدات للمنتجات النباتية"), r6("2.11"), gso("382")),
+    ], inspect: [], sources: [] },
 
   // ------------------------------------------------------------------ the Gulf low-voltage regulation, List (2) (PAI)
   { id: "fridges", agency: "pai", scheme: "gmark", hs: ["84181000", "84182100", "84182900", "84183000", "84184000"], goods: b("Refrigerators and freezers", "الثلاجات والمجمدات"),
@@ -154,6 +201,13 @@ export const GROUPS: Group[] = [
     tests: [{ what: b("Full tests to the applicable Kuwaiti, Gulf, international or national standard, in that order, with Kuwait's national deviations", "اختبارات كاملة وفق المواصفة الكويتية أو الخليجية أو الدولية أو الوطنية المطبّقة بهذا الترتيب، مع الانحرافات الوطنية الكويتية"), basis: "KUCAS §2" }],
     inspect: [MARKED, MANUAL], sources: [SRC.kucas, SRC.kucasSheet] },
 ];
+
+// food: what the inspector checks on every consignment (Art. 29–31), and the sources: the instruments the tests cite
+for (const g of GROUPS.filter((x) => x.scheme === "food")) {
+  g.inspect = FOOD_INSPECT;
+  const laws = [...new Set(["pafn-res-6-2023", ...g.tests.flatMap((t) => (t.cite ?? []).map((c) => c.law))])];
+  g.sources = laws.map((id) => ({ name: INSTRUMENT[id].title.en, url: INSTRUMENT[id].source }));
+}
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
 /** Meat and the animal-origin ingredients that need a halal certificate. */
@@ -280,14 +334,16 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const coa = docOf(st, s, "COA");
     if (coa) onFile.push({ doc: "COA", what: b(`Lab analysis ${coa.number}`, `شهادة التحليل ${coa.number}`) });
     const risks = lines.map((l) => lineRisk(st, s, l));
-    const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks[0];
+    const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks.find((r) => r.risk === "low") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
-    // as the plan's rules read (agency.ts PLAN_RULES): high risk is sampled; otherwise samples unless the inspector
-    // judges a visual inspection enough (Resolution 6/2023, Art. 35, 37)
-    const testing = every ? b("Sample every shipment (a measure on these goods).", "عينة من كل شحنة (إجراء على هذه البضاعة).")
-      : top.risk === "high" ? b(`High risk: samples for the lab. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر. ${sentence(top.reason.ar)}`)
-        : top.risk === "medium" ? b("Medium risk: samples for the lab, unless the inspector judges a visual inspection enough.", "خطورة متوسطة: عينات للمختبر، ما لم يرَ المفتش أن المعاينة الظاهرية تكفي.")
-          : b("Low risk: samples for the lab, unless the inspector judges a visual inspection enough.", "خطورة منخفضة: عينات للمختبر، ما لم يرَ المفتش أن المعاينة الظاهرية تكفي.");
+    // as the plan's rules read (agency.ts PLAN_RULES): a measure or high risk has the food sampled and held (Art. 6, 34,
+    // 49); otherwise samples after the visual inspection (Art. 34), or that inspection alone where PAFN's risk programme
+    // for the food provides for it (Art. 35)
+    const either = b("samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it.", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء.");
+    const testing = every ? b("Samples from every shipment (a PAFN measure on these goods); the food held until the results.", "عينات من كل شحنة (إجراء من الهيئة على هذه البضاعة)، ويُتحفظ على الغذاء حتى ظهور النتائج.")
+      : top.risk === "high" ? b(`High risk: samples for the lab; the food held until the results. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج. ${sentence(top.reason.ar)}`)
+        : top.risk === "unset" ? b(`PAFN's system sets the path: ${either.en}`, `يحدد نظام الهيئة المسار: ${either.ar}`)
+          : b(`${top.risk === "medium" ? "Medium" : "Low"} risk: ${either.en}`, `خطورة ${top.risk === "medium" ? "متوسطة" : "منخفضة"}: ${either.ar}`);
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const };
   });
   return { consignment, groups };

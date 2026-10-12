@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
-import { agencyName, conformityOf, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { agencyName, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
@@ -14,8 +14,7 @@ export function useTariff() {
   return tariffReady();
 }
 
-/** A code written the way the tariff prints it: 0804.10.29.00.00. */
-export const dotted = (hs: string) => hs.replace(/\D/g, "").replace(/^(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?$/, (_, ...g) => g.slice(0, 5).filter(Boolean).join("."));
+export { dotted };
 
 /** One line's duty and releases, in a sentence. */
 export function useLineFacts() {

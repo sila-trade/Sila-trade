@@ -1,4 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Bi } from "../../../web/src/lib/i18n";
+import { BODY, INSTRUMENT } from "@core/law";
+import { REQUIREMENTS } from "@core/requirements";
 
 // The government sources Sila's document rules rest on, that the regulation watcher reads (ADR 0016). Each says who
 // publishes it, where, which rules cite it, and where on the page its content runs: the watcher compares that part,
@@ -26,7 +31,7 @@ export type Source = {
   kuwaitOnly?: boolean;
 };
 
-export const SOURCES: Source[] = [
+const BASE: Source[] = [
   {
     id: "kgac-circulars",
     publisher: { en: "General Administration of Customs", ar: "الإدارة العامة للجمارك" },
@@ -67,3 +72,35 @@ export const SOURCES: Source[] = [
     until: /^Global Business Navigator Chatbot/,
   },
 ];
+
+/** Where the corpus's texts are, as the server runs: the web export it serves (WEB_ROOT/law), or the repository's web/public/law. */
+function lawDir(): string | undefined {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [process.env.WEB_ROOT && path.join(process.env.WEB_ROOT, "law"), path.resolve(here, "../../../web/public/law"), path.resolve(here, "../../web/public/law")]
+    .find((p): p is string => !!p && fs.existsSync(p));
+}
+
+/**
+ * Every instrument whose text the corpus holds (docs/adr/0025), watched where the corpus read it: a page between the
+ * publisher's share bars (the same lines scripts/law/build.py reads its articles from), a PDF by its bytes. A change goes
+ * to the reviewer with the requirements that cite the instrument; the corpus is then rebuilt and the rules reviewed.
+ */
+export function corpusSources(dir = lawDir()): Source[] {
+  if (!dir) return [];
+  const out: Source[] = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
+    const t = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { id: string; source: { url: string }; translations?: { url: string }[] };
+    const inst = INSTRUMENT[t.id];
+    if (!inst) continue;
+    const publisher = BODY[inst.body]?.name ?? inst.short;
+    const rules = REQUIREMENTS.filter((r) => r.cite.some((c) => c.law === t.id)).map((r) => r.id);
+    for (const [i, u] of [t.source.url, ...(t.translations ?? []).map((x) => x.url)].entries()) {
+      const page = !/\.pdf($|\?)/i.test(u) && new URL(u).host === "naserlawyer.com";
+      out.push({ id: `law:${t.id}${i ? `:${i}` : ""}`, publisher, title: inst.title, url: u, rules,
+        ...(page ? { from: /^Facebook X Email LinkedIn WhatsApp$/, until: /^Facebook X Email LinkedIn WhatsApp$/ } : { kind: "file" as const }) });
+    }
+  }
+  return out;
+}
+
+export const SOURCES: Source[] = [...BASE, ...corpusSources()];

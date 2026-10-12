@@ -125,41 +125,48 @@ describe("a duty-free origin through a free zone", () => {
     const st = scenarioState("demo");
     return { st, s: st.shipments.find((x) => x.id === "SF-26-0418")! };
   };
+  // the claim is read proof by proof, as the rule lists them (GCC Unified Economic Agreement, Art. 3; Common Customs Law,
+  // Art. 25, 85, 88): each proof shown, missing, open or failing, with its provision
+  const proof = (c: NonNullable<ReturnType<typeof originClaim>>, key: string) => c.proofs.find((p) => p.key === key)!;
   it("fails when the producer is registered to trade goods, not make them", () => {
     const { st, s } = desks();
     const c = originClaim(st, s)!;
     expect(c.state).toBe("fail");
-    expect(c.problems.map((p) => p.en).join(" ")).toMatch(/registered to trade goods, not make them/);
+    expect(proof(c, "maker")).toMatchObject({ state: "fails", detail: { en: expect.stringMatching(/registered to trade goods/) }, cite: [{ law: "gcc-uea-1981", art: "3", item: "1" }] });
   });
-  it("a claim the certificate doesn't back is flagged with the duty at stake; the certificate isn't sent back", () => {
+  it("a claim the certificate doesn't back is flagged with the duty at stake, from the rule's parts; the certificate isn't sent back", () => {
     const { st, s } = desks();
     recheck(st, s);
     const c = s.checks.find((x) => x.key === "origin")!;
     expect(c.state).toBe("warn");
-    expect(c.detail.en).toMatch(/^Duty-free entry is claimed for goods of .+, but /);
+    expect(c.detail.en).toMatch(/^Duty-free as GCC national products: .+, of the United Arab Emirates\. Not met: .*GCC Unified Economic Agreement, Art\. 3\(1\)/);
     expect(s.checklist.find((i) => i.type === "COO")?.state).not.toBe("needs_correction");
     expect(signalsOf(st, s).find((x) => x.key === "check-origin")).toMatchObject({ level: "high", stake: expect.any(Number) });
+    // the duty at stake is each line's duty at the tariff's rate
+    const claim = originClaim(st, s)!;
+    expect(claim.stake).toBe(Math.round(claim.goods.reduce((a, g) => a + g.kwd, 0)));
   });
-  it("a producer whose registration isn't verified yet is worth a check, not a correction", () => {
+  it("a producer whose registration isn't on Sila yet is worth a check, not a correction", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified: "pending" };
     const c = originClaim(st, s)!;
     expect(c.problems).toEqual([]);
     expect(c.state).toBe("warn");
-    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/Jebel Ali Distribution is named as the producer, but its registry extract isn't on Sila to show that it makes them/);
+    expect(proof(c, "maker")).toMatchObject({ state: "missing", detail: { en: "Jebel Ali Distribution's registry extract isn't on Sila" } });
   });
-  it("a verified producer whose registry extract doesn't say it makes the goods: worth a check, and said so", () => {
+  it("a verified producer whose registry extract doesn't state its activity: worth a check, and said so", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified: "verified" };
     const c = originClaim(st, s)!;
     expect(c.state).toBe("warn");
-    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/Jebel Ali Distribution is named as the producer, but its registry extract doesn't show that it makes them/);
+    expect(proof(c, "maker")).toMatchObject({ state: "open", detail: { en: "Jebel Ali Distribution's registry extract doesn't state its activity" } });
   });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: "maker" };
     const c = originClaim(st, s)!;
     expect(c.state).toBe("fail");
-    expect(c.problems.map((p) => p.en)).toEqual([expect.stringMatching(/Jebel Ali Free Zone count as foreign goods \(GCC Common Customs Law, Art\. 85 and 88\)/)]);
+    expect(c.proofs.filter((p) => p.state === "fails").map((p) => p.key)).toEqual(["zone"]);
+    expect(proof(c, "zone")).toMatchObject({ detail: { en: expect.stringMatching(/Jebel Ali Free Zone/) }, cite: [{ law: "gcc-ccl", art: "85" }, { law: "gcc-ccl", art: "88" }] });
   });
 });

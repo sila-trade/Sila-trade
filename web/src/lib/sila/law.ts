@@ -1,0 +1,327 @@
+import type { Bi } from "../i18n";
+
+// Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
+// under, and how a rule cites them. The texts themselves, article by article as their publishers print them, are in
+// web/public/law/<instrument>.json (built by scripts/law/build.py from the sources named here, watched for changes by the
+// regulation watcher); the rules that read a file (requirements.ts, agency.ts, engine.ts) cite them with `cite()`.
+//
+// Nothing here is a summary of what a law says: each instrument is named as its publisher names it, with where its text
+// comes from. Where Sila holds no text (a standard sold by its publisher, a rulebook under licence, a page that answers only
+// from Kuwait, a law not yet obtained), the instrument is listed for what cites it, marked as such, and no rule says more
+// than its source does.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+// ------------------------------------------------------------------ the bodies
+
+export type BodyId =
+  | "kgac" | "moci" | "moci-metals" | "pafn" | "paaf" | "paaf-animal" | "paaf-plant" | "moh" | "moh-drugs" | "moh-rodent" | "moh-radiation"
+  | "pai" | "pai-cs" | "pai-ksm" | "pai-labs" | "moinfo" | "moinfo-works" | "moinfo-eng" | "moi" | "moi-forensic" | "moi-counterfeit"
+  | "moi-security" | "moi-weapons" | "moi-traffic" | "cbk" | "moc" | "mod" | "mod-cwc" | "dgca" | "kff" | "kpc" | "nccal" | "citra"
+  | "epa" | "epa-chem" | "epa-ozone" | "epa-waste" | "other"
+  | "gcc" | "gso" | "kcci" | "pam" | "cait" | "kpa" | "fiu" | "kdipa" | "icc" | "uncitral" | "dcsa" | "wco" | "un";
+
+export type Body = {
+  id: BodyId;
+  name: Bi;
+  /** the initials it goes by, where it has them */
+  abbr?: string;
+  parent?: BodyId;
+  /** KGAC's numbers for it in the customs system: the tariff names it on each line whose release it gives */
+  kgac?: number[];
+  /** what it does in an import, in one line */
+  role: Bi;
+  /** the systems it decides in (Sila records its decisions with their reference) */
+  systems?: Bi[];
+  site?: string;
+};
+
+const body = (id: BodyId, name: Bi, role: Bi, x: Partial<Body> = {}): Body => ({ id, name, role, ...x });
+
+export const BODIES: Body[] = [
+  body("kgac", b("General Administration of Customs", "الإدارة العامة للجمارك"), b("Clears goods in and out: the declaration, duty, inspection and release, in its customs system (MicroClear). Releases restricted goods only once the agency that approves them has.", "تتولى التخليص على البضائع: البيان الجمركي والرسوم والمعاينة والإفراج في نظامها الآلي (مايكروكلير)، ولا تفرج عن البضائع المقيدة إلا بعد موافقة الجهة المختصة."),
+    { abbr: "KGAC", systems: [b("MicroClear (the automated customs system)", "النظام الجمركي الآلي (مايكروكلير)"), b("Customs eServices", "الخدمات الإلكترونية للجمارك")], site: "https://www.customs.gov.kw" }),
+  body("moci", b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), b("Licenses importers (the import licence and commercial registration), issues Kuwaiti certificates of origin, and polices commercial fraud and consumer protection.", "ترخّص للمستوردين (ترخيص الاستيراد والسجل التجاري)، وتصدر شهادات المنشأ الكويتية، وتراقب الغش التجاري وحماية المستهلك."),
+    { abbr: "MOCI", site: "https://www.moci.gov.kw" }),
+  body("moci-metals", b("Ministry of Commerce and Industry, Precious Metals Department", "وزارة التجارة والصناعة – إدارة المعادن الثمينة"), b("Inspects and hallmarks imported gold, jewellery and precious stones.", "تفحص الذهب والمجوهرات والأحجار الكريمة المستوردة وتدمغها."), { parent: "moci", kgac: [27] }),
+  body("pafn", b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), b("Approves imported food: the importer's prior approval and product registration, the documents, the inspection at the border, samples to its laboratories, and the food's release.", "تعتمد الأغذية المستوردة: الموافقة المسبقة وتسجيل المنتجات والوثائق والفحص في المنفذ وسحب العينات إلى مختبراتها والإفراج عن الغذاء."),
+    { abbr: "PAFN", kgac: [2], systems: [b("The automated system for imported food", "النظام الآلي للأغذية المستوردة"), b("Raqeb (product registration)", "منصة رقيب (تسجيل المنتجات)")], site: "https://www.pafn.gov.kw" }),
+  body("paaf", b("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشئون الزراعة والثروة السمكية"), b("Animal and plant health at the border: import permits for live animals, animal products, fish, plants, seeds, fertilisers and pesticides, and their quarantine.", "الصحة الحيوانية والنباتية في المنافذ: تصاريح استيراد الحيوانات الحية ومنتجاتها والأسماك والنباتات والبذور والأسمدة والمبيدات، والحجر عليها."),
+    { abbr: "PAAF", kgac: [1], site: "https://www.paaf.gov.kw" }),
+  body("paaf-animal", b("PAAF, Animal Health Department", "الهيئة العامة لشئون الزراعة والثروة السمكية – إدارة الصحة الحيوانية"), b("Veterinary quarantine of live animals and animal products.", "الحجر البيطري على الحيوانات الحية والمنتجات الحيوانية."), { parent: "paaf", kgac: [24] }),
+  body("paaf-plant", b("PAAF, Plant Resources Sector", "الهيئة العامة لشئون الزراعة والثروة السمكية – قطاع الثروة النباتية"), b("Agricultural quarantine: plants, plant products, seeds, soil and fertilisers.", "الحجر الزراعي على النباتات ومنتجاتها والبذور والتربة والأسمدة."), { parent: "paaf", kgac: [26] }),
+  body("moh", b("Ministry of Health", "وزارة الصحة"), b("Approves medicines, medical products and cosmetics, public-health pesticides and radiation sources before they are released.", "تعتمد الأدوية والمنتجات الطبية ومستحضرات التجميل ومبيدات الصحة العامة والمصادر المشعة قبل الإفراج عنها."), { abbr: "MOH", kgac: [4], site: "https://www.moh.gov.kw" }),
+  body("moh-drugs", b("MOH, Drug and Medical Products Registration and Control Administration", "وزارة الصحة – إدارة تسجيل ومراقبة الأدوية الطبية والنباتية"), b("Releases imported medical products and authorises their circulation.", "تفرج عن المنتجات الطبية المستوردة وتصرّح بتداولها."), { parent: "moh", kgac: [29] }),
+  body("moh-rodent", b("MOH, Rodent Control Project", "وزارة الصحة – مشروع مكافحة القوارض"), b("Licenses the import of public-health pesticides.", "ترخّص استيراد مبيدات الصحة العامة."), { parent: "moh", kgac: [37] }),
+  body("moh-radiation", b("MOH, Radiation Protection Department", "وزارة الصحة – إدارة الوقاية من الإشعاع"), b("Licenses the import of radioactive sources and radiation-emitting devices.", "ترخّص استيراد المصادر المشعة والأجهزة المصدرة للإشعاع."), { parent: "moh", kgac: [38] }),
+  body("pai", b("Public Authority for Industry", "الهيئة العامة للصناعة"), b("Conformity of regulated products to Kuwaiti, Gulf and international standards (the Kuwait Conformity Assurance Scheme, KUCAS), industrial licences and the customs exemptions for industry.", "مطابقة المنتجات الخاضعة للرقابة للمواصفات الكويتية والخليجية والدولية (نظام ضمان المطابقة الكويتي KUCAS)، والتراخيص الصناعية والإعفاءات الجمركية للصناعة."),
+    { abbr: "PAI", kgac: [5], systems: [b("Tabeq, the conformity platform", "منصة طابق للمطابقة")], site: "https://www.pai.gov.kw" }),
+  body("pai-cs", b("PAI, Customer Service Department", "الهيئة العامة للصناعة – إدارة خدمة العملاء"), b("Receives conformity requests for imported goods.", "تستقبل طلبات المطابقة للسلع المستوردة."), { parent: "pai", kgac: [51] }),
+  body("pai-ksm", b("PAI, Standards and Metrology Department", "الهيئة العامة للصناعة – إدارة المواصفات والمقاييس"), b("Runs KUCAS: the inspection report and technical evaluation behind each consignment, and the certificate of conformity.", "تدير نظام KUCAS: تقرير الفحص والتقييم الفني لكل إرسالية، وشهادة المطابقة."), { parent: "pai", kgac: [52], site: "https://ksm.pai.gov.kw" }),
+  body("pai-labs", b("PAI, Quality Laboratories Department", "الهيئة العامة للصناعة – إدارة مختبرات الجودة"), b("Tests samples of regulated products.", "تختبر عينات المنتجات الخاضعة للرقابة."), { parent: "pai", kgac: [53] }),
+  body("moinfo", b("Ministry of Information", "وزارة الإعلام"), b("Approves printed matter, recordings and broadcast equipment brought into Kuwait.", "تعتمد المطبوعات والتسجيلات وأجهزة البث الواردة إلى الكويت."), { kgac: [7] }),
+  body("moinfo-works", b("Ministry of Information, Artistic Works Department", "وزارة الإعلام – إدارة المصنفات الفنية"), b("Approves films, recordings and other artistic works.", "تجيز الأفلام والتسجيلات والمصنفات الفنية."), { parent: "moinfo", kgac: [71] }),
+  body("moinfo-eng", b("Ministry of Information, Engineering Affairs Sector", "وزارة الإعلام – قطاع الشؤون الهندسية"), b("Approves broadcasting and transmission equipment.", "تعتمد أجهزة البث والإرسال."), { parent: "moinfo", kgac: [72] }),
+  body("moi", b("Ministry of Interior", "وزارة الداخلية"), b("Approves weapons, ammunition, security systems and other goods that touch public security, and inspects imported vehicles.", "تعتمد الأسلحة والذخائر والأنظمة الأمنية وغيرها مما يمس الأمن العام، وتفحص المركبات المستوردة."), { abbr: "MOI", kgac: [8] }),
+  body("moi-forensic", b("MOI, Forensic Laboratories Department", "وزارة الداخلية – إدارة المختبرات الجنائية"), b("Examines controlled substances and chemicals.", "تفحص المواد والكيماويات الخاضعة للرقابة."), { parent: "moi", kgac: [81] }),
+  body("moi-counterfeit", b("MOI, Counterfeiting and Forgery Department", "وزارة الداخلية – إدارة مكافحة التزييف والتزوير"), b("Approves equipment and material that can be used to counterfeit currency or documents.", "تعتمد الأجهزة والمواد التي يمكن استخدامها في تزييف العملة أو المستندات."), { parent: "moi", kgac: [82] }),
+  body("moi-security", b("MOI, General Department of Security Systems", "وزارة الداخلية – الإدارة العامة للأنظمة الأمنية"), b("Approves security and surveillance systems.", "تعتمد الأنظمة الأمنية وأنظمة المراقبة."), { parent: "moi", kgac: [83] }),
+  body("moi-weapons", b("MOI, General Department of Weapons Investigations", "وزارة الداخلية – الإدارة العامة لمباحث السلاح"), b("Licenses weapons and ammunition.", "ترخّص الأسلحة والذخائر."), { parent: "moi", kgac: [85] }),
+  body("moi-traffic", b("MOI, General Traffic Department, Technical Inspection", "وزارة الداخلية – الإدارة العامة للمرور – قسم الفحص الفني"), b("Inspects imported vehicles.", "تفحص المركبات المستوردة."), { parent: "moi", kgac: [86] }),
+  body("cbk", b("Central Bank of Kuwait", "بنك الكويت المركزي"), b("Banking and payments regulator; approves the import of banknotes and coins.", "الجهة الرقابية على البنوك والمدفوعات، وتعتمد استيراد الأوراق النقدية والمسكوكات."), { abbr: "CBK", kgac: [10], site: "https://www.cbk.gov.kw" }),
+  body("moc", b("Ministry of Communications", "وزارة المواصلات"), b("Approves the communications goods the tariff names it for.", "تعتمد سلع الاتصالات التي يحددها لها التعريف الجمركي."), { kgac: [11] }),
+  body("mod", b("Ministry of Defence", "وزارة الدفاع"), b("Approves goods with military use.", "تعتمد السلع ذات الاستخدام العسكري."), { kgac: [12] }),
+  body("mod-cwc", b("Ministry of Defence, National Committee for the Chemical Weapons Convention", "وزارة الدفاع – اللجنة الوطنية لمتابعة اتفاقية حظر الأسلحة الكيميائية"), b("Approves chemicals scheduled under the Chemical Weapons Convention.", "تعتمد الكيماويات المدرجة في جداول اتفاقية حظر الأسلحة الكيميائية."), { parent: "mod", kgac: [88] }),
+  body("dgca", b("Directorate General of Civil Aviation", "الإدارة العامة للطيران المدني"), b("Approves aircraft, their parts and drones.", "تعتمد الطائرات وقطع غيارها والطائرات المسيّرة."), { abbr: "DGCA", kgac: [13] }),
+  body("kff", b("Kuwait Fire Force", "قوة الإطفاء العام"), b("Approves fire-fighting and fire-safety equipment and material.", "تعتمد معدات ومواد مكافحة الحريق والسلامة من الحريق."), { abbr: "KFF", kgac: [14] }),
+  body("kpc", b("Kuwait Petroleum Corporation", "مؤسسة البترول الكويتية"), b("Approves petroleum products the tariff names it for.", "تعتمد المنتجات البترولية التي يحددها لها التعريف الجمركي."), { abbr: "KPC", kgac: [15] }),
+  body("nccal", b("National Council for Culture, Arts and Letters", "المجلس الوطني للثقافة والفنون والآداب"), b("Antiquities and works of art.", "الآثار والأعمال الفنية."), { abbr: "NCCAL", kgac: [19] }),
+  body("citra", b("Communication and Information Technology Regulatory Authority", "الهيئة العامة للاتصالات وتقنية المعلومات"), b("Type approval of telecommunications and radio equipment, released at its offices in the customs posts.", "اعتماد نوع أجهزة الاتصالات والأجهزة الراديوية، والإفراج عنها من مكاتبها في المنافذ الجمركية."), { abbr: "CITRA", kgac: [28], site: "https://www.citra.gov.kw" }),
+  body("epa", b("Environment Public Authority", "الهيئة العامة للبيئة"), b("Chemicals, ozone-depleting substances, wastes and protected species.", "المواد الكيميائية والمواد المستنفدة للأوزون والنفايات والأنواع المحمية."), { abbr: "EPA", site: "https://epa.gov.kw" }),
+  body("epa-chem", b("EPA, Chemical Safety Department", "الهيئة العامة للبيئة – إدارة السلامة الكيميائية"), b("Approves imported chemicals: the documents (licence, safety data sheet), samples to accredited laboratories, then release.", "تعتمد المواد الكيميائية المستوردة: المستندات (الترخيص وصحيفة بيانات السلامة) ثم العينات إلى المختبرات المعتمدة ثم الإفراج."), { parent: "epa", kgac: [30] }),
+  body("epa-ozone", b("EPA, Air Quality Monitoring Department, Ozone Section", "الهيئة العامة للبيئة – إدارة رصد جودة الهواء – قسم الأوزون"), b("Ozone-depleting substances and the equipment that contains them.", "المواد المستنفدة لطبقة الأوزون والأجهزة المحتوية عليها."), { parent: "epa", kgac: [31] }),
+  body("epa-waste", b("EPA, Waste Management Department", "الهيئة العامة للبيئة – إدارة المخلفات"), b("Wastes, used goods and scrap.", "النفايات والسلع المستعملة والخردة."), { parent: "epa", kgac: [32] }),
+  body("other", b("Another government agency", "جهة حكومية أخرى"), b("Goods the tariff marks for another agency's release, or as prohibited.", "سلع يحدد التعريف الجمركي إفراجها من جهة أخرى، أو يحظرها."), { kgac: [99] }),
+  // bodies the corpus cites that release nothing at the border
+  body("gcc", b("Cooperation Council for the Arab States of the Gulf", "مجلس التعاون لدول الخليج العربية"), b("The customs union: the common customs law, the common tariff and the treatment of Gulf products.", "الاتحاد الجمركي: القانون الجمركي الموحد والتعرفة الموحدة ومعاملة المنتجات الخليجية."), { abbr: "GCC" }),
+  body("gso", b("GCC Standardization Organization", "هيئة التقييس لدول مجلس التعاون"), b("Gulf technical regulations and standards, and the G-mark.", "اللوائح الفنية والمواصفات الخليجية وعلامة المطابقة الخليجية."), { abbr: "GSO" }),
+  body("kcci", b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), b("Registers traders and authenticates signatures and documents.", "تسجل التجار وتصادق على التوقيعات والمستندات."), { abbr: "KCCI" }),
+  body("pam", b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), b("Authenticates the signatures of a company's authorised signatories.", "تعتمد تواقيع المفوضين بالتوقيع عن الشركة."), { abbr: "PAM" }),
+  body("cait", b("Central Agency for Information Technology", "الجهاز المركزي لتكنولوجيا المعلومات"), b("Electronic transactions and electronic signatures.", "المعاملات الإلكترونية والتوقيع الإلكتروني."), { abbr: "CAIT" }),
+  body("kpa", b("Kuwait Ports Authority", "مؤسسة الموانئ الكويتية"), b("Ports: berths, cargo handling and shipping agents.", "الموانئ: الأرصفة ومناولة البضائع والوكلاء الملاحيون."), { abbr: "KPA" }),
+  body("fiu", b("Kuwait Financial Intelligence Unit", "وحدة التحريات المالية الكويتية"), b("Anti-money-laundering reporting.", "الإخطار عن غسل الأموال وتمويل الإرهاب."), { abbr: "KwFIU" }),
+  body("kdipa", b("Kuwait Direct Investment Promotion Authority", "هيئة تشجيع الاستثمار المباشر"), b("Licensed investments and their customs exemptions.", "الاستثمارات المرخصة وإعفاءاتها الجمركية."), { abbr: "KDIPA" }),
+  body("icc", b("International Chamber of Commerce", "غرفة التجارة الدولية"), b("Trade rules parties adopt by contract: Incoterms, UCP, URC and their electronic supplements.", "قواعد تجارية يعتمدها الأطراف بالعقد: إنكوترمز وUCP وURC وملاحقها الإلكترونية."), { abbr: "ICC" }),
+  body("uncitral", b("United Nations Commission on International Trade Law", "لجنة الأمم المتحدة للقانون التجاري الدولي"), b("Model laws on electronic commerce and transferable records.", "القوانين النموذجية للتجارة الإلكترونية والسجلات القابلة للتحويل."), { abbr: "UNCITRAL" }),
+  body("dcsa", b("Digital Container Shipping Association", "رابطة الشحن الرقمي بالحاويات"), b("Open standards for the electronic bill of lading and its transfer between platforms.", "معايير مفتوحة لسند الشحن الإلكتروني ونقله بين المنصات."), { abbr: "DCSA" }),
+  body("wco", b("World Customs Organization", "منظمة الجمارك العالمية"), b("The Harmonized System and the customs data model.", "النظام المنسق ونموذج البيانات الجمركية."), { abbr: "WCO" }),
+  body("un", b("United Nations", "الأمم المتحدة"), b("Conventions on carriage of goods and on chemicals and wastes.", "اتفاقيات نقل البضائع والمواد الكيميائية والنفايات."), { abbr: "UN" }),
+];
+
+export const BODY: Record<BodyId, Body> = Object.fromEntries(BODIES.map((x) => [x.id, x])) as Record<BodyId, Body>;
+/** The body KGAC's number stands for, as the tariff uses it. */
+export const BODY_BY_KGAC: Record<number, BodyId> = Object.fromEntries(BODIES.flatMap((x) => (x.kgac ?? []).map((n) => [n, x.id]))) as Record<number, BodyId>;
+/**
+ * A body named in full, its initials in brackets after: "Public Authority for Food and Nutrition (PAFN)"; a department
+ * after its authority, so named in full too: "Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal
+ * Health Department". Arabic names the body in full and needs no initials.
+ */
+export const bodyName = (id: BodyId): Bi => {
+  const x = BODY[id];
+  const p = x.parent ? BODY[x.parent] : undefined;
+  if (p?.abbr && x.name.en.startsWith(`${p.abbr}, `)) return b(`${p.name.en} (${p.abbr}), ${x.name.en.slice(p.abbr.length + 2)}`, x.name.ar);
+  return x.abbr ? b(`${x.name.en} (${x.abbr})`, x.name.ar) : x.name;
+};
+/** The top body a department belongs to. */
+export const rootBody = (id: BodyId): BodyId => (BODY[id].parent ? rootBody(BODY[id].parent!) : id);
+
+// ------------------------------------------------------------------ the instruments
+
+/**
+ * `text`: what the corpus holds of it. "full": every article, verbatim, in web/public/law/<id>.json; "partial": the
+ * articles its source page prints; "reference": no text (a standard or rulebook its publisher sells, a source that answers
+ * only from Kuwait, a text not yet obtained), cited for what it is.
+ */
+export type Instrument = {
+  id: string;
+  body: BodyId;
+  kind: "law" | "decree-law" | "amiri-decree" | "gcc-law" | "agreement" | "regulation" | "ministerial-resolution" | "decision" | "list" | "guideline" | "technical-regulation" | "standard" | "rules" | "model-law" | "convention" | "instruction" | "service" | "data";
+  title: Bi;
+  /** how a citation names it: "PAFN Resolution 6/2023" */
+  short: Bi;
+  issued?: string;
+  status: "in-force" | "superseded" | "unverified";
+  text: "full" | "partial" | "reference";
+  /** where its text, or the page that describes it, is published */
+  source: string;
+  /** the text answers only from Kuwait (Sila reads it once it runs there) */
+  kuwaitOnly?: true;
+  /** where the corpus's knowledge of it comes from, when not from its text */
+  via?: Bi;
+  note?: Bi;
+};
+
+const inst = (id: string, body: BodyId, kind: Instrument["kind"], title: Bi, short: Bi, source: string, x: Partial<Instrument> = {}): Instrument =>
+  ({ id, body, kind, title, short, source, status: "in-force", text: "full", ...x });
+
+export const INSTRUMENTS: Instrument[] = [
+  // ---------------------------------------------------------------- customs, origin and the right to import
+  inst("gcc-ccl", "gcc", "gcc-law", b("Common Customs Law of the GCC States", "قانون (نظام) الجمارك الموحد لدول مجلس التعاون لدول الخليج العربية"), b("GCC Common Customs Law", "قانون الجمارك الموحد"),
+    "https://gcc-sg.org/en/MediaCenter/DigitalLibrary/Documents/1274258180.pdf", { issued: "2003-01-01", note: b("In force in Kuwait by Law 10/2003. The corpus holds the GCC Secretariat's English reference text; the Arabic is authentic.", "نافذ في الكويت بالقانون 10/2003. يحتفظ السجل بالنص الإنجليزي المرجعي للأمانة العامة؛ والنص العربي هو المعتمد.") }),
+  inst("gcc-uea-1981", "gcc", "agreement", b("Unified Economic Agreement between the GCC States (1981)", "الاتفاقية الاقتصادية الموحدة بين دول مجلس التعاون (1981)"), b("GCC Unified Economic Agreement", "الاتفاقية الاقتصادية الموحدة"),
+    "https://www.gcc-sg.org/en/MediaCenter/DigitalLibrary/Documents/1274259370.pdf", { issued: "1981-11-11", status: "superseded", note: b("Replaced by the GCC Economic Agreement of 2001; its rule for national products (Art. 3: 40% value added in the GCC, a certificate of origin authenticated by the government) is the one the customs union's practice still follows.", "حلّت محلها الاتفاقية الاقتصادية لعام 2001، وما زال عمل الاتحاد الجمركي يتبع قاعدتها للمنتجات الوطنية (المادة 3: قيمة مضافة 40% وشهادة منشأ مصدقة من الجهة الحكومية).") }),
+  inst("gcc-ea-2001", "gcc", "agreement", b("Economic Agreement between the GCC States (2001)", "الاتفاقية الاقتصادية بين دول مجلس التعاون (2001)"), b("GCC Economic Agreement", "الاتفاقية الاقتصادية لدول المجلس"),
+    "https://www.gcc-sg.org", { issued: "2001-12-31", text: "reference", via: b("GCC Secretariat General; text not yet in the corpus", "الأمانة العامة لمجلس التعاون؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kw-tariff", "kgac", "data", b("Kuwait's integrated customs tariff (12-digit)", "التعريفة الجمركية المتكاملة لدولة الكويت (12 رقماً)"), b("Kuwait customs tariff", "التعريفة الجمركية الكويتية"),
+    "https://hscode-kw.com", { text: "reference", via: b("Held by Sila as data: every line's duty, unit, the agencies whose release it needs and the prohibitions, by KGAC's own numbers", "يحتفظ بها صلة كبيانات: رسوم كل بند ووحدته والجهات التي يلزم إفراجها والمحظورات، بأرقام الجمارك نفسها") }),
+  inst("kw-law-43-1964", "moci", "law", b("Law 43 of 1964 on Import", "القانون رقم 43 لسنة 1964 بشأن الاستيراد"), b("Import Law 43/1964", "قانون الاستيراد 43/1964"), "https://naserlawyer.com", { issued: "1964-11-26" }),
+  inst("kw-law-21-1964", "kgac", "law", b("Law 21 of 1964 on the Uniform Law for the Boycott of Israel", "القانون رقم 21 لسنة 1964 بشأن القانون الموحد لمقاطعة إسرائيل"), b("Boycott Law 21/1964", "قانون المقاطعة 21/1964"),
+    "https://www.customs.gov.kw", { text: "reference", via: b("Text not yet in the corpus", "النص لم يُضَف إلى السجل بعد") }),
+  inst("cabinet-73-2015", "kgac", "decision", b("Council of Ministers Resolution 73 of 2015 on the integration of government agencies with customs", "قرار مجلس الوزراء رقم 73 لسنة 2015 بشأن ربط الجهات الحكومية بالجمارك"), b("Cabinet Resolution 73/2015", "قرار مجلس الوزراء 73/2015"),
+    "https://tfadatabase.org/en/members/kuwait/publication-of-information-for-governments-and-traders", { text: "reference", via: b("KGAC's notification to the WTO (single window: 18 agencies integrated, their approvals configured per HS code and required before release)", "إخطار الجمارك لمنظمة التجارة العالمية (النافذة الواحدة: 18 جهة مرتبطة، وموافقاتها معرّفة لكل بند وإلزامية قبل الإفراج)") }),
+  inst("kgac-instr-24-2026", "kgac", "instruction", b("Customs Instruction 24 of 2026 on electronic pre-clearance at the land borders", "التعليمات الجمركية رقم 24 لسنة 2026 بشأن التخليص المسبق إلكترونياً في المنافذ البرية"), b("Customs Instruction 24/2026", "التعليمات الجمركية 24/2026"),
+    "https://kuwaittimes.com/article/43588/kuwait/kuwait-customs-launches-pre-clearance-system-to-speed-up-goods-release/", { issued: "2026-05-13", text: "reference", via: b("Kuwait Times / KUNA, 13 May 2026", "كويت تايمز / كونا، 13 مايو 2026") }),
+  inst("gafta-roo", "other", "agreement", b("Greater Arab Free Trade Area: rules of origin of Arab goods", "منطقة التجارة الحرة العربية الكبرى: قواعد المنشأ للسلع العربية"), b("GAFTA rules of origin", "قواعد منشأ السلع العربية"),
+    "https://www.goeic.gov.eg/ar/documents/show/355", { text: "reference", via: b("Text not yet in the corpus", "النص لم يُضَف إلى السجل بعد") }),
+  // ---------------------------------------------------------------- commerce, carriage, banking and electronic records
+  inst("kw-dl-68-1980", "moci", "decree-law", b("Decree-Law 68 of 1980 issuing the Commercial Code", "المرسوم بالقانون رقم 68 لسنة 1980 بإصدار قانون التجارة"), b("Commercial Code", "قانون التجارة"), "https://naserlawyer.com", { issued: "1980-10-14" }),
+  inst("kw-dl-28-1980", "moci", "decree-law", b("Decree-Law 28 of 1980 issuing the Maritime Commercial Law", "المرسوم بالقانون رقم 28 لسنة 1980 بإصدار قانون التجارة البحرية"), b("Maritime Commercial Law", "قانون التجارة البحرية"), "https://naserlawyer.com", { issued: "1980-06-24" }),
+  inst("kw-law-13-2016", "moci", "law", b("Law 13 of 2016 regulating Commercial Agencies", "القانون رقم 13 لسنة 2016 بتنظيم الوكالات التجارية"), b("Commercial Agencies Law 13/2016", "قانون الوكالات التجارية 13/2016"), "https://naserlawyer.com"),
+  inst("kw-law-62-2007", "moci", "law", b("Law 62 of 2007 on Suppressing Fraud in Commercial Dealings", "القانون رقم 62 لسنة 2007 في شأن قمع الغش في المعاملات التجارية"), b("Commercial Fraud Law 62/2007", "قانون قمع الغش 62/2007"), "https://naserlawyer.com"),
+  inst("kw-law-39-2014", "moci", "law", b("Law 39 of 2014 on Consumer Protection", "القانون رقم 39 لسنة 2014 بشأن حماية المستهلك"), b("Consumer Protection Law 39/2014", "قانون حماية المستهلك 39/2014"),
+    "https://www.wipo.int/wipolex/ar/legislation/details/19925", { text: "reference", via: b("WIPO Lex; text not yet in the corpus", "ويبو لكس؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("moci-76-2022", "moci", "ministerial-resolution", b("MOCI Resolution 76 of 2022 banning the import of modified sports exhaust systems", "قرار وزارة التجارة والصناعة رقم 76 لسنة 2022 بحظر استيراد أنظمة العوادم الرياضية المعدلة"), b("MOCI Resolution 76/2022", "قرار التجارة 76/2022"), "https://naserlawyer.com"),
+  inst("kw-law-20-2014", "cait", "law", b("Law 20 of 2014 on Electronic Transactions, with its Executive Regulation (Resolution 48/2014)", "القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية ولائحته التنفيذية (القرار 48/2014)"), b("Electronic Transactions Law 20/2014", "قانون المعاملات الإلكترونية 20/2014"), "https://naserlawyer.com",
+    { note: b("Articles 2 and 3 replaced by Decree-Law 148/2025 (in force 2 Nov 2025), not yet in the corpus.", "استُبدلت المادتان 2 و3 بالمرسوم بالقانون 148/2025 (نافذ من 2 نوفمبر 2025)، ولم يُضَف بعد إلى السجل.") }),
+  inst("kw-law-106-2013", "fiu", "law", b("Law 106 of 2013 on Combating Money Laundering and the Financing of Terrorism", "القانون رقم 106 لسنة 2013 في شأن مكافحة غسل الأموال وتمويل الإرهاب"), b("AML/CFT Law 106/2013", "قانون مكافحة غسل الأموال 106/2013"), "https://naserlawyer.com"),
+  inst("moci-4-2023", "moci", "ministerial-resolution", b("MOCI Resolution 4 of 2023 on identifying the beneficial owner", "قرار وزارة التجارة والصناعة رقم 4 لسنة 2023 بشأن إجراءات تحديد هوية المستفيد الفعلي"), b("MOCI Resolution 4/2023 (beneficial owners)", "قرار التجارة 4/2023 (المستفيد الفعلي)"), "https://naserlawyer.com"),
+  inst("moci-139-2021", "moci", "ministerial-resolution", b("MOCI Resolution 139 of 2021: AML/CFT violations and sanctions", "القرار الوزاري رقم 139 لسنة 2021 بشأن مصفوفة المخالفات والجزاءات في شأن مكافحة غسل الأموال"), b("MOCI Resolution 139/2021", "قرار التجارة 139/2021"), "https://naserlawyer.com"),
+  inst("cbk-epay-2023", "cbk", "regulation", b("CBK Instructions for Regulating the Electronic Payment of Funds (Resolution 45/471 of 2023)", "تعليمات بنك الكويت المركزي لتنظيم الدفع الإلكتروني للأموال (القرار 45/471 لسنة 2023)"), b("CBK e-payment Instructions 2023", "تعليمات الدفع الإلكتروني 2023"),
+    "https://www.cbk.gov.kw/en/images/e-payment-instructions-2023-161512_v40_tcm10-161512.pdf", { issued: "2023-05-14" }),
+  inst("hague-1924", "un", "convention", b("International Convention for the Unification of Certain Rules of Law relating to Bills of Lading (Hague Rules, 1924)", "الاتفاقية الدولية لتوحيد بعض القواعد المتعلقة بسندات الشحن (قواعد لاهاي 1924)"), b("Hague Rules", "قواعد لاهاي"),
+    "https://treaties.un.org", { text: "reference", via: b("Kuwait acceded on 25 Jul 1969", "انضمت الكويت في 25 يوليو 1969") }),
+  inst("uncitral-mletr", "uncitral", "model-law", b("UNCITRAL Model Law on Electronic Transferable Records (2017)", "القانون النموذجي للسجلات الإلكترونية القابلة للتحويل (2017)"), b("UNCITRAL MLETR", "القانون النموذجي للسجلات القابلة للتحويل"),
+    "https://uncitral.un.org/en/texts/ecommerce/modellaw/electronic_transferable_records", { text: "reference", via: b("Not enacted in Kuwait; the standard eBL platforms are built to", "لم تعتمده الكويت؛ المعيار الذي تُبنى عليه منصات سند الشحن الإلكتروني") }),
+  inst("dcsa-ebl", "dcsa", "standard", b("DCSA electronic bill of lading standard and the Platform Interoperability (PINT) API", "معيار سند الشحن الإلكتروني وواجهة التشغيل البيني بين المنصات (PINT) من DCSA"), b("DCSA eBL / PINT", "معيار DCSA"),
+    "https://dcsa.org/standards/bill-of-lading", { text: "reference" }),
+  inst("icc-ucp600", "icc", "rules", b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600) and eUCP v2.1", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) وملحقها الإلكتروني eUCP"), b("UCP 600", "UCP 600"),
+    "https://iccwbo.org", { text: "reference", via: b("ICC rulebook, applies when the credit incorporates it", "قواعد غرفة التجارة الدولية، تسري إذا أحال إليها الاعتماد") }),
+  inst("icc-urc522", "icc", "rules", b("ICC Uniform Rules for Collections (URC 522) and eURC", "القواعد الموحدة للتحصيل المستندي (URC 522) وملحقها الإلكتروني"), b("URC 522", "URC 522"),
+    "https://iccwbo.org", { text: "reference", via: b("ICC rulebook, applies when the collection instruction incorporates it", "قواعد غرفة التجارة الدولية، تسري إذا أحالت إليها تعليمات التحصيل") }),
+  inst("icc-incoterms-2020", "icc", "rules", b("Incoterms® 2020", "قواعد إنكوترمز 2020"), b("Incoterms 2020", "إنكوترمز 2020"), "https://iccwbo.org", { text: "reference" }),
+  // ---------------------------------------------------------------- food (PAFN)
+  inst("kw-law-112-2013", "pafn", "law", b("Law 112 of 2013 establishing the Public Authority for Food and Nutrition", "القانون رقم 112 لسنة 2013 بإنشاء الهيئة العامة للغذاء والتغذية"), b("PAFN Law 112/2013", "قانون الهيئة 112/2013"), "https://naserlawyer.com"),
+  inst("pafn-res-6-2023", "pafn", "ministerial-resolution", b("Ministerial Resolution 6 of 2023 issuing the Imported Food Regulation", "القرار الوزاري رقم 6 لسنة 2023 بشأن لائحة الأغذية المستوردة"), b("PAFN Resolution 6/2023", "قرار الهيئة 6/2023"), "https://naserlawyer.com",
+    { issued: "2023-04-30", note: b("In force 1 Sep 2023; replaced Ministerial Resolution 19/2017. Arabic text as gazetted; PAFN publishes an English translation (https://www.pafn.gov.kw/assets/images/Uploads/40118122204.pdf) whose article order differs in places, so citations follow the Arabic.", "نافذ من 1 سبتمبر 2023؛ وحلّ محل القرار 19/2017. النص العربي كما نُشر؛ وتنشر الهيئة ترجمة إنجليزية يختلف ترتيب بعض موادها، فالإحالات تتبع النص العربي.") }),
+  inst("pafn-arrival-docs", "pafn", "list", b("PAFN, Imported Food Department: documents needed to open a transaction when the consignment arrives", "الهيئة العامة للغذاء والتغذية – إدارة الأغذية المستوردة: المستندات المطلوبة لفتح معاملة عند وصول الإرسالية"), b("PAFN arrival documents list", "قائمة مستندات الهيئة عند الوصول"),
+    "https://assets.ippc.int/static/media/files/reportingobligation/2022/10/06/", { issued: "2022-10-06", note: b("As Kuwait reported it to the International Plant Protection Convention. PAFN asks importers to check with its Imported Food Department for the latest bans and requirements.", "كما أبلغت به الكويت الاتفاقية الدولية لوقاية النباتات. وتطلب الهيئة من المستوردين مراجعة إدارة الأغذية المستوردة لمعرفة آخر قرارات الحظر والمتطلبات.") }),
+  inst("pafn-procedures", "pafn", "guideline", b("PAFN procedures manual and forms", "دليل إجراءات الهيئة ونماذجها"), b("PAFN procedures manual", "دليل إجراءات الهيئة"), "https://www.pafn.gov.kw/AR/ProceduresManual",
+    { text: "reference", via: b("Watched by Sila's regulation watcher", "يتابعها مراقب التشريعات في صلة") }),
+  inst("pafn-halal-guide", "pafn", "guideline", b("PAFN guide to the terms and requirements for importing halal food (Aug 2025)", "دليل الهيئة لشروط ومتطلبات استيراد الأغذية الحلال (أغسطس 2025)"), b("PAFN halal import guide", "دليل الهيئة لاستيراد الحلال"), "https://www.pafn.gov.kw/AR/ProceduresManual",
+    { issued: "2025-08-01", text: "reference" }),
+  // ---------------------------------------------------------------- agriculture and fish (PAAF)
+  inst("kw-law-94-1983", "paaf", "law", b("Law 94 of 1983 establishing PAAF, as amended by Law 69/2020", "القانون رقم 94 لسنة 1983 بإنشاء الهيئة العامة لشئون الزراعة والثروة السمكية وتعديلاته بالقانون 69/2020"), b("PAAF Law 94/1983", "قانون الهيئة 94/1983"), "https://naserlawyer.com", { text: "partial" }),
+  inst("gcc-agri-quarantine", "paaf-plant", "gcc-law", b("Agricultural Quarantine Law (System) of the GCC States, issued in Kuwait by Law 19 of 2009", "قانون (نظام) الحجر الزراعي لدول مجلس التعاون، الصادر في الكويت بالقانون رقم 19 لسنة 2009"), b("GCC Agricultural Quarantine Law", "قانون الحجر الزراعي الخليجي"), "https://naserlawyer.com", { issued: "2009-07-12" }),
+  inst("gcc-pesticides", "paaf-plant", "gcc-law", b("Pesticides Law (System) of the GCC States, issued in Kuwait by Law 21 of 2009", "قانون (نظام) المبيدات لدول مجلس التعاون، الصادر في الكويت بالقانون رقم 21 لسنة 2009"), b("GCC Pesticides Law", "قانون المبيدات الخليجي"), "https://naserlawyer.com", { text: "partial" }),
+  inst("gcc-animal-welfare", "paaf-animal", "gcc-law", b("Animal Welfare Law (System) of the GCC States, approved in Kuwait by Law 112 of 2015, with Resolution 1002/2017", "قانون (نظام) الرفق بالحيوان لدول مجلس التعاون، الموافق عليه بالقانون رقم 112 لسنة 2015، ولائحته بالقرار 1002/2017"), b("GCC Animal Welfare Law", "قانون الرفق بالحيوان الخليجي"), "https://naserlawyer.com"),
+  inst("gcc-vet-quarantine", "paaf-animal", "gcc-law", b("Common Veterinary Quarantine Law (System) of the GCC States", "قانون (نظام) الحجر البيطري المشترك لدول مجلس التعاون"), b("GCC Veterinary Quarantine Law", "قانون الحجر البيطري الخليجي"), "https://www.paaf.gov.kw",
+    { text: "reference", via: b("Text not yet in the corpus", "النص لم يُضَف إلى السجل بعد") }),
+  // ---------------------------------------------------------------- industry and conformity (PAI)
+  inst("kw-law-56-1996", "pai", "law", b("Law 56 of 1996 issuing the Industry Law", "القانون رقم 56 لسنة 1996 في شأن إصدار قانون الصناعة"), b("Industry Law 56/1996", "قانون الصناعة 56/1996"), "https://naserlawyer.com", { text: "partial" }),
+  inst("gcc-industrial-regulation", "pai", "gcc-law", b("Unified Industrial Regulation Law (System) of the GCC States, approved by Law 22 of 2009", "قانون (نظام) التنظيم الصناعي الموحد لدول مجلس التعاون، الموافق عليه بالقانون رقم 22 لسنة 2009"), b("GCC Unified Industrial Regulation", "نظام التنظيم الصناعي الموحد"), "https://naserlawyer.com"),
+  inst("kucas-guidelines", "pai-ksm", "guideline", b("PAI, Kuwait Conformity Assurance Scheme (KUCAS) guidelines", "الهيئة العامة للصناعة – دليل نظام ضمان المطابقة الكويتي (KUCAS)"), b("KUCAS guidelines", "دليل KUCAS"),
+    "https://verigates.bureauveritas.com/sites/verigates/files/2019-06/Kuwait%20-%20KUCAS%20Guidelines.pdf", { text: "partial", note: b("As published by Bureau Veritas, an inspection body PAI approves.", "كما نشرتها بيورو فيريتاس، إحدى جهات الفحص المعتمدة لدى الهيئة.") }),
+  inst("pai-conformity-list", "pai-ksm", "list", b("PAI's list of goods under conformity, with the decree for each code", "قائمة الهيئة العامة للصناعة بالسلع الخاضعة للمطابقة، مع القرار لكل بند"), b("PAI conformity list", "قائمة المطابقة"),
+    "https://ksm.pai.gov.kw", { text: "reference", via: b("Held by Sila as data on each tariff line", "يحتفظ بها صلة كبيانات على كل بند جمركي") }),
+  inst("gso-lvd", "gso", "technical-regulation", b("Gulf Technical Regulation for Low Voltage Electrical Equipment and Appliances (BD-142004-01) and its List (2)", "اللائحة الفنية الخليجية للأجهزة والمعدات الكهربائية ذات الجهد المنخفض (BD-142004-01) وقائمتها (2)"), b("GSO BD-142004-01", "اللائحة الخليجية BD-142004-01"),
+    "https://static.gso.org.sa/gso-public-docs/conformity/g-mark/G-Mark_HS_LV_Guidance_V2_English.pdf", { text: "reference", via: b("GSO's customs guidance for the regulation and its HS codes", "إرشادات الهيئة الخليجية للجمارك وبنود اللائحة") }),
+  // Gulf standards the food rules test against (Resolution 6/2023, Art. 2–4 and 31: "the technical regulations and
+  // standards"). GSO sells their texts; the corpus names each edition in force, from GSO's catalogue.
+  ...([
+    ["gso-1016", "1016:2015", "Microbiological criteria for foodstuffs", "المعايير الميكروبيولوجية للسلع والمواد الغذائية", "https://www.gso.org.sa/store/standards/GSO:693280/GSO%201016:2015?lang=en"],
+    ["gso-193", "193:2021", "Contaminants and toxins in food and feed", "الملوثات والسموم في الأغذية والأعلاف", "https://www.gso.org.sa/store/standards/GSO:781074/GSO%20193:2021?lang=en"],
+    ["gso-382", "382:2021", "Maximum limits of pesticide residues in agricultural and food products", "الحدود القصوى لمتبقيات المبيدات في المنتجات الزراعية والغذائية", "https://gso.org.sa/store/standards/GSO:781069/GSO%20382:2021?lang=en"],
+    ["gso-2481", "2481:2021", "Maximum residue limits of veterinary drugs in food", "الحدود القصوى لمتبقيات الأدوية البيطرية في الأغذية", "https://dgsm.gso.org.sa/store/standards/GSO:781224/GSO%202481:2021?lang=en"],
+    ["gso-993", "993:2015", "Animal slaughtering requirements according to Islamic rules", "اشتراطات الذبح وفقاً للشريعة الإسلامية", "https://gso.org.sa/store/standards/GSO:693260/GSO%20993:2015?lang=en"],
+    ["gso-2055-1", "2055-1:2015", "Halal food, part 1: general requirements", "الأغذية الحلال – الجزء الأول: الاشتراطات العامة", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-996", "996:2021", "Livestock meat, chilled and frozen", "لحوم الماشية المبردة والمجمدة", "https://dgsm.gso.org.sa/store/standards/GSO:781140?lang=en"],
+    ["gso-1753", "1753", "Frozen fish", "الأسماك المجمدة", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-1861", "1861", "Fish products: determination of histamine (reference method)", "منتجات الأسماك: تقدير الهستامين (طريقة مرجعية)", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-9", "9:2022", "Labelling of prepackaged foodstuffs", "بطاقات المواد الغذائية المعبأة", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-150-1", "150-1:2013", "Expiration dates for food products, part 1: mandatory expiration dates", "فترات صلاحية المنتجات الغذائية – الجزء الأول: فترات الصلاحية الإلزامية", "https://www.gso.org.sa/store/standards/?lang=en"],
+    ["gso-656", "656", "Prepackaged whole dates", "التمور المعبأة", "https://dgsm.gso.org.sa/store/standards/GSO:532029/GSO%20656:2010?lang=en"],
+  ] as const).map(([id, no, en, ar, url]) => inst(id, "gso", "standard", b(`GSO ${no}, ${en}`, `المواصفة الخليجية ${no}، ${ar}`), b(`GSO ${no.split(":")[0]}`, `م.ق.خ ${no.split(":")[0]}`), url,
+    { text: "reference", via: b("GSO catalogue; the text is sold by GSO", "فهرس هيئة التقييس الخليجية؛ النص تبيعه الهيئة") })),
+  inst("pai-tabeq", "pai", "guideline", b("PAI, Tabeq user guide: temporary release of imported goods", "الهيئة العامة للصناعة – دليل منصة طابق: الإفراج المؤقت للسلع المستوردة"), b("PAI Tabeq guide", "دليل منصة طابق"),
+    "https://ksm.pai.gov.kw/Documents/Temporary_Release_NonVehicle.pdf", { text: "reference" }),
+  // ---------------------------------------------------------------- health (MOH)
+  inst("moh-211-2022", "moh-drugs", "ministerial-resolution", b("MOH Resolution 211 of 2022 on release and circulation of imported medical products", "قرار وزارة الصحة رقم 211 لسنة 2022 بشأن تنظيم إجراءات الإفراج والتداول للمنتجات الطبية المستوردة"), b("MOH Resolution 211/2022", "قرار الصحة 211/2022"), "https://naserlawyer.com"),
+  inst("moh-344-2025", "moh-drugs", "ministerial-resolution", b("MOH Resolution 344 of 2025 on medical devices and cosmetics", "قرار وزارة الصحة رقم 344 لسنة 2025 بشأن الأجهزة الطبية ومستحضرات التجميل"), b("MOH Resolution 344/2025", "قرار الصحة 344/2025"),
+    "https://www.lexismiddleeast.com/news/2025-12-24_5/en", { text: "reference", status: "unverified", via: b("Lexis Middle East news, 24 Dec 2025", "أخبار ليكسس الشرق الأوسط، 24 ديسمبر 2025") }),
+  inst("kw-law-15-1995", "moh", "law", b("Law 15 of 1995 on Combating Smoking", "القانون رقم 15 لسنة 1995 في شأن مكافحة التدخين"), b("Anti-Smoking Law 15/1995", "قانون مكافحة التدخين 15/1995"), "https://naserlawyer.com"),
+  inst("egov-moh-radiation", "moh-radiation", "service", b("MOH, Radiation Protection: import licence and approval to release radiation sources", "وزارة الصحة – الوقاية من الإشعاع: ترخيص استيراد المصادر المشعة والموافقة على الإفراج عنها"), b("MOH radiation import licence (e-service)", "ترخيص استيراد المصادر المشعة (خدمة إلكترونية)"),
+    "https://e.gov.kw/sites/kgoenglish/Pages/Services/MOH/ApprovalReleaseBodiesSourcesIonizingRadiation.aspx", { text: "reference", kuwaitOnly: true }),
+  inst("egov-moh-pesticides", "moh-rodent", "service", b("MOH: licence to import pesticides", "وزارة الصحة: ترخيص استيراد المبيدات"), b("MOH pesticide import licence (e-service)", "ترخيص استيراد المبيدات (خدمة إلكترونية)"),
+    "https://e.gov.kw/sites/kgoenglish/Pages/Services/MOH/LicenseImportPesticides.aspx", { text: "reference", kuwaitOnly: true }),
+  // ---------------------------------------------------------------- environment (EPA)
+  inst("kw-law-42-2014", "epa", "law", b("Law 42 of 2014 on Environment Protection, as amended by Law 99/2015", "القانون رقم 42 لسنة 2014 في شأن حماية البيئة وتعديلاته بالقانون 99/2015"), b("Environment Protection Law 42/2014", "قانون حماية البيئة 42/2014"),
+    "https://kdipa.gov.kw/wp-content/uploads/2022/08/Law-No.-42-of-2014-regarding-Environment-protection.pdf", { note: b("English translation hosted by KDIPA; the Arabic is authentic.", "ترجمة إنجليزية تستضيفها هيئة تشجيع الاستثمار؛ والنص العربي هو المعتمد.") }),
+  inst("kw-law-21-1995", "epa", "law", b("Law 21 of 1995 establishing the Environment Public Authority", "القانون رقم 21 لسنة 1995 بإنشاء الهيئة العامة للبيئة"), b("EPA Law 21/1995", "قانون الهيئة 21/1995"), "https://naserlawyer.com",
+    { status: "superseded", note: b("Superseded by Law 42/2014 for the Authority's establishment and powers.", "حل محله القانون 42/2014 في إنشاء الهيئة واختصاصاتها.") }),
+  inst("epa-9-2022", "epa", "decision", b("EPA Decision 9 of 2022 on biodiversity (Articles 100–110 of the Environment Protection Law)", "قرار الهيئة العامة للبيئة رقم 9 لسنة 2022 بشأن التنوع الأحيائي (المواد 100–110 من قانون حماية البيئة)"), b("EPA Decision 9/2022", "قرار البيئة 9/2022"), "https://naserlawyer.com"),
+  // ---------------------------------------------------------------- telecommunications (CITRA)
+  inst("citra-law-37-2014", "citra", "law", b("Law 37 of 2014 establishing CITRA, as amended by Law 98/2015", "القانون رقم 37 لسنة 2014 بإنشاء الهيئة العامة للاتصالات وتقنية المعلومات وتعديلاته بالقانون 98/2015"), b("CITRA Law 37/2014", "قانون الهيئة 37/2014"), "https://citra.gov.kw/sites/en/LawofCITRA/Law%20No.%2037-%202014.pdf"),
+  inst("citra-regs-993-2015", "citra", "regulation", b("Executive Regulations of Law 37/2014 (Council of Ministers Resolution 993/2015)", "اللائحة التنفيذية للقانون 37/2014 (قرار مجلس الوزراء 993/2015)"), b("CITRA Executive Regulations", "اللائحة التنفيذية للهيئة"), "https://citra.gov.kw/sites/en/LawofCITRA/regulations.pdf"),
+  inst("citra-153-2021", "citra", "decision", b("CITRA Decision 153 of 2021 issuing the Type Approval Regulation for telecommunications equipment", "قرار الهيئة رقم 153 لسنة 2021 بشأن لائحة اعتماد نوع أجهزة الاتصالات"), b("CITRA Type Approval Regulation", "لائحة اعتماد نوع أجهزة الاتصالات"), "https://naserlawyer.com", { issued: "2021-09-09" }),
+  // ---------------------------------------------------------------- fire, culture, security
+  inst("kw-law-13-2020", "kff", "law", b("Law 13 of 2020 on the Kuwait Fire Force, with its Executive Regulation (Resolution 44/2020)", "القانون رقم 13 لسنة 2020 في شأن قوة الإطفاء العام ولائحته التنفيذية (القرار 44/2020)"), b("Fire Force Law 13/2020", "قانون قوة الإطفاء 13/2020"), "https://naserlawyer.com"),
+  inst("egov-kff-release", "kff", "service", b("Kuwait Fire Force: approval for the customs release of fire-safety equipment", "قوة الإطفاء العام: الموافقة على الإفراج الجمركي لمعدات السلامة"), b("KFF release approval (e-service)", "موافقة الإفراج من قوة الإطفاء (خدمة إلكترونية)"),
+    "https://e.gov.kw/sites/kgoEnglish/Pages/Services/FireDep/ApplyForCustomsReleaseLiftsTheirSpareParts.aspx", { text: "reference", kuwaitOnly: true }),
+  inst("kw-amiri-11-1960", "nccal", "amiri-decree", b("Amiri Decree 11 of 1960 on the Antiquities Law", "المرسوم الأميري رقم 11 لسنة 1960 بقانون الآثار"), b("Antiquities Law", "قانون الآثار"), "https://naserlawyer.com"),
+  inst("kw-law-4-2005", "moi-weapons", "law", b("Law 4 of 2005 on inspection to seize weapons, ammunition and explosives held unlawfully", "القانون رقم 4 لسنة 2005 بشأن إجراءات التفتيش الخاصة بضبط الأسلحة والذخائر والمفرقعات المحظور حيازتها"), b("Law 4/2005 (weapons)", "القانون 4/2005 (الأسلحة)"), "https://naserlawyer.com"),
+  inst("kw-law-13-1991", "moi-weapons", "law", b("Law 13 of 1991 on Weapons and Ammunition", "القانون رقم 13 لسنة 1991 في شأن الأسلحة والذخائر"), b("Weapons Law 13/1991", "قانون الأسلحة 13/1991"), "https://www.moi.gov.kw",
+    { text: "reference", via: b("Text not yet in the corpus", "النص لم يُضَف إلى السجل بعد") }),
+  inst("kw-dl-102-2026", "moinfo", "decree-law", b("Decree-Law 102 of 2026 regulating the media", "المرسوم بالقانون رقم 102 لسنة 2026 بتنظيم الإعلام"), b("Media Law 102/2026", "قانون الإعلام 102/2026"),
+    "https://kuwaittimes.com/article/50963/kuwait/other-news/new-media-regulation-law-ushers-in-unified-framework-for-media-sector/amp/", { text: "reference", status: "unverified", via: b("Kuwait Times; replaces Law 3/2006 on publications", "كويت تايمز؛ يحل محل القانون 3/2006 بشأن المطبوعات") }),
+];
+
+export const INSTRUMENT: Record<string, Instrument> = Object.fromEntries(INSTRUMENTS.map((x) => [x.id, x]));
+
+// ------------------------------------------------------------------ citing
+
+/**
+ * A citation: an instrument, and the article in it (its id in the corpus: "34", "D2" for the issuing decree's, "R12" for
+ * the regulation's), and the numbered item inside the article where the rule rests on one ("2.12": Art. 2, item 12).
+ */
+export type Cite = { law: string; art?: string; item?: string };
+export const cite = (law: string, ...arts: string[]): Cite[] =>
+  (arts.length ? arts.map((a) => { const [art, item] = a.split("."); return item ? { law, art, item } : { law, art }; }) : [{ law }]);
+
+/** What an instrument's provisions are called: articles, a list's items, a guideline's sections. */
+const unitOf = (law?: string): "art" | "item" | "sec" => { const k = law ? INSTRUMENT[law]?.kind : undefined; return k === "list" ? "item" : k === "guideline" ? "sec" : "art"; };
+
+/** How a provision is named: "Art. 34", "Art. 2 of the issuing text", "Art. 12 of the Executive Regulation", "item 12", "§3". */
+export function articleName(art: string, law?: string): Bi {
+  const u = unitOf(law);
+  if (u === "item") return b(`item ${art}`, `البند ${art}`);
+  if (u === "sec") return b(`§${art}`, `القسم ${art}`);
+  const m = /^([DR]?)(\d+)(bis.*)?$/.exec(art);
+  if (!m) return b(art, art);
+  const n = `${m[2]}${m[3] ? " bis" : ""}`, na = `${m[2]}${m[3] ? " مكرراً" : ""}`;
+  if (m[1] === "D") return b(`Art. ${n} of the issuing text`, `المادة ${na} من أداة الإصدار`);
+  if (m[1] === "R") return b(`Art. ${n} of the Executive Regulation`, `المادة ${na} من اللائحة التنفيذية`);
+  return b(`Art. ${n}`, `المادة ${na}`);
+}
+
+/** Citations in words, the provisions of one instrument joined: "PAFN Resolution 6/2023, Art. 34, 35". */
+export function citeText(cs: Cite[]): Bi {
+  const by = new Map<string, string[]>();
+  for (const c of cs) by.set(c.law, [...new Set([...(by.get(c.law) ?? []), ...(c.art ? [c.item ? `${c.art}(${c.item})` : c.art] : [])])]);
+  const parts = [...by].map(([law, arts]) => {
+    const i = INSTRUMENT[law];
+    const s = i?.short ?? b(law, law);
+    if (!arts.length) return s;
+    const u = unitOf(law);
+    const plain = arts.every((a) => /^\d+(\(\d+\))?$/.test(a));
+    const list = u === "item" ? b(`item ${arts.join(", ")}`, `البند ${arts.join("، ")}`)
+      : u === "sec" ? b(arts.map((a) => `§${a}`).join(", "), arts.map((a) => `القسم ${a}`).join("، "))
+        : plain ? b(`Art. ${arts.join(", ")}`, `المادة ${arts.join("، ")}`) : { en: arts.map((a) => articleName(a, law).en).join(", "), ar: arts.map((a) => articleName(a, law).ar).join("، ") };
+    return b(`${s.en}, ${list.en}`, `${s.ar}، ${list.ar}`);
+  });
+  return { en: parts.map((p) => p.en).join("; "), ar: parts.map((p) => p.ar).join("؛ ") };
+}
+
+/** The corpus file an instrument's text is in, for the screens that show an article (none for a reference). */
+export const lawFile = (law: string) => (INSTRUMENT[law] && INSTRUMENT[law].text !== "reference" ? `/law/${law}.json` : undefined);
+
+/** One instrument's text as the corpus holds it (web/public/law/<id>.json). */
+export type LawText = {
+  id: string;
+  source: { url: string; lang: "ar" | "en"; official: boolean; sha256: string; read: string; note?: string };
+  heading?: Bi;
+  /** `blank`: the publisher prints the article's number with no text (repealed, or not published) */
+  provisions: { id: string; marker: string; chapter?: string; text: Partial<Bi>; blank?: true }[];
+};
+
+/** A government party on Sila named as its body is ("Public Authority for Food and Nutrition (PAFN)"), any other by its own name. */
+export const govName = (o: { id: string; name: Bi }): Bi => (o.id in BODY ? bodyName(o.id as BodyId) : o.name);

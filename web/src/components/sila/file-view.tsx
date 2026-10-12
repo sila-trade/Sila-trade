@@ -1,4 +1,5 @@
 "use client";
+import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
 import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
@@ -132,7 +133,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
           <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}
         {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
-        {s.customs.shared && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
+        {s.customs.shared && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
@@ -154,7 +155,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   // consented as the file opened, with its broker still to accept: it goes to customs as they do
   const pending = !s.customs.shared && !!s.customs.shareOnAccept;
   const post = L(POSTS[s.post].name);
-  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(o.short));
+  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(govName(o)));
   const who = agencies.length ? tx(`Customs at ${post} and ${agencies.join(" and ")}`, `جمارك ${post} و${agencies.join(" و")}`) : tx(`Customs at ${post}`, `جمارك ${post}`);
   const turnOn = () => {
     const share = govShare(me.st, s, me.org.id);
@@ -653,7 +654,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />
-      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar}
+      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">

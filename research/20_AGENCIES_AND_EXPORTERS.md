@@ -2,6 +2,11 @@
 
 Written 3 October 2026. It follows 18 §6: what was built, and what was decided about the rest.
 
+**Superseded in part (12 October 2026):** the PAFN article numbers below follow an English translation that numbers them
+differently from the authentic Arabic, and the plan is no longer "the inspector judges". `25_REGULATORY_CORPUS.md` has
+the corrected articles (samples Art. 34, visual inspection alone Art. 35, path Art. 32, hold Art. 49, shelf life Art. 17)
+and how each rule now cites the corpus.
+
 ## 1. The agency desk
 
 Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a declaration to 18 agencies, but only once the broker files, usually after the goods arrive. The agencies get the declaration and scans, with no notice before arrival and no way to check a certificate is genuine. What follows is how PAFN and PAI actually work, from their own rules, and what Sila gives each step.

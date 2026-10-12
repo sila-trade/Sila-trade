@@ -29,3 +29,4 @@ edited away.
 | [0022](0022-deliveries-and-titles-on-chain.md) | Every delivery of a document, and every eBL's title, on a public chain as CargoX records them | Accepted |
 | [0023](0023-scans-autofill.md) | Scans are read by Sila's OCR, and a form is filled only when the sender presses Autofill | Accepted |
 | [0024](0024-stop-at-the-declaration.md) | Sila's part of a file ends when the licensed broker approves the declaration | Accepted |
+| [0025](0025-regulatory-corpus.md) | Sila holds the law it applies, article by article, and every rule cites the articles it rests on | Accepted |

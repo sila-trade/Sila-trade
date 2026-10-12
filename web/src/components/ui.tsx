@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createElement, useEffect, useId, useRef, useState } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
-  ChevronDown, MessageSquareText, Package, Send, ShieldCheck, Users, X,
+  ArrowLeft, ChevronDown, MessageSquareText, Package, Send, ShieldCheck, Users, X,
 } from "lucide-react";
 import type { Tone } from "@/lib/labels";
 import { useT } from "./i18n-provider";
@@ -186,12 +186,14 @@ export function useHashTab<T extends string>(tabs: readonly T[], start?: T) {
  * Underlined tabs across the top of a view (a file, the broker's clients, customs posts). Sticks under the app's
  * top bar and scrolls sideways on phones. Counts can carry a tone for what needs attention.
  */
-export function TabBar<T extends string>({ label, value, onChange, items, barRef }: {
+export function TabBar<T extends string>({ label, value, onChange, items, barRef, back }: {
   label: string;
   value: T;
   onChange: (v: T) => void;
   items: { value: T; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[];
   barRef?: React.Ref<HTMLDivElement>;
+  /** the list the view was opened from: on a phone, a way back that stays on screen as the view scrolls */
+  back?: { href: string; label: string };
 }) {
   const row = useRef<HTMLDivElement>(null);
   const { lang } = useT();
@@ -213,8 +215,9 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
     return () => ro.disconnect();
   }, [value, lang]);
   return (
-    <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8 print:hidden">
-      <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+    <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 flex items-stretch border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8 print:hidden">
+      {back && <Link href={back.href} aria-label={back.label} title={back.label} className="-ms-2 me-1 flex shrink-0 items-center rounded-lg px-2 text-muted hover:text-fg lg:hidden"><ArrowLeft className="size-5 rtl:-scale-x-100" /></Link>}
+      <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto">
         {items.map((t) => (
           <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",

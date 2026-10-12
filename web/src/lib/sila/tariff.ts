@@ -1,6 +1,7 @@
 import { type Bi, lowerFirst, arN } from "../i18n";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
+import { BODY_BY_KGAC, bodyName } from "./law";
 import type { Line, Shipment } from "./types";
 
 /**
@@ -83,6 +84,9 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
 };
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
+
+/** A code written the way the tariff prints it: 0804.10.29.00.00. */
+export const dotted = (hs: string) => hs.replace(/\D/g, "").replace(/^(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?$/, (_, ...g) => g.slice(0, 5).filter(Boolean).join("."));
 
 /** The exact 12-digit line, if the code is in Kuwait's tariff (or, before it loads, in the core). */
 export function lineOf(hs: string): KwLine | undefined {
@@ -411,7 +415,10 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
 
 /** An agency by KGAC's number, in both languages. */
 export function agencyName(id: number): Bi {
+  // named in full, initials in brackets (the corpus's registry of bodies); Arabic as the tariff names it
+  const body = BODY_BY_KGAC[id];
   const a = (full?.d ?? CORE).agencies[String(id)];
+  if (body && body !== "other") return { en: bodyName(body).en, ar: a?.[1] || bodyName(body).ar };
   return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : { en: `Agency ${id}`, ar: `جهة ${id}` };
 }
 

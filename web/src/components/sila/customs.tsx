@@ -1,7 +1,8 @@
 "use client";
+import { govName } from "@/lib/sila/law";
 import Link from "next/link";
 import { useState } from "react";
-import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, leavesFrom, originClaim, progress, stage, cmpDate } from "@/lib/sila/engine";
@@ -15,12 +16,13 @@ import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
 import { OrgLine, PartiesLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { sharedAt } from "@/lib/sila/brief";
-import { dutyEstimate } from "@/lib/sila/tariff";
+import { dotted, dutyEstimate } from "@/lib/sila/tariff";
+import { Cites } from "./law";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ValueAndDuty } from "./goods";
 
@@ -105,7 +107,8 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
     const side = s.agencies?.[o.id];
     const what = side?.outcome ? outcomeName(o.id, side.outcome.kind) : side?.plan ? pathName(o.id, side.plan.path) : { en: "not planned yet", ar: "لم يُخطط بعد" };
     const first = (x: string) => x.split(/[;:]/)[0];
-    return { en: `${o.short.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${o.short.ar}: ${first(what.ar)}` };
+    const name = govName(o);
+    return { en: `${name.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${name.ar}: ${first(what.ar)}` };
   });
 }
 
@@ -288,7 +291,8 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
     <Card>
       <CardHeader title={tx("Origin", "المنشأ")}
         action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
-      <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>
+      {/* a duty-free claim the file doesn't back says so below, proof by proof */}
+      {!(claim && (claim.state === "fail" || claim.state === "warn") && !mismatch) && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>}
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {file.map((l, i) => {
           const said = [l.origin, inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin];
@@ -306,18 +310,33 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
-        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? tx("Registered to trade goods", "مسجّلة للتجارة") : tx("Activity not stated", "النشاط غير مذكور")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
+        {producer && !claim && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? tx("Registered to trade goods", "مسجّلة للتجارة") : tx("Activity not stated", "النشاط غير مذكور")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
-        {claim && (
-          <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
-            {claim.state === "warn" ? <span className="font-medium text-warn">{known ? tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة للخطر`) : tx("Claimed · worth a check", "مطلوب · يستحق المراجعة")}</span>
-              : claim.state === "fail"
-              ? <span className="font-medium text-bad">{known ? tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة للخطر`) : tx("Claimed, not backed", "مطلوب وغير مُثبت")}</span>
-              : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}{known && <span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span>}</>
-                : tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ")}
-          </Fact>
-        )}
       </dl>
+      {/* the duty-free claim as its rule reads: each proof it needs, where the file stands on it, the duty it waives */}
+      {claim && claim.state !== "pending" && (
+        <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-semibold">{claim.group === "gcc" ? tx("Duty-free: GCC national products", "إعفاء: منتجات وطنية خليجية") : tx("Duty-free: Arab goods under GAFTA", "إعفاء: سلع عربية ضمن منطقة التجارة الحرة")}</span>
+            {known && <span className={cx("font-medium", claim.state === "pass" ? "text-muted" : claim.state === "fail" ? "text-bad" : "text-warn")}>{claim.state === "pass" ? tx(`KWD ${fmtNum(claim.stake, lang)} waived`, `${fmtNum(claim.stake, lang)} د.ك معفاة`) : tx(`KWD ${fmtNum(claim.stake, lang)} at stake`, `${fmtNum(claim.stake, lang)} د.ك معرّضة للخطر`)}</span>}
+          </div>
+          <Cites cs={claim.rule} />
+          <ul className="mt-2 space-y-1.5">
+            {claim.proofs.map((p) => (
+              <li key={p.key} className="flex items-start gap-2">
+                {p.state === "ok" ? <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-ok" /> : p.state === "fails" ? <CircleX className="mt-0.5 size-3.5 shrink-0 text-bad" /> : <CircleDashed className="mt-0.5 size-3.5 shrink-0 text-warn" />}
+                <span className="min-w-0"><span className="text-fg">{L(p.need)}</span>{p.detail && <span className={cx("block", p.state === "fails" ? "text-bad" : p.state === "ok" ? "text-muted" : "text-warn")}>{L(p.detail)}</span>}<Cites cs={p.cite} className="block" /></span>
+              </li>
+            ))}
+          </ul>
+          {known && claim.state !== "pass" && (
+            <More show={tx("The duty if the claim fails", "الرسوم إن لم يثبت الإعفاء")} hide={tx("Hide", "إخفاء")} className="mt-2">
+              <ul className="mt-1 space-y-0.5 text-muted">{claim.goods.map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L(g.l.desc)} <span className="ltr font-mono text-[12px]">{dotted(g.l.hs)}</span></span><span className="ltr shrink-0 tabular-nums">{fmtNum(Math.round(g.value), lang)} × {g.rate}% = {fmtNum(Math.round(g.kwd), lang)}</span></li>)}</ul>
+            </More>
+          )}
+          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in MicroClear.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في نظام مايكروكلير.")}</p>
+        </div>
+      )}
     </Card>
   );
 }

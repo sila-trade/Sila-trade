@@ -323,6 +323,14 @@ added at customs, an agency, a line or a bank. The hosted app's real world held 
 companies (file SF-26-01015) and two test officers (customs, PAI): they were removed on 9 October through the admin
 screens, so the real world is empty for real users. The workflow simulation is apart and untouched.
 
+## The regulatory corpus (12 October 2026, ADR 0025)
+
+Sila holds 34 instruments article by article (`web/public/law/`, built by `scripts/law/build.py`) and cites 25 more;
+every agency the tariff names is a body with its requirements (`requirements.ts`), each citing the articles it rests
+on. The PAFN and PAI plans, the lab tests and the duty-free origin finding are built from those citations; every
+citation opens the article. `server/test/law-corpus.test.ts` holds it together; the regulation watcher reads every
+instrument's source. Gaps (sources that answer only from Kuwait, texts not obtained): `research/25_REGULATORY_CORPUS.md` §4.
+
 ## Next
 
 1. The hosted sandbox runs (Render `sila` on the Starter plan, `sila-signin` on the free plan) with the workflow simulation's parties; the

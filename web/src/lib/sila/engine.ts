@@ -5,6 +5,7 @@ import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineN
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 import { kwDay, kwDays } from "../format";
+import { type Cite, cite, citeText } from "./law";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -603,24 +604,24 @@ export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.f
 export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
 /** Goods of Israeli origin may not enter Kuwait (Law 21 of 1964 on the boycott of Israel). */
 const BOYCOTT = ["IL"];
-/** Clauses in a sentence: "a, b, and c" (a comma before "and", since each clause has commas of its own). */
-const joinClauses = (xs: Bi[]): Bi => ({
-  en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")}, and ${xs[xs.length - 1].en}`,
-  ar: xs.map((x) => x.ar).join("، و"),
-});
 const joinBi = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
   ar: xs.map((x) => x.ar).join(" و"),
 });
 
 /**
- * A duty-free origin: goods of a GCC state enter free under the customs union, and of an Arab state under GAFTA, each
- * with its own certificate. The claim stands when the certificate is of that form, was issued in that country, and names
- * a producer registered there to make goods. Goods that come out of a free zone count
- * as foreign goods, even when made there (GCC Common Customs Law, issued in Kuwait by Law 10/2003, Art. 85 and 88): made
- * or shipped by a company in a free zone, the claim fails; sold by one but made by a factory outside it, they must ship
- * straight from the factory, which is worth a check. The duty at stake is what the goods would carry at the tariff's
- * rate if the claim failed.
+ * One thing a duty-free origin needs, and where the file stands on it: `ok` shown, `missing` not on the file, `open` not
+ * shown either way (worth a check), `fails` the file shows it isn't so. Each with the provision it rests on.
+ */
+export type OriginProof = { key: string; need: Bi; state: "ok" | "missing" | "open" | "fails"; detail?: Bi; cite: Cite[] };
+
+/**
+ * A duty-free origin, as the rule reads: goods of a GCC state enter free as national products (GCC Unified Economic
+ * Agreement, Art. 1–3: produced in the State, a certificate of origin authenticated by its competent government agency;
+ * Common Customs Law, Art. 25: origin proved by the rules of the agreements in force), and goods of an Arab state under
+ * GAFTA's rules of origin with its own certificate. Each requirement is a proof the file shows, lacks, or contradicts;
+ * goods that come out of a free zone count as foreign goods (Common Customs Law, Art. 85 and 88). The duty at stake is
+ * what each line would carry at the tariff's rate if the claim failed. Customs decides the claim on the declaration.
  */
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
@@ -628,29 +629,69 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   if (!lines.length) return undefined;
   const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
   const cur = { currency: inv?.lines ? invoiceCurrency(st, s) : s.currency };
-  const stake = Math.round(lines.reduce((a, l) => a + dutyLine({ ...l, origin: "" }, cur).kwd, 0));
+  // each line's duty if the claim failed: its value, the tariff's rate, the duty
+  const goods = lines.map((l) => { const d = dutyLine({ ...l, origin: "" }, cur); return { l, rate: d.rate, kwd: d.kwd, value: Math.round(toKwd(l.value, cur.currency) * 1000) / 1000 }; });
+  const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
-  const problems: Bi[] = [];
-  if (coo) {
-    if (coo.form !== group) problems.push(group === "gcc" ? b("the certificate isn't a GCC certificate of origin", "الشهادة ليست شهادة منشأ خليجية") : b("the certificate isn't an Arab certificate of origin", "الشهادة ليست شهادة منشأ عربية"));
-    else if (coo.issuedIn && coo.issuedIn !== country) problems.push(b(`the certificate was issued in ${landIn(coo.issuedIn).en}`, `الشهادة صادرة في ${land(coo.issuedIn).ar}`));
-    if (!producer) problems.push(b("the certificate names no producer", "لا تذكر الشهادة المنتِج"));
-    else if (producer.country && producer.country !== country) problems.push(b(`the certificate names ${producer.short.en}, a company in ${landIn(producer.country).en}, as the producer`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة في ${land(producer.country).ar}`));
-    else if (producer.activity === "trader") problems.push(b(`the certificate names ${producer.short.en} as the producer, a company registered to trade goods, not make them`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة مسجّلة للتجارة لا للتصنيع`));
-  }
-  // free zones: outside the customs territory, so what comes out of one is foreign
   const exp = st.orgs[s.exporter];
   const zone = producer?.freeZone ?? (exp?.id === producer?.id || !producer ? exp?.freeZone : undefined);
-  const cautions: Bi[] = [];
-  // a producer whose registration Sila hasn't read yet: whether it makes the goods isn't known, so it's worth a check,
-  // not a correction the sender could make
-  if (coo && producer && !problems.length && producer.activity !== "maker") cautions.push(producer.verified === "verified"
-    ? b(`${producer.short.en} is named as the producer, but its registry extract doesn't show that it makes them`, `تُذكر ${producer.short.ar} منتِجاً، لكن مستخرج سجلّها التجاري لا يُظهر أنها تصنعها`)
-    : b(`${producer.short.en} is named as the producer, but its registry extract isn't on Sila to show that it makes them`, `تُذكر ${producer.short.ar} منتِجاً، لكن مستخرج سجلّها التجاري ليس في صلة ليُظهر أنها تصنعها`));
-  if (coo && zone) problems.push(b(`goods from the ${zone.en} count as foreign goods (GCC Common Customs Law, Art. 85 and 88)`, `البضائع الخارجة من ${zone.ar} تُعامل معاملة البضائع الأجنبية (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 85 و88)`));
-  else if (coo && exp?.freeZone && producer) cautions.push(b(`${exp.short.en} sells them from the ${exp.freeZone.en}: goods that come out of a free zone count as foreign, so they must ship straight from ${producer.short.en}'s factory (GCC Common Customs Law, Art. 88)`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: البضائع الخارجة من منطقة حرة تُعامل معاملة الأجنبية، فيجب شحنها مباشرة من مصنع ${producer.short.ar} (قانون الجمارك الموحد لدول مجلس التعاون، المادة 88)`));
-  return { country, group, lines, stake, producer, problems, cautions,
-    state: !coo ? ("pending" as const) : problems.length ? ("fail" as const) : cautions.length ? ("warn" as const) : ("pass" as const) };
+  const uea = (...a: string[]) => cite("gcc-uea-1981", ...a), ccl = (...a: string[]) => cite("gcc-ccl", ...a), roo = cite("gafta-roo");
+  const rule: Cite[] = group === "gcc" ? [...uea("1", "2", "3"), ...ccl("25")] : [...roo, ...ccl("25")];
+  const at = landIn(country);
+  const proofs: OriginProof[] = [];
+  // the certificate, in the agreement's form
+  proofs.push({ key: "form", cite: group === "gcc" ? [...uea("3.2"), ...ccl("25")] : [...roo, ...ccl("25")],
+    need: group === "gcc" ? b("A GCC certificate of origin, authenticated by the producing State's competent government agency", "شهادة منشأ خليجية مصدقة من الجهة الحكومية المختصة في الدولة المنتجة")
+      : b("An Arab certificate of origin under GAFTA's rules of origin", "شهادة منشأ عربية وفق قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى"),
+    ...(!coo ? { state: "missing" as const }
+      : coo.form !== group ? { state: "fails" as const, detail: b(`${coo.number} is ${coo.form === "gcc" ? "a GCC certificate" : coo.form === "arab" ? "an Arab certificate" : "a general certificate of origin"}`, `${coo.number} ${coo.form === "gcc" ? "شهادة خليجية" : coo.form === "arab" ? "شهادة عربية" : "شهادة منشأ عامة"}`) }
+        : { state: "ok" as const, detail: b(`${coo.number}${coo.issuingBody ? `, ${coo.issuingBody.en}` : ""}`, `${coo.number}${coo.issuingBody ? `، ${coo.issuingBody.ar}` : ""}`) }) });
+  // issued in the State the goods are of
+  if (coo) proofs.push({ key: "issued", cite: group === "gcc" ? uea("3.2") : roo,
+    need: b(`Issued in ${at.en}, the State the goods are of`, `صادرة في ${land(country).ar}، الدولة التي منها البضاعة`),
+    ...(!coo.issuedIn ? { state: "open" as const, detail: b("The certificate's place of issue isn't on Sila", "مكان إصدار الشهادة غير مسجل في صلة") }
+      : coo.issuedIn !== country ? { state: "fails" as const, detail: b(`Issued in ${landIn(coo.issuedIn).en}`, `صادرة في ${land(coo.issuedIn).ar}`) }
+        : { state: "ok" as const, detail: land(country) }) });
+  // produced there: the producer it names, a plant in that State
+  if (coo) proofs.push({ key: "producer", cite: group === "gcc" ? uea("3.1") : roo,
+    need: b(`Names the producer, a plant in ${at.en}`, `تذكر المنتِج، مصنعاً في ${land(country).ar}`),
+    ...(!producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
+      : producer.country && producer.country !== country ? { state: "fails" as const, detail: b(`${producer.short.en} is a company in ${landIn(producer.country).en}`, `${producer.short.ar} شركة في ${land(producer.country).ar}`) }
+        : { state: "ok" as const, detail: producer.short }) });
+  // that the producer makes goods: its registration says so
+  if (coo && producer && (!producer.country || producer.country === country)) proofs.push({ key: "maker", cite: group === "gcc" ? uea("3.1") : roo,
+    need: b("The producer is registered to manufacture, not only to trade", "المنتِج مسجّل للتصنيع، لا للتجارة فقط"),
+    ...(producer.activity === "maker" ? { state: "ok" as const, detail: b(`${producer.short.en}: registered to make goods`, `${producer.short.ar}: مسجّلة للتصنيع`) }
+      : producer.activity === "trader" ? { state: "fails" as const, detail: b(`${producer.short.en} is registered to trade goods`, `${producer.short.ar} مسجّلة للتجارة`) }
+        : producer.verified === "verified" ? { state: "open" as const, detail: b(`${producer.short.en}'s registry extract doesn't state its activity`, `مستخرج سجل ${producer.short.ar} لا يذكر نشاطها`) }
+          : { state: "missing" as const, detail: b(`${producer.short.en}'s registry extract isn't on Sila`, `مستخرج سجل ${producer.short.ar} ليس في صلة`) }) });
+  // not out of a free zone
+  if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
+    need: b("Not out of a free zone (goods from one count as foreign goods)", "لم تخرج من منطقة حرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
+    ...(zone ? { state: "fails" as const, detail: b(`${(producer?.freeZone ? producer : exp)?.short.en ?? "The seller"} is in the ${zone.en}`, `${(producer?.freeZone ? producer : exp)?.short.ar ?? "البائع"} في ${zone.ar}`) }
+      : exp?.freeZone && producer ? { state: "open" as const, detail: b(`${exp.short.en} sells them from the ${exp.freeZone.en}: they must ship straight from ${producer.short.en}'s plant`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: يجب شحنها مباشرة من مصنع ${producer.short.ar}`) }
+        : { state: "ok" as const }) });
+  const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));
+  const said = (p: OriginProof): Bi => (p.detail ? b(`${lowerFirst(p.need.en)}: ${p.detail.en}`, `${p.need.ar}: ${p.detail.ar}`) : p.need);
+  return { country, group, lines, goods, stake, producer, proofs, rule,
+    problems: bad.map(said), cautions: unsure.map(said),
+    state: !coo ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
+}
+
+/**
+ * The claim in a line, from its parts: the goods and where they're of, the rule, what isn't shown and why (for a list of
+ * findings; the origin card shows each proof).
+ */
+export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
+  const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
+  const what = b(`${names.map((x) => lowerFirst(x.en)).join(", ")}${more ? ` and ${more} more` : ""}`, `${names.map((x) => x.ar).join("، ")}${more ? ` و${more} أخرى` : ""}`);
+  const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods under GAFTA", "سلع عربية ضمن منطقة التجارة الحرة العربية");
+  const open = c.proofs.filter((p) => p.state !== "ok");
+  const head = b(`Duty-free as ${as.en}: ${what.en}, of ${landIn(c.country).en}`, `إعفاء من الرسوم بوصفها ${as.ar}: ${what.ar}، منشؤها ${land(c.country).ar}`);
+  if (!open.length) return head;
+  const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
+  const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${lowerFirst(p.detail.en)})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
+  return b(`${head.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${head.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
 }
 
 /** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
@@ -683,13 +724,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
   // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
   // certificate never sent back for it
-  if (claim?.state === "fail" || claim?.state === "warn") {
-    const fail = claim.state === "fail", p = fail ? claim.problems : claim.cautions;
-    const of = joinBi(claim.lines.map((l) => l.origin).filter((x, i, a) => a.indexOf(x) === i).map(landIn)).en;
-    return { key: "origin", label, state: "warn", docs: [coo.id],
-      detail: fail ? b(`Duty-free entry is claimed for goods of ${of}, but ${joinClauses(p).en}`, `يُطلب الإعفاء من الرسوم لبضائع منشؤها ${where.ar}، لكن ${joinClauses(p).ar}`)
-        : b(`Duty-free entry is claimed for goods of ${of}; ${joinClauses(p).en}`, `يُطلب الإعفاء من الرسوم لبضائع منشؤها ${where.ar}؛ ${joinClauses(p).ar}`) };
-  }
+  if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label, state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
   const via = s.origin.from && s.origin.from !== s.origin.country ? b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
   const free = claim?.producer ? b(`; produced by ${claim.producer.short.en}, duty-free`, `؛ من إنتاج ${claim.producer.short.ar}، معفاة من الرسوم`) : b("", "");
