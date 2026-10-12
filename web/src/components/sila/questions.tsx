@@ -4,7 +4,8 @@ import { Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { askQuestion, replyQuestion } from "@/lib/sila/store";
+import { answerQuestion, askQuestion, replyQuestion } from "@/lib/sila/store";
+import { isOpen } from "@/lib/sila/engine";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -31,6 +32,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
   const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
+  // a document asked for is the importer's side to give, or to answer another way (an inspection in Kuwait): the answer
+  // settles the request, and the one who asked decides what follows
+  const answer = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; answerQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
 
   return (
     <Card id="questions">
@@ -70,6 +74,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                   <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
                     placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّ، أو أرسل المستند من القائمة") : tx("Your answer", "إجابتك")} className={cx(field, "py-2")} />
                   <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}</button>
+                  {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
+                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجب دونه")}</button>
+                  )}
                 </form>
               )}
             </li>

@@ -501,7 +501,11 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
     createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,
   };
+  // the demo's files asked for every optional document their goods would take
+  s.asked = st.rules.filter((r) => r.optional).map((r) => r.id);
   s.checklist = buildChecklist(s, st.rules);
+  s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r));
+  if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
   addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
   // the broker appointment fills itself (the company's papers are its account's, not the file's)

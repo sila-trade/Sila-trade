@@ -37,6 +37,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Ningbo Ocean Link Logistics"); await col.fill("#fwd-email", "ops@oceanlink.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+  // the inspection report KUCAS clears the goods on is good to add, not required: the importer asks the supplier for it too
+  { const tick = col.getByRole("checkbox", { name: /Technical inspection report/ });
+    if (!(await tick.isVisible().catch(() => false))) await col.getByRole("button", { name: /^Show$/ }).click().catch(() => {});
+    await tick.check(); }
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   await t.setDates(col, day(0), day(14));

@@ -9,7 +9,7 @@ import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs } from "@/lib/i18n";
 import { BILL_KINDS, countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
+import { buildChecklist, goodsOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -71,6 +71,8 @@ type Form = {
   /** by sea, the bill of lading the buyer and seller agreed on: chosen, never assumed */
   bill?: BlKind | "";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
+  /** the optional documents (their rules' ids) to ask the supplier for too */
+  asked?: string[];
   /** the Incoterm's named place, when the proforma names it (UN/LOCODE); otherwise it comes from the invoice */
   place: PickedPlace | null;
   // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later
@@ -189,12 +191,15 @@ function Wizard() {
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
-    customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
+    customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id, asked: f.asked ?? [],
   };
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
   const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
   const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => !i.layer || known[i.layer]);
+  // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too
+  const optional = rulesAt(st, post).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
+  const asking = (id: string) => (f.asked ?? []).includes(id);
   // the shipping agent isn't known when the file opens: its documents name the role, not a company
   const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
   const sections: { key: Layer; title: string; empty?: string }[] = [
@@ -248,6 +253,7 @@ function Wizard() {
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
+      ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
     });
     if (!id) return;
     clearDraft(me.org.id);
@@ -583,8 +589,9 @@ function Wizard() {
             <div className={cx(!needs && "max-xl:hidden")}>
             {/* grouped by why each document is needed, so each answer shows what it changes */}
             {sections.map((sec) => {
-              const items = checklist.filter((i) => i.layer === sec.key);
-              if (!items.length && !sec.empty) return null;
+              const items = checklist.filter((i) => i.layer === sec.key && !optional.some((r) => r.id === i.rule));
+              const extras = optional.filter((r) => r.layer === sec.key);
+              if (!items.length && !extras.length && !sec.empty) return null;
               return (
                 <div key={sec.key}>
                   <div className="border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{sec.title}</div>
@@ -598,6 +605,13 @@ function Wizard() {
                       ))}
                     </ul>
                   ) : <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p>}
+                  {extras.map((r) => (
+                    <label key={r.id} className="flex cursor-pointer items-start gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
+                      <input type="checkbox" checked={asking(r.id)} onChange={(e) => set({ asked: e.target.checked ? [...(f.asked ?? []), r.id] : (f.asked ?? []).filter((x) => x !== r.id) })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
+                      <span className="min-w-0"><span className="block font-medium">{L(r.label ?? DOC[r.type].name)}</span>
+                        <span className="block text-[12px] text-muted">{tx("Good to add, not required.", "يُستحسن إضافته، وليس مطلوباً.")} {L(r.optional!)}</span></span>
+                    </label>
+                  ))}
                 </div>
               );
             })}

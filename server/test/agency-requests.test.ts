@@ -2,15 +2,17 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
 import { stepsOf } from "@core/process";
-import { ruleProblems, stakesOf } from "@core/agency";
-import { resetEnv, setEnv } from "@core/env";
+import { lawRequires } from "@core/agency";
+import { goodToAdd } from "@core/engine";
+import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// An agency asks for documents again: all at once, onto the checklist of whoever owes each one. The importer and its
-// broker hear once, the supplier once with its own, each named in full; the file's history says what was asked of whom;
-// the request sits with the documents, and words about it don't settle it: the document does.
+// An agency asks for documents again: all at once, to the importer, who decides how to answer (the supplier's document,
+// or another way: an inspection in Kuwait). The importer and its broker hear once, with the agency named in full; the
+// supplier hears only when the importer passes it on, once for all of it. The request sits with the documents, a reply
+// in words doesn't settle it, and the importer's answer without the document does.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, supplier = { org: "ningbo", person: "p-chen" };
@@ -36,28 +38,46 @@ function sentIn() {
 }
 
 describe("documents an agency asks for again", () => {
-  it("go onto the supplier's checklist at once, and each party hears once", () => {
+  it("go to the importer, who decides; the importer and its broker hear once, the supplier nothing yet", () => {
     const id = sentIn();
     const notices = st.notices.length, mails = st.mails.length;
     COMMANDS.askDocuments(st, pafn(), id, ASKS);
     const asked = file(id).checklist.filter((i) => i.question);
-    expect(asked.map((i) => [i.type, i.owner, i.label.en])).toEqual([["PL", "ningbo", "Amended packing list"], ["HEALTH", "ningbo", "Replacement health certificate"]]);
+    expect(asked.map((i) => [i.type, i.owner, i.from, i.label.en])).toEqual([["PL", "gulf", "ningbo", "Amended packing list"], ["HEALTH", "gulf", "ningbo", "Replacement health certificate"]]);
     const fresh = st.notices.slice(0, st.notices.length - notices);
-    // the importer is told too, not only its broker, with the agency named in full
     for (const org of ["gulf", "mirqab"]) {
       const theirs = fresh.filter((n) => n.org === org);
       expect(theirs).toHaveLength(1);
       expect(theirs[0].title.en).toBe("Public Authority for Food and Nutrition asks for 2 documents");
       expect(theirs[0].body.en).toMatch(/Amended packing list: No batch number/);
+      expect(theirs[0].body.en).toMatch(/ask Ningbo .* for them, or reply instead/);
     }
-    // the supplier gets one e-mail for both
+    // nothing to the supplier until the importer passes it on
+    expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo")).toHaveLength(0);
+    const said = file(id).events.map((e) => e.action.en);
+    expect(said.some((x) => /^PAFN asked Gulf .+ for amended packing list: No batch number/.test(x))).toBe(true);
+  });
+
+  it("passed on by the importer, reach the supplier in one e-mail with what was asked and by whom", () => {
+    const id = sentIn();
+    COMMANDS.askDocuments(st, pafn(), id, ASKS);
+    const keys = file(id).checklist.filter((i) => i.question).map((i) => i.key);
+    // the supplier can't send them before the importer asks it to
+    expect(() => COMMANDS.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" })).toThrow();
+    // only the importer's side passes it on
+    expect(() => COMMANDS.passOn(st, supplier, id, keys)).toThrow();
+    const mails = st.mails.length;
+    COMMANDS.passOn(st, imp, id, keys);
+    expect(file(id).checklist.filter((i) => i.question).map((i) => [i.owner, i.from])).toEqual([["ningbo", undefined], ["ningbo", undefined]]);
     const toSupplier = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo");
     expect(toSupplier).toHaveLength(1);
-    expect(toSupplier[0].lines?.map((l) => l.en)).toEqual([expect.stringMatching(/^Amended packing list: /), expect.stringMatching(/^Replacement health certificate: /)]);
-    // the history says what was asked, of whom
-    const said = file(id).events.map((e) => e.action.en);
-    expect(said.some((x) => /^PAFN asked .+ for amended packing list: No batch number/.test(x))).toBe(true);
-    expect(said.some((x) => /^PAFN asked .+ for replacement health certificate/.test(x))).toBe(true);
+    expect(toSupplier[0].body?.en).toMatch(/^Asked by the Public Authority for Food and Nutrition, before /);
+    expect(toSupplier[0].lines?.map((l) => l.en)).toEqual([expect.stringMatching(/^Amended packing list: No batch number/), expect.stringMatching(/^Replacement health certificate: /)]);
+    expect(st.requests.find((r) => r.shipment === id && r.to === "ningbo" && r.state === "open")?.keys).toEqual(expect.arrayContaining(keys));
+    // and once passed on, it isn't passed on again
+    expect(() => COMMANDS.passOn(st, imp, id, keys)).toThrow();
+    COMMANDS.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" });
+    expect(isOpen(file(id).checklist.find((i) => i.key === keys[0])!)).toBe(false);
   });
 
   it("sit with the supplier's documents, not with the declaration", () => {
@@ -70,16 +90,16 @@ describe("documents an agency asks for again", () => {
     expect(steps.find((x) => x.key === "declaration")!.items.some((i) => i.question)).toBe(false);
   });
 
-  it("are settled by the document, not by a reply in words", () => {
+  it("a reply in words keeps it open; the importer's answer without the document settles it", () => {
     const id = sentIn();
     COMMANDS.askDocuments(st, pafn(), id, ASKS.slice(0, 1));
     const q = file(id).customs.questions.at(-1)!;
-    COMMANDS.replyQuestion(st, broker, id, q.id, { en: "The supplier is sending it today", ar: "يرسله المورد اليوم" });
+    COMMANDS.replyQuestion(st, broker, id, q.id, { en: "Checking with the supplier", ar: "نتحقق مع المورد" });
     expect(file(id).customs.questions.at(-1)!.state).toBe("open");
-    const it = file(id).checklist.find((i) => i.question === q.id)!;
-    expect(isOpen(it)).toBe(true);
-    COMMANDS.submitDocument(st, supplier, id, it.key, { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" });
-    expect(isOpen(file(id).checklist.find((i) => i.question === q.id)!)).toBe(false);
+    expect(isOpen(file(id).checklist.find((i) => i.question === q.id)!)).toBe(true);
+    COMMANDS.answerQuestion(st, imp, id, q.id, { en: "We'll have the goods inspected on arrival", ar: "سنعرض البضاعة للفحص عند الوصول" });
+    expect(file(id).customs.questions.at(-1)!.state).toBe("answered");
+    expect(file(id).checklist.some((i) => i.question === q.id)).toBe(false);
   });
 
   it("a question in words is still answered in words", () => {
@@ -92,38 +112,49 @@ describe("documents an agency asks for again", () => {
   });
 });
 
-describe("what is at stake, said before anyone asks", () => {
-  it("each document says what the food rules want of it and what follows, citing the article", () => {
+describe("what the law asks a document to state", () => {
+  it("food on the file: each food line of the packing list needs its batch and expiry, the health certificate its reference", () => {
     const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string;
-    const [pl] = stakesOf(st, file(id), "PL");
-    expect(pl).toMatchObject({ org: "pafn" });
-    expect(pl.text.en).toMatch(/batch number and expiry date.*can seize the consignment until it is put right/);
-    expect(pl.cite.map((c) => c.art)).toEqual(expect.arrayContaining(["15", "54"]));
-    expect(stakesOf(st, file(id), "HEALTH")[0].text.en).toMatch(/reference number or QR code/);
-    // no rule of the agencies on the invoice
-    expect(stakesOf(st, file(id), "INV")).toEqual([]);
+    const lines = [{ desc: { en: "Rice", ar: "أرز" }, hs: "100630000000", qty: 1, unit: "kg", unitPrice: 1, value: 1, netKg: 1, grossKg: 1, packages: 1, origin: "IN" }];
+    const pl = lawRequires(st, file(id), "PL", { lines });
+    expect(pl.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
+    expect(pl[0].why.en).toMatch(/Resolution 6\/2023 .* Art\. 15/);
+    expect(lawRequires(st, file(id), "HEALTH", {}).map((f) => f.key)).toEqual(["verifyRef"]);
+    // nothing on the invoice, and a line that isn't food asks nothing
+    expect(lawRequires(st, file(id), "INV", { lines })).toEqual([]);
+    expect(lawRequires(st, file(id), "PL", { lines: [{ ...lines[0], hs: "940542000000" }] })).toEqual([]);
   });
 
-  it("the rules read what the sender is entering, before it signs", () => {
-    // the documents as sent, with nothing made up for them
-    setEnv({ fabricate: false });
-    const id = sentIn();
-    const s = file(id);
-    expect(ruleProblems(st, s, "PL").map((p) => p.check.key)).toEqual(["pl"]);
-    const sent = Object.values(st.docs).find((d) => d.number === "PL-1")!;
-    const draft = { ...sent, id: "draft", lines: (sent.lines ?? s.lines).map((l) => ({ ...l, batch: "B-1", expires: "2027-10-01T00:00:00.000Z" })) };
-    expect(ruleProblems(st, s, "PL", draft)).toEqual([]);
-    expect(ruleProblems(st, s, "HEALTH").map((p) => p.check.key)).toContain("hc-verify");
-    // a certificate half filled in, no date yet: the rules read what is there and don't trip on what isn't
-    const half = { id: "draft", type: "HEALTH", number: "HC-2", date: "", ter: undefined } as unknown as typeof sent;
-    expect(() => ruleProblems(st, s, "HEALTH", half)).not.toThrow();
+  it("goods that aren't food: nothing of the food rules", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...RICE, codes: ["940542000000"], share: true, broker: "mirqab" }) as string;
+    expect(lawRequires(st, file(id), "PL", { lines: [] })).toEqual([]);
+  });
+});
+
+describe("a document good to add, not required", () => {
+  const LAMPS = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", codes: ["940542000000"], share: true, broker: "mirqab", payment: "open" as const, billKind: "paper" as const };
+
+  it("the inspection report stays off the file unless the importer asks for it", () => {
+    const id = COMMANDS.createShipment(st, imp, LAMPS) as string;
+    expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(false);
+    expect(goodToAdd(st, file(id)).map((r) => r.id)).toEqual(["G-KTIR"]);
+    expect(goodToAdd(st, file(id))[0].optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
   });
 
-  it("goods under PAI's scheme: without an inspection report, PAI inspects at the port", () => {
-    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB",
-      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper" }) as string;
-    const [ktir] = stakesOf(st, file(id), "KTIR");
-    expect(ktir).toMatchObject({ org: "pai" });
-    expect(ktir.text.en).toMatch(/PAI inspects the goods at the port instead/);
+  it("asked for later, it goes on the file and to the supplier", () => {
+    const id = COMMANDS.createShipment(st, imp, LAMPS) as string;
+    expect(() => COMMANDS.askOptional(st, supplier, id, "G-KTIR")).toThrow();
+    const mails = st.mails.length;
+    COMMANDS.askOptional(st, imp, id, "G-KTIR");
+    expect(file(id).checklist.find((i) => i.type === "KTIR")?.owner).toBe("ningbo");
+    expect(goodToAdd(st, file(id))).toEqual([]);
+    expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo")).toHaveLength(1);
+    expect(() => COMMANDS.askOptional(st, imp, id, "G-KTIR")).toThrow();
+  });
+
+  it("asked for as the file opens, it's on the checklist from the start; a required document can't be 'asked' away", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...LAMPS, asked: ["G-KTIR", "B-INV"] }) as string;
+    expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(true);
+    expect(file(id).asked).toEqual(["G-KTIR"]);
   });
 });

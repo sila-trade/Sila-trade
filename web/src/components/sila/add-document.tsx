@@ -17,7 +17,8 @@ import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
-import { entryOut, entryProblem, startEntry } from "./entry";
+import { entryOut, entryProblem, lawMissing, startEntry } from "./entry";
+import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
 import { lowerFirst } from "@/lib/i18n";
 
@@ -59,7 +60,9 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
   // a new version has no list to go back to
   const back = replace ? close : reset;
   const heading = "text-[13px] font-semibold text-fg";
-  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx) : null) : null;
+  // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
+  const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : null) : null;
 
   return (
     <>
@@ -132,7 +135,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (
-              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} (مثال)`)}</span>

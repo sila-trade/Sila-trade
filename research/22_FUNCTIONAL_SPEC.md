@@ -54,7 +54,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration, 
 | Bill of lading | Prepared, checked by the shipper and issued in Sila | draft, checking, changes, approved, issued; amendment |
 | eBL | Title record of an electronic bill of lading | active, surrendered, paper; holder; endorsement chain |
 | Customs side | Sharing, review before arrival, questions, views | shared; reviewed |
-| Question | From customs or an agency: in words, answered in words; about a document, a checklist item for whoever owes it (an amended invoice or packing list, a replacement certificate), answered by the document, not by words | open, answered |
+| Question | From customs or an agency: in words, answered in words; about a document, a checklist item with the importer (an amended invoice or packing list, a replacement certificate), which it passes on to the issuer or answers without the document; a reply in the conversation keeps it open | open, answered |
 | Agency side | An agency's work on a file: checked, plan, expected day, warehouse request, outcome | each recorded with the agency's reference |
 | Measure | An agency's precautionary measure on a product, by country or company | in force, lifted |
 | Uncertain read | A field read with low confidence, for the uploader to confirm | open, confirmed, corrected |
@@ -96,6 +96,9 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Add a document from the library | Anyone on the file | | Document added; checks run |
 | Name its forwarder | The supplier, under C and D terms (it books the transport) | No forwarder yet; transport document still to send | The forwarder gets its own link and owes the transport document; the importer is told. Under E and F terms the importer names its forwarder when opening the file |
 | Remind a party | Importer's side | Items open | One open request per party, added to; e-mail or notice |
+| Pass on what customs or an agency asked for | Importer's side | A request still with it, naming who issues the document | The issuer owes it (its open request added to); one e-mail with what was asked, by whom in full, and why; the history says who asked whom |
+| Answer a request without the document | Importer's side | Request open | Answered with its words (an inspection in Kuwait instead); the item leaves the checklist; the asker told, and decides in its own system |
+| Ask for a document good to add | Importer's side | It applies to the goods; not asked yet | On the checklist and the issuer's request, with what it is for |
 | Send back a document | The importer, or the broker once it is released to it | Document submitted | Needs correction with the reason; owner told |
 | Move dates | Anyone on the file | Until released | Due dates move; everyone told |
 | Correct details, cancel | Importer, or the broker who opened it | Until the declaration is approved | Goods, payment, supplier or forwarder (while they've sent nothing), broker, type of goods (checklist rebuilt); cancel closes links |
@@ -145,7 +148,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 |---|---|---|---|
 | Open a shared file | An officer at the file's post, or the pre-arrival desk | Shared | View in the access log the trader sees |
 | Mark reviewed before arrival | Same | Not yet reviewed | Reviewed; parties told |
-| Ask a question, or ask for documents again (all at once) | Same, or an agency for its files | Shared | One checklist item per document for whoever owes it (the exporter for its export declaration), in the step of the document it replaces; the history names what was asked of whom; the importer and its broker are told once, each party that owes one once with its own, the asker named in full |
+| Ask a question, or ask for documents again (all at once) | Same, or an agency for its files | Shared | One checklist item per document, with the importer to decide (its broker's own document stays the broker's), naming who issues it; in the step of the document it replaces; the history names what was asked; the importer and its broker are told once, the asker named in full. The supplier hears only once the importer passes it on |
 | Post settings: notice, rules; sign the rules | Head of the post | Baseline rules can't be turned off | Rules for new files at the post |
 | Shift-start e-mail | Any officer, for themselves | | Counts and a link only |
 
@@ -208,7 +211,7 @@ Failed checks; the supplier's verification (suspended, on hold, pending); value 
 
 PAFN (Resolution 6/2023): batches and expiry on the packing list, the health certificate covering them and verifiable, issued after production and before shipping, halal where needed, shelf life on arrival, precautionary measures; the risk by type, first import and the supplier's record. PAI (KUCAS): inspection report from an approved body, covering this consignment, technical evaluation valid, inspected before shipping; the product class (20).
 
-The same rules are said to the trade side before anything is sent: under each document what it must show and what follows if it doesn't (grounds to seize under Art. 54; PAI's inspection at the port without an approved report; no market for List 2 goods without a G-mark; the duty a duty-free origin saves), on the sender's form as it is filled in, and on a document already in as a flag ("To note"). Before an agency plans, the importer's side sees what its rules call for on arrival. Flags only: the agency decides in its own system.
+No warnings in advance. What the law requires a document to state is a required field on its form, starred, and red with the reason and the article while it is empty; the form doesn't sign without it (food on the file: each food line's batch and expiry on the packing list, Art. 15; the health certificate's reference to verify it, Art. 19). What helps without being required is marked "good to add" with what it is for (the batches a health certificate covers). A document no rule requires is never on the checklist unless the importer asks for it: KUCAS takes regulated goods either on an approved inspection report or through PAI's own inspection at the port, so the inspection report shows as good to add (at opening, and on the Documents tab) with what it gets the importer, and without it PAI's plan is the local route.
 
 ## 7. What the prototype simulates
 

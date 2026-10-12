@@ -2,11 +2,11 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN } from "../i18n";
-import { DAY, docOf, isDeclared, landIn, originClaim, RELEASED_BY } from "./engine";
+import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { type Cite, cite, citeText } from "./law";
 import { dotted, lineOf } from "./tariff";
-import type { AgencyPath, AgencySide, ChecklistItem, Doc, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
+import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -68,8 +68,6 @@ export const approvedBody = (issuer?: string) => {
 
 /** The goods lines as the invoice gives them, or the file's own until it arrives. */
 const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "INV")?.lines ?? s.lines;
-/** The file's document of that type, or the one being entered in its place (a sender's form, before it signs). */
-const docIn = (st: Pick<State, "docs">, s: Shipment, type: DocType, draft?: Doc) => (draft?.type === type ? draft : docOf(st, s, type));
 const hs6 = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
 /** A sentence carried into another, its first word lower-cased: never a number or a code ("BV-ES-26-1187 was used"). */
 const lc = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
@@ -218,8 +216,8 @@ const ks = (...sec: string[]) => cite("kucas-guidelines", ...sec);
 const by = (cs: Cite[]) => ({ cite: cs, rule: citeText(cs) });
 const waiting = (d: Bi): Bi => b(`Waiting for the ${d.en.toLowerCase()}`, `بانتظار ${d.ar}`);
 
-function pafnChecks(st: State, s: Shipment, draft?: Doc): AgencyCheck[] {
-  const pl = docIn(st, s, "PL", draft), hc = docIn(st, s, "HEALTH", draft);
+function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
+  const pl = docOf(st, s, "PL"), hc = docOf(st, s, "HEALTH");
   // food lines by their HS codes; a packing list that gives no code for a line counts it as food when the file's goods are
   const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
   const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
@@ -256,7 +254,7 @@ function pafnChecks(st: State, s: Shipment, draft?: Doc): AgencyCheck[] {
           : { state: "pass" as const, detail: b(`Issued ${de(hc.date)}; produced by ${de(made)}; shipped ${de(s.etd)}`, `صدرت ${da(hc.date)}؛ الإنتاج حتى ${da(made)}؛ الشحن ${da(s.etd!)}`) }) });
   // meat, poultry and animal-origin ingredients: a halal certificate
   if (food.some((l) => /^(02|160[12]|0504|1501|1502|3503)/.test(l.hs.replace(/\D/g, "")))) {
-    const halal = docIn(st, s, "HALAL", draft);
+    const halal = docOf(st, s, "HALAL");
     out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت"),
       ...(halal ? { state: "pass" as const, detail: b(halal.number, halal.number) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
   }
@@ -279,8 +277,8 @@ function pafnChecks(st: State, s: Shipment, draft?: Doc): AgencyCheck[] {
   return out;
 }
 
-function paiChecks(st: State, s: Shipment, o: Org, draft?: Doc): AgencyCheck[] {
-  const r = docIn(st, s, "KTIR", draft);
+function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
+  const r = docOf(st, s, "KTIR");
   const lines = agencyLines(st, s, o);
   const out: AgencyCheck[] = [];
   const name = b("Technical inspection report", "تقرير الفحص الفني");
@@ -312,7 +310,7 @@ function paiChecks(st: State, s: Shipment, o: Org, draft?: Doc): AgencyCheck[] {
   // when the goods land (GSO BD-142004-01 Art. 20, Annex 4; KUCAS: List 2 goods bear the GCC mark)
   const list2 = lines.filter((l) => GMARK_LIST2.some((p) => l.hs.replace(/\D/g, "").startsWith(p)));
   if (list2.length) {
-    const g = docIn(st, s, "GTEC", draft);
+    const g = docOf(st, s, "GTEC");
     const certName = b("Gulf type-examination certificate", "شهادة فحص النوع الخليجية");
     const gModels = list2.map((l) => l.model).filter(Boolean) as string[];
     const gMissing = g?.covers?.models?.length ? gModels.filter((m) => !g.covers!.models!.includes(m)) : [];
@@ -329,12 +327,17 @@ function paiChecks(st: State, s: Shipment, o: Org, draft?: Doc): AgencyCheck[] {
       : r.inspectedAt && !s.etd ? { state: "pending" as const, detail: b(`Inspected ${de(r.inspectedAt)}; the shipping date isn't known yet`, `فُحصت ${da(r.inspectedAt)}؛ لم يُعرف موعد الشحن بعد`) }
       : r.inspectedAt && kwDay(r.inspectedAt) <= kwDay(s.etd!) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd!)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd!)}`) }
         : { state: "warn" as const, detail: b(r.inspectedAt ? `The goods were inspected on ${de(r.inspectedAt)}, after they shipped (${de(s.etd!)})` : "Gives no date the goods were inspected", r.inspectedAt ? `فُحصت البضاعة في ${da(r.inspectedAt)}، بعد شحنها (${da(s.etd!)})` : "لا يذكر تاريخ فحص البضاعة") }) });
-  return out;
+  // the report is the importer's choice (KUCAS takes the goods through the authority's own inspection without one): a
+  // file that didn't ask for it has nothing of it to check, and nothing to wait for
+  return !r && !reportAsked(s) ? out.filter((c) => c.doc !== "KTIR") : out;
 }
 
+/** The importer asked for an inspection report on this file. */
+const reportAsked = (s: Shipment) => s.checklist.some((i) => i.type === "KTIR");
+
 /** The agency's checks on a file's documents, before arrival. */
-export function agencyChecks(st: State, s: Shipment, o: Org, draft?: Doc): AgencyCheck[] {
-  return o.id === "pafn" ? pafnChecks(st, s, draft) : o.id === "pai" ? paiChecks(st, s, o, draft) : [];
+export function agencyChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
+  return o.id === "pafn" ? pafnChecks(st, s) : o.id === "pai" ? paiChecks(st, s, o) : [];
 }
 
 /** What the checks add up to: problems that would stop the goods on arrival, things still to come, the rest fine. */
@@ -342,52 +345,26 @@ export function checkSummary(checks: AgencyCheck[]) {
   return { fail: checks.filter((c) => c.state === "fail").length, warn: checks.filter((c) => c.state === "warn").length, pending: checks.filter((c) => c.state === "pending").length, total: checks.length };
 }
 
-// ------------------------------------------------------------------ what is at stake, said before anyone acts
+// ------------------------------------------------------------------ what the law asks a document to state
 
 /**
- * What a document must show under a body's rules on this file, and what follows if it doesn't: said on the checklist
- * before it is sent, so the sender, the importer and its broker know what is at stake. Fixed rules on the goods and the
- * origin, each citing its article (research/21_AI_SCOPE.md); the body decides on the goods in its own system. `org`:
- * the agency, or customs for the duty a duty-free origin saves.
+ * The fields a document must state under the rules that apply to the goods on this file, as the sender fills it in:
+ * the form marks them required and won't sign without them, saying why. Fixed rules (research/21_AI_SCOPE.md). `key`
+ * is the form's (a goods line's as `lines.<i>.<field>`), every one that applies, filled or not.
  */
-export type Stake = { org: string; text: Bi; cite: Cite[] };
-export function stakesOf(st: State, s: Shipment, type: DocType): Stake[] {
-  const out: Stake[] = [];
-  for (const o of Object.values(st.orgs).filter((x) => x.kind === "agency" && !x.removed && forAgency(st, s, x))) {
-    const lines = agencyLines(st, s, o);
-    if (o.id === "pafn") {
-      if (type === "PL") out.push({ org: o.id, cite: art6("15", "54.1"),
-        text: b("Each food item needs its batch number and expiry date. Without them the Public Authority for Food and Nutrition (PAFN) can seize the consignment until it is put right.", "يلزم لكل صنف غذائي رقم تشغيلته وتاريخ انتهائه، ودونهما يجوز لهيئة الغذاء الحجز على الإرسالية حتى تُصحَّح.") });
-      if (type === "HEALTH") out.push({ org: o.id, cite: art6("19", "54.2", "54.3", "54.4", "54.5"),
-        text: b("It must cover the batches on the packing list, carry a reference number or QR code the issuing authority can confirm, and be dated after the goods were made and before they shipped. Otherwise the Public Authority for Food and Nutrition (PAFN) can seize the consignment until it is put right.", "يجب أن تشمل التشغيلات المذكورة في قائمة التعبئة، وأن تحمل رقماً مرجعياً أو رمز QR تؤكده الجهة المصدرة، وأن تكون مؤرخة بعد الإنتاج وقبل الشحن، وإلا جاز لهيئة الغذاء الحجز على الإرسالية حتى تُصحَّح.") });
-      if (type === "HALAL" && lines.some((l) => /^02/.test(hs6(l.hs)))) out.push({ org: o.id, cite: art6("23", "54.7"),
-        text: b("Meat, poultry and birds need their halal slaughter certificate. Without it the Public Authority for Food and Nutrition (PAFN) can seize the consignment.", "تلزم شهادة الذبح الحلال للحوم والدواجن والطيور، ودونها يجوز لهيئة الغذاء الحجز على الإرسالية.") });
-      else if (type === "HALAL" && lines.some((l) => /^160[12]/.test(hs6(l.hs)))) out.push({ org: o.id, cite: art6("26"),
-        text: b("Meat products need a halal certificate from an Islamic body Kuwait accredits before the Public Authority for Food and Nutrition (PAFN) releases them.", "تلزم منتجات اللحوم شهادة حلال من جهة إسلامية معتمدة في الكويت قبل أن تفرج عنها هيئة الغذاء.") });
-    }
-    if (o.id === "pai") {
-      if (type === "KTIR") out.push({ org: o.id, cite: ks("1", "3", "4"),
-        text: b("Without a report from an inspection body the Public Authority for Industry (PAI) approves, PAI inspects the goods at the port instead. A report that fails a check means a sample tested in PAI's laboratory; if the test takes more than 4 days, the goods can be released for now against the importer's undertaking not to dispose of them.", "دون تقرير من جهة فحص معتمدة لدى هيئة الصناعة، تفحص وحدة المطابقة بالهيئة البضاعة في المنفذ بدلاً منه. والتقرير الذي لا يجتاز الفحص يعني عينة تُختبر في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام جاز الإفراج المؤقت عن البضاعة بتعهد المستورد بعدم التصرف فيها.") });
-      if (type === "GTEC") out.push({ org: o.id, cite: cite("gso-lvd"),
-        text: b("It must be in force when the goods arrive and cover every model. Without it the goods can't be placed on the market in Kuwait.", "يجب أن تكون سارية عند وصول البضاعة وأن تشمل كل الطرازات، ودونها لا يجوز طرح البضاعة في السوق الكويتي.") });
-    }
+export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
+  const pafn = st.orgs.pafn;
+  if (!pafn || pafn.removed || !forAgency(st, s, pafn)) return [];
+  const out: { key: string; why: Bi }[] = [];
+  if (type === "PL") {
+    // each food item: by its code, or, where the list gives none, by the file's goods
+    const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
+    const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
+    const why = b("Required for food in Kuwait: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
+    (e.lines ?? []).forEach((l, i) => { if (l.hs ? isFood(l.hs) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
   }
-  // a duty-free origin rests on its certificate: without it, the duty at the tariff's rate
-  if (type === "COO") {
-    const c = originClaim(st, s);
-    if (c && c.stake > 0) out.push({ org: "kgac", cite: c.rule,
-      text: b(`Without it the goods pay duty at the tariff's rate instead of entering duty-free: about KWD ${c.stake.toLocaleString("en")} on this file.`, `دونها تُستوفى الرسوم بسعر التعرفة بدلاً من الإعفاء: نحو ${c.stake.toLocaleString("en")} د.ك في هذا الملف.`) });
-  }
+  if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
   return out;
-}
-
-/**
- * What the agencies' rules find in a document of that type on this file (or in the one being entered: a sender's
- * form, before it signs): the problems a corrected document can put right, each with the agency that applies the rule.
- */
-export function ruleProblems(st: State, s: Shipment, type: DocType, draft?: Doc): { org: string; check: AgencyCheck }[] {
-  return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o))
-    .flatMap((o) => agencyChecks(st, s, o, draft).filter((c) => c.doc === type && c.fixed !== false && (c.state === "fail" || c.state === "warn")).map((check) => ({ org: o.id, check })));
 }
 
 /**
@@ -492,6 +469,9 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const g = has("gmark");
     if (g && g.state !== "pass") return { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
       required: local, triggers: [{ text: b(`${g.label.en}: ${lc(g.detail.en)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always };
+    // no report on the file, and none asked for: the importer takes the goods through the local route
+    if (!reportAsked(s) && !docOf(st, s, "KTIR")) return { path: "inspection", set: true, basis: PLAN_RULES.pai[2].basis, cite: PLAN_RULES.pai[2].cite, required: local, always,
+      why: b("No inspection report from a PAI-approved body on the file: the local route applies", "لا تقرير فحص من جهة معتمدة لدى الهيئة في الملف: يُطبق المسار المحلي"), triggers: [] };
     // a report that fails a check decides it, whatever is still to check on it
     const bad = checks.find((c) => c.state === "fail");
     if (bad) return { path: "sample", set: true, why: b(`The inspection report doesn't stand: ${lc(bad.detail.en)}`, `تقرير الفحص لا يُعتد به: ${bad.detail.ar}`), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,

@@ -1,6 +1,6 @@
 import { forAgency } from "./agency";
 import { DOC_GROUPS, papersFor } from "./catalog";
-import { isClosed, partiesOf } from "./engine";
+import { isClosed, isOpen, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
@@ -134,6 +134,12 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
  * A question from customs or an agency is a conversation on the file: the importer and its broker answer it, and the
  * officer who asked (customs at the file's post, or that agency) replies.
  */
+/**
+ * What customs or an agency asks for goes to the importer, who decides how to answer it (the supplier's document, or
+ * another way, an inspection in Kuwait): the importer's side passes it on to whoever issues the document.
+ */
+export const canPassOn = (s: Shipment, a: Actor, it: ChecklistItem) =>
+  onImporterSide(s, a.org) && !!it.question && !!it.from && onImporterSide(s, it.owner) && isOpen(it) && !isClosed(s);
 export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: string }) =>
   !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencySees(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */

@@ -27,12 +27,12 @@ stage("breakers", async (k) => {
   ok(!!fanarId, "Al-Fanar is a client of the brokerage, from stage 1");
 
   // ---------------------------------------------------------------- the broker opens the file for its client
-  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers" });
+  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers", ask: ["Technical inspection report"] });
   const id = o.id; ctx.breakers = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!s0, "the client sees the file its broker opened");
-  ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the codes bring in the KUCAS inspection report; PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
+  ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the broker asked for the KUCAS inspection report its client wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier, verified from its link (an account is optional; it stays on the link)
   const sp = await k.page(f.supplier.email); sp.link = o.supTok;

@@ -1,7 +1,8 @@
 // Stage 2, a food import by sea on open account, with an eBL: Al-Sanabel's logistics coordinator opens a file for
 // basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (the
-// supplier from the checklist it gives, on record as the producer). The supplier sends its documents; the importer sends the health
-// certificate back once for its verification reference; PAFN asks for the residue analysis, checks the documents,
+// supplier from the checklist it gives, on record as the producer). The supplier sends its documents (the health
+// certificate's reference is required by law, so the form takes it); the importer sends the certificate back once for the
+// batches it covers, so PAFN can match it to the packing list; PAFN asks for the residue analysis, checks the documents,
 // and plans samples; the forwarder issues an eBL to order that the supplier endorses once paid and the importer
 // surrenders for the delivery order; customs reviews it before arrival; the licensed broker approves the declaration,
 // Sila's last step. Messages go both ways on the file and between the broker and its client.
@@ -61,19 +62,26 @@ stage("rice", async (k) => {
   await F.onLink(sp, supTok, "Packing list", await k.pdf("rice-packing.pdf", C.packing(f, { number: "SAA/PL/0418", date: D.pl })), F.packingFields(f, "SAA/PL/0418", D.pl), f.supplier.contact);
   await F.onLink(sp, supTok, "Certificate of origin", await k.pdf("rice-origin.pdf", C.origin(f, { number: "EIC/COO/KNL/26/55821", date: D.coo, chamber: "Export Inspection Council of India", issuedIn: "India" })),
     async (p) => { await p.fill("#e-number", "EIC/COO/KNL/26/55821"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "Export Inspection Council of India"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "IN"); await F.originLines(f)(p); }, f.supplier.contact);
-  // the health certificate, first without the code to verify it with the issuer
-  const hc = (verify) => C.certificate(f, { title: "Health certificate for export of food", number: "EIC/HC/KNL/26/10944", date: D.hc, issuer: "Export Inspection Council of India", issuerColor: "#1e5a3a",
+  // the health certificate: its code to verify it with the issuer is required, the batches it covers good to add; the
+  // first copy lists none
+  const batches = f.lines.map((l) => l.batch).join(", ");
+  const hc = (withBatches) => C.certificate(f, { title: "Health certificate for export of food", number: "EIC/HC/KNL/26/10944", date: D.hc, issuer: "Export Inspection Council of India", issuerColor: "#1e5a3a",
     lines: ["Ministry of Commerce and Industry, Government of India", "Export Inspection Agency, Kochi-Karnal"],
-    text: `The products described were produced, processed and stored under conditions that meet the food safety requirements of India and of the importing country, were found fit for human consumption and are free from pests.${verify ? ` Verify at eic.gov.in with code ${verify}.` : ""}`, extra: [["Latest production", f.lines[0].produced]] });
-  await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v1.pdf", hc(null)), async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#c-batches").count()) await p.fill("#c-batches", f.lines.map((l) => l.batch).join(", ")); }, f.supplier.contact)
-    .then(async () => { await sp.waitForTimeout(300); });
+    text: "The products described were produced, processed and stored under conditions that meet the food safety requirements of India and of the importing country, were found fit for human consumption and are free from pests. Verify at eic.gov.in with code EIC-HC-KNL-10944-7Q2.",
+    extra: [["Latest production", f.lines[0].produced], ...(withBatches ? [["Batches", batches]] : [])] });
+  await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v1.pdf", hc(false)), async (p) => {
+    await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p);
+    const form = await p.locator("[role=dialog]").last().innerText();
+    ok(/Required in Kuwait, to check the certificate with the authority that issued it/.test(form), "the certificate's code to verify it is required, with why");
+    if (await p.locator("#e-verifyRef").count()) await p.fill("#e-verifyRef", "EIC-HC-KNL-10944-7Q2");
+  }, f.supplier.contact).then(async () => { await sp.waitForTimeout(300); });
   await F.onLink(sp, supTok, "Phytosanitary certificate", await k.pdf("rice-phyto.pdf", C.certificate(f, { title: "Phytosanitary certificate", number: "PQ/MUM/26/77412", date: D.phyto, issuer: "Plant Quarantine Station, Mumbai", issuerColor: "#335c2e",
     lines: ["Directorate of Plant Protection, Quarantine and Storage", "Government of India"], text: "This is to certify that the plants or plant products described have been inspected and found free from quarantine pests, and conform with the phytosanitary requirements of the importing country." })),
     F.certFields("PQ/MUM/26/77412", "Plant Quarantine Station, Mumbai", day(60), D.phyto), f.supplier.contact);
   const sent = await until(col, (st) => ["INV", "PL", "COO", "HEALTH", "PHYTO"].every((t) => F.item(st, id, t)?.doc));
   ok(["INV", "PL", "COO", "HEALTH", "PHYTO"].every((t) => F.item(sent, id, t)?.doc), `the supplier's five documents are on the file (${["INV", "PL", "COO", "HEALTH", "PHYTO"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
 
-  // the importer reads the health certificate and sends it back: no code to verify it with the issuer
+  // the importer reads the health certificate and sends it back: it lists no batches to match the packing list
   await go(imp, `/trade/shipment/?id=${id}#documents`, 2000);
   await shot(imp, "rice-importer-documents");
   const done = imp.getByRole("button", { name: /^Done/ });
@@ -81,16 +89,16 @@ stage("rice", async (k) => {
   const back = imp.locator("li").filter({ hasText: "Health certificate" }).getByRole("button", { name: /Return for correction|Send back/ });
   if (await back.count()) {
     await back.first().click(); await imp.waitForTimeout(400);
-    await imp.locator("[role=dialog] textarea").fill("The certificate has no EIC verification code: PAFN verifies every health certificate with the issuer. Please send the copy with the code.");
+    await imp.locator("[role=dialog] textarea").fill("The certificate lists no batches: PAFN matches the certificate to the packing list. Please send the copy that lists them.");
     await imp.getByRole("button", { name: "Send back" }).click(); await imp.waitForTimeout(800);
     const r = await until(col, (st) => F.item(st, id, "HEALTH")?.state === "needs_correction");
     ok(F.item(r, id, "HEALTH")?.state === "needs_correction", "the importer sends the health certificate back, with the reason");
     const m = await mail(f.supplier.email, /correct|back|Health/i);
     ok(!!m, `the supplier is e-mailed (${m?.subject ?? "no mail"})`);
-    await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v2.pdf", hc("EIC-HC-KNL-10944-7Q2")),
-      async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#e-verifyRef").count()) await p.fill("#e-verifyRef", "EIC-HC-KNL-10944-7Q2"); if (await p.locator("#e-produced").count()) await p.fill("#e-produced", f.lines[0].produced); if (await p.locator("#c-batches").count()) await p.fill("#c-batches", f.lines.map((l) => l.batch).join(", ")); }, f.supplier.contact);
+    await F.onLink(sp, supTok, "Health certificate", await k.pdf("rice-health-v2.pdf", hc(true)),
+      async (p) => { await F.certFields("EIC/HC/KNL/26/10944", "Export Inspection Council of India", day(120), D.hc)(p); if (await p.locator("#e-verifyRef").count()) await p.fill("#e-verifyRef", "EIC-HC-KNL-10944-7Q2"); if (await p.locator("#e-produced").count()) await p.fill("#e-produced", f.lines[0].produced); if (await p.locator("#c-batches").count()) await p.fill("#c-batches", batches); }, f.supplier.contact);
     const fixed = await until(col, (st) => F.item(st, id, "HEALTH")?.state === "checked");
-    ok(F.item(fixed, id, "HEALTH")?.state === "checked", "the supplier sends the certificate with the code; it is checked");
+    ok(F.item(fixed, id, "HEALTH")?.state === "checked", "the supplier sends the certificate listing the batches; it is checked");
   } else ok(false, `the importer has no way to send the health certificate back: ${await seen(imp)}`);
 
   // ---------------------------------------------------------------- what came in, released to the broker, customs and PAFN
@@ -108,25 +116,19 @@ stage("rice", async (k) => {
   const q = pafn.locator("main textarea").first();
   if (await q.count()) {
     await q.fill("Please send the laboratory analysis for batch SAA-2609-B14: aflatoxin B1 and total, and pesticide residues.");
-    const about = pafn.getByLabel("About");
-    if (await about.count()) await about.selectOption({ label: "Certificate of analysis" }).catch(() => {});
     await pafn.getByRole("button", { name: "Send", exact: true }).last().click(); await pafn.waitForTimeout(1200);
     const asked = await until(col, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)));
-    ok((F.fileOf(asked, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)), "PAFN asks for the residue analysis on the file");
+    ok((F.fileOf(asked, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)), "PAFN asks for the residue analysis on the file, in words, to the importer and its broker");
   } else ok(false, `PAFN has no way to ask a question: ${await seen(pafn)}`);
-  const labItem = F.fileOf(await k.state(col), id)?.checklist.find((i) => i.type === "COA");
-  ok(!!labItem && labItem.owner === o.sup?.id, `the question is an item on the file for the exporter, who owes the analysis (${labItem?.type} for ${labItem?.owner === o.sup?.id ? "the supplier" : labItem?.owner})`);
-  if (labItem) {
-    const lab = C.certificate(f, { title: "Certificate of analysis", number: "TUV-IN-26-AF-30915", date: day(-3), issuer: "Interfield Laboratories, Kochi", issuerColor: "#4b3c8f",
-      lines: ["NABL accredited, ISO/IEC 17025 (TC-5219)"], text: "Aflatoxin B1: 0.6 µg/kg (limit 2). Total aflatoxins: 1.1 µg/kg (limit 4). Pesticide residues (LC-MS/MS, 210 compounds): none above 0.01 mg/kg. The sample complies.",
-      table: { cols: [["Test", "l"], ["Method", "l"], ["Result", "r"], ["Limit", "r"]], rows: [["Aflatoxin B1", "AOAC 991.31", "0.6 µg/kg", "2 µg/kg"], ["Total aflatoxins", "AOAC 991.31", "1.1 µg/kg", "4 µg/kg"], ["Pesticide residues", "LC-MS/MS", "< 0.01 mg/kg", "MRL"]] } });
-    const ownerIsSupplier = labItem.owner === o.sup?.id;
-    if (ownerIsSupplier) await F.onLink(sp, supTok, "Certificate of analysis", await k.pdf("rice-lab.pdf", lab), F.certFields("TUV-IN-26-AF-30915", "Interfield Laboratories, Kochi", day(90), day(-3)), f.supplier.contact);
-    else await F.onFile(imp, "/trade/shipment/", id, "Certificate of analysis", await k.pdf("rice-lab.pdf", lab), F.certFields("TUV-IN-26-AF-30915", "Interfield Laboratories, Kochi", day(90), day(-3)), "the importer");
-    await F.release(imp, id, [/^Customs/, /^PAFN$/]);
+  // the importer answers it in the file's conversation with PAFN
+  await go(imp, `/trade/shipment/?id=${id}#questions`, 2000);
+  const box = imp.locator("#questions input").first();
+  if (await box.count()) {
+    await box.fill("The analysis is done by Interfield Laboratories, Kochi (TUV-IN-26-AF-30915): aflatoxin B1 0.6 µg/kg, total 1.1 µg/kg, residues below 0.01 mg/kg.");
+    await imp.locator("#questions").getByRole("button", { name: "Send", exact: true }).first().click(); await imp.waitForTimeout(1200);
     const answered = await until(pafn, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en) && x.state === "answered"));
-    ok((F.fileOf(answered, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en) && x.state === "answered"), "the analysis comes in and is released to PAFN: the question is answered");
-  }
+    ok((F.fileOf(answered, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en) && x.state === "answered"), "the importer answers, and PAFN sees the question answered");
+  } else ok(false, `the importer has no way to answer PAFN: ${await seen(imp)}`);
   await go(pafn, `/agency/file/?id=${id}`, 2000);
   await shot(pafn, "rice-pafn-file");
   const check = pafn.getByRole("button", { name: /Mark the documents checked/ });

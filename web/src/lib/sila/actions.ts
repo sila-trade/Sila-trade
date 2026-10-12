@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN } from "../i18n";
 import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -16,7 +16,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, givesPapers } from "./policy";
+import { agencySees, amends, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
@@ -275,6 +275,8 @@ export type NewShipment = {
   awaitingBroker?: string;
   /** the importer sends the file's documents on automatically as they come in (a broker opening a file can't say so) */
   autoRelease?: boolean;
+  /** the optional documents (their rules' ids) the importer asks for as it opens the file */
+  asked?: string[];
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -378,11 +380,14 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
     events: [], createdAt: now(), createdBy: a.org,
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
+    // only documents that are optional and apply to these goods stay asked for
+    ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
   };
   // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
   // lading names
   if (d.mode === "sea" && d.forwarder && st.orgs[d.forwarder]?.country === "KW") s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
+  if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
   for (const it of s.checklist) {
@@ -2917,14 +2922,18 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const items = asks.map(({ type, text }) => {
     const qid = uid("Q");
     s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
-    // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
+    // the request is the importer's to answer, as it decides (the supplier's document, or another way: an inspection in
+    // Kuwait): its broker's own document stays the broker's; another party's (the supplier's, or one issued in the
+    // exporting country) waits with the importer to pass on
     const base = s.checklist.find((i) => i.type === type && !i.question);
-    const owner = base?.owner ?? (FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
+    const issuer = base?.owner ?? (FROM_ABROAD.includes(type) ? s.exporter : undefined);
+    const owner = issuer && onImporterSide(s, issuer) ? issuer : s.importer;
     const label = base?.doc ? againName(type)
       : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
     const item: ChecklistItem = {
       key: `Q-${qid}`, type, label,
       owner, due: "before_arrival", dueAt: new Date(clock() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
+      ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}),
     };
     s.checklist.push(item);
     addEvent(s, now(), b(`${who.en} asked ${orgName(st, owner).en} for ${lowerFirst(label.en)}: ${text.en}`, `طلبت ${agency ? agency.short.ar : "الجمارك"} من ${orgName(st, owner).ar} ${label.ar}: ${text.ar}`), who);
@@ -2934,22 +2943,61 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
   const line = (it: ChecklistItem): Bi => b(`${it.label.en}: ${bare(it.reason!.en)}`, `${it.label.ar}: ${bare(it.reason!.ar)}`);
   const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(lowerFirst(its[0].label.en), its[0].label.ar) : b(`${its.length} documents`, arDocsOf(its.length, true));
-  const owners = [...new Set(items.map((i) => i.owner))];
-  const owing = owners.map((o) => orgName(st, o));
   const due = fmtDate(items[0].dueAt!, "en"), dueAr = fmtDate(items[0].dueAt!, "ar");
-  // the importer and its broker: what was asked, from whom, by when
+  // the importer and its broker, only: what was asked and by when; the supplier hears once the importer passes it on
+  const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));
   for (const p of [s.importer, s.broker].filter((x, i, xs): x is string => !!x && xs.indexOf(x) === i)) {
-    const theirs = owners.length === 1 && owners[0] === p;
     notify(st, wsOf(st, p), p, b(`${full.en} asks for ${what(items).en}`, `${full.ar} تطلب ${what(items).ar}`),
-      theirs ? b(`From you, before ${due}.`, `منك، قبل ${dueAr}.`) : b(`From ${owing.map((o) => o.en).join(" and ")}, before ${due}.`, `من ${owing.map((o) => o.ar).join(" و")}، قبل ${dueAr}.`),
+      issuers.length ? b(`Before ${due}. From the file, ask ${issuers.map((o) => o.en).join(" or ")} for ${items.length === 1 ? "it" : "them"}, or reply instead.`, `قبل ${dueAr}. من الملف، اطلب ذلك من ${issuers.map((o) => o.ar).join(" أو ")}، أو ردّ بدلاً منه.`) : b(`Before ${due}.`, `قبل ${dueAr}.`),
       fileHref(wsOf(st, p), s.id), { mail: "question", lines: items.map(line) });
   }
-  // each other party that owes one: its own documents
-  for (const o of owners.filter((x) => x !== s.importer && x !== s.broker)) {
-    const theirs = items.filter((i) => i.owner === o);
-    notify(st, wsOf(st, o), o, b(`${full.en} asks for ${what(theirs).en}`, `${full.ar} تطلب ${what(theirs).ar}`), b(`Before ${due}.`, `قبل ${dueAr}.`), fileHref(wsOf(st, o), s.id), { mail: "question", lines: theirs.map(line) });
-  }
   audit(st, a, agency ? "agency" : "customs", b(`Asked for ${items.map((i) => lowerFirst(i.label.en)).join(", ")} on ${s.id}`, `طلب ${items.map((i) => i.label.ar).join("، ")} في ${s.id}`), s.post);
+}
+
+/**
+ * The importer's side passes on what customs or an agency asked for to whoever issues it (the supplier abroad): one
+ * message to each, with what was asked, by whom and why, and its request link where it works from one.
+ */
+export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  const items = keys.map((k) => s.checklist.find((i) => i.key === k));
+  need(items.length && items.every((i) => i && canPassOn(s, a, i)), "not_passable", "Only a request still with you is passed on, by the importer or its broker", "لا يحيل الطلب إلا المستورد أو مخلّصه، وما دام لديه");
+  const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
+  for (const to of [...new Set(items.map((i) => i!.from!))]) {
+    const theirs = items.filter((i): i is ChecklistItem => i?.from === to);
+    for (const it of theirs) { it.owner = to; delete it.from; }
+    askOwner(st, s, to, theirs.map((i) => i.key), a.org);
+    // who asked, in full: a supplier abroad doesn't know the initials
+    const askers = [...new Set(theirs.map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS))]
+      .map((x) => (x === CUSTOMS ? st.orgs.kgac?.name ?? b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك") : st.orgs[x]?.name ?? b("", "")));
+    const what = theirs.length === 1 ? b(lowerFirst(theirs[0].label.en), theirs[0].label.ar) : b(`${theirs.length} documents`, arDocsOf(theirs.length, true));
+    const due = theirs.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
+    notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} asks for ${what.en}`, `${orgName(st, s.importer).ar} تطلب ${what.ar}`),
+      b(`Asked by the ${askers.map((x) => x.en).join(" and the ")}${due ? `, before ${fmtDate(due, "en")}` : ""}.`, `بطلب من ${askers.map((x) => x.ar).join(" و")}${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
+      fileHref(wsOf(st, to), s.id), { mail: "question", lines: theirs.map((i) => b(`${i.label.en}: ${bare(i.reason?.en ?? "")}`, `${i.label.ar}: ${bare(i.reason?.ar ?? "")}`)) });
+    addEvent(s, now(), b(`${orgName(st, a.org).en} asked ${orgName(st, to).en} for ${theirs.map((i) => lowerFirst(i.label.en)).join(", ")}`, `طلبت ${orgName(st, a.org).ar} من ${orgName(st, to).ar} ${theirs.map((i) => i.label.ar).join("، ")}`), nameOf(st, a));
+  }
+}
+
+/**
+ * The importer's side asks for a document no rule requires that helps the goods through (goodToAdd): it goes on the
+ * file, and to whoever issues it, with what it gets the importer.
+ */
+export function askOptional(st: State, a: Actor, shipId: string, ruleId: string) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(onImporterSide(s, a.org), "not_importer_side", "Only the importer or its broker asks for it", "لا يطلبه إلا المستورد أو مخلّصه");
+  const r = goodToAdd(st, s).find((x) => x.id === ruleId);
+  need(r, "not_optional", "That document isn't one to add to this file", "ليس هذا المستند مما يُضاف إلى هذا الملف");
+  s.asked = [...(s.asked ?? []), r.id];
+  const it = itemFor(r, s, tariffLines(s.lines));
+  s.checklist.push(it);
+  addEvent(s, now(), b(`${orgName(st, a.org).en} asked ${orgName(st, it.owner).en} for the ${lowerFirst(it.label.en)}`, `طلبت ${orgName(st, a.org).ar} من ${orgName(st, it.owner).ar} ${it.label.ar}`), nameOf(st, a));
+  if (onImporterSide(s, it.owner)) return;
+  askOwner(st, s, it.owner, [it.key], a.org);
+  notify(st, wsOf(st, it.owner), it.owner, b(`${orgName(st, s.importer).en} asks for the ${lowerFirst(it.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${it.label.ar}`),
+    b(`${r.note.en.replace(/[.。\s]+$/, "")}.`, `${r.note.ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
 }
 
 // ------------------------------------------------------------------ agencies
@@ -3870,7 +3918,7 @@ const RAW = {
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
-  approvePostRules, markReviewed, askQuestion, askDocuments, viewAgencyFile, markAgencyChecked, planAgency,
+  approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,

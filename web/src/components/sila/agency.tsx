@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { AGENCY, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, ruleProblems, sidesFor, stakesOf, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { AGENCY, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
@@ -17,7 +17,7 @@ import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { type Cite, govName } from "@/lib/sila/law";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
-import type { AgencyPath, ChecklistItem, Doc, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
@@ -519,39 +519,6 @@ export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** On an approval, for the importer and the broker: what the agency plans and checked ahead of arrival. */
-/**
- * What a document must show under the rules that apply to this file, and what follows if it doesn't: under "What it
- * needs", for whoever sends it and the importer's side, before anything is sent.
- */
-export function StakeLines({ s, st, type, className }: { s: Shipment; st: State; type: DocType; className?: string }) {
-  const { L } = useT();
-  const stakes = stakesOf(st, s, type);
-  if (!stakes.length) return null;
-  return <>{stakes.map((x, i) => <p key={i} className={cx("mt-1.5 text-[12.5px] text-muted", className)}>{L(x.text)} <Cites cs={x.cite} /></p>)}</>;
-}
-
-/**
- * A document those rules find wanting, the one sent or the one being entered (`draft`): what they find, and what follows,
- * said before anyone asks for it again. A flag: sending it, or going ahead with it, stays the sender's call.
- */
-export function RuleFlags({ s, st, type, draft, className }: { s: Shipment; st: State; type: DocType; draft?: Doc; className?: string }) {
-  const { L } = useT();
-  // a form half filled in can't stop the form: what the rules can't read yet, they don't flag
-  let problems: ReturnType<typeof ruleProblems> = [];
-  try { problems = ruleProblems(st, s, type, draft); } catch { problems = []; }
-  if (!problems.length) return null;
-  const stakes = stakesOf(st, s, type);
-  return (
-    <div className={cx("mt-2 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn", className)}>
-      <TriangleAlert className="mt-px size-3.5 shrink-0" />
-      <div className="space-y-1">
-        {problems.map(({ check }) => <p key={check.key} className="font-medium">{L(check.detail)}</p>)}
-        {stakes.filter((x) => problems.some((p) => p.org === x.org)).map((x, i) => <p key={i}>{L(x.text)} <Cites cs={x.cite} /></p>)}
-      </div>
-    </div>
-  );
-}
-
 export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; it: ChecklistItem; className?: string }) {
   const { L } = useT();
   const tx = useTx();
@@ -601,11 +568,6 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
               {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o.id, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
               {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
               {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
-              {/* before it plans: what its rules call for on arrival, so the importer can plan for it; the agency decides */}
-              {!side.outcome && !side.plan && (() => {
-                const call = suggestPath(me.st, s, o);
-                return call?.required ? <p className="text-muted">{tx("Its rules on arrival: ", "قواعدها عند الوصول: ")}<span className="text-fg">{L(call.required)}</span> <Cites cs={call.cite} /></p> : null;
-              })()}
               {!side.outcome && <p className="text-muted">{side.checked ? tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`) : tx(`${o.short.en} hasn't checked the documents yet`, `لم تراجع ${o.short.ar} المستندات بعد`)}</p>}
             </li>
           );

@@ -120,7 +120,16 @@ export const postRule = (r: Pick<Rule, "layer">) => r.layer !== "baseline" && r.
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   const kw = tariffLines(s.lines);
-  return rules.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
+  return rules.filter((r) => ruleApplies(r, s, kw) && wanted(r, s)).map((r) => itemFor(r, s, kw));
+}
+
+/** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist">) => !r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id);
+
+/** The optional documents that would help this file's goods through, not asked for yet: shown as good to add. */
+export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule[] {
+  const kw = tariffLines(s.lines);
+  return rulesAt(st, s.post).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s));
 }
 
 /** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
@@ -196,7 +205,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   if (!kw) return out;
   nameGoods(st, s);
   s.category = goodsOf(kw);
-  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw));
+  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s));
   for (const r of want) {
     const it = s.checklist.find((i) => i.rule === r.id) ?? s.checklist.find((i) => i.type === r.type);
     if (it) {

@@ -6,7 +6,7 @@ import { readDocument } from "@/lib/sila/engine";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
-import type { Doc, DocType, Shipment } from "@/lib/sila/types";
+import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
@@ -18,18 +18,11 @@ import { docOf, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
-import { entryProblem, entryOut, fromPrevious, startEntry } from "./entry";
+import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
+import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
-import { RuleFlags } from "./agency";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
-/** What the sender has entered, as the document it will become: for the rules to read before it is signed. */
-const draftOf = (type: DocType, e: Entered): Doc => {
-  const out: Record<string, unknown> = { ...entryOut(e), id: "draft", type };
-  // the issuer as the document words it
-  if (typeof out.issuingBody === "string") out.issuingBody = { en: out.issuingBody, ar: out.issuingBody };
-  return out as unknown as Doc;
-};
 
 /**
  * Submitting into a checklist slot: choose the file (or the prototype's sample), state what it says (Autofill reads it
@@ -85,7 +78,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     : undefined;
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
+  // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
+  const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
     ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخل تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخل تاريخ الرحلة.") : tx("Give the departure date.", "أدخل تاريخ المغادرة."))
       : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخل موعد الوصول المتوقع من جدول الناقل.")
       : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."));
@@ -160,7 +155,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
-                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
@@ -177,8 +172,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                 </div>
               )}
-              {/* the rules that apply to these goods, on what is entered: what they find and what follows, before signing */}
-              {LIVE && entered && <RuleFlags s={s} st={me.st} type={it.type} draft={draftOf(it.type, entered)} />}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>
             </div>
           )}

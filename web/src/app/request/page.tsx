@@ -18,7 +18,6 @@ import { submitBlockers } from "@/lib/sila/procedure";
 import { canDate, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { RuleFlags, StakeLines } from "@/components/sila/agency";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
@@ -251,7 +250,6 @@ function Inner() {
                       </button>
                       {how === it.key && <>
                         {rule && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
-                        <StakeLines s={s} st={st} type={it.type} />
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
                         {SHEET[it.type] && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
                       </>}
@@ -259,8 +257,6 @@ function Inner() {
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
-                  {/* sent, and the rules that apply to the goods find it wanting: said now, before anyone asks for it again */}
-                  {!isOpen(it) && !it.question && !correcting(it) && <RuleFlags s={s} st={st} type={it.type} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
                 </div>
                 {/* an amended or replacement copy asked for: its own row carries the status */}

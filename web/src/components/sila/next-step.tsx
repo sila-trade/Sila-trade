@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Share2, Wrench } from "lucide-react";
+import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { DOC, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
@@ -9,7 +9,7 @@ import { gateOf, hasArrived, heldByBank, isActionable, isDeclared, isDueSoon, is
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
-import { byLink, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
+import { byLink, passOn, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -31,6 +31,8 @@ import type { Term } from "@/lib/sila/terms";
 type Action =
   | { kind: "submit"; key: string; label: string }
   | { kind: "remind"; owner: string; keys: string[]; label: string }
+  /** what customs or an agency asked for, passed on to whoever issues it */
+  | { kind: "passOn"; keys: string[]; label: string }
   | { kind: "message"; org: string; label: string }
   | { kind: "link"; href: string; label: string; external?: boolean }
   | { kind: "sheet"; key: string; label: string }
@@ -83,6 +85,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
     else if (a.kind === "remind") onRemind(a.owner, a.keys);
+    else if (a.kind === "passOn") passOn(me.actor, s.id, a.keys);
     else if (a.kind === "message") onMessage(a.org);
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
@@ -96,7 +99,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
     // hashchange the file's tabs follow
     if (a.kind === "link") return a.external
@@ -396,6 +399,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
+    // asked for by customs or an agency, with the importer to decide: ask whoever issues it (all it asks of them at
+    // once), or send it yourself
+    if (i.question && i.from) {
+      const keys = mineNow.filter((x) => x.question && x.from === i.from).map((x) => x.key);
+      const q = s.customs.questions?.find((x) => x.id === i.question);
+      const by = q?.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : L(partyLabel(st, s, CUSTOMS));
+      return { tone: "do", title: keys.length > 1 ? tx(`${by} asks for ${keys.length} documents`, `${by} تطلب ${arDocsOf(keys.length, true)}`) : tx(`${by} asks for ${doc(i)}`, `${by} تطلب ${doc(i)}`),
+        body: `${i.reason ? `${tx(`"${L(i.reason).replace(/[.。\s]+$/, "")}."`, `«${L(i.reason).replace(/[.。\s]+$/, "")}».`)} ` : ""}${due(i.dueAt, true)}.${more >= keys.length ? tx(` Then ${more - keys.length + 1} more.`, ` ثم ${more - keys.length + 1} أخرى.`) : ""}`,
+        primary: { kind: "passOn", keys, label: keys.length > 1 ? tx(`Ask ${name(i.from)} for them`, `اطلبها من ${name(i.from)}`) : tx(`Ask ${name(i.from)} for it`, `اطلبه من ${name(i.from)}`) },
+        secondary: { kind: "submit", key: i.key, label: tx("Submit it yourself", "قدّمه بنفسك") } };
+    }
     // no broker on the file yet: the appointment comes with choosing one
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دورك: اختر المخلّص للشحنة ${s.id}`),
       body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${meanwhile}`,

@@ -390,6 +390,9 @@ export type ChecklistItem = {
   addedBy: "rules" | "broker" | "customs" | "credit";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
+  /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the
+   * importer's side asks them for it, or answers the request another way */
+  from?: string;
   returnedBy?: string; // person who sent it back for correction by hand
   /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
   held?: true;
@@ -576,6 +579,8 @@ export type Shipment = {
    * it, documents wait with the importer until it releases them.
    */
   autoRelease?: { by: string; at: string };
+  /** The optional documents (their rules' ids) the importer asked for on this file. */
+  asked?: string[];
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */
@@ -690,6 +695,11 @@ export type Rule = {
   when: { modes?: Mode[]; origin?: "gcc" | "non_gcc" | "arab" | "other"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[] };
   source: Bi;
   note: Bi;
+  /**
+   * A document no rule of Kuwait's requires, that helps the goods through: what having it gets the importer. It goes on
+   * a file only when the importer asks for it; until then the file shows it as good to add.
+   */
+  optional?: Bi;
   active: boolean;
 };
 

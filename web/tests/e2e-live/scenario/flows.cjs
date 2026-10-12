@@ -45,6 +45,12 @@ function flows(k) {
     // an importer has one more step (its broker); a broker opening for its client opens the file from here
     const more = p.getByRole("button", { name: /^Continue/ });
     if (await more.count()) { await more.click(); await p.waitForTimeout(400); }
+    // documents good to add, not required, that the opener asks for too (the KUCAS inspection report)
+    for (const name of opts.ask ?? []) {
+      const tick = p.getByRole("checkbox", { name: new RegExp(name) });
+      if (!(await tick.isVisible().catch(() => false))) await p.getByRole("button", { name: /^Show$/ }).click().catch(() => {});
+      await tick.check();
+    }
     await shot(p, `${opts.tag}-new-file-review`);
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");

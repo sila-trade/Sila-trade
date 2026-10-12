@@ -164,6 +164,8 @@ describe("an agency's question", () => {
     const officer = { org: pafn, person: Object.values(st.people).find((p) => p.org === pafn)!.id };
     COMMANDS.askQuestion(st, officer, id, { en: "Send the health certificate", ar: "أرسلوا الشهادة الصحية" }, "HEALTH");
     const q = file(id).checklist.find((i) => i.question)!;
+    // the importer passes the request on to the supplier, who issues it
+    COMMANDS.passOn(st, imp, id, [q.key]);
     COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1" });
     const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
     expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);

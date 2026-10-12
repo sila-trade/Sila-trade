@@ -106,6 +106,7 @@ describe("the walkthrough's file", () => {
     const first = docOf(st, file(id), "HEALTH")!;
     COMMANDS.askQuestion(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, id, { en: "No verification code", ar: "لا رمز تحقق" }, "HEALTH");
     const q = file(id).checklist.find((i) => i.question && i.type === "HEALTH")!;
+    COMMANDS.passOn(st, imp, id, [q.key]);
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, q.key, { name: "hc2.pdf", size: 1000 }, "link", undefined, { number: "HC-1", verifyRef: "V-123" });
     const now = docOf(st, file(id), "HEALTH")!;
     expect(now.id).not.toBe(first.id);

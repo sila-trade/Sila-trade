@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, GOODS, readField } from "@/lib/sila/catalog";
-import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday, cmpDate } from "@/lib/sila/engine";
+import { goodToAdd, isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { resolveReview } from "@/lib/sila/store";
+import { askOptional, passOn, resolveReview } from "@/lib/sila/store";
+import { canPassOn, onImporterSide } from "@/lib/sila/policy";
 import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
@@ -13,8 +14,7 @@ import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
-import { AgencyNote, RuleFlags } from "./agency";
-import { ruleProblems, stakesOf } from "@/lib/sila/agency";
+import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, seenBy } from "./release";
@@ -56,10 +56,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
-  // in, but the rules that apply to the goods find it wanting (and nobody has asked for it again yet): to note, not done
-  const flagged = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held && !!i.doc && !i.question
-    && !s.checklist.some((x) => x.question && x.type === i.type && isOpen(x)) && ruleProblems(me.st, s, i.type).length > 0);
-  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held && !flagged.includes(i));
+  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
   // in, and with the importer until it releases them to this party (docs/adr/0014)
   const held = s.checklist.filter((i) => i.held && !isOpen(i));
   const party = !readOnly;
@@ -80,6 +77,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const owners = [...new Set(othersNow.map(ownerOf))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
+  // documents no rule requires that would help the goods through: the importer's side may ask for them
+  const extra = party && onImporterSide(s, me.org.id) ? goodToAdd(me.st, s) : [];
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
   const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
@@ -97,7 +96,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               {/* in counts what is with the importer too, as the bar beside it does */}
-              {open.length ? tx(`${done.length + flagged.length + held.length} of ${s.checklist.length} in`, `${done.length + flagged.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
+              {open.length ? tx(`${done.length + held.length} of ${s.checklist.length} in`, `${done.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
               {" · "}{lang === "en" ? `Kuwait's rules for ${lowerFirst(L(GOODS[s.category].name))}` : `قواعد الكويت الخاصة ب${RULES_FOR_AR[s.category] ?? GOODS[s.category].name.ar}`}
             </p>
           </div>
@@ -142,18 +141,31 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         </section>
       )}
 
-      {flagged.length > 0 && (
-        <section>
-          {head(tx("To note", "للملاحظة"), tx(`${flagged.length} in, but short of the rules for these goods`, `${flagged.length} مقدّمة لكنها لا تفي بقواعد هذه البضاعة`))}
-          <ul className="divide-y divide-line">{flagged.map((i) => row(i, false, true))}</ul>
-        </section>
-      )}
-
       {later.length > 0 && (
         <section>
           {/* usually later: sending one early is its owner's call (procedure.ts flags, not refusals) */}
           {head(tx("Later", "لاحقاً"), tx("not due yet", "لم يحن موعدها"))}
           <ul className="divide-y divide-line">{later.map((i) => row(i, true, true))}</ul>
+        </section>
+      )}
+
+      {extra.length > 0 && (
+        <section>
+          {head(tx("Good to add", "يُستحسن إضافته"), tx("not required", "غير مطلوب"))}
+          <ul className="divide-y divide-line">{extra.map((r) => {
+            const by = ruleOwner(r.owner, s);
+            return (
+              <li key={r.id} className="flex flex-wrap items-start gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-semibold text-fg">{L(r.label ?? DOC[r.type].name)}</div>
+                  <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
+                </div>
+                <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>
+                  {by === me.org.id ? tx("Add it to the list", "أضفه إلى القائمة") : tx(`Ask ${L(me.st.orgs[by]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[by]?.short ?? { en: "", ar: "المورد" })}`)}
+                </button>
+              </li>
+            );
+          })}</ul>
         </section>
       )}
 
@@ -188,6 +200,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const mine = it.owner === me.org.id && !waitsOnBroker;
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
   const forThem = !readOnly && !mine && isOpen(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
+  // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
+  const passable = !readOnly && canPassOn(s, me.actor, it);
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
   const short = (id?: string, en = "the broker", ar = "المخلّص") => L(me.st.orgs[id ?? ""]?.short ?? { en, ar });
@@ -211,9 +225,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : []),
-              // what it must show under the rules that apply to these goods, and what follows if it doesn't
-              ...stakesOf(me.st, s, it.type).map((x) => x.text)]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
@@ -247,8 +259,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
-          {/* sent, and the rules that apply to the goods find it wanting: said now, before anyone asks for it again */}
-          {doc && !isOpen(it) && !it.question && !correcting && <RuleFlags s={s} st={me.st} type={it.type} />}
           {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
@@ -271,14 +281,15 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>
         </div>
       )}
-      {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem) && (
+      {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
+          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
           {forThem && !why && <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعه كما استلمته خارج صلة")}</button>}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
-              <button onClick={() => onSubmit(it.key)} className={cx(later || still ? btn.secondary : btn.primary, "px-3 py-1.5")}>
+              <button onClick={() => onSubmit(it.key)} className={cx(later || still || passable ? btn.secondary : btn.primary, "px-3 py-1.5")}>
                 <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
               </button>
               {still && <span className="self-center text-[12.5px] text-muted">{L(still.reason)}</span>}

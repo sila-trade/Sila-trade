@@ -9,6 +9,7 @@ import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POS
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
+import type { Bi } from "@/lib/i18n";
 import type { Doc, DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -173,20 +174,29 @@ const autofilled = "bg-info-soft! border-info/40";
 /** The fields still to fill before the sender can sign: red, with a word under each, until they're filled. */
 const Missing = createContext<string[]>([]);
 export const required = "border-bad! ring-2 ring-bad/15";
-export function RequiredNote() {
+/** The fields the law asks of this document on this file (agency.ts `lawRequires`), each with why: starred, and the
+ * reason said under it while it's empty. */
+export type LawField = { key: string; why: Bi };
+const Law = createContext<LawField[]>([]);
+/** The law's fields the sender hasn't filled yet. */
+export const lawMissing = (e: Entered, law: LawField[]) => law.filter(({ key }) => {
+  const v = key.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown> | undefined)?.[p], e);
+  return v === undefined || v === null || String(v).trim() === "";
+}).map((f) => f.key);
+export function RequiredNote({ why }: { why?: Bi }) {
   const tx = useTx();
-  return <p className="mt-1 text-[12px] text-bad">{tx("Required", "مطلوب")}</p>;
+  return <p className="mt-1 text-[12px] text-bad">{why ? tx(why.en, why.ar) : tx("Required", "مطلوب")}</p>;
 }
 function Check({ k }: { k: string }) {
-  const tx = useTx(), missing = useContext(Missing), doubt = useContext(Doubt);
-  if (missing.includes(k)) return <RequiredNote />;
+  const tx = useTx(), missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
+  if (missing.includes(k)) return <RequiredNote why={law.find((f) => f.key === k)?.why} />;
   return doubt.includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
 }
 
-export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[] }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Missing.Provider value={entryMissing(type, value)}>
+export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[] }) {
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} />
-  </Missing.Provider></Filled.Provider></Doubt.Provider>;
+  </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
 
 /** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
@@ -204,11 +214,11 @@ export function changedFields(a: Entered, b: Entered): string[] {
 
 function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[] }) {
   const tx = useTx();
-  const missing = useContext(Missing);
+  const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}{opts.required && <span className="text-bad"> *</span>}</label>
+    <div><label htmlFor={`e-${k}`} className={label}>{lab}{(opts.required || law.some((f) => f.key === k)) && <span className="text-bad"> *</span>}</label>
       <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr", d(k))} /><Check k={k} /></div>
   );
   // the currencies with a rate, so the duty and the checks convert at a real one (and one read off the document as it is)
@@ -333,7 +343,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
             <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} />
+              {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{tx("Good to add: the batches let the Public Authority for Food and Nutrition match the certificate to the packing list.", "يُستحسن إضافتها: تتيح التشغيلات للهيئة العامة للغذاء والتغذية مطابقة الشهادة بقائمة التعبئة.")}</p>}</div>
           </div>
         </div>
       )}
@@ -355,7 +366,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; foodGoods: boolean }) {
   const tx = useTx();
-  const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing);
+  const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const { L } = useT();
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
@@ -415,11 +426,19 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, foodGoods 
                   </select><Check k={`lines.${i}.kind`} /></div>}
                 {numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
-              {kind === "packing" && food(l.hs) && <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "التشغيلة")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr")} /></div>
-                <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr")} /></div>
-                <div><label htmlFor={`l${i}-expires`} className={label}>{tx("Expires", "تاريخ الانتهاء")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr")} /></div>
-              </div>}
+              {kind === "packing" && food(l.hs) && (() => {
+                // the law's own fields on a food line: starred, and why once under them while one is empty
+                const star = (f: string) => law.some((x) => x.key === `lines.${i}.${f}`) && <span className="text-bad"> *</span>;
+                const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;
+                return <div className="mt-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "التشغيلة")}{star("batch")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /></div>
+                    <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /></div>
+                    <div><label htmlFor={`l${i}-expires`} className={label}>{tx("Expires", "تاريخ الانتهاء")}{star("expires")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /></div>
+                  </div>
+                  {why && <RequiredNote why={why} />}
+                </div>;
+              })()}
               {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-model`} className={label}>{tx("Model", "الطراز")}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr")} /></div>}
             </li>

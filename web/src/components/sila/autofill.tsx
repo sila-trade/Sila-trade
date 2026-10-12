@@ -6,7 +6,7 @@ import type { Entered } from "@/lib/sila/actions";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
-import { changedFields, EntryFields } from "./entry";
+import { changedFields, EntryFields, type LawField } from "./entry";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
 // fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
@@ -60,8 +60,8 @@ export type Autofill = ReturnType<typeof useAutofill>;
 export const autofillWidth = (a: Autofill) => (a.view && a.showDoc ? "page" as const : true);
 
 /** The form of an uploaded document, with Autofill and the document beside it. */
-export function AutofillForm({ a, type, value, onChange, s, st, parties, title }: {
-  a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; parties: { id: string; name: string }[]; title?: string;
+export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law }: {
+  a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; parties: { id: string; name: string }[]; title?: string; law?: LawField[];
 }) {
   const tx = useTx();
   const n = a.filled.length, m = a.doubt.length;
@@ -95,7 +95,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title }
           </div>
         )}
         <div className="min-w-0">
-          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} />
+          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} />
         </div>
       </div>
     </div>

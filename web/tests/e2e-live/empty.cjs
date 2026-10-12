@@ -131,6 +131,10 @@ const out = [];
   await imp.selectOption("#post", "shuwaikh");
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
+  // the inspection report KUCAS clears the goods on is good to add, not required: the importer asks the supplier for it too
+  { const tick = imp.getByRole("checkbox", { name: /Technical inspection report/ });
+    if (!(await tick.isVisible().catch(() => false))) await imp.getByRole("button", { name: /^Show$/ }).click().catch(() => {});
+    await tick.check(); }
   await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
   await imp.getByRole("button", { name: /^Open the file/ }).click(); await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
   const fileId = new URL(imp.url()).searchParams.get("id");

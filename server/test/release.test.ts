@@ -175,7 +175,9 @@ describe("what the rules of a step give a party without a release", () => {
   it("the supplier's answer waits for the importer, and the question is answered on release", () => {
     COMMANDS.askQuestion(st, { org: CUSTOMS, person: "p-fahad" }, FILE, { en: "Send the export declaration", ar: "أرسلوا بيان التصدير" }, "EXPORTDECL");
     const it = file().checklist.find((i) => i.question)!;
-    expect(it.owner).toBe("ningbo");
+    // with the importer to decide, who passes it on to the supplier
+    expect([it.owner, it.from]).toEqual(["gulf", "ningbo"]);
+    COMMANDS.passOn(st, imp, FILE, [it.key]);
     COMMANDS.submitDocument(st, supplier, FILE, it.key, { name: "ex.pdf", size: 1 }, "link");
     const q = () => file().customs.questions.find((x) => x.id === it.question)!;
     expect(q().state).toBe("open");
