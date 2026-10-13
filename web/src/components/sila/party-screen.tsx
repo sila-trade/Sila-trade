@@ -337,7 +337,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SentByYou s={s} me={me} />
       {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
-      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
+      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} asker={req.from} />
@@ -345,7 +345,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
-      {!org.member && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
+      {!org.member && !register && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
   );

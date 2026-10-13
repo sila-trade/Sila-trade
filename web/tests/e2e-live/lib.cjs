@@ -210,7 +210,8 @@ async function start() {
   const registerOnLink = async (p, token, name, pw, email, who = "the party") => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     const text = await p.locator("main").innerText();
-    ok(/Register your company first/.test(text) && !(await p.getByRole("button", { name: /^Upload$/ }).count()), `${who}'s link asks it to register first, with nothing to upload until then`);
+    ok(/Register for the electronic bill of lading/.test(text) && (await p.getByRole("button", { name: /^Register$/ }).count()) === 1 && !(await p.getByRole("button", { name: "Create my account" }).count()),
+      `${who}'s link asks it once to register for the eBL, before it issues, holds or passes it`);
     await p.getByLabel("Your name").fill(name);
     await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);
