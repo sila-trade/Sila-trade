@@ -71,7 +71,7 @@ let t;
     return p;
   };
   // the eBL agreed is issued to the supplier's order: the supplier registers from its link
-  // before it does anything on the file, then works from the link as a company on Sila
+  // before it does anything on the file, then works in its account (its link opens the file there)
   const SUP_PW = "deccan-grain-2026-z";
   const sp = await page("the supplier");
   await registerOnLink(sp, tok(sup), "Arvind Rao", SUP_PW, sup.email, "the supplier");

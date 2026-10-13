@@ -218,8 +218,8 @@ async function start() {
     if (await p.locator("#password").count()) { await p.fill("#password", pw); await p.fill("#again", pw); }
     await p.getByRole("button", { name: /^Accept$/ }).click();
     await keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
-    // back on its link, now as a company on Sila
-    await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    // its link now opens the file in its account, at its seat
+    await p.goto(`${B}/request/?t=${token}`); await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }); await p.waitForTimeout(1800);
     return p;
   };
   /** open an item on a request link and choose its file; false when the link doesn't offer it */

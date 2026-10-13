@@ -251,6 +251,19 @@ Found and fixed on the way (deployed and checked on hosted):
   messages, e-mails (sent and queued) and the notices about it all go; the company's papers stay on its account. The
   ledger keeps the history, as it keeps every change. The parties working in Sila are told it was deleted; a later
   file whose checks named it is checked again.
+- A supplier with an account works in it (owner, 13 Oct: "I got a supplier account, it takes me to the link"). The
+  supplier's screen (what it is asked for, the line and the forwarder it names, the dates it books, its documents) was
+  only on the request link, so a company that had claimed its account was still sent there. The screen is now one
+  component (components/sila/party-screen.tsx): the link shows it to a company not on Sila, the account's file page
+  shows it to a supplier or forwarder signed in at its seat, and a link opened by a company with an account signs in
+  and opens the file in the account. Its e-mails since the account carry the file's address, not the link. Banks keep
+  their exchange spaces.
+- When a supplier gives company papers (owner, 13 Oct: "is it triggered by eBL only?"): never for its documents. It
+  is asked to verify (its registry extract, who signs for it, the account its invoices are paid to, signed) in two
+  cases only: an eBL on its file passes through it (it registers before it acts, as title passes only between
+  verified companies), or it is named the producer on a certificate of origin behind a duty-free GCC or Arab origin
+  claim. An account it opens of its own accord asks nothing more. Under a letter of credit its own bank vouches for it
+  (UCP 600, Art. 9); customs asks nothing of it; sanctions screening reads registries, not its papers.
 
 ## Rejected or deferred
 
