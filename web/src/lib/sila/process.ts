@@ -3,11 +3,12 @@ import { kwDay } from "../format";
 import { fromFiling, isActionable, isDeclared, isOpen } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
-import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
+import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
+import { nextActs } from "./bank";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "credit" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration";
+export type StepKey = "papers" | "credit" | "supplier" | "approvals" | "shipping" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -90,7 +91,7 @@ export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<Checklist
  * customs' check, the release and the port follow in the systems that own them). Several steps can be under way at
  * once (the supplier's documents and an approval, say).
  */
-export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
+export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = []): Step[] {
   const d = s.declaration;
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
@@ -110,18 +111,28 @@ export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
   const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));
   const preclear = items(fromFiling);
-  const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i));
+  // (what the importer's bank asked it for is between the two of them: it holds neither the credit nor the declaration)
+  const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i) || bankAsk(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
-    ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit), when: firstDue(credit) }] : []),
+    ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit.filter((i) => !bankAsk(i))), when: firstDue(credit) }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
+  // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
+  // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
+  if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
+    const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
+    const last = presented.at(-1);
+    const due = docState(supplier) === "done" && docState(shipping) === "done";
+    const state: StepState = last ? (nextActs(s, last, presented).length ? "now" : "done") : due ? "now" : "upcoming";
+    docs.push({ key: "payment", who: [s.exporter, s.bank], items: [], state, when: last?.presentedAt });
+  }
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   // by the day each falls on (a step with no date yet keeps its place after the one before it); on the same day, in
   // the import's order
@@ -159,6 +170,11 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
     detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
   },
+  payment: {
+    title: b("Payment under the letter of credit", "السداد بموجب الاعتماد المستندي"),
+    detail: b("The supplier presents the documents the credit calls for to the importer's bank, usually through its own bank, before the credit's last day. The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
+      "يقدّم المورد المستندات التي يطلبها الاعتماد إلى بنك المستورد، عادةً عبر بنكه، قبل آخر يوم في الاعتماد. ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
+  },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
     detailBy: {
@@ -178,7 +194,13 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
 };
 
-/** A step's name on a file, by its mode (a sea waybill named as one). */
-export const stepTitle = (s: Pick<Shipment, "mode" | "billKind">, k: StepKey) => (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
-/** What happens in a step on a file, by its mode (a sea waybill has no original to hand over). */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals">, k: StepKey) => (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+/** Under a collection the banks pass the documents on against payment: no credit, no examination. */
+const COLLECTION = {
+  title: b("Payment through the banks", "السداد عبر البنوك"),
+  detail: b("The supplier sends the documents through the banks to the importer's bank, which hands them over once the importer pays, or accepts a bill of exchange. What each bank does is recorded here with its reference.",
+    "يرسل المورد المستندات عبر البنوك إلى بنك المستورد، فيسلّمها له بعد أن يسدّد، أو يقبل كمبيالة. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+};
+/** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
+export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
+/** What happens in a step on a file, by its mode (a sea waybill has no original to hand over) and how it is paid for. */
+export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

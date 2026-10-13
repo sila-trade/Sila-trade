@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { bankAsks, creditDetails, sellerInsures } from "@core/credit";
-import { paperOf } from "@core/engine";
+import { paperOf, stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -89,6 +89,37 @@ describe("the bank asks the importer for documents", () => {
     expect(of("supplier")).not.toContain("PO");
     // the credit is in: the supplier's step is under way, whatever the bank still waits for from the importer
     expect(steps.find((x) => x.key === "supplier")!.state).not.toBe("upcoming");
+    // and the credit's own step is done: the bank's asks stay listed, but hold nothing
+    expect(steps.find((x) => x.key === "credit")!.state).toBe("done");
+  });
+
+  it("never holds the declaration: a file with everything in but the bank's asks is ready to declare", () => {
+    const { id, desk } = asked();
+    COMMANDS.askImporter(st, desk, id, ["CONTRACT", "PO"]);
+    const all = { ...file(id), checklist: file(id).checklist.map((i) => (i.askedBy ? i : { ...i, state: "checked" as const })) };
+    expect(all.checklist.filter((i) => i.state !== "checked").map((i) => i.type).sort()).toEqual(["CONTRACT", "PO"]);
+    expect(stage(all)).toBe("ready");
+    expect(stepsOf(all, Date.parse(AT)).find((x) => x.key === "declaration")!.state).toBe("now");
+    // anything else still out does hold it
+    const short = { ...all, checklist: all.checklist.map((i) => (i.type === "INV" ? { ...i, state: "to_submit" as const } : i)) };
+    expect(stage(short)).not.toBe("ready");
+  });
+
+  it("follows the payment under the credit: the supplier presents once its documents and the bill are in, then the bank decides", () => {
+    const { id, bank } = asked();
+    const at = (s: ReturnType<typeof file>) => stepsOf(s, Date.parse(AT), true, sets).find((x) => x.key === "payment")!;
+    let sets: Parameters<typeof stepsOf>[3] = [];
+    expect(at(file(id))).toMatchObject({ state: "upcoming", who: ["ningbo", bank], items: [] });
+    // everything in: the supplier's turn to present
+    const all = { ...file(id), checklist: file(id).checklist.map((i) => ({ ...i, state: "checked" as const })) };
+    expect(at(all).state).toBe("now");
+    // presented: the bank's turn; honoured and released: done
+    sets = [{ id: "BS-1", shipment: id, to: bank, presentedAt: "2026-10-20T08:00:00.000Z", acts: [] }];
+    expect(at(all)).toMatchObject({ state: "now", when: "2026-10-20T08:00:00.000Z" });
+    sets = [{ ...sets[0], acts: [{ kind: "complying", ref: "R-1", at: "2026-10-22T08:00:00.000Z", by: "p" }, { kind: "released", ref: "R-2", at: "2026-10-22T09:00:00.000Z", by: "p" }] }];
+    expect(at(all).state).toBe("done");
+    // a file paid on open account has no such step
+    expect(stepsOf({ ...all, payment: "open" }, Date.parse(AT), true, sets).some((x) => x.key === "payment")).toBe(false);
   });
 
   it("offers only what fits the file: insurance where the buyer insures, and the deal's papers", () => {

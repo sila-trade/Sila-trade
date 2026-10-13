@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { creditPending } from "@/lib/sila/bank";
+import { actName, creditPending, examineBy, presentBy } from "@/lib/sila/bank";
 import { askedAgain } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
@@ -24,8 +24,11 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  // the broker's appointment is between the importer and its broker
-  const steps = stepsOf(s, now, !creditPending(me.st, s)).filter((x) => x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator");
+  // the broker's appointment is between the importer and its broker; the payment, the sale's parties' and their banks'
+  const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
+  const sets = me.st.bankSets ?? [];
+  const steps = stepsOf(s, now, !creditPending(me.st, s), sets)
+    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
@@ -38,6 +41,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // who asked for a document again: customs or an agency, named in full
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
   const status = (st: Step): string | null => {
+    if (st.key === "payment") return paying(st);
     if (st.key !== "declaration") return null;
     // (to the broker its next step says it, and leads to the sheet)
     if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
@@ -46,6 +50,22 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
     return null;
   };
+  // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
+  function paying(st: Step): string | null {
+    if (st.state === "upcoming") return null;
+    const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+    const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
+    const last = presented.at(-1);
+    if (!last) {
+      const by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
+      return s.payment === "lc" ? tx(`${seller} presents the documents to ${bank}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `تقدّم ${seller} المستندات إلى ${bank}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`)
+        : tx(`${seller} sends the documents through the banks to ${bank}`, `ترسل ${seller} المستندات عبر البنوك إلى ${bank}`);
+    }
+    const act = last.acts?.at(-1);
+    if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;
+    const by = s.payment === "lc" ? examineBy(last) : undefined;
+    return tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);
+  }
   return (
     <Card>
       <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} />

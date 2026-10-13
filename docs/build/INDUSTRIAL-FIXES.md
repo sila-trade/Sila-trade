@@ -271,6 +271,13 @@ Found and fixed on the way (deployed and checked on hosted):
   What someone asked for just now goes at once: a reminder, invitations and appointments, verification, the account's
   own e-mails (codes, passwords) and the day's e-mail. The window is MAIL_BATCH_MINUTES (and MAIL_BATCH_MAX_MINUTES); a
   server resting when idle stays up until the window's e-mail is out.
+- The bank's own asks and the payment under a credit (owner, 13 Oct, SF-26-01032: "if the bank requested these docs,
+  do they become mandatory?"; "all docs are submitted, what happens next?"). What the importer's bank asks the importer
+  for (a sales contract, a purchase order) is between the two of them: it no longer holds the credit's step (done once
+  the credit is in) nor "ready to declare", which it did through the file's stage and the declaration step. Under a
+  credit or a collection the steps now show the payment: the supplier presents the documents to the importer's bank
+  once they are in and the goods have shipped (by the credit's last day to present), then the bank's decision as it
+  records it, with its reference. Seen by the importer, the supplier and the banks; the broker and customs don't see it.
 
 ## Rejected or deferred
 
