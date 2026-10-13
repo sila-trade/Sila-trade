@@ -59,12 +59,10 @@ describe("the walkthrough's file", () => {
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
     COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
     expect(creditBank(st, file(id))).toBe(bank.id);
-    // the credit comes to the importer like every document: the supplier has it once the importer sends it on
+    // a credit from a bank Sila confirmed reaches its beneficiary with the supplier's request: it ships and presents under it
     const lcDoc = file(id).checklist.find((i) => i.type === "LC")!.doc!;
-    expect(seesDoc(st, file(id), "ningbo", lcDoc)).toBe(false);
-    expect(toRelease(st, file(id)).find((r) => r.doc === lcDoc)?.to ?? []).toContain("ningbo");
-    COMMANDS.releaseDocuments(st, imp, id, ["ningbo"], [lcDoc]);
     expect(seesDoc(st, file(id), "ningbo", lcDoc)).toBe(true);
+    expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.state === "open")).toBe(true);
     // the forwarder issues the bill: to the bank's order, or the shipper's own order to be endorsed through the banks,
     // as the credit calls for; never to someone outside the file
     COMMANDS.startBl(st, { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id }, id, "form");
