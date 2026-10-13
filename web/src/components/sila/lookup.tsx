@@ -26,6 +26,8 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
   const { L, lang } = useT();
   const tx = useTx();
   const [q, setQ] = useState(sp.get("q") ?? "");
+  // an agency's desk looks up the files sent to it, customs' the files sent to customs
+  const agency = me?.ws === "agency";
   const [ran, setRan] = useState(sp.get("q") ?? "");
   const { tab, go, bar } = useHashTab(["lookup", "scan"] as const, sp.get("scan") === "1" ? "scan" : "lookup");
   const scan = tab === "scan";
@@ -139,7 +141,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${arN(files.length, ["نتيجة واحدة", "نتيجتان", "نتائج", "نتيجة"])} لـ"${ran}"`)} />
-            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
+            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{agency ? tx("No file sent to you carries this number.", "لا يحمل أي ملف مرسل إليكم هذا الرقم.") : tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
           </Card>
           {docs.length > 0 && (
             <Card>
@@ -151,7 +153,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
                     <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(DOC[d.type].name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
                     {shared.some((x) => x.id === d.shipment) || !d.shipment
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{tx("View", "عرض")}</button>
-                      : <span className="text-[12px] text-faint">{tx("Genuine; file not sent to customs", "أصلي؛ الملف غير مرسل إلى الجمارك")}</span>}
+                      : <span className="text-[12px] text-faint">{agency ? tx("Genuine; file not sent to you", "أصلي؛ الملف غير مرسل إليكم") : tx("Genuine; file not sent to customs", "أصلي؛ الملف غير مرسل إلى الجمارك")}</span>}
                   </li>
                 ))}
               </ul>

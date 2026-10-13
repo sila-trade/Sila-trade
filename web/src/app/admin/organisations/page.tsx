@@ -11,6 +11,7 @@ import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
 import { arFiles, arN } from "@/lib/i18n";
 import { HOME } from "@/lib/sila/home";
+import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -29,6 +30,7 @@ export default function Organisations() {
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
   const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "" });
+  const [body, setBody] = useState<{ id: string; email: string } | null>(null);
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   if (!me) return null;
@@ -41,11 +43,16 @@ export default function Organisations() {
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
   const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "carrier";
   const files = (id: string) => st.shipments.filter((s) => s.line === id || partiesOf(s).includes(id)).length;
+  // the bodies the tariff names for releases that aren't on Sila yet
+  const offBodies = AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
   return (
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
-        actions={<button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>} />
+        actions={<>
+          {offBodies.length > 0 && <button onClick={() => setBody({ id: offBodies[0].id, email: "" })} className={btn.secondary}>{tx("Add a government agency", "أضف جهة حكومية")}</button>}
+          <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>
+        </>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },
@@ -134,6 +141,15 @@ export default function Organisations() {
             <select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
           <div><label className={label} htmlFor="n-city">{tx("City", "المدينة")}</label><input id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>
         </div>
+      </Modal>
+      <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضف جهة حكومية")}
+        footer={<><button onClick={() => setBody(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!body || !emailOk(body.email)} onClick={() => { if (body) addOrg(me.actor, { kind: "agency", body: body.id, email: body.email.trim() }); setBody(null); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
+        <p className="mb-3 text-[13px] text-muted">{tx("It sees the files whose goods the tariff names it for, and records its decisions with its own reference. Add its head next.", "ترى الملفات التي يحددها لها التعريف الجمركي، وتسجّل قراراتها بمرجعها. أضف رئيسها بعد ذلك.")}</p>
+        {body && <div className="grid gap-3">
+          <div><label className={label} htmlFor="b-body">{tx("Agency", "الجهة")}</label>
+            <select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</select></div>
+          <div><label className={label} htmlFor="b-email">{tx("Its contact e-mail", "بريد التواصل لديها")}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
+        </div>}
       </Modal>
       <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضف شخصاً في ${at ? L(at.short) : ""}`)}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضف وادعُ")}</button></>}>

@@ -28,7 +28,7 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
     ["Files shared during the month", String(g.files)],
     ["Reviewed by customs before arrival", `${g.reviewed}${pct(g.reviewed, g.files)}`],
     ["Shared before arrival, on average", `${g.noticeDays} day${g.noticeDays === 1 ? "" : "s"}`],
-    ["Problems caught before filing", String(g.caught)],
+    ["Problems the checks found", String(g.caught)],
     ["Duty at stake", g.stake ? `KWD ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}` : "None found"],
     ["Invoices signed by a verified exporter", g.invoices ? `${g.signedByVerified} of ${g.invoices}` : "No invoices"],
     ...(g.onHold.length ? [["Exporters whose verification is on hold", g.onHold.map((x) => st.orgs[x]?.short.en ?? x).join(", ")]] as [string, string][] : []),

@@ -9,7 +9,7 @@ import { agencyFiles } from "@/lib/sila/agency";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 
-/** The agency's questions to brokers across its files, open first, with the broker's answers. */
+/** The agency's questions across its files, open first, with the answers from the importer's side. */
 export default function AgencyQuestions() {
   const me = useMe();
   const { L, lang } = useT();
@@ -20,7 +20,7 @@ export default function AgencyQuestions() {
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
   return (
     <>
-      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")} />
+      <PageHeader title={tx("Questions", "الأسئلة")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسأل من تبويب الأسئلة في الملف.")} /> : (
           <ul className="divide-y divide-line">

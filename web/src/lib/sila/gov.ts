@@ -1,4 +1,5 @@
-import type { DocType, Shipment, State } from "./types";
+import { authority } from "./law";
+import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
@@ -19,10 +20,6 @@ export const CUSTOMS = "kgac";
 /** The documents of carriage (each mode's). */
 export const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM"];
 
-/** Permits, approvals and certificates on the goods: the agencies' and the exporting country's. */
-const CERTIFICATES: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY",
-  "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "DGD"];
-
 /** The Kuwaiti approvals and releases customs checks before it releases the goods. */
 const APPROVALS: DocType[] = ["COC", "FOOD", "MOH", "PAAF", "TYPE", "CHEM", "AGENCY", "DUALUSE", "DGD"];
 
@@ -41,8 +38,8 @@ const CUSTOMS_USES: DocType[] = [
  * document: an agency rules on the goods, not on their carriage). */
 const AGENCY_BASE: DocType[] = ["INV", "PL"];
 
-/** Each agency's own documents, by its id on Sila (the origin where it rules on origin; PAFN's port inspectors sample
- * the goods against the delivery order once they have landed). */
+/** Each agency's own documents, by the authority it is (law.ts; the origin where it rules on origin; PAFN's port
+ * inspectors sample the goods against the delivery order once they have landed). */
 const AGENCY_USES: Record<string, DocType[]> = {
   pafn: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD", "DO"],
   paaf: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
@@ -55,11 +52,15 @@ const AGENCY_USES: Record<string, DocType[]> = {
 /** A government party on a file: customs, or an agency. */
 export const isGov = (st: Pick<State, "orgs">, org: string) => org === CUSTOMS || st.orgs[org]?.kind === "agency";
 
-/** The kinds of document a government party uses (an agency on Sila not listed here: the base and the certificates). */
+/** An agency's own documents: its authority's, or (a body not listed) the release it gives. */
+export const agencyOwn = (o: Pick<Org, "id" | "agencies">): DocType[] => AGENCY_USES[authority(o)] ?? ["AGENCY"];
+
+/** The kinds of document a government party uses. */
 export function govUses(st: Pick<State, "orgs">, org: string): DocType[] {
   if (org === CUSTOMS) return CUSTOMS_USES;
-  if (st.orgs[org]?.kind !== "agency") return [];
-  return [...AGENCY_BASE, ...(AGENCY_USES[org] ?? CERTIFICATES)];
+  const o = st.orgs[org];
+  if (o?.kind !== "agency") return [];
+  return [...AGENCY_BASE, ...agencyOwn(o)];
 }
 
 /**

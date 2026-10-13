@@ -50,7 +50,7 @@ export default function Brief() {
   return (
     <>
       <PageHeader title={tx("Integrity brief", "تقرير النزاهة")}
-        sub={posts.length === 1 ? tx(`${L(POSTS[posts[0]].name)} · the last 8 weeks`, `${L(POSTS[posts[0]].name)} · آخر 8 أسابيع`) : tx("All posts · the last 8 weeks", "كل المراكز · آخر 8 أسابيع")}
+        sub={posts.length === 1 ? L(POSTS[posts[0]].name) : tx("All posts", "كل المراكز")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <TabBar barRef={bar} label={tx("Integrity brief", "تقرير النزاهة")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },
@@ -64,14 +64,14 @@ export default function Brief() {
           <Stat label={tx("Files sent in, 8 weeks", "ملفات مرسلة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
           <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${arN(live, ["ملف حالي واحد", "ملفين حاليين", "ملفات حالية", "ملفاً حالياً"])}`)} />
           <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> د.ك</span></> : <><span className="text-[18px] text-muted">KWD </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${arFilesOf(staked)}، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
-          <Stat label={tx("Problems caught before filing", "مشكلات اكتُشفت قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
+          <Stat label={tx("Problems the checks found", "مشكلات وجدتها الفحوص")} value={totalCaught} hint={tx("in the documents, before declaration", "في المستندات، قبل البيان")} tone="warn" />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
               <li>· {tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
-              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيد للتصحيح قبل البيان ${arProblems(totalCaught)} في المستندات.`)}</li>
+              <li>· {tx(`The checks found ${totalCaught} document problem${totalCaught === 1 ? "" : "s"} before declaration.`, `وجدت الفحوص قبل البيان ${arProblems(totalCaught)} في المستندات.`)}</li>
               {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}

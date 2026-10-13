@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
 import { type Cite, cite, citeText, INSTRUMENT } from "./law";
-import { GMARK_LIST2 } from "./catalog";
+import { GMARK_LIST2, HALAL_HS, onList } from "./catalog";
 import { docOf } from "./engine";
 import { clock } from "./env";
 import type { DocType, Line, Org, Shipment, State } from "./types";
@@ -213,7 +213,7 @@ for (const g of GROUPS.filter((x) => x.scheme === "food")) {
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
 /** Meat and the animal-origin ingredients that need a halal certificate. */
-const halalGoods = (hs: string) => /^(02|160[12]|0504|1501|1502|3503)/.test(digits(hs));
+const halalGoods = (hs: string) => onList(HALAL_HS, hs);
 
 /**
  * The proof Kuwait accepts for each way of showing conformity, in the order an officer weighs it: an international or

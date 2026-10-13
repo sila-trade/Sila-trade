@@ -7,7 +7,8 @@ import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady 
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf } from "./process";
-import { agencyDecides, agencyFiles, bodyOf, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
+import { agencyDecides, agencyFiles, agencyScope, bodyOf, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { AGENCY_BODIES, authority, numbersOf } from "./law";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { isGov } from "./gov";
@@ -19,7 +20,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
+import { byLink, agencySees, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -2787,14 +2788,28 @@ export function renamePersonAt(st: State, a: Actor, org: string, personId: strin
   audit(st, a, "admin", b(`Renamed ${was.en} to ${en} at ${o.short.en}`, `غيّر اسم ${was.ar} إلى ${ar} في ${o.short.ar}`), p.post);
 }
 
-export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email: string; country: string; city?: string };
+export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email: string; country: string; city?: string }
+  | { kind: "agency"; body: string; email: string };
 
 /**
  * Sila adds a shipping line or agent to the directory files choose from: verified, since Sila adds it itself. The same
- * e-mail for the same kind is the same company.
+ * e-mail for the same kind is the same company. Or it puts a body the tariff names for releases on Sila as an agency,
+ * answering for the tariff's numbers for it and its departments (law.ts): one agency per body. Its head is added next
+ * (addPersonAt), and adds the colleagues.
  */
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
+  if (d.kind === "agency") {
+    const body = AGENCY_BODIES.find((x) => x.id === d.body);
+    need(body, "not_a_body", "Pick a body the tariff names for releases", "اختر جهة يحددها التعريف الجمركي للإفراج");
+    const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);
+    if (known) return known.id;
+    const id = newOrgId();
+    st.orgs[id] = { id, kind: "agency", name: body.name, short: body.abbr ? { en: body.abbr, ar: body.name.ar } : body.name, country: HOME.country, city: HOME.city,
+      verified: "verified", member: true, email: d.email.trim(), ids: {}, agencies: numbersOf(body.id) };
+    audit(st, a, "admin", b(`Put ${body.name.en} on Sila (${d.email.trim()})`, `أضاف ${body.name.ar} إلى صلة (${d.email.trim()})`));
+    return id;
+  }
   const email = d.email.trim().toLowerCase();
   const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
@@ -3138,10 +3153,14 @@ export function sendDigests(st: State, _a: Actor) {
       && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
     const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
-    if (ws === "customs" && p.digest && p.post) {
-      const notice = (st.posts[p.post]?.notice ?? PERIODS.postNoticeDays) * DAY;
-      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY).length;
-      if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${enDays(notice / DAY)}`, `يصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${arDaysOf(notice / DAY)} القادمة: ${arFiles(coming)}`));
+    if (ws === "customs" && p.digest) {
+      // each post's files arriving within its notice; an officer at the pre-arrival desk (no post) gets every post's
+      const notice = (post: string) => st.posts[post]?.notice ?? PERIODS.postNoticeDays;
+      const coming = (post: string) => st.shipments.filter((s) => s.post === post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice(post)).length;
+      for (const post of (p.post ? [p.post] : Object.keys(POSTS)).reverse()) {
+        const n = coming(post);
+        if (n) lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))} القادمة: ${arFiles(n)}`));
+      }
     }
     if (!lines.length) continue;
     st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject: b(`What's new for you on Sila (${lines.length})`, `الجديد لكم في صلة (${lines.length})`), href: HOME_OF[ws], lines, kind: "digest" });
@@ -3346,7 +3365,8 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
  */
 export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
   const s = ship(st, shipId), o = st.orgs[a.org];
-  need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
+  need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
+  need(canPlanAgency(st, a, s) && !!agencyScope(o)?.paths.includes(path), "no_plan", "Your agency's scheme has no such plan on Sila: it decides in its own system", "لا توجد هذه الخطة في نظام جهتكم على صلة: تبتّ في نظامها");
   const decided = s.agencies?.[a.org]?.outcome;
   need(!decided || decided.kind === "retest", "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   const side = sideOf(s, a.org);
@@ -3369,7 +3389,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
  */
 export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
   const s = ship(st, shipId), o = st.orgs[a.org];
-  need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
+  need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
+  need(outcomesOf(o).includes(kind), "not_an_outcome", "That isn't an outcome your agency decides", "ليست هذه نتيجة تقررها جهتكم");
   const open = needNone(outcomeBlockers(st, s, a.org, ref));
   const side = sideOf(s, a.org);
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
@@ -3389,6 +3410,8 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
   tellImporter(st, s, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, "update");
+  // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, "agency", what);
 }
 
@@ -3398,7 +3421,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
  */
 export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | "by" | "since">) {
   const o = st.orgs[a.org];
-  need(o?.kind === "agency", "not_agency", "Only an agency adds its measures", "لا يضيف الإجراءات إلا الجهة");
+  need(canAddMeasure(st, a), "not_agency", "Only an agency whose rules provide measures adds them", "لا يضيف الإجراءات إلا جهة تنص قواعدها عليها");
   need(m.ref.trim(), "no_reference", "Give the measure's reference in the agency's own system", "أدخل مرجع الإجراء في نظام الجهة");
   need(m.hs, "no_product", "Give the product's HS code", "أدخل رمز المنتج");
   // the code is a heading or subheading of Kuwait's tariff, so the measure reaches the files whose goods fall under it

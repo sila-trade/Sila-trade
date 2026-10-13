@@ -27,7 +27,7 @@ const OPTIONS: Option[] = [
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
-    desc: b("Files sent before arrival, questions to brokers and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمخلّصين وأرقام المركز، مركزاً بمركز.") },
+    desc: b("Files sent before arrival, questions to the importer's side and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمستورد ومخلّصه وأرقام المركز، مركزاً بمركز.") },
   { ws: "agency", icon: ClipboardCheck, title: b("Government agencies", "الجهات الحكومية"),
     desc: b("Food (PAFN) and KUCAS conformity (PAI). The shipments they approve, before arrival, with the certificates checked and their sampling or inspection planned ahead.", "الغذاء (هيئة الغذاء) ومطابقة KUCAS (هيئة الصناعة). الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
@@ -85,7 +85,7 @@ function Workspaces() {
           <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختر المركز الجمركي" : "Choose a customs post") : lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {customsOnly
-              ? (lang === "ar" ? "تعمل الجمارك مركزاً بمركز: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المخلّصين، وأرقام المركز. ويغطي مكتب ما قبل الوصول كل المراكز." : "Customs works post by post: the files traders send before arrival, questions to brokers, and the post's numbers. The pre-arrival desk covers every post.")
+              ? (lang === "ar" ? "تعمل الجمارك مركزاً بمركز: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المستورد ومخلّصه، وأرقام المركز. ويغطي مكتب ما قبل الوصول كل المراكز." : "Customs works post by post: the files traders send before arrival, questions to the importer's side, and the post's numbers. The pre-arrival desk covers every post.")
               : lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
           </p>
         </div>

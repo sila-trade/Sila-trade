@@ -224,6 +224,17 @@ const S = {
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
  * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
  */
+/** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
+export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
+/**
+ * The goods PAFN asks a halal certificate for: meat (MEAT_HS), and food made with meat, animal fats or other ingredients
+ * of animal origin (Art. 26): offal, animal fats, gelatin, soups and broths, stuffed pasta. One list for the checklist,
+ * PAFN's checks and the law page.
+ */
+export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "3503", "2104", "190220"];
+/** The goods on a list of codes: a line's code starts with one of them. */
+export const onList = (list: string[], hs: string) => { const code = hs.replace(/\D/g, ""); return list.some((p) => code.startsWith(p)); };
+
 /**
  * The goods on List (2) of the Gulf low-voltage regulation (GSO BD-142004-01, TC143307-01), by the codes they have in
  * Kuwait's tariff: a Gulf type-examination certificate from a GSO notified body, and the G-mark on the product, before
@@ -280,7 +291,7 @@ export const RULES: Rule[] = [
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
-  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل هيئة الغذاء لاستيراد الأغذية الحلال، أغسطس 2025"),
+  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: HALAL_HS }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل هيئة الغذاء لاستيراد الأغذية الحلال، أغسطس 2025"),
     note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") },
   { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"], agencies: [26] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },

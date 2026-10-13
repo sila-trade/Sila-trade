@@ -355,6 +355,9 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const check = s.checks.find((c) => c.key === "export");
   const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
   const exp = st.orgs[s.exporter];
+  // customs asks the importer's side, which passes the request to the supplier who filed it (passOn)
+  const imp = st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" };
+  const passed = !!asked && s.checklist.some((i) => i.question === asked.id && i.owner === s.exporter);
   const from = L(land(s.origin.from ?? s.origin.country));
   const ask = () => me && askQuestion(me.actor, s.id, {
     en: `Please send the export declaration filed in ${land(s.origin.from ?? s.origin.country).en} for these goods, with its reference.`,
@@ -362,8 +365,8 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   }, "EXPORTDECL");
   if (!g) return (
     <Card>
-      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={asked ? tx(`Asked of ${L(exp?.short ?? { en: "", ar: "" })} on ${fmtDate(asked.at, lang)}`, `طُلب من ${L(exp?.short ?? { en: "", ar: "" })} في ${fmtDate(asked.at, lang)}`) : tx(`Not on the file. The export declaration filed in ${landIn(s.origin.from ?? s.origin.country).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${from} البضاعة وقيمتها عند المغادرة.`)}
-        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the exporter", "اطلبه من المصدّر")}</button> : undefined} />
+      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={asked ? tx(`Asked of ${L(imp)} on ${fmtDate(asked.at, lang)}${passed ? `, passed to ${L(exp?.short ?? { en: "", ar: "" })}` : ""}`, `طُلب من ${L(imp)} في ${fmtDate(asked.at, lang)}${passed ? `، وأحالته إلى ${L(exp?.short ?? { en: "", ar: "" })}` : ""}`) : tx(`Not on the file. The export declaration filed in ${landIn(s.origin.from ?? s.origin.country).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${from} البضاعة وقيمتها عند المغادرة.`)}
+        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبه من المستورد")}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;

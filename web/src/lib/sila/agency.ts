@@ -3,8 +3,9 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays } from "../i18n";
 import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
-import { GMARK_LIST2 } from "./catalog";
-import { BODY_BY_KGAC, type Cite, cite, citeText } from "./law";
+import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
+import { agencyOwn } from "./gov";
+import { authoritiesOf, authority, BODY, type BodyId, bodyName, bodyOf, type Cite, cite, citeText } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { PERIODS } from "./periods";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
@@ -25,19 +26,16 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 // shipment, the technical evaluation behind it (2 years; 3 for CB reports), clearance approval on documents or local
 // inspection and testing, temporary clearance while tests run, exemptions.
 
-/**
- * The legal body an agency is on Sila: the body (law.ts) behind the tariff's agency numbers it answers for. Everything
- * an agency does here follows from that body's scheme, never from the record's own id.
- */
-export const bodyOf = (o?: Pick<Org, "id" | "agencies">): string => o?.agencies?.map((n) => BODY_BY_KGAC[n]).find((x) => !!x && x !== "other") ?? o?.id ?? "";
+export { bodyOf } from "./law";
 
 /**
  * How a body checks and decides on the goods it approves, as its own law sets it: the food scheme (PAFN Resolution
- * 6/2023) or the conformity scheme (KUCAS). An agency the tariff names that has a scheme here works on Sila with no
- * change to the code; one without is told the file reached it and decides in its own system.
+ * 6/2023) or the conformity scheme (KUCAS). Any other body the tariff names works on Sila under its own system's terms
+ * (OWN): it sees the files that reach it, asks for what it needs, and records the release or refusal its own system
+ * decided, with its reference; there is no plan step until its scheme is written here.
  */
 type Regime = {
-  scheme: "food" | "conformity";
+  scheme: "food" | "conformity" | "own";
   /** the certificates it reads besides its own approvals */
   certificates: DocType[];
   /** the plans it may make for the goods on arrival, in its own words */
@@ -52,10 +50,10 @@ type Regime = {
   measures: boolean;
   /** goods the tariff lists under a decree it administers are its, whatever their line says */
   decreeLines: boolean;
-  /** its desk, by what it does */
-  desk: Bi;
-  /** where it decides, after the declaration, and what it takes there */
-  decides: (o: Org) => Bi;
+  /** its desk, by what it does (its name, without one) */
+  desk?: Bi;
+  /** where it decides, after the declaration, and what it takes there (the file's own papers among them) */
+  decides: (o: Pick<Org, "short">, s: Shipment) => Bi;
 };
 const REGIMES: Record<string, Regime> = {
   pafn: {
@@ -64,7 +62,8 @@ const REGIMES: Record<string, Regime> = {
     onDocuments: b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات."),
     outcomes: { released: b("Released", "أُفرج عنها"), retest: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), reexport: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") },
     desk: b("Food release", "إفراج الأغذية"),
-    decides: (o) => ({ en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health and halal certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية وشهادات الحلال.` }),
+    // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
+    decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
   },
   pai: {
     scheme: "conformity", certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
@@ -76,13 +75,22 @@ const REGIMES: Record<string, Regime> = {
     decides: (o) => ({ en: `${o.short.en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${o.short.ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
   },
 };
-export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => REGIMES[bodyOf(o)];
+/** Any other body the tariff names: decided in its own system, released or refused, with its reference. */
+const OWN: Regime = {
+  scheme: "own", certificates: [], bookOnDocuments: true, measures: false, decreeLines: false, paths: {},
+  onDocuments: b("Decided in its own system.", "يُبتّ فيها في نظامها."),
+  outcomes: { released: b("Released", "أُفرج عنها"), refused: b("Refused", "مرفوضة") },
+  decides: (o) => ({ en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` }),
+};
+/** An agency's scheme: by the authority it is, whatever its record's id; OWN for any agency without one written here. */
+export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? REGIMES[authority(o)] ?? OWN : undefined);
 
 /** What each agency approves and looks at in a file, and how it checks the goods at the port. */
 const approves = (o: Pick<Org, "id" | "agencies">) => (Object.keys(RELEASED_BY) as DocType[]).filter((t) => RELEASED_BY[t] === bodyOf(o));
 export const agencyScope = (o: Pick<Org, "id" | "agencies">) => {
   const r = regimeOf(o);
-  return r ? { approves: approves(o), certificates: r.certificates, paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
+  // a body without its own scheme here reads its own permits and certificates (gov.ts)
+  return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : r.certificates, paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
 };
 
 /** The plan for the goods on arrival, in the agency's own terms. */
@@ -127,13 +135,27 @@ export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
   !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0 || s.checklist.some((i) => agencyScope(o)?.approves.includes(i.type)));
 
 /**
- * Who decides on the goods after the declaration, one line per agency the file reaches: each in its own system (PAFN's
- * Imported Food Department takes the original health and halal certificates). Who opens an agency's transaction is
- * the importer's or its broker's business there, so the wording stays neutral on it.
+ * The bodies whose release the file's goods need besides customs, one per authority: the agencies on Sila the file
+ * reaches, and each other body the tariff names for its goods (CCL Art. 24: restricted goods are released only on the
+ * competent authority's approval), whether or not it works on Sila.
+ */
+export function deciders(st: Pick<State, "docs" | "orgs">, s: Shipment): { id: string; org?: Org; name: Bi }[] {
+  const onSila = Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o));
+  const theirs = new Set(onSila.map((o) => authority(o)));
+  const others = authoritiesOf(agenciesOf(st, s)).filter((id) => !theirs.has(id)).map((id) => {
+    const o = Object.values(st.orgs).find((x) => x.kind === "agency" && !x.removed && authority(x) === id);
+    return { id, org: o, name: o?.short ?? bodyName(id as BodyId) };
+  });
+  return [...onSila.map((o) => ({ id: authority(o), org: o, name: o.short })), ...others];
+}
+
+/**
+ * Who decides on the goods after the declaration, one line per body: each in its own system (PAFN's Imported Food
+ * Department takes the original health certificate). Who opens an agency's transaction is the importer's or its
+ * broker's business there, so the wording stays neutral on it.
  */
 export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
-  const lines = Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o))
-    .map((o): Bi => regimeOf(o)?.decides(o) ?? { en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` });
+  const lines = deciders(st, s).map((d): Bi => (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name }, s));
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
 
@@ -204,7 +226,7 @@ function importedBefore(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipm
 export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line, o: Pick<Org, "id">): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs, l.desc.en);
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
-  const failed = refusals(st, s.exporter, o.id, clock(), true);
+  const failed = refusals(st, s.exporter, o.id);
   const raised = [
     ...(importedBefore(st, s, l) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),
     ...(failed.length > 1 ? [b(`${failed.length} consignments from ${exp?.short.en ?? "the supplier"} refused, the last on ${de(failed[0].at)}`, `رُفضت ${failed.length} شحنات من ${exp?.short.ar ?? "المورد"}، آخرها في ${da(failed[0].at)}`)] : []),
@@ -214,18 +236,18 @@ export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Ship
 
 // ------------------------------------------------------------------ measures and outcomes
 
-/** A supplier's consignments the agency refused, newest first: the last 12 months, or (`all`) everything on record. */
-export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock(), all = false) =>
-  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && (all || now - new Date(r.at).getTime() < PERIODS.refusalLookbackDays * DAY)).sort((x, y) => y.at.localeCompare(x.at));
+/** A supplier's consignments the agency refused within the record's lookback (PERIODS.refusalLookbackDays), newest first. */
+export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock()) =>
+  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && now - new Date(r.at).getTime() < PERIODS.refusalLookbackDays * DAY).sort((x, y) => y.at.localeCompare(x.at));
 
 /** Whether an agency's rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
 export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)?.measures;
 
 /** The outcomes an agency decides in its own system (PAFN Art. 40–42, 47, 50; KUCAS), recorded on the file. */
 export const outcomesOf = (o?: Pick<Org, "id" | "agencies">) => Object.keys(regimeOf(o)?.outcomes ?? {}) as Outcome[];
-const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") };
+const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة") };
 export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k] ?? OUTCOME_WORDS[k];
-export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy";
+export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
 const lower = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
@@ -305,7 +327,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
         : late ? { state: "fail" as const, detail: b(`Issued on ${de(hc.date)}, after the goods shipped (${de(s.etd)})`, `صدرت في ${da(hc.date)}، بعد شحن البضاعة (${da(s.etd!)})`) }
           : { state: "pass" as const, detail: b(`Issued ${de(hc.date)}; produced by ${de(made)}; shipped ${de(s.etd)}`, `صدرت ${da(hc.date)}؛ الإنتاج حتى ${da(made)}؛ الشحن ${da(s.etd!)}`) }) });
   // meat, poultry and animal-origin ingredients: a halal certificate
-  if (food.some((l) => /^(02|160[12]|0504|1501|1502|3503)/.test(l.hs.replace(/\D/g, "")))) {
+  if (food.some((l) => onList(HALAL_HS, l.hs))) {
     const halal = docOf(st, s, "HALAL");
     out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت"),
       ...(halal ? { state: "pass" as const, detail: b(halal.number, halal.number) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
@@ -321,7 +343,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
         : b(`${short.l.desc.en} has ${enDays(short.left)} of shelf life left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} من الصلاحية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
-  const ms = measuresFor(st, s, "pafn");
+  const ms = measuresFor(st, s, o.id);
   const ban = ms.find((m) => m.action === "ban");
   out.push({ key: "measure", fixed: false, ...by(art6("57", "58")), label: b("Goods not under a precautionary measure", "البضاعة غير خاضعة لإجراء احترازي"),
     state: ban ? "fail" : ms.length ? "warn" : "pass",
@@ -406,12 +428,13 @@ export function checkSummary(checks: AgencyCheck[]) {
  * is the form's (a goods line's as `lines.<i>.<field>`), every one that applies, filled or not.
  */
 export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
-  const pafn = st.orgs.pafn;
-  if (!pafn || pafn.removed || !forAgency(st, s, pafn)) return [];
+  // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
+  const food = BODY.pafn.kgac ?? [];
+  const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).some((n) => food.includes(n));
+  if (!agenciesOf(st, s).some((n) => food.includes(n))) return [];
   const out: { key: string; why: Bi }[] = [];
   if (type === "PL") {
     // each food item: by the file's code for its line, or the list's own, or else by the file's goods
-    const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
     const goods = linesOf(st, s), fileFood = goods.some((l) => isFood(l.hs));
     const why = b("Required for food in Kuwait: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
     (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
@@ -481,7 +504,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const checks = pafnChecks(st, s, o);
     const seizure: Reason[] = checks.filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: b(`${SEIZURE[c.key].text.en}: ${lc(c.detail.en)}`, `${SEIZURE[c.key].text.ar}: ${c.detail.ar}`), cite: SEIZURE[c.key].cite }));
     // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
-    if (!docOf(st, s, "HALAL") && lines.some((l) => /^02/.test(hs6(l.hs)))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
+    if (!docOf(st, s, "HALAL") && lines.some((l) => onList(MEAT_HS, l.hs))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
     if (ban) return { why: text(ban), basis: res("57", "58"), cite: art6("57", "58"), set: true, required: b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), triggers: [{ text: text(ban), cite: art6("57", "58") }], seizure, always };
     const hold = b("the food held until the results", "ويُتحفظ على الغذاء حتى ظهور النتائج");
     const sampled = b(`Samples for the lab after the visual inspection; ${hold.en}`, `عينات للمختبر بعد الفحص الظاهري، ${hold.ar}`);
@@ -491,7 +514,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
     const triggers: Reason[] = [];
     for (const l of lines.filter((x) => !importedBefore(st, s, x))) triggers.push({ text: b(`First import of ${l.desc.en.toLowerCase()} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
-    const failed = refusals(st, s.exporter, o.id, clock(), true);
+    const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${failed.length} شحنات من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
     const typed = lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
     for (const x of typed.filter((y) => y.risk === "high")) triggers.push({ text: b(`${x.l.desc.en} (${dotted(x.l.hs)}): ${x.kind.en} is high-risk food`, `${x.l.desc.ar} (${dotted(x.l.hs)}): ${x.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });

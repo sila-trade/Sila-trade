@@ -103,6 +103,22 @@ export const BODY: Record<BodyId, Body> = Object.fromEntries(BODIES.map((x) => [
 /** The body KGAC's number stands for, as the tariff uses it. */
 export const BODY_BY_KGAC: Record<number, BodyId> = Object.fromEntries(BODIES.flatMap((x) => (x.kgac ?? []).map((n) => [n, x.id]))) as Record<number, BodyId>;
 /**
+ * The legal body an agency is on Sila: the body behind the tariff's agency numbers it answers for. Everything an agency
+ * does here follows from that body's scheme, never from the record's own id.
+ */
+export const bodyOf = (o?: { id: string; agencies?: number[] }): string => o?.agencies?.map((n) => BODY_BY_KGAC[n]).find((x) => !!x && x !== "other") ?? o?.id ?? "";
+/** The authority a body belongs to: PAAF for its Animal Health Department, the body itself otherwise. */
+export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ?? id;
+/** The authority an agency on Sila is (bodyOf, then authorityOf). */
+export const authority = (o?: { id: string; agencies?: number[] }) => authorityOf(bodyOf(o));
+/** The tariff's agency numbers for an authority: its own and its departments'. */
+export const numbersOf = (id: string) => [...(BODY[id as BodyId]?.kgac ?? []), ...BODIES.filter((x) => x.parent === id).flatMap((x) => x.kgac ?? [])];
+/** The authorities the tariff names for releases besides customs: the bodies Sila can put on the platform as agencies. */
+export const AGENCY_BODIES = BODIES.filter((x) => !x.parent && x.id !== "kgac" && x.id !== "other" && numbersOf(x.id).length > 0);
+/** The authorities the tariff's agency numbers stand for, each once. */
+export const authoritiesOf = (numbers: number[]) => [...new Set(numbers.map((n) => BODY_BY_KGAC[n]).filter((x): x is BodyId => !!x).map(authorityOf))];
+
+/**
  * A body named in full, its initials in brackets after: "Public Authority for Food and Nutrition (PAFN)"; a department
  * after its authority, so named in full too: "Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal
  * Health Department". Arabic names the body in full and needs no initials.

@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "./law";
-import { GMARK_LIST2 } from "./catalog";
+import { GMARK_LIST2, HALAL_HS, MEAT_HS } from "./catalog";
 import { lineOf } from "./tariff";
 import type { DocType, Line, Mode, Shipment, State } from "./types";
 
@@ -61,8 +61,6 @@ const release = (body: BodyId, codes: number[], what: Bi, extra: Cite[] = [], ba
   R(`${body}-release`, body, { kgac: codes }, "approval", what, "before-release", [...ccl("24"), ...tariff, ...cite("cabinet-73-2015"), ...extra], basis,
     { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") }, ...x });
 
-// meat of all kinds, poultry, birds and their products (what Resolution 6/2023 Art. 18.7 and 23 ask a halal slaughter certificate for)
-const MEAT = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
 const CHILLED_MEAT = ["0201", "0204", "02071", "02072", "02074", "02075", "02076"];
 // high-risk food by its kind (Resolution 6/2023, Art. 1: meat of all kinds and their products, birds, poultry, fish, dairy and their products)
 const HIGH_RISK = ["02", "03", "04", "1601", "1602", "1603", "1604", "1605"];
@@ -92,9 +90,9 @@ export const REQUIREMENTS: Requirement[] = [
     "with-documents", pafn("18", "19", "20"), "text", { doc: "HEALTH", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.3") } }),
   R("pafn-packing-list", "pafn", { kgac: [2] }, "document", b("A packing list from the exporting food establishment giving, for every item, the packages, their size, net weight, expiry and batch, and the total weight", "قائمة تعبئة صادرة من المنشأة الغذائية المصدرة تذكر لكل صنف عدد العبوات وحجمها والوزن الصافي وتاريخ الصلاحية ورقم التشغيلة، والوزن الإجمالي"),
     "with-documents", pafn("15", "18"), "text", { doc: "PL", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.1") } }),
-  R("pafn-halal-slaughter", "pafn", { all: [{ kgac: [2] }, { hs: MEAT }] }, "document", b("An original halal slaughter certificate from an Islamic body Kuwait accredits, issued after slaughter, on Kuwait's form, giving the quantities and the slaughter dates (day, month and year for chilled meat; month and year for frozen)", "شهادة ذبح حلال أصلية من جهة إسلامية معتمدة لدى الكويت، صادرة بعد الذبح، على النموذج المعتمد، تذكر الكميات وتواريخ الذبح (باليوم والشهر والسنة للمبرد، وبالشهر والسنة للمجمد)"),
+  R("pafn-halal-slaughter", "pafn", { all: [{ kgac: [2] }, { hs: MEAT_HS }] }, "document", b("An original halal slaughter certificate from an Islamic body Kuwait accredits, issued after slaughter, on Kuwait's form, giving the quantities and the slaughter dates (day, month and year for chilled meat; month and year for frozen)", "شهادة ذبح حلال أصلية من جهة إسلامية معتمدة لدى الكويت، صادرة بعد الذبح، على النموذج المعتمد، تذكر الكميات وتواريخ الذبح (باليوم والشهر والسنة للمبرد، وبالشهر والسنة للمجمد)"),
     "with-documents", [...pafn("18", "23", "24"), ...cite("pafn-arrival-docs", "12")], "text", { doc: "HALAL", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.7", "54.8") } }),
-  R("pafn-halal", "pafn", { all: [{ kgac: [2] }, { hs: ["1601", "1602", "0504", "1501", "1502", "1503", "1506", "3503", "2104", "1902"] }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits, for food made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت للأغذية التي يدخل في تصنيعها لحوم أو دهون أو مكونات حيوانية"),
+  R("pafn-halal", "pafn", { all: [{ kgac: [2] }, { hs: HALAL_HS.filter((h) => !h.startsWith("02")) }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits, for food made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت للأغذية التي يدخل في تصنيعها لحوم أو دهون أو مكونات حيوانية"),
     "with-documents", [...pafn("18", "26"), ...cite("pafn-arrival-docs", "13")], "text", { doc: "HALAL", by: "exporter" }),
   R("pafn-temperature", "pafn", { all: [{ kgac: [2] }, { hs: ["0201", "0202", "0203", "0204", "0206", "0207", "0208", "0303", "0304", "0306", "0307", "0401", "0402", "0403", "0405", "0406", "0710", "0811", "1602", "1604", "1605", "2105"] }] }, "document", b("Temperature records for the journey, for chilled and frozen food", "سجلات قراءة درجات الحرارة أثناء النقل للأغذية المبردة والمجمدة"),
     "with-documents", pafn("1", "18"), "text", { by: "carrier" }),

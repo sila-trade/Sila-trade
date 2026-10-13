@@ -128,7 +128,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
-          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents sent to it.", "يطّلع المركز الجمركي على هذا الملف قبل الوصول، مع المستندات المرسلة إليه.")}</p>
+          <p className="text-muted">{tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : s.customs.shared ? (
           <p className="text-muted">{tx("The post sees it before arrival once the supplier's invoice is in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وإرسالها.")}</p>
         ) : (

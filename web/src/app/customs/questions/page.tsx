@@ -9,7 +9,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
 
-/** Questions this post sent to brokers, open first. Answers come back inside Sila, often with the document. */
+/** Questions this post sent to the importer's side, open first. Answers come back inside Sila, often with the document. */
 export default function CustomsQuestions() {
   const me = useMe();
   const { L, lang } = useT();
@@ -23,9 +23,9 @@ export default function CustomsQuestions() {
   const rows = tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open");
   return (
     <>
-      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")} />
+      <PageHeader title={tx("Questions", "الأسئلة")} />
       <TabBar barRef={bar} label={tx("Questions", "الأسئلة")} value={tab} onChange={go} items={[
-        { value: "open", label: tx("Waiting on a broker", "بانتظار المخلّص"), count: waiting.length, tone: waiting.length ? "warn" : undefined },
+        { value: "open", label: tx("Waiting on the importer's side", "بانتظار المستورد ومخلّصه"), count: waiting.length, tone: waiting.length ? "warn" : undefined },
         { value: "answered", label: tx("Answered", "تمت الإجابة"), count: all.length - waiting.length },
       ]} />
       <Card>

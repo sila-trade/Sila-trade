@@ -891,7 +891,7 @@ export type Measure = {
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */
-export type Outcome = "released" | "reexport" | "destroy" | "retest";
+export type Outcome = "released" | "reexport" | "destroy" | "retest" | "refused";
 
 /**
  * Who is looking, in a workspace: the company and person, how they act, and the state as they see it. `admin`: adds and

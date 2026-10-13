@@ -90,7 +90,7 @@ export default function AgencyDesk() {
 
   return (
     <>
-      <PageHeader title={tx("Before arrival", "قبل الوصول")} actions={
+      <PageHeader title={tx("Files", "الملفات")} actions={
         <div className="flex flex-wrap items-center gap-2">
           <LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">

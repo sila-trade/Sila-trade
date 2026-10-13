@@ -519,7 +519,7 @@ function Wizard() {
                   <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                     <input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                     <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                      <span className="block text-[12.5px] text-muted">{tx("Only the customs post at the arrival port, once the broker accepts. You see every time they open it.", "المركز الجمركي في ميناء الوصول فقط، بعد قبول المخلّص. وتطّلع على كل مرة يفتحه فيها.")}</span></span>
+                      <span className="block text-[12.5px] text-muted">{tx("Customs officers and the agencies that approve these goods see it before arrival, once the broker accepts. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة قبل الوصول، بعد قبول المخلّص. وتطّلع على كل مرة تفتحه فيها الجمارك.")}</span></span>
                   </label>
                 )}
                 {pick === "invite" && (
@@ -533,7 +533,7 @@ function Wizard() {
                 <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                   <input type="checkbox" checked={f.share && mandate.shareWithCustoms} disabled={!mandate.shareWithCustoms} onChange={(e) => set({ share: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                   <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Only the customs post at the arrival port. You see every time they open it.", "المركز الجمركي في ميناء الوصول فقط، وتطّلع على كل مرة يفتحه فيها.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
+                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Customs officers and the agencies that approve these goods see it before arrival. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة قبل الوصول، وتطّلع على كل مرة تفتحه فيها الجمارك.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
                 </label>
               )}
             </div>

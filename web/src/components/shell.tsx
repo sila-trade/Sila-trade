@@ -28,7 +28,7 @@ import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { isOpenForAgency, releaseOf } from "./sila/agency";
-import { agencyFiles, regimeOf, takesMeasures } from "@/lib/sila/agency";
+import { agencyFiles, agencyScope, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
@@ -84,7 +84,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/customs", label: b("Pre-arrival", "ما قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
         count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
       { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
-      { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
+      { href: "/customs/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
     ] },
     { title: b("Post", "المركز"), items: [
       { href: "/customs/brief", label: b("Integrity brief", "تقرير النزاهة"), icon: BarChart3, show: (me) => me.admin },
@@ -94,10 +94,10 @@ const NAV: Record<Ws, Group[]> = {
   ],
   agency: [
     { items: [
-      { href: "/agency", label: b("Before arrival", "قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org) && (!s.agencies?.[me.org.id]?.checked || !s.agencies?.[me.org.id]?.plan)).length },
+      { href: "/agency", label: b("Files", "الملفات"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org) && (!s.agencies?.[me.org.id]?.checked || (!!agencyScope(me.org)?.paths.length && !s.agencies?.[me.org.id]?.plan))).length },
       { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
-      { href: "/agency/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
+      { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
     ] },
   ],
   admin: [

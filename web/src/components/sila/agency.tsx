@@ -1,11 +1,11 @@
 "use client";
 import { atCustoms } from "@/lib/sila/policy";
-import { lowerFirst, arDocsOf, arN, arProblems } from "@/lib/i18n";
+import { lowerFirst, arDays, arDocsOf, arN, arProblems, enDays } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { agencyScope, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
@@ -15,7 +15,8 @@ import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
-import { type Cite, govName } from "@/lib/sila/law";
+import { authority, type Cite, govName } from "@/lib/sila/law";
+import { PERIODS } from "@/lib/sila/periods";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
@@ -207,17 +208,19 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const owed = s.checklist.filter((i) => i.question && isOpen(i) && s.customs.questions.some((q) => q.id === i.question && q.org === me.org.id));
   const unasked = byDocument(checks).filter((g) => worst(g) === "fail" && (!g.doc || !askedFor(s, me.org.id, g.doc)));
   const owing = [...new Set(owed.map((i) => L(st.orgs[i.owner]?.short ?? { en: "", ar: "" })))].join(tx(" and ", " و"));
+  // a body without its own scheme here has no plan step: it decides in its own system
+  const plans = (agencyScope(me.org)?.paths.length ?? 0) > 0;
+  const now = useNow();
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
-    : before && !side?.plan ? (s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
+    : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
-  const now = useNow();
   const ahead = before && !hasArrived(s, now);
   const allChecks = <More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>;
   const steps: Step[] = [
@@ -235,8 +238,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
       meta: <><span className="block">{released ? tx("Not checked here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not checked before the declaration", "لم تُراجع قبل تقديم البيان")}</span>{allChecks}</>,
     },
-    side?.plan && !editingPlan ? {
-      name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done",
+    ...(!plans ? [] : [side?.plan && !editingPlan ? {
+      name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done" as const,
       meta: <>
         <span className="block font-medium text-fg">{L(pathName(me.org, side.plan.path))}</span>
         <span className="block">{side.booked && <>{tx("expected", "المتوقع")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
@@ -245,7 +248,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     } : before ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
       body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
-    } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped", meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") },
+    } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped" as const, meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") }] as Step[]),
     final ? {
       name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org, final.kind)), state: "done",
       meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{final.ref}</span> · {who(final.by)} · {day(final.at)}{final.note ? ` · ${final.note}` : ""}{relDoc && relDoc.number !== final.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
@@ -283,7 +286,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
   const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
-  const rules = PLAN_RULES[me.org.id] ?? [];
+  const rules = PLAN_RULES[authority(me.org)] ?? [];
   const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => !!rs?.length && (
     <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
       {rs.map((r, i) => <li key={i}><span className="first-letter:uppercase">{L(r.text)}</span> <Cites cs={r.cite} /></li>)}
@@ -511,7 +514,7 @@ export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
   const views = s.agencies?.[me.org.id]?.views ?? [];
   return (
     <Card>
-      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={views.length} sub={tx("Visible to the trader", "يراه التاجر")} action={<FileText className="size-4 text-faint" />} />
+      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={views.length} action={<FileText className="size-4 text-faint" />} />
       <ul className="divide-y divide-line text-[12.5px]">
         {[...views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
       </ul>
@@ -551,17 +554,20 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const needed = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(me.st, s, o)).map((o) => o.id);
   const ids = [...new Set([...needed, ...Object.keys(s.agencies ?? {}), ...measures.map((m) => m.org)])];
   const sides = ids.map((id) => ({ o: me.st.orgs[id], side: s.agencies?.[id] ?? { views: [] }, ms: measures.filter((m) => m.org === id) })).filter((x) => x.o);
-  if (!atCustoms(s) || !sides.length) return null;
+  // the bodies the tariff names that the file doesn't reach on Sila: they decide on the declaration in their own systems
+  const off = deciders(me.st, s).filter((d) => !d.org || !sides.some((x) => x.o.id === d.org!.id));
+  if (!atCustoms(s) || (!sides.length && !off.length)) return null;
   const customs = me.ws === "customs";
   return (
     <Card>
-      <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length} sub={customs ? tx("Their release comes before customs releases the goods", "يسبق إفراجُها إفراجَ الجمارك عن البضاعة") : undefined} />
+      <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length + off.length} sub={customs ? tx("Their release comes before customs releases the goods", "يسبق إفراجُها إفراجَ الجمارك عن البضاعة") : undefined} />
       <ul className="divide-y divide-line">
         {sides.map(({ o, side, ms }) => {
           const release = agencyItems(s, o).approvals[0];
           const status = side.outcome ? <Badge tone={isRefusal(side.outcome.kind) ? "bad" : side.outcome.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o, side.outcome.kind)).split(":")[0]}</Badge>
             : side.plan ? <Badge tone="neutral">{tx("Planned", "مخطط لها")}</Badge>
-              : <Badge tone="warn">{tx("Not planned yet", "لم يُخطط بعد")}</Badge>;
+              // a body without a plan step here: nothing to badge until it decides
+              : agencyScope(o)?.paths.length ? <Badge tone="warn">{tx("Not planned yet", "لم يُخطط بعد")}</Badge> : null;
           return (
             <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
@@ -573,6 +579,12 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
             </li>
           );
         })}
+        {off.map((d) => (
+          <li key={d.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
+            <div className="text-[13px] font-semibold">{L(d.org ? govName(d.org) : d.name)}</div>
+            <p className="text-muted">{tx("Decides on the declaration in its own system", "تبتّ في البيان في نظامها")}</p>
+          </li>
+        ))}
       </ul>
     </Card>
   );
@@ -604,6 +616,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
   const refused = kind ? isRefusal(kind) : false;
+  const exp = me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" };
   const ready = !!kind && !!ref.trim() && (!refused || !!note.trim());
   return (
     <div className="space-y-2.5">
@@ -618,13 +631,15 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       </fieldset>
       <div><label htmlFor="out-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{tx("Reason", "السبب")}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد")} /></div>}
-      {refused && <p className="text-muted">{tx(`A refusal goes on ${L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "" })}'s record: its consignments are high risk for 12 months.`, `يُسجَّل الرفض في سجل ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })}: تُعد شحناته عالية الخطورة لمدة 12 شهراً.`)}</p>}
+      {refused && <p className="text-muted">{regimeOf(me.org)?.scheme === "food"
+        ? tx(`A refusal goes on ${exp.en}'s record: two within ${enDays(PERIODS.refusalLookbackDays)} make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان خلال ${arDays(PERIODS.refusalLookbackDays)} يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
+        : tx(`A refusal goes on ${exp.en}'s record, shown on its next files for ${enDays(PERIODS.refusalLookbackDays)}.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية لمدة ${arDays(PERIODS.refusalLookbackDays)}.`)}</p>}
       <GoAhead disabled={!ready} open={open} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
     </div>
   );
 }
 
-/** The supplier's consignments this agency refused in the last 12 months (its record, which raises the risk), as lines. */
+/** The supplier's consignments this agency refused within the record's lookback (its record, which raises the risk), as lines. */
 export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -632,11 +647,11 @@ export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="border-t border-line px-5 py-3 text-[12.5px]">
       {rs.length ? <>
-        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last 12 months`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])} خلال آخر 12 شهراً`)}</div>
+        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last ${enDays(PERIODS.refusalLookbackDays)}`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])} خلال آخر ${arDays(PERIODS.refusalLookbackDays)}`)}</div>
         <ul className="mt-1 space-y-0.5 text-muted">
           {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
         </ul>
-      </> : <span className="text-muted">{tx("No consignment refused by you in the last 12 months.", "لم ترفضوا أي شحنة له خلال آخر 12 شهراً.")}</span>}
+      </> : <span className="text-muted">{tx(`No consignment refused by you in the last ${enDays(PERIODS.refusalLookbackDays)}.`, `لم ترفضوا أي شحنة له خلال آخر ${arDays(PERIODS.refusalLookbackDays)}.`)}</span>}
     </div>
   );
 }
