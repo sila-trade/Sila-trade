@@ -127,3 +127,11 @@ Agent budget: 10. Phase 1 uses 5, Phase 4 uses 3, and 2 are held back for a gap 
 - Nothing is claimed fixed until it is deployed and checked.
 
 ## Progress
+
+- Phase 0–1 done: deploy closed out, hosted checked, five audits (a1 link parties, a2 banks, a3 customs and agencies,
+  a4 importer and broker, a5 code and text).
+- Phase 2 done: decisions and the fix list in `INDUSTRIAL-FIXES.md`.
+- Phase 3 done, in seven commits (e825042 to aaf9a32): links and accounts; chronology and carriers; banks for as long
+  as their role runs; any agency by its body; importer and broker; banks by UCP 600 and URC 522; carriers by practice;
+  no hard-coding and dead code out. Server suite: 621 tests green after each batch.
+- Phase 4 running: the practice reviewer, the party-by-party screen review, the code reviewer. Agents used: 8 of 10.
