@@ -134,4 +134,8 @@ Agent budget: 10. Phase 1 uses 5, Phase 4 uses 3, and 2 are held back for a gap 
 - Phase 3 done, in seven commits (e825042 to aaf9a32): links and accounts; chronology and carriers; banks for as long
   as their role runs; any agency by its body; importer and broker; banks by UCP 600 and URC 522; carriers by practice;
   no hard-coding and dead code out. Server suite: 621 tests green after each batch.
-- Phase 4 running: the practice reviewer, the party-by-party screen review, the code reviewer. Agents used: 8 of 10.
+- Phase 4 done: the practice reviewer, the party-by-party screen review, the code reviewer; findings fixed or
+  deferred with reasons in `INDUSTRIAL-FIXES.md`. Agents used: 8 of 10.
+- Phase 5: the air open-account replay ran end to end on hosted (SF-26-01031), seven defects fixed and deployed on the
+  way. The sea credit and land collection paths ran in the local scenario matrix and the hosted credit replay before
+  this phase (SF-26-01030); a fresh hosted replay of both is the next run.

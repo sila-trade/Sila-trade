@@ -174,8 +174,30 @@ link parties message whoever asked them; the supplier list shows only suppliers 
 time, "Arrived" once in; officers don't see the trader's stage; signals in one line with details on the file; the
 duty-free claim named when it fails; Arabic: plan names, telex release, لـال joins, goods names, plurals, titles.
 
-### Next
-- Hosted replays on the new release (air open account, LC sea, land collection), then the morning report.
+### Phase 5: hosted replay (SF-26-01031, air, open account, food under PAFN)
+Supplier in Dammam, importer and broker in Kuwait, the airline's cargo agent on a link, customs and PAFN through
+Sila's admin desk view. Every step through the product, my own test companies and mailboxes.
+
+What went right: the supplier is asked for the invoice first and told when nothing more is needed; the duplicate
+invoice and the origin claim are caught; the cargo agent is e-mailed as "the airline's cargo agent" with the arrival
+date; the delivery order waits for arrival, goes in through the agent's link with an e-mailed code, and the importer
+is asked to send it on; the broker prepares, the licensed broker signs, the MicroClear number is recorded; customs sees
+the failed duty-free claim with the duty at stake and PAFN's status; PAFN sees its check, its plan with the resolution
+cited, and is asked for the outcome only once the declaration is filed.
+
+Found and fixed on the way (deployed and checked on hosted):
+- Who's on the file, the sheet, messages and e-mails named the airline's cargo agent "shipping agent".
+- The delivery order step said "or the release of the bank it names" on an open-account file; the bank is named only
+  when the goods are paid through one, and a bank consignee's release alone when the waybill names a bank.
+- The declaration sheet said "None: GCC origin" while the file and customs showed the claim failing with KWD 308 at
+  stake; the sheet, the filing step and the package now say the same thing from one function.
+- The currency row compared the invoice currency with the literal text "${HOME.currency.code}" (slipped in with the
+  currency refactor); fixed.
+- The agent's link kept saying "when the goods arrive" after arrival and after the order was in; it now says the
+  goods arrived, and that nothing is left once the order is in.
+- The delivery order's description said "shipping agent" and "against the bill of lading" for every mode; it is the
+  carrier's agent's, against the transport document.
+- A corrected invoice left the file's invoice number on the old one; journey steps on the same day sorted out of order.
 
 ## Rejected or deferred
 

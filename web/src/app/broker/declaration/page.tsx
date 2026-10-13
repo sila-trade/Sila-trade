@@ -12,7 +12,7 @@ import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
-import { filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
@@ -24,7 +24,7 @@ import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
-import { unitIn, arN } from "@/lib/i18n";
+import { arN, lowerFirst, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -90,7 +90,7 @@ function Inner() {
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
-  const header = sheetRows(st, s, me.org, { L, tx, lang });
+  const header = sheetRows(st, s, me.org, { L, tx, lang }), duty = dutySaid(st, s, { L, tx, lang });
   const attached = filingDocs(st, s);
   const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
   const reportId = reportIdOf(s);
@@ -143,7 +143,7 @@ function Inner() {
       hint: tx("Key the values below into MicroClear, attach the filing package or each document on its own, then record the temporary declaration number MicroClear gives.", "أدخل القيم أدناه في مايكروكلير وأرفق ملف التقديم أو كل مستند على حدة، ثم سجّل رقم البيان المؤقت الذي يعطيه مايكروكلير."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
-        <p className="text-muted">{tx(`In MicroClear, key the values below and attach the filing package. ${est.rated ? `Sila's duty estimate: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "none, as the goods are duty-free" : fmtFils(est.kwd, "en")}.` : ""}`, `في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم. ${est.rated ? `تقدير صلة للرسوم: ${est.kwd === 0 && !est.each.some((x) => !x.tariff) ? "لا رسوم، فالبضاعة معفاة" : fmtFils(est.kwd, "ar")}.` : ""}`)}</p>
+        <p className="text-muted">{tx("In MicroClear, key the values below and attach the filing package.", "في مايكروكلير، أدخل القيم أدناه وأرفق ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
         <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
         <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
           <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in MicroClear", "رقم البيان المؤقت في مايكروكلير")}</label>
