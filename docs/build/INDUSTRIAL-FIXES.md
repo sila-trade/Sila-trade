@@ -199,6 +199,15 @@ Found and fixed on the way (deployed and checked on hosted):
   carrier's agent's, against the transport document.
 - A corrected invoice left the file's invoice number on the old one; journey steps on the same day sorted out of order.
 
+## Owner's decisions, 13 Oct (morning)
+
+- Public site: a bank's link is "open while the credit or collection runs" (banks page and FAQ, deployed efc9267).
+- Pre-arrival notice stays in days for every mode, air included: early notice is the platform's purpose, so a file
+  shared late carries the signal.
+- Banks: Sila is a document exchange, not the banks' working space. A bank posts its decisions on the file, with its
+  own reference; its examination, payment and internal steps stay in its own systems. p-10 (the seller's bank's
+  examination) and a2-17 (maturity reminders) are dropped; p-18 and p-20 are taken up only as decisions a bank records.
+
 ## Rejected or deferred
 
 - a1-24 (posts as editable data): the missing land and sea posts are added to the posts list now; making the list
