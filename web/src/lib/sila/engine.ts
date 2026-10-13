@@ -104,6 +104,13 @@ export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
   [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
+/**
+ * The companies a file is shown to in their workspace: its parties, the line asked to issue its bill, the bill's
+ * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes
+ * files by the same list.
+ */
+export const fileParties = (s: Shipment) =>
+  [...new Set([...partiesOf(s), ...[s.line, s.bl?.issuer, s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x)])];
 
 /**
  * The rules that apply at a customs post: the post's head can turn off a rule beyond the baseline the law requires

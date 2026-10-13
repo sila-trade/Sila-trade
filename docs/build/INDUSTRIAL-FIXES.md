@@ -41,7 +41,8 @@ order is the build order: core (chronology, requests, views) first, then the scr
 ## Build order and status
 
 ### Done (commits e825042 and after)
-- a1-01, a2-01 (most), a3-17 (pending split): customs' and agencies' side kept to the importer's side.
+- a1-01, a2-01, a3-01, a3-17: customs' and agencies' side kept to the importer's side; outside parties see that a
+  file is shared, and their own questions only.
 - a1-02 mailbox code on every link signature.
 - a1-03, a1-04, a1-05, a1-30: one request per party per file; link lifetime; members on desks.
 - a1-06, a1-07, a1-08, a1-28: request e-mails (who asks, consignee by terms, sea waybill sheet, signed by a named
@@ -54,20 +55,51 @@ order is the build order: core (chronology, requests, views) first, then the scr
 - a1-15, a1-29: the seller's forwarder sees the seller's shipping papers; the importer can't name a forwarder under C
   and D terms.
 - a1-18: a bill to the shipper's order under any terms.
-- Hard-coding: periods, home country and time zone, Incoterms table, language by country, link-party rule in one
-  place.
+- a2-02, a2-21, a2-23: the broker, customs and the agencies see no banking step; the banks' rows stay with the sale.
+- a2-03: a bank's refusal goes to the presenter; a carrier asked to amend sees the shipper's neutral request.
+- a2-04, a2-05, a2-06, a2-08, a4-11, a5-01: a bank's link, space and what was sent into it last while its role runs;
+  the importer can't close a space the bank is working in; closing ends what was sent into it.
+- a2-07: no bank switch once the credit is in.
+- a2-11: the bank page no longer fails on a file without a credit.
+- a2-13: sea waybill under a credit (the bank's set and the consignee line).
+- a3-02: customs and the agencies ask on a declared file, until it is cancelled.
+- a3-03: agencies hear of the filing in MicroClear.
+- a3-04: a valuation answer (a bank paper) reaches the body that asked, once the importer sends it, and no one else.
+- a3-05: a post head can't switch off another body's rules.
+- a3-06..a3-09, a5-03: any agency the tariff names: Sila's staff put it on the platform by its body; a default regime
+  (released or refused, with its reference; no plan step); bodies not on Sila named to the importer and on customs'
+  agencies card; documents, rules, measures and plan rules by authority, never by record id.
+- a3-10: refusals counted over the configured lookback; the wording reads the period.
+- a3-11, a3-14, a3-18..a3-22: wording (who customs asks, who sees a shared file, access log, look-up, agency desk
+  titled Files, halal named only where on file, questions pages).
+- a3-12: each body reads its own questions only.
+- a3-13: officers at the pre-arrival desk get every post's arrivals each morning.
+- a3-15: the brief counts failed checks, labelled as what the checks found.
+- a3-16: customs hears of an agency's decision.
+- a3-23: agency acts checked in policy (plan only where the scheme plans; measures only where its rules provide them;
+  outcomes only its own).
+- a4-01 appointment ended or expired; a4-02 filing waits for arrival and delivery order (sea, air); a4-03 the bank
+  before the delivery order; a4-04 nothing to send on a declared file.
+- a4-05: "review and send" e-mail only when the importer sends by hand; a document back for correction says with
+  whom; automatic sending tells it in the day's e-mail.
+- a4-06: the brokerage's licensed brokers hear when a declaration is prepared for them to approve.
+- a4-07: the importer chooses whether files go to customs before signing any appointment.
+- a4-08: one list of the companies a file is shown to (line, bill issuer, banks), shared with the server's index.
+- a4-09: account holders appear as "On Sila" in the requests card; a request counts as sent once their people are
+  e-mailed.
+- a4-10: registration only for the eBL's title acts; the rest of the link works before it.
+- a4-13, a4-14, a4-17, a4-18: wording; the importer hears when a document goes back to its supplier.
+- a4-15: the terms offered come from the Incoterms table (FAS and DPU added; DDP not offered, the importer clears).
+- a4-16: the origin's certificate shown as its rule states it.
+- a5-02: one halal goods list for the checklist, PAFN's checks and the law page.
+- Hard-coding: periods (incl. the appointment period in every signature screen), home country and time zone,
+  Incoterms table, language by country, link-party rule in one place.
 
 ### Next
-- a4-01 appointment ended or expired; a4-02 filing waits for arrival and delivery order; a4-04 nothing to send on a
-  declared file; a4-03 the bank comes before the delivery order.
-- a2-11 bank page crash; a2-13 sea waybill under a credit; bank link lifetimes (decision 4, 5); a2-07 no bank switch
-  after the credit; a2-03 refusal to the presenter; a2-02 broker not told the banks; a2-21, a2-23, a3-01 banking out
-  of others' views.
-- a3-02 asks after the declaration; a3-03 agencies told of the declaration; a3-04 valuation answer reaches customs;
-  a3-05..a3-10, a3-12 agencies.
-- a4-05..a4-10 notices, consent, member files, requests card, registration point.
-- a2-09, a2-10 bank e-mails; a2-12..a2-20 credit fields and bank acts.
-- a1-12, a1-16, a1-17, a1-19..a1-27; remaining minors; text cuts; hard-coding (a5).
+- a2-09, a2-10 bank e-mails; a2-12, a2-14..a2-20 credit fields and bank acts; a2-22, a2-24..a2-31.
+- a1-12, a1-16, a1-17, a1-19..a1-27.
+- a5-04..a5-25 (payment names by D/P and D/A, fallback FX table, DO sheet, rule schema, verify URL, the remaining
+  literals); text cuts.
 
 ## Rejected or deferred
 

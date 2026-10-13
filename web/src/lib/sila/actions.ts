@@ -7,7 +7,7 @@ import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady 
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf } from "./process";
-import { agencyDecides, agencyFiles, agencyScope, bodyOf, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, numbersOf } from "./law";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
@@ -17,12 +17,12 @@ import { PERIODS } from "./periods";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
-import { isAdmin } from "./roles";
+import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { byLink, agencySees, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
-import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
+import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
@@ -243,7 +243,12 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
   const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
   const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
   st.notices.unshift(n);
-  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) n.mailed = true;
+  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) {
+    n.mailed = true;
+    // a company with an account is asked on its desk: its request is sent once its people have the e-mail
+    const req = shipment && st.requests.find((r) => r.to === org && r.shipment === shipment && r.state === "open");
+    if (req && !req.sent) req.sent = now();
+  }
 }
 /**
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
@@ -743,9 +748,17 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const bank = orgName(st, a.org);
     tellImporterOf(st, s, a, doc.amendment ? b(`Amendment ${doc.amendment.no} to letter of credit ${doc.number} from ${bank.en} · ${s.id}`, `التعديل ${doc.amendment.no} على الاعتماد ${doc.number} من ${bank.ar} · ${s.id}`) : b(`Letter of credit ${doc.number} issued by ${bank.en} · ${s.id}`, `أصدر ${bank.ar} الاعتماد ${doc.number} · ${s.id}`),
       doc.amendment ? b(`${orgName(st, s.exporter).en} accepts or rejects it; until then the credit stands as it was.`, `تقبله ${orgName(st, s.exporter).ar} أو ترفضه، ويبقى الاعتماد كما كان حتى ذلك.`) : b(`Check it against your application and tell ${bank.en} of any difference.`, `راجعه مقابل طلبك وأبلغ ${bank.ar} بأي اختلاف.`), "update");
-  } else tellImporterOf(st, s, a,
-    failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `${DOC[type].name.ar} يحتاج تصحيحاً · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `قُدّم ${DOC[type].name.ar} · ${s.id}`),
-    failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
+  } else {
+    // back for correction, it is with its sender; sent on automatically, the day's e-mail tells it; kept for the
+    // importer to send, it is the importer's to review and send on
+    const by = orgName(st, a.org), back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
+    const why = it.reason ? b(`: ${lowerFirst(it.reason.en)}`, `: ${it.reason.ar}`) : b("", "");
+    if (failed) tellImporterOf(st, s, a, b(`${DOC[type].name.en} needs correction · ${s.id}`, `${DOC[type].name.ar} يحتاج تصحيحاً · ${s.id}`),
+      b(`Back with ${back.en} for correction${why.en}`, `عاد إلى ${back.ar} للتصحيح${why.ar}`), "update");
+    else if (s.autoRelease) tellImporterOf(st, s, a, b(`${DOC[type].name.en} submitted · ${s.id}`, `قُدّم ${DOC[type].name.ar} · ${s.id}`),
+      b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، وأُرسل إلى الأطراف التي تستخدمه`));
+    else tellImporterOf(st, s, a, b(`${DOC[type].name.en} submitted · ${s.id}`, `قُدّم ${DOC[type].name.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
+  }
   tellBrokerIfReady(st, s);
   audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
 }
@@ -2889,6 +2902,8 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
   notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
+  // the importer, who deals with its supplier, hears of it on its desk (the day's e-mail), unless it sent it back
+  if (a.org !== s.importer && it.owner !== s.importer) notify(st, "trade", s.importer, b(`${DOC[it.type].short.en} sent back to ${orgName(st, it.owner).en} · ${s.id}`, `أُعيد ${DOC[it.type].short.ar} إلى ${orgName(st, it.owner).ar} · ${s.id}`), reason, `/trade/shipment/?id=${s.id}`);
 }
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
@@ -2897,6 +2912,9 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
   s.declaration = { ...s.declaration, state: "draft", preparedBy: a.person, preparedAt: now() };
   addEvent(s, now(), b("Declaration sheet prepared", "أُعدّت ورقة البيان"), nameOf(st, a), "gov");
   goneAhead(st, s, a, "prepare", open);
+  // prepared by someone without the licence: the brokerage's licensed brokers approve it, and hear of it
+  if (!isLicensed(st.people[a.person])) for (const p of Object.values(st.people).filter((x) => x.org === a.org && isLicensed(x)))
+    notify(st, "broker", a.org, b(`Declaration to approve · ${s.id}`, `بيان للاعتماد · ${s.id}`), b(`${nameOf(st, a).en} prepared it`, `أعدّه ${nameOf(st, a).ar}`), `/broker/declaration/?id=${s.id}`, { person: p.id, mail: "ready" });
   audit(st, a, "broker", b(`Prepared the declaration for ${s.id}`, `أعدّ البيان للملف ${s.id}`));
 }
 
@@ -2907,8 +2925,11 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a), "gov");
   // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
   const broker = orgName(st, a.org);
+  // nothing more on Sila, unless an agency decides on it or the banking side still runs (UCP 600 Art. 4: the credit or
+  // collection is separate from the clearance)
+  const more = deciders(st, s).length > 0 || (!!s.bank && bankRole(s, s.bank));
   tellDeclarant(st, s, a.org, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`),
-    b(`${broker.en} files it in MicroClear. ${agencyDecides(st, s).en} Nothing more is needed from you on Sila for this shipment.`.replace("  ", " "), `يقدّمه ${broker.ar} في مايكروكلير. ${agencyDecides(st, s).ar} لا يلزمك شيء آخر في صلة لهذه الشحنة.`.replace("  ", " ")), "update");
+    b(`${broker.en} files it in MicroClear. ${agencyDecides(st, s).en}${more ? "" : " Nothing more is needed from you on Sila for this shipment."}`.replace(/\s+/g, " ").trim(), `يقدّمه ${broker.ar} في مايكروكلير. ${agencyDecides(st, s).ar}${more ? "" : " لا يلزمك شيء آخر في صلة لهذه الشحنة."}`.replace(/\s+/g, " ").trim()), "update");
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in MicroClear`, `يقدّمه ${broker.ar} في مايكروكلير`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
   audit(st, a, "broker", b(`Approved the declaration for ${s.id}`, `اعتمد البيان للملف ${s.id}`));
 }

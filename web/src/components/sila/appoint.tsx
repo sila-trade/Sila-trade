@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { PERIODS, periodText } from "@/lib/sila/periods";
 import { Handshake } from "lucide-react";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -53,16 +54,21 @@ export function AppointButton({ me, broker, file, className }: { me: Me; broker:
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
+  // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
+  const [share, setShare] = useState(true);
   const o = me.st.orgs[broker];
   const files = waitingFor(me, broker);
   return (
     <>
-      <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
+        <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "أرسل ملفاتي إلى الجمارك قبل الوصول")}</label>
+        <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+      </span>
       <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" },
           ...(files.length ? [{ label: files.length === 1 ? tx("Shipment", "الشحنة") : tx("Shipments", "الشحنات"), value: files.map((s) => `${L(s.goods)} · ${s.id}`).join(", ") }] : []),
-          { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: tx("Yes", "نعم") }]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, true, file)} />
+          { label: tx("Period", "المدة"), value: L(periodText(PERIODS.appointmentDays)) }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, share, file)} />
     </>
   );
 }

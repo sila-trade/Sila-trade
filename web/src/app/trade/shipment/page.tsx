@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTx } from "@/components/sila/bits";
 import { FileView } from "@/components/sila/file-view";
 import { Card, Empty, btn } from "@/components/ui";
-import { partiesOf } from "@/lib/sila/engine";
+import { fileParties } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 
@@ -17,7 +17,7 @@ function Inner() {
   const me = useMe();
   const tx = useTx();
   if (!me) return null;
-  const s = me.st.shipments.find((x) => x.id === id && partiesOf(x).includes(me.org.id));
+  const s = me.st.shipments.find((x) => x.id === id && fileParties(x).includes(me.org.id));
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={tx("Shipment not found", "الشحنة غير موجودة")} sub={tx("It may belong to another company.", "قد تكون لشركة أخرى.")} action={<Link href="/trade/shipments/" className={btn.secondary}>{tx("All shipments", "كل الشحنات")}</Link>} /></Card>;
   return <FileView s={s} me={me} back={{ href: "/trade/shipments/", label: tx("All shipments", "كل الشحنات") }} />;
 }

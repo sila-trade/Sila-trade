@@ -1,4 +1,5 @@
 "use client";
+import { PERIODS, periodText } from "@/lib/sila/periods";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
 import { HasOwnBack } from "../shell";
@@ -14,7 +15,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, byLink, canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -211,20 +212,25 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   // requests for documents
   const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
   if (!reqs.length) return null;
+  // what the party still owes on the file, whichever way it works
+  const owes = (org: string) => { const owed = s.checklist.filter((i) => i.owner === org && isOpen(i)); return owed.length ? owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party gets a link to the documents it owes. You see when they open it.", "يصل كل طرف رابط بالمستندات المطلوبة منه، وترى متى يفتحه.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={reqs.some((r) => byLink(me.st, r.to)) ? tx("A party not on Sila gets a link to the documents it owes. You see when it opens it.", "يصل الطرف غير المسجّل في صلة رابط بالمستندات المطلوبة منه، وترى متى يفتحه.") : undefined} />
       <ul className="divide-y divide-line">
-        {reqs.map((r) => (
+        {reqs.map((r) => !byLink(me.st, r.to) ? (
+          // a company with an account has the request on its desk: no link to share
+          <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
+            <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-muted">{tx("On Sila", "في صلة")}</span></div>
+            <div className="text-muted">{owes(r.to)}</div>
+          </li>
+        ) : (
           <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
             {/* who, what they still owe, and whether they opened it; sending it yourself on demand */}
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" />{r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : <span className="text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>}</div>
             {me.st.orgs[r.to] && <EmailLine org={me.st.orgs[r.to]} me={me} s={s} />}
-            <div className="text-muted">{(() => {
-              // what the link shows them now: everything they still owe on the file
-              const owed = s.checklist.filter((i) => i.owner === r.to && isOpen(i));
-              return owed.length ? owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(" · ") : tx("All in", "اكتملت كلها");
-            })()}</div>
+            {/* what the link shows them now: everything they still owe on the file */}
+            <div className="text-muted">{owes(r.to)}</div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
               {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
               <span>{r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
@@ -485,7 +491,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       )}
       <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : "" }, { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : "" },
-          { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+          { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, { label: tx("Period", "المدة"), value: L(periodText(PERIODS.appointmentDays)) }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, signing, share, s.id); onClose(); }} />
     </Modal>
   );

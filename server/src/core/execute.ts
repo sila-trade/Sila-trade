@@ -90,12 +90,12 @@ function checkLinkScope(slice: Slice, caller: Caller) {
   }
 }
 
-/** What a party the file's eBL passes through does from its link before it registers: open it, write, verify itself. */
-const BEFORE_REGISTERING = new Set<string>(["openedLink", "sendMessage", "readMessages", "giveKyb"]);
+/** The acts on an eBL's title: issuing it, passing it on, taking it in, surrendering it. Only between registered companies. */
+const TITLE_ACTS = new Set<string>(["issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "sendEblAway", "attachEbl", "receiveEbl"]);
 
-/** A party the file's eBL passes through registers from its link before it acts on the file (policy: mustRegister). */
+/** A party the file's eBL passes through registers from its link before it acts on the title (policy: mustRegister). */
 function checkRegistered(slice: Slice, caller: Caller, name: string) {
-  if (caller.kind !== "link" || BEFORE_REGISTERING.has(name)) return;
+  if (caller.kind !== "link" || !TITLE_ACTS.has(name)) return;
   const s = slice.st.shipments.find((x) => x.id === caller.shipment);
   if (s && mustRegister(slice.st, s, caller.actor.org)) throw new HttpError(403, "register_first");
 }

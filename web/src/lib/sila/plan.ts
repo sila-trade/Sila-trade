@@ -294,7 +294,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         ? { tone: "do", title: tx("Approve the declaration", "اعتمد البيان"), body: tx(`Prepared by ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. Check the values against the documents and sign.`, `أعدّه ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجع القيم مقابل المستندات ثم وقّع.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجع واعتمد") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     }
-    if (k === "ready") return { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked. Each value comes from a checked document, so there is nothing to retype.", "كل المستندات مقدّمة ومفحوصة، وكل قيمة تأتي من مستند مفحوص فلا حاجة لإعادة الكتابة."), primary: { kind: "link", href: sheet, label: tx("Prepare the declaration", "أعدّ البيان") }, secondary: message(s.importer) };
+    if (k === "ready") return { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: sheet, label: tx("Prepare the declaration", "أعدّ البيان") }, secondary: message(s.importer) };
   }
 
   // ---- a question in words from customs or an agency: answered in the file's conversation with the officer
@@ -357,7 +357,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
     const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now);
-    const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))];
+    // the parties sending theirs meanwhile (a bank issues its credit; it isn't "sending" documents)
+    const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     const how = sheetFor(i.type, s.mode)?.who;
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted

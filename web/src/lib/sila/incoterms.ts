@@ -7,18 +7,20 @@ type Side = "buyer" | "seller";
  * How each Incoterms 2020 rule splits the work (A4/B4 carriage, A5/B5 insurance, A3/B3 risk): who contracts and pays
  * the main carriage (and so names the forwarder), who must insure the goods, and who bears the risk while they travel.
  */
-export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side; insures?: Side; transitRisk: Side }> = {
+export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side; insures?: Side; transitRisk: Side; seaOnly?: true; sellerClears?: true }> = {
   EXW: { carriage: "buyer", transitRisk: "buyer" },
   FCA: { carriage: "buyer", transitRisk: "buyer" },
-  FAS: { carriage: "buyer", transitRisk: "buyer" },
-  FOB: { carriage: "buyer", transitRisk: "buyer" },
-  CFR: { carriage: "seller", transitRisk: "buyer" },
-  CIF: { carriage: "seller", insures: "seller", transitRisk: "buyer" },
+  // the rules for sea and inland waterway transport only (Incoterms 2020, their introduction)
+  FAS: { carriage: "buyer", transitRisk: "buyer", seaOnly: true },
+  FOB: { carriage: "buyer", transitRisk: "buyer", seaOnly: true },
+  CFR: { carriage: "seller", transitRisk: "buyer", seaOnly: true },
+  CIF: { carriage: "seller", insures: "seller", transitRisk: "buyer", seaOnly: true },
   CPT: { carriage: "seller", transitRisk: "buyer" },
   CIP: { carriage: "seller", insures: "seller", transitRisk: "buyer" },
   DAP: { carriage: "seller", transitRisk: "seller" },
   DPU: { carriage: "seller", transitRisk: "seller" },
-  DDP: { carriage: "seller", transitRisk: "seller" },
+  // the seller clears the goods for import, as the importer of record
+  DDP: { carriage: "seller", transitRisk: "seller", sellerClears: true },
 };
 /** What a file's or a document's incoterm makes each side do (undefined for a term that isn't an Incoterms 2020 rule). */
 export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typeof INCOTERMS)[number]] as (typeof INCOTERM_RULES)[keyof typeof INCOTERM_RULES] | undefined;

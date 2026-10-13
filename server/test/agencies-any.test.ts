@@ -69,7 +69,7 @@ describe("an agency on Sila", () => {
     expect(file(id).customs.agencies).toContain(paaf);
     expect(() => COMMANDS.planAgency(st, officer, id, "documents")).toThrow(expect.objectContaining({ code: "no_plan" }));
     expect(() => COMMANDS.recordOutcome(st, officer, id, "destroy", "Q-1")).toThrow(expect.objectContaining({ code: "not_an_outcome" }));
-    COMMANDS.recordOutcome(st, officer, id, "refused", "Q-26-118", "Soil on the roots", true);
+    COMMANDS.recordOutcome(st, officer, id, "refused", "Q-26-118", "Soil on the roots");
     expect(file(id).agencies?.[paaf]?.outcome?.kind).toBe("refused");
     // the refusal is on the supplier's record, and customs at the post hears of it
     expect(st.orgs.ningbo.refused?.some((r) => r.org === paaf && r.file === id)).toBe(true);

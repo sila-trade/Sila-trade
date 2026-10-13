@@ -139,26 +139,9 @@ function Inner() {
     return first ? L(first.reason) : "";
   };
 
-  // the file's eBL passes through this party: it registers first, then works here or from its account (policy:
-  // mustRegister, decided on the whole file, which this party's own view of it doesn't show)
-  if (LIVE ? linkMustRegister() : mustRegister(all, s, org.id)) return frame(
-    <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
-      <div className="rise">
-        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{tx("A shipment to Kuwait", "شحنة إلى الكويت")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{bank
-          ? tx(`${L(st.orgs[s.importer].short)} named you as a bank on this shipment.`, `سمّتكم ${L(st.orgs[s.importer].short)} بنكاً في هذه الشحنة.`)
-          : tx(`${L(from?.short ?? { en: "", ar: "" })} asked you for your part in this shipment.`, `طلبت منكم ${L(from?.short ?? { en: "", ar: "" })} دوركم في هذه الشحنة.`)}</p>
-      </div>
-      <Card className="mt-6 px-5 py-4">
-        <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div>
-        <div className="text-[15px] font-semibold">{L(s.goods)}</div>
-        <FromTo s={s} st={st} self={org.id} />
-      </Card>
-      <AccountCard org={org} token={token} required />
-      <PartyMessages s={s} me={me} />
-    </fieldset>,
-  );
+  // the file's eBL passes through this party: it registers before it issues, holds or passes the eBL (policy:
+  // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
+  const register = LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
 
   return frame(
     <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
@@ -190,6 +173,7 @@ function Inner() {
         </p>
       </div>
 
+      {register && <AccountCard org={org} token={token} />}
       <Card className="mt-6 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
@@ -344,7 +328,7 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><span className="font-medium">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</span>
-          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل ملف.") : tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
+          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place.", "كل ملف سُمّيتم فيه في مكان واحد.") : tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
         {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "أنشئ حسابي")}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -359,7 +343,8 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
 /**
  * A party the file's eBL passes through registers its company first: the eBL passes only between companies on Sila.
  */
-function AccountCard({ org, token }: { org: Org; token: string; required?: boolean }) {
+/** Registering before the eBL reaches this party: it is issued, held and passed only between companies on Sila. */
+function AccountCard({ org, token }: { org: Org; token: string }) {
   const { L } = useT();
   const tx = useTx();
   const [name, setName] = useState("");
@@ -368,8 +353,8 @@ function AccountCard({ org, token }: { org: Org; token: string; required?: boole
     <Card className="mt-6 border-sea-300 p-6">
       {claimed ? <Claimed org={org} /> : (
         <>
-          <h2 className="text-[15px] font-semibold">{tx("Register your company first", "سجّلوا شركتكم أولاً")}</h2>
-          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL), and it passes only between companies registered on Sila. Register, then work on the shipment here or from your account.", "بوليصة شحن هذه الشحنة إلكترونية، ولا تنتقل إلا بين شركات مسجّلة في صلة. سجّلوا، ثم اعملوا على الشحنة هنا أو من حسابكم.")}</p>
+          <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لبوليصة الشحن الإلكترونية")}</h2>
+          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now; register before you issue, hold or pass the eBL.", "بوليصة شحن هذه الشحنة إلكترونية: لا تُصدر ولا تُحاز ولا تنتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا البوليصة أو تحوزوها أو تنقلوها.")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
             <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>

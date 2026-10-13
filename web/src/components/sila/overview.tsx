@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, isActionable, isClosed, isOverdue, partiesOf, cmpDate } from "@/lib/sila/engine";
+import { DAY, fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -29,7 +29,7 @@ function withRef(text: string, id: string) {
  * The files this organisation is on and that are still moving; for the broker, also one approved and not yet filed in
  * MicroClear, until it records the number MicroClear gave.
  */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id)
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id)
   && (!isClosed(s) || (!s.cancelled && s.declaration.state === "approved" && s.broker === me.org.id)));
 
 /**

@@ -1,4 +1,5 @@
 "use client";
+import { PERIODS, periodText } from "@/lib/sila/periods";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
@@ -7,9 +8,10 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import { type Bi, arDocs } from "@/lib/i18n";
-import { BILL_KINDS, countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { type Bi, arDocs, lowerFirst } from "@/lib/i18n";
+import { BILL_KINDS, countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -26,32 +28,28 @@ const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
 ];
 /**
  * The Incoterms 2020 rules for the way the goods travel (the sea rules only by sea), each in a line, by who books and
- * pays the main transport: the importer under E and F terms, the supplier under C and D terms.
+ * pays the main transport: the importer under E and F terms, the supplier under C and D terms. DDP isn't offered: the
+ * importer opening the file clears the goods itself.
  */
-const TERMS: Record<Mode, { k: string; hint: Bi }[]> = {
-  sea: [
-    { k: "EXW", hint: b("You collect the goods at the supplier's premises", "تستلم البضاعة من مقر المورد") },
-    { k: "FCA", hint: b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنك في بلده") },
-    { k: "FOB", hint: b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزها") },
-    { k: "CFR", hint: b("The supplier pays the sea freight to Kuwait; you insure the goods", "يدفع المورد الشحن البحري حتى الكويت، وتؤمّن أنت البضاعة") },
-    { k: "CIF", hint: b("The supplier pays the sea freight and the insurance to Kuwait", "يدفع المورد الشحن البحري والتأمين حتى الكويت") },
-    { k: "DAP", hint: b("The supplier delivers to Kuwait; you clear customs", "يسلّم المورد البضاعة في الكويت، وتخلّصها أنت جمركياً") },
-  ],
-  air: [
-    { k: "EXW", hint: b("You collect the goods at the supplier's premises", "تستلم البضاعة من مقر المورد") },
-    { k: "FCA", hint: b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنك أو شركة الطيران") },
-    { k: "CPT", hint: b("The supplier pays the air freight to Kuwait; you insure the goods", "يدفع المورد الشحن الجوي حتى الكويت، وتؤمّن أنت البضاعة") },
-    { k: "CIP", hint: b("The supplier pays the air freight and the insurance to Kuwait", "يدفع المورد الشحن الجوي والتأمين حتى الكويت") },
-    { k: "DAP", hint: b("The supplier delivers to Kuwait; you clear customs", "يسلّم المورد البضاعة في الكويت، وتخلّصها أنت جمركياً") },
-  ],
-  land: [
-    { k: "EXW", hint: b("You collect the goods at the supplier's premises", "تستلم البضاعة من مقر المورد") },
-    { k: "FCA", hint: b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارها") },
-    { k: "CPT", hint: b("The supplier pays the trucking to Kuwait; you insure the goods", "يدفع المورد النقل البري حتى الكويت، وتؤمّن أنت البضاعة") },
-    { k: "CIP", hint: b("The supplier pays the trucking and the insurance to Kuwait", "يدفع المورد النقل البري والتأمين حتى الكويت") },
-    { k: "DAP", hint: b("The supplier delivers to Kuwait; you clear customs", "يسلّم المورد البضاعة في الكويت، وتخلّصها أنت جمركياً") },
-  ],
+const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن البحري"), air: b("air freight", "الشحن الجوي"), land: b("trucking", "النقل البري") };
+const home = landIn(HOME.country);
+const HINTS: Partial<Record<(typeof INCOTERMS)[number], (m: Mode) => Bi>> = {
+  EXW: () => b("You collect the goods at the supplier's premises", "تستلم البضاعة من مقر المورد"),
+  FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنك في بلده")
+    : m === "air" ? b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنك أو شركة الطيران")
+      : b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارها"),
+  FAS: () => b("The supplier places the goods alongside the ship you book", "يضع المورد البضاعة بجانب السفينة التي تحجزها"),
+  FOB: () => b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزها"),
+  CFR: () => b(`The supplier pays the sea freight to ${home.en}; you insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar}، وتؤمّن أنت البضاعة`),
+  CIF: () => b(`The supplier pays the sea freight and the insurance to ${home.en}`, `يدفع المورد الشحن البحري والتأمين حتى ${home.ar}`),
+  CPT: (m) => b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّن أنت البضاعة`),
+  CIP: (m) => b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`),
+  DAP: () => b(`The supplier delivers to ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar}، وتخلّصها أنت جمركياً`),
+  DPU: () => b(`The supplier delivers and unloads the goods in ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar} ويفرّغها، وتخلّصها أنت جمركياً`),
 };
+/** The rules a file by this mode may be opened on, in the table's order (CPT and CIP aren't offered by sea, where CFR and CIF are the ones used). */
+const termsFor = (m: Mode) => INCOTERMS.filter((r) => !INCOTERM_RULES[r].sellerClears && (m === "sea" ? !["CPT", "CIP"].includes(r) : !INCOTERM_RULES[r].seaOnly) && HINTS[r])
+  .map((k) => ({ k: k as string, hint: HINTS[k]!(m) }));
 /** A term's hint as a broker reads it, opening the file for a client: the client books, insures and has the forwarder. */
 const clientVoice = (h: Bi): Bi => ({
   en: h.en.replace("You collect", "The client collects").replace("your forwarder", "the client's forwarder").replace("the ship you book", "the ship the client books")
@@ -174,7 +172,7 @@ function Wizard() {
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
-  const terms = mode ? TERMS[mode] : [];
+  const terms = mode ? termsFor(mode) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
   // supplier books it and sends the transport document itself (or names its line from its own link)
@@ -392,7 +390,11 @@ function Wizard() {
                       {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
                     </select>
                     {!country && claims && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
-                    {group && <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>}
+                    {group && (() => {
+                      // the origin's certificate, as its rule states it
+                      const r = RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
+                      return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p> : null;
+                    })()}
                   </div>
                 )}
               </div>
@@ -638,7 +640,7 @@ function Wizard() {
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: L(periodText(PERIODS.appointmentDays)) }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { const state = await appointBroker(me.actor, signing, f.shareNew); await open(signing, state === "active"); }} />
     </>
   );
