@@ -72,18 +72,20 @@ describe("under a letter of credit", () => {
     expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
   });
 
-  it("a file whose supplier was held under an earlier rule is asked when Sila next rechecks its files", () => {
+  it("rechecking the files on a restart asks no one and e-mails no one, even where a credit came in and the supplier wasn't asked", () => {
     setEnv({ sandbox: true });
     const id = open();
     COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     const { desk } = bankOn(id);
     COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
-    // as it stood: the credit in, the supplier never asked under it
+    // as a file held under an earlier rule stood: the credit in, the supplier never asked under it
     delete file(id).creditAskedAt;
     const r = asked(id)!; r.keys = [item(id, "PROFORMA").key];
+    const before = { requests: JSON.stringify(st.requests), mails: st.mails.length };
     COMMANDS.recheckFiles(st, { org: "sila", person: "system" });
-    expect(file(id).creditAskedAt).toBeDefined();
-    expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
+    expect(file(id).creditAskedAt).toBeUndefined();
+    expect(JSON.stringify(st.requests)).toBe(before.requests);
+    expect(st.mails.length).toBe(before.mails);
   });
 
   it("once the credit counts, the supplier is asked once for everything, and sees the credit; the importer never sends it on", () => {

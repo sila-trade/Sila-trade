@@ -226,8 +226,10 @@ Found and fixed on the way (deployed and checked on hosted):
     longer flagged on what the bank asked the importer for.
 - A credit counts as soon as the importer's bank uploads it (owner, 13 Oct). The supplier is asked for its documents at
   once; Sila no longer holds them until it has verified the issuing bank. In practice the beneficiary's own bank
-  authenticates the credit when it advises it (UCP 600, Art. 9), between the banks; Sila doesn't vouch for banks. A file
-  held under the earlier rule is caught up when the server starts (recheckFiles).
+  authenticates the credit when it advises it (UCP 600, Art. 9), between the banks; Sila doesn't vouch for banks. The
+  start-up catch-up that came with it (a file held under the earlier rule asked its supplier when the server started)
+  is gone: on SF-26-01029 it e-mailed Fawaz & Co a second "needs 6 documents" in the same second as the real request
+  on the new SF-26-01032, and the documents went to the old file. A restart only rechecks; asking is a party's act.
 - Signing on a link (owner, 13 Oct: "the code is requested on every little action"): the e-mailed code is asked once
   per sitting, as the password is for seats. A code typed on a link leaves an httpOnly cookie in that browser, scoped
   to signing; for 15 minutes that link's next statements sign on it, by the same person, each still shown and
@@ -241,8 +243,14 @@ Found and fixed on the way (deployed and checked on hosted):
   declaration: the same kind and number on an earlier live file, from the same supplier or the same named
   issuer, is the same paper used twice. Each row goes back with its own paper and the other file; the check and the
   customs signal name them all. Papers that outlast a shipment are not compared (licences, an open policy, a product's
-  or establishment's certificate: halal, conformity and permits can be either; the contract, the pro-forma, a credit). A cancelled file's papers no longer count as used. Held from
-  hosted until the owner says so: the start-up recheck would send SF-26-01032's four reused papers back at once.
+  or establishment's certificate: halal, conformity and permits can be either; the contract, the pro-forma, a credit). A cancelled file's papers no longer count as used. Shipped
+  on the owner's word; SF-26-01029's reused papers went back at once.
+- Deleting a file (owner, 13 Oct: "delete the matter entirely, no loose ends besides the blockchain"): the importer, or
+  the broker who opened it, deletes a file until its declaration is approved, unless an eBL's title is on it. Its
+  documents and every version, the stored files and readings nothing else uses, its links, reviews, bank sets,
+  messages, e-mails (sent and queued) and the notices about it all go; the company's papers stay on its account. The
+  ledger keeps the history, as it keeps every change. The parties working in Sila are told it was deleted; a later
+  file whose checks named it is checked again.
 
 ## Rejected or deferred
 

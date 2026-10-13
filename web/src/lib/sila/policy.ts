@@ -131,6 +131,10 @@ export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   a.org === s.importer || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
 export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   amends(st, s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
+/** Deleting the file (opened by mistake or twice, a test): who changes it, until its declaration is approved, and never
+ * with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
+export const canDelete = (st: Pick<State, "mandates" | "docs">, s: Shipment, a: Actor) =>
+  amends(st, s, a) && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !docsOn(s).some((id) => !!st.docs[id]?.ebl);
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));

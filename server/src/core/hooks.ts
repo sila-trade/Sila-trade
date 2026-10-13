@@ -109,7 +109,29 @@ async function transfer({ q, st, args }: HookCtx) {
   if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
 }
 
+/**
+ * A deleted file's trail on the server: the stored files nothing else uses (a document or bank set of another file, a
+ * company paper, a brief), with their readings, and the outbox's record of the e-mails about it. The signatures and
+ * the ledger stay.
+ */
+async function deletedFile({ q, result }: HookCtx) {
+  const r = result as { docs?: string[]; files?: string[]; mails?: string[] } | undefined;
+  if (!r) return;
+  if (r.docs?.length) await q.query("delete from readings where doc = any($1)", [r.docs]);
+  for (const sha of r.files ?? []) {
+    const used = await q.query("select 1 from docs where blob = $1 union all select 1 from bank_sets where data->'pdf'->>'sha256' = $1 union all select 1 from briefs where data::text like '%' || $1 || '%' limit 1", [sha]);
+    if (used.rowCount) continue;
+    await q.query("delete from readings where sha256 = $1", [sha]);
+    await q.query("delete from blob_chunks where sha256 = $1", [sha]);
+    await q.query("delete from blob_uploads where sha256 = $1", [sha]);
+    await q.query("delete from blobs where sha256 = $1", [sha]);
+  }
+  // queued or sent: the e-mails themselves are gone, and so is the record of sending them
+  if (r.mails?.length) await q.query("delete from outbox where kind = 'mail' and ref = any($1)", [r.mails]);
+}
+
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
+  deleteShipment: deletedFile,
   // an eBL on its way to another platform (or surrendered to its carrier there): the worker sends it and records the
   // answer; a surrender asked of a carrier connected to Sila goes to that carrier
   sendEblAway: transfer,

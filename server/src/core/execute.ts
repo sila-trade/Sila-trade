@@ -123,8 +123,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         const ref = name === "createShipment" ? await nextFileRef(q) : undefined;
         const fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
 
-        // run on a copy; if the change put an invoice number on a file whose other files aren't loaded, load them and run
-        // again from the start (the duplicate check compares against them)
+        // run on a copy; if the change put a paper's number on a file whose other files aren't loaded, load them and run
+        // again from the start (the reuse check compares against them)
         // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011): before the act,
         // so the act's own history names them
         const typed = caller.kind === "link" && !caller.sandbox && opts.signature
@@ -146,7 +146,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             if (outside) throw new HttpError(404, "not_found", `${outside.id} not found`);
             throw e;
           }
-          const missing = slice.missingInvoices(work);
+          const missing = slice.missingNumbers(work);
           if (!missing.length || pass > 0) break;
           await slice.relatedNumbers(missing);
           pristine = structuredClone(slice.st);

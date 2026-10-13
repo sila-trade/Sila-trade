@@ -8,15 +8,15 @@ import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { appointBroker, cancelShipment, correctDetails, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, byLink, canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, byLink, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -284,7 +284,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
   const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
   const [dates, setDates] = useState(false);
-  const [fix, setFix] = useState<"details" | "cancel" | "broker" | null>(null);
+  const [fix, setFix] = useState<"details" | "cancel" | "delete" | "broker" | null>(null);
   // a party on the file, opened to its profile
   const [party, setParty] = useState<string | null>(null);
   // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
@@ -293,6 +293,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(me.st, s, me.actor);
+  const canDelete = mayDelete(me.st, s, me.actor);
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   // the approvals and the duty are the customs side's: the importer's, its broker's and the officers'
   const govSide = seesGovSide(me.st, s, me.org.id);
@@ -352,10 +353,11 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
-        {canAmend && (
+        {(canAmend || canDelete) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّح التفاصيل")}</button>
-            <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>
+            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّح التفاصيل")}</button>}
+            {canAmend && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>}
+            {canDelete && <button onClick={() => setFix("delete")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><Trash2 className="size-3.5" />{tx("Delete the file", "احذف الملف")}</button>}
           </div>
         )}
       </Card>
@@ -363,6 +365,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
       {fix === "details" && <DetailsModal s={s} me={me} onClose={() => setFix(null)} />}
       {fix === "broker" && <BrokerModal s={s} me={me} onClose={() => setFix(null)} />}
       {fix === "cancel" && <CancelModal s={s} me={me} onClose={() => setFix(null)} />}
+      {fix === "delete" && <DeleteModal s={s} me={me} onClose={() => setFix(null)} />}
     </div>
   );
 }
@@ -576,6 +579,27 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
       <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
       <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
+    </Modal>
+  );
+}
+
+/** Deleting the file: everything on it goes, for everyone; the history stays in the ledger. */
+function DeleteModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const tx = useTx();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const r = await deleteShipment(me.actor, s.id);
+    setBusy(false);
+    if (r === undefined && me.st.shipments.some((x) => x.id === s.id)) return;
+    onClose();
+    router.push(me.ws === "broker" ? "/broker/" : "/trade/shipments/");
+  };
+  return (
+    <Modal open onClose={onClose} title={tx(`Delete ${s.id}?`, `حذف ${s.id}؟`)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={busy} onClick={() => void go()} className={btn.danger}><Trash2 className="size-4" />{tx("Delete the file", "احذف الملف")}</button></>}>
+      <p className="text-[13px] leading-relaxed text-muted">{tx("The file goes for everyone, with its documents, requests, messages and e-mails. Its links stop working. Your company's papers stay on your account. This can't be undone.", "يُحذف الملف لدى الجميع مع مستنداته وطلباته ورسائله ورسائل البريد الخاصة به، وتتوقف روابطه. وتبقى أوراق شركتك في حسابك. ولا يمكن التراجع عن ذلك.")}</p>
     </Modal>
   );
 }

@@ -43,6 +43,8 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
     if (ch.op === "delete") {
       const r = await q.query(`delete from ${ch.table} where id = $1 and version = $2`, [ch.id, version]);
       if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
+      // whoever saw the row hears it is gone (a deleted file leaves its parties' screens)
+      touched({ ...ch, row: ch.was }, orgs, shipments);
       continue;
     }
     const cols = coll.cols(ch.row as never, ctx);

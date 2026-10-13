@@ -1,4 +1,4 @@
-import { docOf } from "@core/engine";
+import { ONCE } from "@core/engine";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
@@ -32,6 +32,8 @@ export type Need = {
   messagesTo?: { to: string; from: string };
   /** the request a link's token names (looked up by its hash) */
   requestTokenPlain?: string;
+  /** a file's trail beyond its rows: the e-mails, messages and notices about it (a deleted file takes them along) */
+  trailOf?: string;
   /** after loading `verifications`: the company each is about, and the files it is on (a decision rechecks them) */
   verificationFiles?: boolean;
   /** trading companies with this e-mail address (a supplier invited once) */
@@ -55,14 +57,21 @@ export type Need = {
 
 type Row = { id: string; data: unknown; version: number };
 
+/** A paper's number as the reuse check compares it (engine.ts): no spaces, dashes, slashes or dots, upper case. */
+const REF = "upper(regexp_replace(coalesce(number, ''), '[[:space:]/.-]', '', 'g'))";
+const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
+/** Every number on the files' papers issued for one consignment, as `type:number`. */
+const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => s.checklist.filter((i) => i.doc && ONCE.includes(i.type))
+  .map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`)))];
+
 export class Slice {
   st: State = emptyState();
   /** `<table>:<id>` → version read */
   versions = new Map<string, number>();
   /** rows loaded only for reading (other files the checks compare against): writing them is a bug */
   readonly = new Set<string>();
-  /** invoice numbers whose other files are loaded */
-  invoices = new Set<string>();
+  /** the numbers of papers issued for one consignment whose other files are loaded (`kind:number`) */
+  numbers = new Set<string>();
   private files = new Set<string>();
 
   constructor(private q: Q) {}
@@ -145,26 +154,27 @@ export class Slice {
     await this.related(files);
   }
 
-  /** Other files with the same invoice number: the duplicate check compares against them (read only). */
+  /** Other files with the same number on a paper issued for one consignment: the reuse check compares against them (read only). */
   async related(files: Shipment[]) {
-    await this.relatedNumbers(files.map((s) => docOf(this.st, s, "INV")?.number).filter((n): n is string => !!n));
+    await this.relatedNumbers(numbersOn(this.st, files));
   }
 
   async relatedNumbers(all: string[]) {
-    const numbers = [...new Set(all.filter((n) => !this.invoices.has(n)))];
-    if (!numbers.length) return;
-    for (const n of numbers) this.invoices.add(n);
-    const { rows } = await this.q.query<{ shipment: string }>("select distinct shipment from docs where type = 'INV' and number = any($1) and shipment is not null", [numbers]);
+    const fresh = [...new Set(all.filter((n) => !this.numbers.has(n)))];
+    if (!fresh.length) return;
+    for (const n of fresh) this.numbers.add(n);
+    const refs = [...new Set(fresh.map((n) => n.slice(n.indexOf(":") + 1)))];
+    const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${REF} = any($2) and shipment is not null`, [ONCE, refs]);
     const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
     if (!others.length) return;
     const loaded = await this.rows("shipments", "id = any($1)", [others], true);
     for (const r of loaded) this.files.add(r.id);
-    await this.rows("docs", "shipment = any($1) and type = 'INV'", [others], true);
+    await this.rows("docs", "shipment = any($1) and type = any($2)", [others, ONCE], true);
   }
 
-  /** The invoice numbers on the command's files after it ran that have no other files loaded yet. */
-  missingInvoices(st: State): string[] {
-    return [...new Set(st.shipments.map((s) => docOf(st, s, "INV")?.number).filter((n): n is string => !!n && !this.invoices.has(n)))];
+  /** The numbers on the command's files after it ran that have no other files loaded yet. */
+  missingNumbers(st: State): string[] {
+    return numbersOn(st, st.shipments).filter((n) => !this.numbers.has(n));
   }
 
   async load(need: Need, actor: { org: string; person: string } | null) {
@@ -206,6 +216,11 @@ export class Slice {
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
+    if (need.trailOf) {
+      await this.rows("mails", "shipment = $1", [need.trailOf]);
+      await this.rows("messages", "shipment = $1", [need.trailOf]);
+      await this.rows("notices", "data->>'href' like '%id=' || $1 || '%' or data->'title'->>'en' like '%' || $1 || '%' or data->'body'->>'en' like '%' || $1 || '%'", [need.trailOf]);
+    }
     if (need.orgEmail) {
       const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
       await this.orgs(found.map((r) => r.id));

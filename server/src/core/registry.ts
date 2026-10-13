@@ -107,6 +107,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
       return { files: [a[0] as string], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
+  // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
+  deleteShipment: spec(t(id), (a) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
   setDistribution: spec(t(id, z.boolean()), onFile, { ws: ["trade"] }),
   releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300), z.array(z.object({ doc: id, to: z.array(id).min(1).max(30) }).strict()).max(300).optional()), onFile, { ws: ["trade", "broker"] }),
