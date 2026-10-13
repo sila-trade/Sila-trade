@@ -207,6 +207,23 @@ Found and fixed on the way (deployed and checked on hosted):
 - Banks: Sila is a document exchange, not the banks' working space. A bank posts its decisions on the file, with its
   own reference; its examination, payment and internal steps stay in its own systems. p-10 (the seller's bank's
   examination) and a2-17 (maturity reminders) are dropped; p-18 and p-20 are taken up only as decisions a bank records.
+- Credit request (afternoon): the request carries the pro-forma, the import licence and the credit's details; the bank
+  asks the importer for anything else by name.
+- Bank page (owner: "no categorisation by account names, no outstanding requests; what's necessary is unclear"):
+  - The page is named for the customer's credit or collection. Its lead says who asked, when, for how much and for
+    whom, then what the bank still waits for, once.
+  - Cards by party: "Asked of you by {importer}" (the credit, with when it was asked), then "From {importer}" (what
+    it sent, and the bank's asks still out). Every link party's received documents are grouped by sender, with the
+    issuer named where another company issued it.
+  - What the bank may ask for fits the file. Insurance cover only where the buyer insures; under CIF/CIP the seller
+    insures and presents the certificate, and under the D rules the seller carries the risk. Plus the contract of
+    sale and the purchase order, each with why. Permits are no longer offered: Kuwaiti banks take a declaration on
+    their own form; a dual-use statement is the exporter's; Ministry of Health release follows the declaration.
+    Asking is for credits only; a collecting bank acts on the seller's instruction.
+  - "Documents to present" is now "Documents to call for": the credit's usual set from the beneficiary, after
+    shipment, not the import papers.
+  - Issuing while asks are out is flagged and recorded, not refused: when to issue is the bank's call. The broker is no
+    longer flagged on what the bank asked the importer for.
 
 ## Rejected or deferred
 

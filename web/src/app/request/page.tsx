@@ -165,7 +165,8 @@ function Inner() {
   const refused = (it: ChecklistItem) => holds(it).find((x) => !x.flag);
   const usually = (it: ChecklistItem) => {
     if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
-    const first = holds(it).find((x) => x.flag);
+    // (what a bank asked the importer for and is still out is said once, at the top)
+    const first = holds(it).find((x) => x.flag && x.code !== "asks_open");
     return first ? L(first.reason) : "";
   };
 

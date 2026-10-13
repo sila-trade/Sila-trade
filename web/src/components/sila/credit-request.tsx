@@ -13,6 +13,7 @@ import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Modal } from "../ui";
 import { useTx } from "./bits";
+import { lowerFirst } from "@/lib/i18n";
 
 const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined);
 
@@ -75,9 +76,9 @@ export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
           <button disabled={!pick.length} onClick={ask} className={btn.primary}>{pick.length > 1 ? tx(`Ask for ${pick.length}`, `اطلبوا ${pick.length}`) : tx("Ask", "اطلبوا")}</button>
         </>}>
         <div className="mb-4 space-y-1.5 text-[13px] text-muted">
-          {sent.length > 0 && <p>{tx(`Already with you from ${imp}: ${sent.map((t) => L(DOC[t].name)).join(", ")}.`, `لديكم من ${imp}: ${sent.map((t) => L(DOC[t].name)).join("، ")}.`)}</p>}
+          {sent.length > 0 && <p>{tx(`Already with you: ${sent.map((t, i) => (i ? lowerFirst(DOC[t].name.en) : DOC[t].name.en)).join(", ")}.`, `لديكم بالفعل: ${sent.map((t) => DOC[t].name.ar).join("، ")}.`)}</p>}
           {note && <p>{L(note)}</p>}
-          <p>{tx(`${imp} is told, and each document comes to you here as it is uploaded.`, `تُبلَّغ ${imp}، ويصلكم كل مستند هنا فور رفعه.`)}</p>
+          <p>{tx("Each document comes to you here as it is uploaded.", "يصلكم كل مستند هنا فور رفعه.")}</p>
         </div>
         <div className="space-y-3">
           {left.map((x) => (

@@ -54,9 +54,13 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const n = (x: number) => b(fmtNum(x, "en"), fmtNum(x, "ar"));
   const country = (c?: string) => (c ? COUNTRY[c] ?? b(c, c) : undefined);
   const rows: (CreditRow | undefined)[] = [];
-  if (imp) rows.push({ k: b("Applicant", "طالب الاعتماد"), v: b([imp.name.en, imp.ids.cr && `CR ${imp.ids.cr}`, il?.number && `import licence ${il.number}${il.validUntil ? ` (valid until ${fmtDate(il.validUntil, "en")})` : ""}`].filter(Boolean).join(" · "),
-    [imp.name.ar, imp.ids.cr && `سجل تجاري ${imp.ids.cr}`, il?.number && `رخصة استيراد ${il.number}${il.validUntil ? ` (سارية حتى ${fmtDate(il.validUntil, "ar")})` : ""}`].filter(Boolean).join(" · ")) });
-  if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b([exp.name.en, exp.city?.en, country(exp.country)?.en].filter(Boolean).join(", "), [exp.name.ar, exp.city?.ar, country(exp.country)?.ar].filter(Boolean).join("، ")) });
+  // the registration number as entered, with or without its "CR"
+  const cr = imp?.ids.cr?.replace(/^\s*CR[\s.:-]*/i, "");
+  if (imp) rows.push({ k: b("Applicant", "طالب الاعتماد"), v: b([imp.name.en, cr && `CR ${cr}`, il?.number && `import licence ${il.number}${il.validUntil ? ` (valid until ${fmtDate(il.validUntil, "en")})` : ""}`].filter(Boolean).join(" · "),
+    [imp.name.ar, cr && `سجل تجاري ${cr}`, il?.number && `رخصة استيراد ${il.number}${il.validUntil ? ` (سارية حتى ${fmtDate(il.validUntil, "ar")})` : ""}`].filter(Boolean).join(" · ")) });
+  // the country once, where the city as entered already names it
+  const place = (l: "en" | "ar") => { const c = exp?.city?.[l], k = country(exp?.country)?.[l]; return [c, k && !(c ?? "").includes(k) ? k : undefined]; };
+  if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b([exp.name.en, ...place("en")].filter(Boolean).join(", "), [exp.name.ar, ...place("ar")].filter(Boolean).join("، ")) });
   if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the pro-forma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
   for (const l of pf?.lines ?? []) rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en} · HS ${l.hs} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${l.origin ? ` · origin ${country(l.origin)?.en ?? l.origin}` : ""}`,
     `${l.desc.ar} · رمز ${l.hs} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${l.origin ? ` · المنشأ ${country(l.origin)?.ar ?? l.origin}` : ""}`) });
