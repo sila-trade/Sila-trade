@@ -145,6 +145,21 @@ describe("every kind of import, walked through", () => {
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));
     }
+    // the declaration: the broker prepares it from what it has, the licensed broker approves it
+    try {
+      COMMANDS.prepareDeclaration(st, { org: "mirqab", person: "p-khalid" }, id);
+      problems.push(...invariants(id, "prepared"));
+      COMMANDS.approveDeclaration(st, { org: "mirqab", person: "p-khalid" }, id);
+      problems.push(...invariants(id, "approved"));
+    } catch (e) { problems.push(`declaring: ${(e as Error).message}`); }
+    if (!["approved", "filed"].includes(file(id).declaration.state)) problems.push(`not declared: ${file(id).declaration.state}`);
+    // what the declaration went ahead with, as the broker and customs read it: never the sale's money
+    for (const org of ["mirqab", "kgac"]) {
+      const x = viewFor(st, org).shipments.find((y) => y.id === id);
+      // (the bank a waybill consigns the goods to, and its release, are the transport document's, which they read)
+      const said = JSON.stringify((x?.wentAhead ?? []).map((w) => w.open.filter((o) => o.code !== "bank_release"))).match(/[^"]*(credit|collection|bank)[^"]*/i);
+      if (said) problems.push(`${org} reads the banks in what the declaration went ahead with: ${said[0]}`);
+    }
     // what is still open when nobody has anything left to send
     const left = file(id).checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => `${i.type}(${i.owner}${i.state === "needs_correction" ? `, returned: ${i.reason?.en ?? ""}` : ""})`);
     if (left.length) problems.push(`left open: ${left.join(", ")}`);
