@@ -21,7 +21,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export type Level = "high" | "medium" | "low";
 /** `stake`: the duty, in dinars, a value well under Kuwait's imports of the same goods would carry */
-export type Signal = { key: string; level: Level; text: Bi; stake?: number };
+/** `text`: one line, for a list; `more`: what is behind it, with its legal basis, for the file. */
+export type Signal = { key: string; level: Level; text: Bi; more?: Bi; stake?: number };
 
 const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
 
@@ -56,11 +57,11 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     if (c.state !== "fail" && !(c.state === "warn" && c.key === "origin")) continue;
     const claim = c.key === "origin" ? originClaim(st, s) : undefined;
     const stake = claim?.state === "fail" || claim?.state === "warn" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
-    const n = Math.round(stake).toLocaleString("en-GB");
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const level = claim?.state === "fail" ? "high" : c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium";
-    out.push({ key: `check-${c.key}`, level, ...(stake > 0
-      ? { stake, text: b(`${c.detail.en}. Duty at stake: about ${HOME.currency.code} ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} ${HOME.currency.ar}`) } : { text: c.detail }) });
+    // a duty-free claim reads in one line; what isn't met, and why in law, is on the file
+    const head = claim ? (claim.state === "fail" ? b("Duty-free origin claim not met", "لم يثبت الإعفاء بالمنشأ") : b("Duty-free origin claim not shown", "الإعفاء بالمنشأ غير مُثبت")) : undefined;
+    out.push({ key: `check-${c.key}`, level, text: head ?? c.detail, ...(head ? { more: c.detail } : {}), ...(stake > 0 ? { stake } : {}) });
   }
   // an agency has suspended imports of the goods
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
@@ -126,4 +127,3 @@ export const dutyAtStake = (sig: Signal[]) => Math.round(sig.reduce((a, x) => a 
 
 /** How much a file needs an officer's attention: its highest signal. */
 export const attentionOf = (signals: Signal[]): Level | undefined => signals[0]?.level;
-export const ATTENTION_RANK = (l?: Level) => (l ? RANK[l] : 3);

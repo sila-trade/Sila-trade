@@ -2,7 +2,7 @@ import { agencyDecides, deciders } from "./agency";
 import { actName, bankSetDocs, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit, notIn, presentBy } from "./bank";
 import { PERIODS } from "./periods";
 import { fmtDate, kwDay, relDays } from "../format";
-import { AGENT_NAME, DOC, POSTS, readField } from "./catalog";
+import { AGENT_NAME, DOC, hasAgent, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
@@ -130,7 +130,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const shareNow = !s.customs.shared && !s.cancelled && d.state === "not_ready" && !hasArrived(s, now) && canShare(st, me.actor, s);
   const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
-  const agentName = s.agent ? name(s.agent) : L(s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea);
+  // (by land there is none: the truck delivers)
+  const agentName = s.agent ? name(s.agent) : hasAgent(s.mode) ? L(AGENT_NAME[s.mode]) : "";
 
   // ---- a field Sila read with low confidence on a document this company uploaded: it confirms what its document says
   const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
@@ -509,8 +510,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
-      primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
+      body: `${list(theirs)}${tx(", ", "، ")}${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked && req ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      // a reminder leads once something is overdue; before that, a message
+      primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
       // while waiting: the party's link, to send however it already talks; else let customs review the file before the
       // goods arrive
       secondary: viaLink && req?.token && (isBroker || isImporter) ? { kind: "share", request: req.id, label: tx("Share the link", "شارك الرابط") }

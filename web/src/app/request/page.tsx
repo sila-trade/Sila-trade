@@ -289,7 +289,7 @@ function Inner() {
 
 
       {/* the dates it books, below what it is asked for: the upload comes first */}
-      {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
+      {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />

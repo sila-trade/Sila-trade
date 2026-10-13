@@ -127,13 +127,13 @@ export const AGENCY_BODIES = BODIES.filter((x) => !x.parent && x.id !== "kgac" &
 /** The authorities the tariff's agency numbers stand for, each once. */
 export const authoritiesOf = (numbers: number[]) => [...new Set(numbers.map((n) => BODY_BY_KGAC[n]).filter((x): x is BodyId => !!x).map(authorityOf))];
 
+/** The name a body goes by on a file: its short name, else its initials with its Arabic name. */
+export const bodyShort = (id: BodyId): Bi => { const x = BODY[id]; return x.short ?? (x.abbr ? b(x.abbr, x.name.ar) : x.name); };
 /**
  * A body named in full, its initials in brackets after: "Public Authority for Food and Nutrition (PAFN)"; a department
  * after its authority, so named in full too: "Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal
  * Health Department". Arabic names the body in full and needs no initials.
  */
-/** The name a body goes by on a file: its short name, else its initials with its Arabic name. */
-export const bodyShort = (id: BodyId): Bi => { const x = BODY[id]; return x.short ?? (x.abbr ? b(x.abbr, x.name.ar) : x.name); };
 export const bodyName = (id: BodyId): Bi => {
   const x = BODY[id];
   const p = x.parent ? BODY[x.parent] : undefined;

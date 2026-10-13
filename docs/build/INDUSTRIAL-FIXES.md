@@ -140,8 +140,42 @@ order is the build order: core (chronology, requests, views) first, then the scr
 - a5-20, a5-21, a5-23: the declaration's status once per screen; "اعتُمد البيان" for an approved declaration; a
   closed document's sheet says when it came, the badge says it is checked.
 
+### Phase 4: three independent reviews (practice, screens per party, code), and what was fixed
+Practice (p-01 to p-21):
+- p-01, p-02, p-03: past the declaration the banks' side still runs (a refused document corrected, a document only the
+  credit calls for, the credit's amendments); a collection can start on a land file declared before arrival; the
+  delivery order is taken on a file approved before it (UCP 600 Art. 4, 10, 16; URC 522).
+- p-04: the payment term stays while the bank is at work (credit issued or set presented); changing it otherwise
+  rebuilds the payment's papers (proforma and credit; the draft under D/A).
+- p-05: a re-upload that changes the credit's terms is refused unless sent as a numbered amendment (Art. 10).
+- p-06: straight eBLs are issued to the shipper and pass by hand along the payment path to the consignee they name; a
+  bank named consignee releases the goods.
+- p-07: the importer's next step ends at the bank's final act (paid, dishonoured, returned).
+- p-08: under D/A the seller is asked for its bill of exchange (rule P-BOE, published with the release).
+- p-09: no examine-by date when the set went through the seller's bank (Sila doesn't see the day it arrives).
+- p-11: agencies record a temporary release under undertaking, a non-final outcome.
+- p-12: the post must take the file's mode, and by land face the neighbour the truck comes from.
+- p-13, p-14, p-16: D/A eBL handover needs a presented set; dishonour only at maturity, maturity not before
+  acceptance; one waiver answer per refusal, only while the bank holds the documents; no release after a notice of return.
+- p-15: a waybill naming the buyer under bank payment is flagged for the sale's parties and banks.
+- p-17 (part): the seller's bank sees the credit and hears the beneficiary's answer to an amendment.
+- p-21: an agency's outcome is flagged until the declaration is filed in MicroClear.
+
+Code (c-01 to c-29): the agency refusal outcome, bank steps hidden from other parties, the currency list without a
+rate table, date checks on the bill, the acting company's id on each history step, the home currency in HOME, the
+operator's id in one constant (SQL parameters on the server), KGAC food numbers through isFoodBy, shared enums in the
+command specs, desk days through kwDays, amended bills updating the file's dates and originals, one-way insurance
+substitution, conformity groups by authority, filing after a lapsed appointment, bank eBL plan, eta on new drafts,
+one due-soon rule each for desks and reminders, idle windows from the round hour, dead code, orphaned comments.
+
+Screens (s-01 to s-30): supplier and seller views drop the importer's broker step and the customs side; the next
+step follows the import's order; one way to the declaration sheet; bank pages lead with what was presented and by when;
+link parties message whoever asked them; the supplier list shows only suppliers shipped with; agency steps one at a
+time, "Arrived" once in; officers don't see the trader's stage; signals in one line with details on the file; the
+duty-free claim named when it fails; Arabic: plan names, telex release, لـال joins, goods names, plurals, titles.
+
 ### Next
-- Phase 4 verification and what it finds.
+- Hosted replays on the new release (air open account, LC sea, land collection), then the morning report.
 
 ## Rejected or deferred
 
@@ -154,5 +188,15 @@ order is the build order: core (chronology, requests, views) first, then the scr
   merged when those screens are next changed.
 - Public site: the banks page and the FAQ still say a bank's link is open "for 30 days or until the importer closes it";
   the product now keeps it open while the credit runs. Public claims change only with the owner's approval.
+- p-10 (the seller's advising, nominated or confirming bank acting on the set: its own examination, honour or
+  refusal, forwarding): needs a set of acts for the presenting bank and a "confirmed by" field on the credit; the
+  seller's bank now sees the credit. Deferred to the bank workstream with p-18 (the issuing bank's role ending at
+  expiry), p-19 (straight or to-order on an uploaded paper bill) and p-20 (holding goods for a collecting bank only with
+  its agreement).
+- c-15 (KGAC numbers in the catalog's rules): the rules are data keyed by the tariff's agency numbers, published and
+  hashed as such; replacing them with lookups would change every published rule. Kept as data.
+- c-16 (carriage lists in some screens), c-20 (incoterm literals in two screens), c-26 (default originals expression),
+  c-14 remainder: no wrong behaviour; merged when those screens next change.
+- Screens s-08, s-23 (the demo's seeded files and signing methods): demo only, not the product.
 - a1-23 (CMR named only on a CMR route): needs a verified list of the convention's contracting states, kept as data;
   until then the land document keeps its present name.

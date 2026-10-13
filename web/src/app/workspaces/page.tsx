@@ -29,7 +29,7 @@ const OPTIONS: Option[] = [
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
     desc: b("Files sent before arrival, questions to the importer's side and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمستورد ومخلّصه وأرقام المركز، مركزاً بمركز.") },
   { ws: "agency", icon: ClipboardCheck, title: b("Government agencies", "الجهات الحكومية"),
-    desc: b("Food (PAFN) and KUCAS conformity (PAI). The shipments they approve, before arrival, with the certificates checked and their sampling or inspection planned ahead.", "الغذاء (هيئة الغذاء) ومطابقة KUCAS (هيئة الصناعة). الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً.") },
+    desc: b("Each agency that approves goods on the tariff: the shipments it approves, before arrival, with the certificates checked and its sampling or inspection planned ahead.", "كل جهة تعتمد البضاعة وفق التعرفة: الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];

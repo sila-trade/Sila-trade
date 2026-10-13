@@ -212,4 +212,5 @@ export const arProblems = (n: number) => arN(n, ["مشكلة واحدة", "مش�
 /** "n steps", as a subject or a label. */
 export const arSteps = (n: number) => arN(n, ["خطوة واحدة", "خطوتان", "خطوات", "خطوة"]);
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
-export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2");
+// (in Arabic the preposition لـ before the article joins it: "لـالأفق" is written "للأفق")
+export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل");

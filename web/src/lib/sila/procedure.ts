@@ -187,7 +187,7 @@ export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: strin
   if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
   // an agency decides on the broker's declaration, in its own system: not before MicroClear has it (the broker's approval
   // in Sila comes first, its filing after)
-  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "The broker hasn't filed the declaration in MicroClear yet: the agency decides on the declaration", "لم يقدّم المخلّص البيان في مايكروكلير بعد: تبتّ الجهة في البيان"));
+  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "Not filed in MicroClear yet: the decision is on the filed declaration", "لم يُقدَّم البيان في مايكروكلير بعد: يكون القرار على البيان المقدَّم"));
   const o = s.agencies?.[org]?.outcome;
   if (o && finalOutcome(o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة"));

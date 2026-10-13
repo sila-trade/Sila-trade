@@ -24,10 +24,10 @@ export function useKinds(pay?: Shipment["payment"]) {
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
 
-/** The bill of lading as it will be issued: the paper the issuer, the shipper and later the holder see. */
 // the originals issued, in words as a bill states them
 const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
 
+/** The bill of lading as it will be issued: the paper the issuer, the shipper and later the holder see. */
 export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind?: BlKind; className?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -215,7 +215,7 @@ export function OriginalsHow({ id, value, onChange }: { id: string; value: Origi
       <select id={id} value={value} onChange={(e) => onChange(e.target.value as Originals["how"])} className={field}>
         <option value="courier">{tx("Sent by courier", "تُرسل بالبريد السريع")}</option>
         <option value="bank">{tx("Sent through the banks", "تُرسل عبر البنوك")}</option>
-        <option value="telex">{tx("Surrendered at origin (telex release)", "سُلّمت في بلد الشحن (إفراج بالتلكس)")}</option>
+        <option value="telex">{tx("Surrendered at origin (telex release)", "سُلّمت في بلد الشحن (إفراج برقي)")}</option>
       </select></div>
   );
 }

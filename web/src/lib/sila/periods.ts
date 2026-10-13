@@ -42,6 +42,8 @@ export const PERIODS = {
   paperExpiryWarnDays: 60,
   /** documents due within this many days are listed as due soon on a desk */
   dueSoonDays: 14,
+  /** a document due within this many days may be chased: a reminder is offered */
+  remindWithinDays: 7,
   /** the hour of the home day from which the day's round runs: briefs, reminders, the day's e-mail */
   dailyRoundHour: 7,
 };

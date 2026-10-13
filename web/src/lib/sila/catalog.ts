@@ -232,10 +232,6 @@ const S = {
   tariff: b("Kuwait's customs tariff: the agencies whose release each 12-digit line needs", "التعرفة الجمركية الكويتية: الجهات التي يحتاج كل بند من 12 رقماً إلى إفراجها"),
 };
 
-/**
- * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
- * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
- */
 /** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
 export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
 /**
@@ -262,6 +258,10 @@ export const GMARK_LIST2 = [
   "84151010", "84151020", // air conditioners
 ];
 
+/**
+ * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
+ * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
+ */
 export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,

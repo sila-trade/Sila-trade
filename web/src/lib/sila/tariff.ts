@@ -353,7 +353,7 @@ export function goodsName(kw: KwLine[]): Bi {
     return t;
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
-  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|يحتوي|تحتوي|مقاسها|بعرض|بطول|بوزن|بسعة|مصبوغ|مبيض|غير مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
+  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|غير |أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|يحتوي|تحتوي|مقاسها|مقطعها|بشكل|بعرض|بطول|بوزن|بسعة|مصبوغ|مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
   // a line the tariff writes in title case ("Blood Pressure Monitors") reads as a name in a sentence: "Blood pressure
   // monitors"; acronyms and single words stay as written
   const sentence = (x: string) => {
@@ -402,7 +402,7 @@ function agencyShort(id: number): Bi {
   if (body && authorityOf(body) === "pai") { const s = bodyShort("pai"); return { en: `${s.en} (KUCAS)`, ar: `${s.ar} (KUCAS)` }; }
   if (body === "pafn" || body === "paaf") return bodyShort(body);
   const n = agencyName(id);
-  return { en: n.en.replace(/^PAAF\b/, "PAAF"), ar: n.ar.split(/\s+[–-]\s+/)[0] };
+  return { en: n.en, ar: n.ar.split(/\s+[–-]\s+/)[0] };
 }
 
 /**

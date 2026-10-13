@@ -296,7 +296,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
 /** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival, a certificate before the report it is made from). */
 export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
-export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < 7;
+export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < PERIODS.remindWithinDays;
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
@@ -792,7 +792,8 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   const head = b(`Duty-free as ${as.en}: ${what.en}, of ${landIn(c.country).en}`, `إعفاء من الرسوم بوصفها ${as.ar}: ${what.ar}، منشؤها ${land(c.country).ar}`);
   if (!open.length) return head;
   const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
-  const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${lowerFirst(p.detail.en)})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
+  // (a detail can open with a company's name: it keeps its capital)
+  const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${p.detail.en})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
   return b(`${head.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${head.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
 }
 
@@ -826,7 +827,8 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
   // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
   // certificate never sent back for it
-  if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label, state: "warn", docs: [coo.id], detail: originLine(claim) };
+  // what is in question then is the claim, not the certificate's agreement
+  if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
   const via = s.origin.from && s.origin.from !== s.origin.country ? b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
   const free = claim?.producer ? b(`; produced by ${claim.producer.short.en}, duty-free`, `؛ من إنتاج ${claim.producer.short.ar}، معفاة من الرسوم`) : b("", "");

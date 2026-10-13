@@ -645,7 +645,7 @@ export type Shipment = {
    * consignment note), which the bank records here with its own reference.
    */
   bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
-  /** the importer's bank released the documents (or accepted the draft was accepted): the banks' part on the file is done */
+  /** the importer's bank released the documents (or the draft was accepted): the banks' part on the file is done */
   bankSettled?: string;
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;

@@ -3,9 +3,9 @@ import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate, kwDay, kwDays } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
+import { fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -141,7 +141,7 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < PERIODS.dueSoonDays * DAY).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {

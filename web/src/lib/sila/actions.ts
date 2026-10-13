@@ -1599,7 +1599,7 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
 export type Correction = { codes?: string[]; payment?: Payment; collection?: Collection;
   /** by sea, the transport document the buyer and seller agreed on, until it is issued */
   billKind?: BlKind; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
-  /** by sea, the agent at the port of discharge who issues the delivery order: one on Sila, or a company named by e-mail */
+  /** the agent at arrival who issues the delivery order (the line's at the port, the airline's cargo agent at the airport): one on Sila, or a company named by e-mail */
   agent?: string | NewParty;
   /** the delivery terms, when the deal changed: the Incoterms rule, and its named place from UN/LOCODE's list if the contract names one */
   terms?: { rule: string; place?: string; code?: string } };

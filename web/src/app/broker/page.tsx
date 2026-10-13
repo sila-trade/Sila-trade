@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { kwDays } from "@/lib/format";
 import { useState } from "react";
 import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -8,7 +9,7 @@ import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
-import { DAY, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf } from "@/components/sila/appoint";
@@ -37,7 +38,7 @@ export default function Desk() {
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
-  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < PERIODS.dueSoonDays * DAY)).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],

@@ -12,11 +12,11 @@ export type Access = { member: { name: Bi; can: Bi }; admin: { name: Bi; can: Bi
 
 export const ACCESS: Record<Ws, Access> = {
   trade: {
-    member: { name: b("Everyone", "الجميع"), can: b("Opens shipment files, requests and checks documents, pays and messages.", "يفتح ملفات الشحن ويطلب المستندات ويراجعها ويدفع ويراسل.") },
+    member: { name: b("Everyone", "الجميع"), can: b("Opens shipment files, requests and checks documents, and messages the parties.", "يفتح ملفات الشحن ويطلب المستندات ويراجعها ويراسل الأطراف.") },
     admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
   },
   broker: {
-    member: { name: b("Everyone", "الجميع"), can: b("Works every client file: checks documents, prepares declaration sheets, pays charges, hands in originals, records the customs check and release.", "يعمل على كل ملفات العملاء: يراجع المستندات ويعدّ أوراق البيان ويدفع الرسوم ويسلّم الأصول ويسجّل الفحص الجمركي والإفراج.") },
+    member: { name: b("Everyone", "الجميع"), can: b("Works every client file: checks documents, prepares declaration sheets and records the MicroClear number.", "يعمل على كل ملفات العملاء: يراجع المستندات ويعدّ أوراق البيان ويسجّل رقم مايكروكلير.") },
     admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
     licensed: { name: b("Licensed broker", "مخلّص مرخّص"), can: b("Also approves declarations. Needs their own customs broker licence, which Sila checks.", "ويعتمد البيانات أيضاً، ويلزمه رخصة تخليص جمركي باسمه تتحقق منها صلة.") },
   },
@@ -55,12 +55,13 @@ export function accessOf(ws: Ws, p: Person): Bi {
 export function titleOf(ws: Ws, p: Person): Bi {
   // customs titles already say it all ("Head · Shuwaikh Port customs")
   if (ws === "customs" && p.role.en) return p.role;
-  const join = (lang: "en" | "ar") => {
-    const parts = [...p.role[lang].split(" · "), ...accessOf(ws, p)[lang].split(" · ")].map((x) => x.trim()).filter(Boolean);
-    const seen = new Set<string>();
-    const out = parts.filter((x) => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-    // "Member" only when there's nothing else to say
-    return (out.length > 1 ? out.filter((x) => x !== (lang === "en" ? "Member" : "عضو")) : out).join(" · ");
-  };
-  return { en: join("en"), ar: join("ar") };
+  const parts = (lang: "en" | "ar") => [...p.role[lang].split(" · "), ...accessOf(ws, p)[lang].split(" · ")].map((x) => x.trim()).filter(Boolean);
+  const en = parts("en"), ar = parts("ar");
+  // a part said twice goes, by its English: the Arabic may differ in gender ("رئيسة" and "رئيس" are one "Head")
+  const seen = new Set<string>();
+  const keep = en.map((x) => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  // "Member" only when there's nothing else to say
+  const kept = keep.filter(Boolean).length;
+  const pick = (xs: string[], lang: "en" | "ar") => xs.filter((x, i) => (xs.length === en.length ? keep[i] : true) && !(kept > 1 && x === (lang === "en" ? "Member" : "عضو")));
+  return { en: pick(en, "en").join(" · "), ar: pick(ar, "ar").join(" · ") };
 }

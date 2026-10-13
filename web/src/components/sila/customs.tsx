@@ -80,22 +80,6 @@ export const isOpenForCustoms = (s: Shipment) => {
   return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
 };
 
-/** How a file's signals read in a list: the level as a status, and the first signal. */
-export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: boolean }) {
-  const { L } = useT();
-  const tx = useTx();
-  const now = useNow();
-  const sig = signalsOf(st, s, now);
-  const level = attentionOf(sig);
-  const label = level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات");
-  return (
-    <span className={cx("flex min-w-0 flex-col items-start gap-0.5", !brief && "w-full")}>
-      <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{label}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
-      {!brief && sig[0] && <span className="line-clamp-1 max-w-full text-[12px] text-muted">{L(sig[0].text)}</span>}
-    </span>
-  );
-}
-
 /**
  * Each agency whose release the goods need, in a few words for a list: "PAFN: not planned yet", "PAFN: samples for the
  * lab", "PAI: released". Customs' release follows theirs.
@@ -141,7 +125,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
         {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
-        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}</span>}
+        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}{sig[0].stake ? tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(sig[0].stake), lang)} at stake`, ` · نحو ${fmtNum(Math.round(sig[0].stake), lang)} ${HOME.currency.ar} معرّضة للخطر`) : ""}</span>}
       </div>
       {(notes.length > 0 || s.customs.reviewed) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
         {notes.map((n) => <span key={n}>{n}</span>)}

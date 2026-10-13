@@ -55,7 +55,7 @@ export const LIBRARY: LibraryEntry[] = [
   E("SWB", "transport", "checked", b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"),
     b("A non-negotiable receipt for sea freight; the named consignee collects without an original.", "إيصال غير قابل للتداول للشحن البحري؛ يستلم المرسل إليه المسمّى دون أصل."),
     b("Accepted as an electronic record under Kuwait's e-transactions law.", "مقبولة كسجل إلكتروني وفق قانون المعاملات الإلكترونية الكويتي.")),
-  E("TELEX", "transport", "signed", b("Telex release", "الإفراج بالتلكس"), b("Telex release", "الإفراج بالتلكس"),
+  E("TELEX", "transport", "signed", b("Telex release", "الإفراج البرقي"), b("Telex release", "الإفراج البرقي"),
     b("The carrier's notice that originals were surrendered at origin, so the cargo can be released at destination.", "إشعار الناقل بتسليم الأصول في بلد الشحن ليُفرج عن البضاعة في الوصول.")),
   E("AWB", "transport", "checked", b("Air waybill", "بوليصة الشحن الجوي"), b("Air waybill", "البوليصة الجوية"),
     b("The airline's or its agent's receipt and contract for air freight, master or eAWB.", "إيصال شركة الطيران أو وكيلها وعقد الشحن الجوي، رئيسية أو إلكترونية."),

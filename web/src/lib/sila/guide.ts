@@ -1,8 +1,11 @@
 import { spellOut } from "./spell";
+import { BODY } from "./law";
 import type { Bi } from "../i18n";
 import { DOC_GROUPS } from "./catalog";
 import { creditBank } from "./engine";
 import type { DocType, Shipment, State } from "./types";
+/** where PAI's standards and conformity services are, as the corpus records it */
+const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -149,7 +152,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   COC: {
     what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
     who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
-    where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى هيئة الصناعة (ksm.pai.gov.kw)"),
+    where: b(`PAI standards and conformity services (${KSM_SITE})`, `خدمات المواصفات والمطابقة لدى هيئة الصناعة (${KSM_SITE})`),
     when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
