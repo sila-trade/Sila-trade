@@ -3,13 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { FileStack, Landmark, PackageCheck, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, nextActs } from "@/lib/sila/bank";
+import { actName, DISPOSAL, examineBy, nextActs, presentBy } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
 import { docOf, orderBill } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
 import { answerAmendment, answerWaiver, declineCredit, presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
-import type { BankActKind, BankSet, Shipment } from "@/lib/sila/types";
+import type { BankActKind, BankSet, Disposal, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
@@ -134,6 +134,8 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const [signing, setSigning] = useState(false);
   const [through, setThrough] = useState(set.bank ?? "");
   const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+  // the last day to present under the credit: 21 days after shipment, or its own period, and never after it expires
+  const last = s.payment === "lc" ? presentBy(me.st, s) : undefined;
   return (
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><Send className="size-4" />{tx(`Present to ${bank}`, `قدّمها إلى ${bank}`)}</button>
@@ -144,6 +146,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         </>}>
         <div className="space-y-3 text-[13px]">
           <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : s.collection === "da" ? tx(`${bank} presents the documents to the buyer and releases them against its acceptance of the bill of exchange, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل قبوله الكمبيالة، ويسجّل كل خطوة هنا بمرجعها.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
+          {last && <p className="font-medium">{tx(`Present by ${fmtDate(last, "en")}.`, `قدّموها حتى ${fmtDate(last, "ar")}.`)}</p>}
           {/* the bank it gave when it made the set isn't asked again */}
           {s.sellerBank ? <p>{tx(`Through ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`, `عبر ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`)}</p>
             : set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
@@ -167,7 +170,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 
 /** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. */
 function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[] }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const [kind, setKind] = useState<BankActKind>(acts[0]);
   const [ref, setRef] = useState("");
@@ -175,10 +178,12 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
   const [back, setBack] = useState<string[]>([]);
   const [signing, setSigning] = useState(false);
   const [maturity, setMaturity] = useState("");
+  const [disposal, setDisposal] = useState<Disposal | null>(null);
   const pick = acts.includes(kind) ? kind : acts[0];
-  const ok = !!ref.trim() && (pick !== "discrepant" || !!note.trim()) && (pick !== "accepted" || !!maturity);
-  // an accepted draft's maturity, said in the act's note
-  const said = pick === "accepted" && maturity ? `Matures on ${fmtDate(maturity, "en")}${note.trim() ? `. ${note.trim()}` : ""}` : note.trim();
+  const ok = !!ref.trim() && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
+  const said = note.trim();
+  // the last day to examine the presentation (UCP 600 Art. 14 b)
+  const by = (pick === "complying" || pick === "discrepant") ? examineBy(set) : undefined;
   // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
   const st = me.st;
   const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
@@ -186,6 +191,7 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
   return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>
+      {by && <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the presentation.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم.`)}</p>}
       <div className="mt-2 space-y-1.5">
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
@@ -199,6 +205,18 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? tx("The discrepancies", "أوجه عدم المطابقة") : tx("Note (optional)", "ملاحظة (اختيارية)")}</label>
           <textarea id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
       </div>
+      {pick === "discrepant" && (
+        <fieldset className="mt-3">
+          <legend className={label}>{tx("What you do with the documents", "ما تفعلونه بالمستندات")}</legend>
+          <div className="space-y-1.5">
+            {(Object.keys(DISPOSAL) as Disposal[]).map((k) => (
+              <label key={k} className="flex cursor-pointer items-start gap-2.5 text-[13px]">
+                <input type="radio" name={`disp-${set.id}`} checked={disposal === k} onChange={() => setDisposal(k)} className="mt-0.5 size-4 accent-sea-500" />{L(DISPOSAL[k])}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {pick === "discrepant" && returnable.length > 0 && (
         <fieldset className="mt-3">
           <legend className={label}>{tx("Return for correction", "أعيدوها للتصحيح")}</legend>
@@ -222,10 +240,12 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
           { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick)) },
           { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
+          ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
+          ...(pick === "accepted" && maturity ? [{ label: tx("Matures on", "تستحق في"), value: fmtDate(maturity, lang) }] : []),
           ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
         ]}
         confirmLabel={tx("Sign and record", "وقّع وسجّل")}
-        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); }} />
+        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
     </div>
   );
 }

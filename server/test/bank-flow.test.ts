@@ -100,7 +100,7 @@ describe("a refusal", () => {
     const first = COMMANDS.makeBankSet(st, seller, FILE, [inv, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, first, "");
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv])).toThrow(/only with a refusal/);
-    COMMANDS.recordBankAct(st, bank, FILE, first, "discrepant", "QB-DISC-1", "Invoice exceeds the credit amount", [inv]);
+    COMMANDS.recordBankAct(st, bank, FILE, first, "discrepant", "QB-DISC-1", "Invoice exceeds the credit amount", [inv], { disposal: "holding" });
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(itemOf("INV").returnedBy).toBe("p-dalal");
     expect(itemOf("INV").reason?.en).toMatch(/Invoice exceeds the credit amount/);

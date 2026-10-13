@@ -26,6 +26,23 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
   const subject = tx(`Documents for ${s.goods.en} · ${s.id}`, `مستندات ${s.goods.ar} · ${s.id}`);
+  // a bank: the credit to issue against what is shared with it, or the documents shared, at the link (never customs'
+  // checklist, nor Sila's checks)
+  if (to?.kind === "bank") {
+    const credit = items.some((i) => i.type === "LC");
+    return { subject: credit ? tx(`Letter of credit for ${s.goods.en} · ${s.id}`, `الاعتماد المستندي لشحنة ${s.goods.ar} · ${s.id}`) : subject, email: to.email ?? "", body: [
+      tx(`Dear ${to.short.en},`, `السادة ${to.short.ar}،`),
+      "",
+      credit
+        ? tx(`Please issue the letter of credit ${from?.short.en ?? ""} applied for, for ${s.goods.en.toLowerCase()} (file ${s.id}), and upload it at this secure link, where the proforma invoice it is applied for with is shared with you:`, `يرجى إصدار الاعتماد المستندي الذي طلبته ${from?.short.ar ?? ""} لشحنة ${s.goods.ar} (الملف ${s.id})، ورفعه عبر هذا الرابط الآمن، حيث الفاتورة المبدئية المرفقة بالطلب:`)
+        : tx(`${from?.short.en ?? ""} shares the documents for ${s.goods.en.toLowerCase()} (file ${s.id}) with you at this secure link:`, `تشارككم ${from?.short.ar ?? ""} مستندات شحنة ${s.goods.ar} (الملف ${s.id}) عبر هذا الرابط الآمن:`),
+      url,
+      "",
+      tx("Kind regards,", "مع التحية،"),
+      ...(sender ? [sender.name[lang]] : []),
+      from?.name[lang] ?? "",
+    ].join("\n") };
+  }
   const body = [
     tx(`Dear ${to?.short.en ?? ""},`, `السادة ${to?.short.ar ?? ""}،`),
     "",

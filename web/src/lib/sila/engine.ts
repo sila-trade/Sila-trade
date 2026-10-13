@@ -644,7 +644,8 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
   if (inv) {
     const ic = inv.currency?.trim().toUpperCase() || s.currency;
     if (ic !== cur) bad.push({ m: b(`the invoice is in ${ic}; the credit is in ${cur}`, `الفاتورة بعملة ${ic} والاعتماد بعملة ${cur}`), doc: inv.id });
-    else if (lc.total !== undefined && (inv.total ?? 0) > lc.total + 0.005) bad.push({ m: b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}`), doc: inv.id });
+    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a))
+    else if (lc.total !== undefined && (inv.total ?? 0) > lc.total * (1 + (lc.tolerance ?? 0) / 100) + 0.005) bad.push({ m: b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}${lc.tolerance ? ` (±${lc.tolerance}٪)` : ""}`), doc: inv.id });
     else if (lc.total !== undefined) good.push(b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
     // a document need not state the credit's number unless the credit asks it to; one that states another credit's
@@ -1036,9 +1037,10 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
  * carrying the demo flaws until the sender corrects them.
  */
 /** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
-export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind">): DocType[] {
+export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection">): DocType[] {
   const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : "CMR";
-  return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
+  // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7)
+  return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []), ...(s.payment === "cad" && s.collection === "da" ? ["BOE" as DocType] : [])];
 }
 
 export function readDocument(

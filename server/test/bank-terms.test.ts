@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { againstTerms, creditOf, examineBy, nextActs, presentBy } from "@core/bank";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+
+// A credit's own terms and a bank's acts as the rules give them: the presentation period and the tolerance on the
+// amount the credit states (UCP 600 Art. 14 c, 30 a); five banking days to examine (Art. 14 b), both facts on the file
+// when past, never Sila's judgement; a refusal states what the bank does with the documents (Art. 16 c iii), which may
+// be returned; under a collection against acceptance, the accepted draft's maturity, then its payment or not (URC 522).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0415";
+const seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
+const credit = () => st.docs[itemOf("LC").doc!];
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("a credit's own terms", () => {
+  it("set the days to present within and the tolerance on its amount", () => {
+    const bl = st.docs[itemOf("BL").doc!];
+    credit().validUntil = "2027-06-30";
+    const at21 = presentBy(st, file())!;
+    credit().presentationDays = 30;
+    expect(creditOf(st, file())!.presentationDays).toBe(30);
+    expect(Date.parse(presentBy(st, file())!) - Date.parse(at21)).toBe(9 * 86_400_000);
+    expect(Date.parse(presentBy(st, file())!) - Date.parse(bl.date!)).toBe(30 * 86_400_000);
+    // an invoice 5% over an "about" amount stands within its 10%
+    const inv = st.docs[itemOf("INV").doc!];
+    credit().total = 100_000; inv.total = 105_000; inv.currency = credit().currency;
+    expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(false);
+    credit().tolerance = 10;
+    expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(true);
+  });
+});
+
+describe("a presentation", () => {
+  it("is checked as of the day it is presented, and presenting after the last day is on the file", () => {
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    const late = Date.parse(presentBy(st, file())!) + 3 * 86_400_000;
+    setEnv({ now: () => late });
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    const s = st.bankSets!.find((x) => x.id === set)!;
+    expect(s.terms.find((r) => /days of shipment/.test(r.label.en))?.ok).toBe(false);
+    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => x.code === "presented_late"))).toBe(true);
+  });
+
+  it("gives the bank five banking days, the weekend aside; a refusal after them is on the file", () => {
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    // presented on a Thursday: Friday and Saturday aren't banking days, so the fifth falls on the next Thursday
+    const thursday = Date.parse("2026-10-15T08:00:00.000Z");
+    setEnv({ now: () => thursday });
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    const s = st.bankSets!.find((x) => x.id === set)!;
+    expect(examineBy(s)!.slice(0, 10)).toBe("2026-10-22");
+    setEnv({ now: () => thursday + 9 * 86_400_000 });
+    COMMANDS.recordBankAct(st, bank, FILE, set, "discrepant", "QB-D-9", "Late shipment", [], { disposal: "returning" });
+    expect(file().wentAhead?.some((w) => w.step === "bank:examined")).toBe(true);
+    expect(st.bankSets!.find((x) => x.id === set)!.acts![0].disposal).toBe("returning");
+    // the documents go back: nothing more on this set
+    COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-R-9");
+    expect(nextActs(file(), st.bankSets!.find((x) => x.id === set)!)).toEqual([]);
+    // a credit's documents returned may be presented again: the bank's role runs on
+    expect(file().bankSettled).toBeUndefined();
+  });
+});
+
+describe("a collection against acceptance", () => {
+  it("records the draft's maturity on acceptance, then its payment, which ends the bank's part", () => {
+    const f = file();
+    f.payment = "cad"; f.collection = "da";
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1");
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1")).toThrow(expect.objectContaining({ code: "no_maturity" }));
+    COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1", "", [], { maturity: "2027-01-15T12:00:00.000Z" });
+    const s = st.bankSets!.find((x) => x.id === set)!;
+    expect(s.acts!.at(-1)!.maturity).toBe("2027-01-15T12:00:00.000Z");
+    // the documents are the importer's now; the bank's part runs to the maturity
+    expect(f.bankSettled).toBeUndefined();
+    expect(nextActs(f, s)).toEqual(["paid", "dishonoured"]);
+    COMMANDS.recordBankAct(st, bank, FILE, set, "paid", "QB-PAY-1");
+    expect(f.bankSettled).toBeDefined();
+    expect(nextActs(f, s)).toEqual([]);
+  });
+});

@@ -40,7 +40,7 @@ import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { inSandbox } from "@/lib/sila/env";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { tidy, arDocsOf } from "@/lib/i18n";
+import { tidy, arDocsOf, lowerFirst } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 import { isHome } from "@/lib/sila/home";
 
@@ -107,6 +107,8 @@ function Inner() {
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
   const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
+  // the file's transport document, by its mode and the bill's form
+  const transportName = s.checklist.find((i) => TRANSPORT_TYPES.includes(i.type))?.label ?? DOC.BL.name;
   const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
   const mySet = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
   const presented = !!mySet;
@@ -165,7 +167,7 @@ function Inner() {
               : presentFirst
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Next, present the documents to the bank: make the set below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. الخطوة التالية تقديم المستندات للبنك: أعدّوا المجموعة أدناه.`)
               : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the bill of lading is issued, you present the documents to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار بوليصة الشحن تقدّمون المستندات إلى البنك.`)
+              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the ${lowerFirst(transportName.en)} is issued, you present the documents to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار ${transportName.ar} تقدّمون المستندات إلى البنك.`)
               : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))
             : items.length === 1
               ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً.`)

@@ -360,9 +360,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];
   addEvent(f15, at(-16, 12), b("Asked Qibla Bank for the letter of credit", "طلب من بنك القبلة الاعتماد المستندي"), st.orgs.kap.short);
   addEvent(f15, at(-9, 10), b("Shared the commercial invoice, the packing list and the bill of lading with Qibla Bank", "شارك الفاتورة التجارية وقائمة التعبئة وبوليصة الشحن مع بنك القبلة"), st.orgs.kap.short);
-  // and the credit to the supplier, who ships against it
-  const credit = f15.checklist.find((i) => i.type === "LC")!.doc!;
-  f15.releases.push({ id: "RL-0415-S", at: at(-14, 10), org: "kap", by: "p-kap", to: ["siam"], docs: [credit] });
+  // (the credit reaches the supplier, its beneficiary, once it counts: view.ts, never sent on by the importer)
   // the shipping agent on the demo file: the delivery order when the ship is in
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
   // what Sila e-mailed the parties who work from their links
@@ -501,7 +499,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   const s: Shipment = {
     id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place, ...(d.from ? { from: d.from } : {}) }, post: d.post,
     etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, agent: d.agent, broker: d.broker,
-    currency: d.currency, incoterm: d.incoterm, payment: d.payment, lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
+    currency: d.currency, incoterm: d.incoterm, payment: d.payment, ...(d.payment === "cad" ? { collection: "dp" as const } : {}), lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
     createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,
   };

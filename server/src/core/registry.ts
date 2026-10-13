@@ -44,7 +44,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(),
+  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
   amendment: text(40).optional(),
   marks: text(500).optional(),
 };
@@ -137,7 +137,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
-  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "accepted", "unpaid"]), text(80), text(1000).optional(), z.array(id).max(40).optional()), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured"]), text(80), text(1000).optional(), z.array(id).max(40).optional(),
+    z.object({ disposal: z.enum(["holding", "waiver", "returning", "instructions"]).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
@@ -163,7 +164,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
   endorseEbl: spec(t(id, id, z.boolean().optional()), onFile, { link: true }),
   // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
-  transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
+  transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),
   nameSellerBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { link: true, ws: ["trade"] }),
   surrenderEbl: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   eblToPaper: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),

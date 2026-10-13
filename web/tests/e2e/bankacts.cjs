@@ -44,6 +44,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.locator("label", { hasText: t("Discrepant, refused", "غير مطابق، مرفوض") }).locator("input").check();
     await p.locator(`#ref-${x.id}`).fill("QB-TF-26-4471");
     await p.locator(`#note-${x.id}`).fill(t("Invoice weight differs from the bill of lading", "وزن الفاتورة يختلف عن بوليصة الشحن"));
+    // what the bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii)
+    await p.locator("label", { hasText: t("Holding the documents pending further instructions", "تحتفظ بالمستندات بانتظار تعليمات") }).locator("input").check();
     await p.getByRole("button", { name: t("Review and sign", "راجع ووقّع") }).click(); await p.waitForTimeout(500);
     await sign(t("Sign and record", "وقّع وسجّل"));
     x = await set();

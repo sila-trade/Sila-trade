@@ -5,11 +5,13 @@ import type { Bi } from "../i18n";
  * when none is given, the time zone every date counts in, and how dates are written there. A deployment for another
  * country changes this, not the code.
  */
-export const HOME: { country: string; city: Bi; timeZone: string; locale: Record<"en" | "ar", string> } = {
+export const HOME: { country: string; city: Bi; timeZone: string; locale: Record<"en" | "ar", string>; weekend: number[] } = {
   country: "KW",
   city: { en: "Kuwait", ar: "الكويت" },
   timeZone: "Asia/Kuwait",
   locale: { en: "en-GB", ar: "ar-KW-u-nu-latn" },
+  /** the days banks and offices close, by the day of the week (0 Sunday … 6 Saturday): Friday and Saturday */
+  weekend: [5, 6],
 };
 
 /** A company in the home country (a Kuwaiti importer, broker, bank or shipping agent). */

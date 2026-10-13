@@ -1,7 +1,7 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
 import { DOC, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, creditBank, creditDoc, docOf, isDeclared } from "./engine";
-import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
+import { addDays, bankDocsFor, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
+import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
 import { bankConfirmed } from "./banks";
 import { fabricating } from "./env";
@@ -22,14 +22,31 @@ export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"
  * The letter of credit on the file: the importer's copy, as it was stated when it went in. Its number, amount and
  * currency, the latest shipment date, the expiry, the documents it calls for and the bank that issued it.
  */
-export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi; availableWith?: string };
+export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi; availableWith?: string;
+  /** the days after shipment to present within: the credit's own, else UCP 600's 21 */
+  presentationDays: number;
+  /** the tolerance on the amount, in % either way */
+  tolerance: number };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
-    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith };
+    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith,
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0 };
 }
+/** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
+export const creditCeiling = (k: Pick<Credit, "amount" | "tolerance">) => (k.amount === undefined ? undefined : k.amount * (1 + k.tolerance / 100));
+
+/** A day `n` banking days after `iso`, counting the day after it, skipping the deployment's weekend (home.ts). */
+export function addBankingDays(iso: string, n: number): string {
+  let t = new Date(iso).getTime(), left = n;
+  const dow = (x: number) => new Date(new Date(x).toLocaleString("en-US", { timeZone: HOME.timeZone })).getDay();
+  while (left > 0) { t += DAY; if (!HOME.weekend.includes(dow(t))) left--; }
+  return new Date(t).toISOString();
+}
+/** The last day the bank a set was presented to has to examine it: five banking days after (UCP 600 Art. 14 b). */
+export const examineBy = (set: Pick<BankSet, "presentedAt">) => (set.presentedAt ? addBankingDays(set.presentedAt, PERIODS.examinationBankingDays) : undefined);
 
 /**
  * Whether the credit counts: it came from a bank Sila confirmed (its own domain, or verified), or it is the importer's
@@ -86,7 +103,7 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
 }
 
 /**
- * The last day the seller presents under the credit: 21 days after the goods were shipped (the transport document's
+ * The last day the seller presents under the credit: 21 days after the goods were shipped, or the credit's own period (the transport document's
  * date; before it, the day the file says they ship, else the credit's latest shipment date) and never after the credit
  * expires (UCP 600 Art. 14 c, 6 d). A ship date that moves moves it.
  */
@@ -95,7 +112,7 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   if (!k) return undefined;
   const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
   const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
-  const by = shipped ? addDays(shipped, PERIODS.presentationDays) : undefined;
+  const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
   return by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
 }
 
@@ -152,7 +169,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
     : ic !== k.currency
       ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
-      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= k.amount + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}`), docs: [inv.id, k.doc] });
+      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
@@ -161,9 +178,9 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
-    const days = kwDays(presented, tr.date);
-    rows.push({ label: b("Within 21 days of shipment", "خلال 21 يوماً من الشحن"), ok: days <= 21,
-      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${enDays(days)} later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
+    const days = kwDays(presented, tr.date), n = k.presentationDays;
+    rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
+      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${enDays(days)} later`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");
@@ -188,23 +205,39 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
   accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
   unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },
+  returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها") },
+  paid: { name: b("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها") },
+  dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
+};
+/** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
+export const DISPOSAL: Record<Disposal, Bi> = {
+  holding: b("Holding the documents pending further instructions from the presenter", "تحتفظ بالمستندات بانتظار تعليمات مقدّمها"),
+  waiver: b("Holding the documents until the applicant waives the discrepancies and it agrees to accept the waiver", "تحتفظ بالمستندات حتى يتنازل طالب الاعتماد عن أوجه عدم المطابقة وتوافق على قبول التنازل"),
+  returning: b("Returning the documents", "تعيد المستندات"),
+  instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
 };
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind): Bi => (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**
- * What the bank a set was presented to may record next. A credit's documents are examined, then released to the
- * applicant (after a refusal, once the applicant waives the discrepancies, at the bank's discretion); a collection's
- * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release, and
- * nothing is recorded on a set the seller replaced with a corrected one.
+ * What the bank a set was presented to may record next. A credit's documents are examined: honoured and released, or
+ * refused, then released (once the applicant waives the discrepancies, at the bank's discretion) or returned to the
+ * presenter (UCP 600 Art. 14–16). A collection's are presented to the drawee, then released against payment, or
+ * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
+ * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
 export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too)
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
   if (!set.to || set.replacedBy || later) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
-  if (done.includes("released") || done.includes("accepted")) return [];
-  if (s.payment === "lc") return done.length ? ["released"] : ["complying", "discrepant"];
-  // against acceptance, the documents are released when the importer accepts the draft (paid at its maturity, outside Sila)
-  if (s.payment === "cad") return !done.length ? ["presented"] : [s.collection === "da" ? "accepted" as const : "released" as const, ...(done.includes("unpaid") ? [] : ["unpaid" as const])];
+  if (done.some((k) => k === "released" || k === "returned" || k === "paid" || k === "dishonoured")) return [];
+  if (s.payment === "lc") return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? ["released", "returned"] : ["released"];
+  if (s.payment === "cad") {
+    if (!done.length) return ["presented"];
+    // against acceptance: the accepted draft is paid, or not, at its maturity
+    if (done.includes("accepted")) return ["paid", "dishonoured"];
+    const take = s.collection === "da" ? "accepted" as const : "released" as const;
+    return done.includes("unpaid") ? [take, "returned"] : [take, "unpaid"];
+  }
   return [];
 }

@@ -17,6 +17,8 @@ export const PERIODS = {
   declarationAfterArrivalDays: 1,
   /** documents presented under a credit that sets no period of its own: within 21 days of shipment, and before it expires (UCP 600, Art. 14(c)) */
   presentationDays: 21,
+  /** the banking days a bank has to examine a presentation, from the day after it (UCP 600, Art. 14 b) */
+  examinationBankingDays: 5,
   /** a bank's exchange space on a file, unless the bank issues the file's credit (it then runs as long as the credit) */
   bankSpaceDays: 30,
   /** documents due within this many days are reminded, at most once in this many hours */

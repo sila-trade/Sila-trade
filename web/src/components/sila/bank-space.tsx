@@ -204,6 +204,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{s.payment === "lc" ? tx(`The bank that issues your letter of credit. ${sale.length ? "Sila sends it the supplier's proforma invoice with your request. " : ""}The supplier presents the documents through its bank; your bank records its decision here with its reference.`, `البنك الذي يصدر اعتمادك المستندي. ${sale.length ? "ترسل صلة إليه فاتورة المورد المبدئية مع طلبك. " : ""}يقدّم المورد المستندات عبر بنكه، ويسجّل بنكك قراره هنا بمرجعه.`)
+          : s.collection === "da" ? tx("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند قبولك الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
           : tx("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند السداد، ويسجّل هنا كل خطوة بمرجعها.")}</p>
         {known.length > 0 && (
           <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>

@@ -261,6 +261,10 @@ export type Doc = {
   cover?: number;
   /** a letter of credit: the bank it is available with, as it names it ("Any bank" when any bank may take the documents) */
   availableWith?: string;
+  /** a letter of credit: the days after shipment the documents are presented within, where it sets its own (UCP 600 Art. 14 c) */
+  presentationDays?: number;
+  /** a letter of credit: the tolerance on its amount, in % either way ("about" a sum: 10, UCP 600 Art. 30 a) */
+  tolerance?: number;
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -877,8 +881,18 @@ export type BankSet = {
  * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
  * (URC 522).
  */
-export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "accepted" | "unpaid";
-export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; note?: string; /** refused: the documents the discrepancies are on, returned to their senders for correction */ docs?: string[] };
+export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "accepted" | "unpaid" | "returned" | "paid" | "dishonoured";
+/** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
+export type Disposal = "holding" | "waiver" | "returning" | "instructions";
+export type BankAct = {
+  kind: BankActKind; ref: string; at: string; by: string; note?: string;
+  /** refused: the documents the discrepancies are on, returned to their senders for correction */
+  docs?: string[];
+  /** refused: what the bank does with the documents */
+  disposal?: Disposal;
+  /** a draft accepted: the day it falls due */
+  maturity?: string;
+};
 
 /**
  * An agency's precautionary measure (PAFN Resolution 6/2023 Art. 57–58): imports of a product suspended, or every

@@ -13,7 +13,7 @@ import { creditOf } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
-import { nextActs } from "@/lib/sila/bank";
+import { examineBy, nextActs } from "@/lib/sila/bank";
 import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
@@ -62,10 +62,13 @@ export function BankDesk({ me }: { me: Me }) {
     const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
     if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
     const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && nextActs(s, x, st.bankSets).length > 0);
-    // a credit's documents are examined; a collection's are only presented to the importer (URC 522)
+    // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
+    const by = set && examineBy(set);
     if (set) return set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
       : s.payment === "cad" ? tx(`Present the documents in ${set.id} to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `قدّموا مستندات ${set.id} إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)
-      : tx(`Examine the documents presented in ${set.id}`, `افحصوا المستندات المقدّمة في ${set.id}`);
+      : tx(`Examine the documents presented in ${set.id}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة في ${set.id}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`);
+    // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
+    if (s.bankHold?.bank === org && !s.bankHold.released) return tx(`Give your release of the goods to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `أعطوا إفراجكم عن البضاعة إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`);
   };
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
     .map((s) => ({ s, now: todo(s), token: bankSpace(st, s, org)?.token }))

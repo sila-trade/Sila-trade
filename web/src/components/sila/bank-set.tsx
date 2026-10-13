@@ -289,7 +289,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
             {lc ? tx("Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation. ", "يقارن فحص صلة المستندات بشروط الاعتماد المسجلة في الملف، ويفحص البنك المستندات المقدّمة. ")
               : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاسترشاد. ")}
             {transport?.ebl ? tx("The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة.")
-              : transport && s.billKind === "swb" ? tx("A sea waybill: the goods are delivered to the consignee it names, with no original to present.", "بوليصة بحرية غير قابلة للتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيها، دون أصل يُقدَّم.")
+              : transport && s.billKind === "swb" ? tx("A sea waybill: the original issued is presented; the goods are delivered to the consignee it names without one.", "بوليصة بحرية غير قابلة للتداول: يُقدَّم الأصل الصادر، وتُسلَّم البضاعة إلى المرسل إليه المسمّى فيها دون أصل.")
               : transport && s.originals?.how !== "telex" ? tx("The bill of lading here is a copy: present the originals on paper where the credit calls for them.", "البوليصة هنا نسخة: قدّم الأصول الورقية حيث يطلبها الاعتماد.") : ""}
           </p>
         </Page>

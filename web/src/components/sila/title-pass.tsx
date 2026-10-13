@@ -28,10 +28,13 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const [note, setNote] = useState("");
   const [terms, setTerms] = useState(!!me.org.eblTerms);
   const [sign, setSign] = useState(false);
+  const [maturity, setMaturity] = useState("");
   if (e.state !== "active" || e.holder !== me.org.id || !next.length) return null;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
   const ready = (id: string) => eblReady(me.st, id);
-  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim());
+  // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
+  const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
+  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,
   // Art. 14–16): honoured, it passes the bill on; refused, it returns it. Under a collection it presents them to the
@@ -43,8 +46,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const decided = set?.acts?.filter((x) => (coll ? x.kind === "presented" || x.kind === "unpaid" : x.kind === "complying" || x.kind === "discrepant")).at(-1)?.kind;
   const against = decided === "discrepant" || decided === "unpaid";
   const lead = (x: TitleStep) => (set && !decided ? false : against ? x.kind === "return" : decided ? x.kind !== "return" && x.expected : x.expected || x.kind === "return");
-  // a step that asks nothing more (no reference, no reasons) goes straight to the signature
-  const plain = (x: TitleStep) => !x.ref && x.kind !== "return";
+  // a step that asks nothing more (no reference, no reasons, no maturity) goes straight to the signature
+  const plain = (x: TitleStep) => !x.ref && x.kind !== "return" && !(x.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da");
   const choose = (x: TitleStep) => { setPick(x); if (plain(x)) setSign(true); };
   return (
     <div className="space-y-2">
@@ -53,7 +56,9 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {set && !decided && !pick && <p className="text-[12.5px] text-muted">{coll
         ? tx(`Present the documents (${set.id}) to the buyer first and record it: paid, you endorse the eBL to the buyer; unpaid, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن دفع ظهّرتم البوليصة إليه، وإن لم يدفع أعدتموها.`)
         : tx(`Record your decision on the documents presented (${set.id}) first: honoured, you endorse the eBL on; refused, you return it.`, `سجّلوا قراركم على المستندات المقدّمة (${set.id}) أولاً: إن قبلتموها ظهّرتم البوليصة، وإن رفضتموها أعدتموها.`)}</p>}
-      {coll && decided === "presented" && !pick && <p className="text-[12.5px] text-muted">{tx("Once the buyer pays, endorse the eBL to it: that releases the documents and the goods, under your reference.", "عند سداد المشتري ظهّروا البوليصة إليه: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")}</p>}
+      {coll && decided === "presented" && !pick && <p className="text-[12.5px] text-muted">{s.collection === "da"
+        ? tx("Once the buyer accepts the draft, endorse the eBL to it with the draft's maturity: that releases the documents and the goods, under your reference.", "عند قبول المشتري الكمبيالة ظهّروا البوليصة إليه مع تاريخ استحقاقها: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")
+        : tx("Once the buyer pays, endorse the eBL to it: that releases the documents and the goods, under your reference.", "عند سداد المشتري ظهّروا البوليصة إليه: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")}</p>}
       {!pick && !me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
@@ -69,6 +74,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           <div className="text-[13px] font-medium">{pick.kind === "return" ? tx(`Return the eBL to ${name(pick.to)}`, `إعادة البوليصة إلى ${name(pick.to)}`) : tx(`Endorse the eBL to ${name(pick.to)}`, `تظهير البوليصة إلى ${name(pick.to)}`)}</div>
           {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it", "مرجعكم لها")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
+          {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
           {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
           <div className="flex flex-wrap gap-2">
@@ -83,9 +89,9 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
             { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
-            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: maturity, mono: true }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
           confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : tx("Endorse", "ظهّر")}
-          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms); close(); }} />
+          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}
     </div>
   );

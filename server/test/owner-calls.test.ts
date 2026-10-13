@@ -83,8 +83,11 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-1")).toThrow(expect.objectContaining({ code: "no_discrepancies" }));
-    COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number");
-    expect(nextActs(file(), sets()[0])).toEqual(["released"]);
+    // the refusal states what the bank does with the documents (UCP 600 Art. 16 c iii)
+    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number")).toThrow(expect.objectContaining({ code: "no_disposal" }));
+    COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number", [], { disposal: "waiver" });
+    // after a refusal: taken up once the applicant waives (the bank's call), or returned to the presenter
+    expect(nextActs(file(), sets()[0])).toEqual(["released", "returned"]);
     COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-IMP-78", "Applicant waived the discrepancy");
     expect(nextActs(file(), sets()[0])).toEqual([]);
     expect(sets()[0].acts!.map((x) => [x.kind, x.ref])).toEqual([["discrepant", "NBK-IMP-77"], ["released", "NBK-IMP-78"]]);
