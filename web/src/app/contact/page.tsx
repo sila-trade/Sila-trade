@@ -50,7 +50,7 @@ export default function Contact() {
     <SitePage>
       <PageHero
         title={tx("Talk to the Sila team", "تحدث إلى فريق صلة")}
-        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنت وكيف تنتقل شحناتك اليوم، ونرد بالعربية أو الإنجليزية.")} />
+        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنت وكيف تُدار شحناتك اليوم، ونرد بالعربية أو الإنجليزية.")} />
 
       <Section tone="white">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-12">
@@ -69,7 +69,7 @@ export default function Contact() {
                 <input id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
               </div>
               <div>
-                <label htmlFor="c-role" className={label}>{tx("You are", "أنت")}</label>
+                <label htmlFor="c-role" className={label}>{tx("You are", "دورك")}</label>
                 <select id="c-role" required value={f.role} onChange={set("role")} className={input}>
                   <option value="" disabled>{tx("Choose one", "اختر")}</option>
                   {roles.map(([r, t]) => <option key={r} value={r}>{t}</option>)}

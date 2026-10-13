@@ -12,20 +12,20 @@ export type NavMenu = { key: string; title: Bi; items: NavItem[] };
 export const SITE_NAV: NavMenu[] = [
   {
     key: "platform", title: b("Platform", "المنصة"), items: [
-      { href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, shared by every party", "ملف واحد لكل شحنة تعمل منه كل الأطراف") },
+      { href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, shared by every party", "ملف واحد لكل شحنة تعمل عليه كل الأطراف") },
       { href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Each document checked against the rest of the file", "كل مستند يُفحص مقابل بقية الملف") },
       { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("Title passed by signature, across platforms", "الملكية تنتقل بالتوقيع وعبر المنصات") },
-      { href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Signed records anyone can verify", "سجلات موقّعة يتحقق منها أي أحد") },
+      { href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Signed records anyone can verify", "سجلات موقّعة يمكن لأي شخص التحقق منها") },
     ],
   },
   {
     key: "solutions", title: b("Solutions", "الحلول"), items: [
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("Every shipment's documents in one file", "مستندات كل شحنة في ملف واحد") },
-      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("What the destination requires, checked before you ship", "ما يتطلبه بلد الوصول، مفحوصاً قبل الشحن") },
+      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("What the destination requires, checked before you ship", "متطلبات بلد الوصول، تُفحص قبل الشحن") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents and delivery orders in the file", "مستندات النقل وأذونات التسليم في الملف") },
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Declarations from checked documents", "بيانات من مستندات مفحوصة") },
       { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك"), desc: b("Documents signed at the source, sent by link", "مستندات موقّعة من مصدرها تُرسل برابط") },
-      { href: "/solutions/government/", icon: Landmark, title: b("Customs and agencies", "الجمارك والجهات"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
+      { href: "/solutions/government/", icon: Landmark, title: b("Customs and agencies", "الجمارك والجهات الحكومية"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
     ],
   },
   {

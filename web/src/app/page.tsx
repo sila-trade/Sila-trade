@@ -20,23 +20,23 @@ export default function Home() {
     { scene: "shipments", href: "/platform/shipment-files/",
       title: tx("Every shipment in one place", "كل الشحنات في مكان واحد"),
       line: tx("Importers, exporters, forwarders and brokers work in the same shipment file instead of e-mail chains and WhatsApp, each seeing what it needs to do next.",
-        "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون في ملف الشحنة نفسه بدلاً من سلاسل البريد وواتساب، ويرى كل منهم ما عليه فعله بعد ذلك.") },
+        "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون في ملف الشحنة نفسه بدلاً من تبادل الرسائل عبر البريد الإلكتروني وواتساب، ويرى كل منهم خطوته التالية.") },
     { scene: "documents", href: "/platform/checks/",
       title: tx("Documents collected and checked", "مستندات تُجمع وتُفحص"),
       line: tx("Sila knows which documents each shipment needs, requests each one from the company that issues it, and catches errors as they arrive, not at the port.",
-        "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة التي تصدره، وتكتشف الأخطاء فور وصولها، لا في الميناء.") },
+        "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة التي تصدره، وتكشف الأخطاء فور وصول كل مستند، لا في الميناء.") },
     { scene: "desk", href: "/solutions/brokers/",
       title: tx("Declarations from checked data", "بيانات جمركية من معلومات مفحوصة"),
       line: tx("Customs brokers declare from values already checked against the documents, with every client's files on one desk.",
-        "يقدّم المخلّصون الجمركيون البيانات من قيم سبق فحصها مقابل المستندات، وملفات كل عملائهم في مكتب واحد.") },
+        "يُعدّ المخلّصون الجمركيون البيانات من قيم سبق مطابقتها مع المستندات، وتجتمع ملفات جميع عملائهم في مكتب واحد.") },
     { scene: "customs", href: "/solutions/government/",
-      title: tx("Customs and agencies before arrival", "الجمارك والجهات قبل الوصول"),
+      title: tx("Customs and agencies before arrival", "الجمارك والجهات الحكومية قبل وصول البضاعة"),
       line: tx("Customs and the approving agencies review verified documents days before the goods arrive, with the risks already ranked and the duty at stake shown. Every decision stays in their own systems.",
-        "تراجع الجمارك والجهات المعتمِدة مستندات موثّقة قبل وصول البضاعة بأيام، والمخاطر مرتبة والرسوم المعرّضة للخطر ظاهرة، ويبقى كل قرار في أنظمتها.") },
+        "تراجع الجمارك والجهات الرقابية مستندات موثّقة قبل وصول البضاعة بأيام، مع ترتيب المخاطر وبيان الرسوم المعرّضة للضياع، ويبقى كل قرار في أنظمتها.") },
     { scene: "ebl", href: "/platform/ebl/",
       title: tx("Electronic bills of lading and trade finance", "بوالص الشحن الإلكترونية وتمويل التجارة"),
       line: tx("Ownership of the goods passes to the buyer by digital signature, with no paper originals to courier, and banks receive signed documents for letters of credit and collections through a secure link.",
-        "تنتقل ملكية البضاعة إلى المشتري بتوقيع رقمي دون أصول ورقية تُرسل بالبريد، وتتسلّم البنوك مستندات موقّعة للاعتمادات والتحصيل عبر رابط آمن.") },
+        "تنتقل ملكية البضاعة إلى المشتري بتوقيع رقمي دون أصول ورقية تُرسل بالبريد، وتتسلّم البنوك مستندات موقّعة للاعتمادات المستندية والتحصيل المستندي عبر رابط آمن.") },
     { scene: "history", href: "/platform/security/",
       title: tx("Records no one can alter", "سجلات لا يمكن لأحد تغييرها"),
       line: tx("Every document and every step is anchored to a public blockchain: no one, Sila included, can change or delete it without it showing, and anyone can prove a document is genuine.",
@@ -51,7 +51,7 @@ export default function Home() {
           <h1 className="hx-display max-w-[44rem] text-fg">{tx("Trade and customs on one platform", "التجارة والجمارك على منصة واحدة")}</h1>
           <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-fg/75 sm:text-[19px]">
             {tx("From the supplier's invoice to customs release: every document verified at its source, every party working from one file, and customs ready before the goods arrive.",
-              "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موثّق من مصدره، وكل الأطراف تعمل من ملف واحد، والجمارك جاهزة قبل وصول البضاعة.")}
+              "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موثّق من مصدره، وكل الأطراف تعمل على ملف واحد، والجمارك جاهزة قبل وصول البضاعة.")}
           </p>
           <div className="mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
         </section>

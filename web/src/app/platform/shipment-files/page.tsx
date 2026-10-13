@@ -14,11 +14,11 @@ export default function ShipmentFiles() {
         visual={<ScreenMini scene="documents" />} />
       <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card icon={ListChecks} title={tx("The checklist", "قائمة المستندات")}>{tx("Built from the goods' tariff lines, origin and terms; each item has an owner and a due date.", "تُبنى من بنود التعرفة والمنشأ والشروط، ولكل بند مسؤول وموعد.")}</Card>
+          <Card icon={ListChecks} title={tx("The checklist", "قائمة المستندات")}>{tx("Built from the goods' tariff lines, origin and terms; each item has an owner and a due date.", "تُبنى من بنود التعرفة والمنشأ وشروط التسليم، ولكل مستند مسؤول وموعد.")}</Card>
           <Card icon={Calculator} title={tx("Duty and approvals, early", "الرسوم والموافقات مبكراً")}>{tx("The duty estimate and the agencies that release the goods, before they ship.", "تقدير الرسوم والجهات التي تُفرج عن البضاعة، قبل شحنها.")}</Card>
-          <Card icon={BellRing} title={tx("Requests and reminders", "طلبات وتذكيرات")}>{tx("Each party gets a link to what it owes, and a reminder when it is due.", "يتلقى كل طرف رابطاً لما عليه، وتذكيراً حين يحل موعده.")}</Card>
-          <Card icon={KeyRound} title={tx("The importer decides who gets what", "المستورد يقرّر من يتسلّم ماذا")}>{tx("Documents reach the importer first, who sends each on to the parties that use it, by hand or automatically as it comes in.", "تصل المستندات إلى المستورد أولاً، فيرسل كلاً منها إلى الأطراف التي تستخدمه، يدوياً أو تلقائياً عند وصوله.")}</Card>
-          <Card icon={FolderOpen} title={tx("Company papers from the account", "أوراق الشركة من حسابها")}>{tx("Given once at registration; every file reads them from there.", "تُقدَّم مرة واحدة عند التسجيل، ويقرؤها كل ملف من هناك.")}</Card>
+          <Card icon={BellRing} title={tx("Requests and reminders", "طلبات وتذكيرات")}>{tx("Each party gets a link to what it owes, and a reminder when it is due.", "يتلقى كل طرف رابطاً بما هو مطلوب منه، وتذكيراً حين يحل موعده.")}</Card>
+          <Card icon={KeyRound} title={tx("The importer decides who gets what", "المستورد يقرّر من يتسلّم كل مستند")}>{tx("Documents reach the importer first, who sends each on to the parties that use it, by hand or automatically as it comes in.", "تصل المستندات إلى المستورد أولاً، فيرسل كلاً منها إلى الأطراف التي تستخدمه، يدوياً أو تلقائياً عند وصوله.")}</Card>
+          <Card icon={FolderOpen} title={tx("Company papers from the account", "أوراق الشركة من حسابها")}>{tx("Given once at registration; every file reads them from there.", "تُقدَّم مرة واحدة عند التسجيل، وتستخدمها كل الملفات من الحساب.")}</Card>
           <Card icon={History} title={tx("One timeline", "سجل زمني واحد")}>{tx("Every submission, check and signature in order; nothing sent is overwritten.", "كل تقديم وفحص وتوقيع بترتيبه، ولا يُستبدل ما أُرسل.")}</Card>
         </div>
       </Section>

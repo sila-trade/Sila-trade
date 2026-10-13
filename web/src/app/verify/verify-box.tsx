@@ -67,14 +67,14 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة مستندات لبنك.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك.")}</p>
       </div>
 
       <div data-show="verify-result" className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
-            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترى من أرسل المستند ومن وقّعه ومتى، وهل تغيّرت نسختك.")}</p>
+            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترى من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختك قد تغيّرت.")}</p>
           </div>
         )}
         {phase === "checking" && (

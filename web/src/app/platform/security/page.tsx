@@ -22,7 +22,7 @@ export default function Security() {
           { title: tx("Fingerprinted when signed", "بصمة تُؤخذ عند التوقيع"), body: tx("Change one character and it no longer matches.", "إن تغيّر حرف واحد لم تعد تطابقه.") },
           { title: tx("Chained, step by step", "متسلسل خطوة بخطوة"), body: tx("Each step carries the fingerprint of the one before, so none can be removed unseen.", "تحمل كل خطوة بصمة ما قبلها، فلا تُحذف خطوة دون أن يظهر ذلك.") },
           { title: tx("Anchored to a public blockchain", "مثبّت على سلسلة كتل عامة"), body: tx("Only fingerprints go on the chain, never trade data.", "لا يُكتب على السلسلة إلا البصمات، لا بيانات التجارة.") },
-          { title: tx("Provable by anyone", "قابل للإثبات من أي شخص"), body: tx("On Sila Verify, without taking Sila's word for it.", "عبر صفحة التحقق، دون الاعتماد على كلمة صلة.") },
+          { title: tx("Provable by anyone", "يستطيع أي شخص إثباته"), body: tx("On Sila Verify, without taking Sila's word for it.", "عبر صفحة التحقق، دون الحاجة إلى الوثوق بكلام صلة.") },
         ]} />
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة")}>
@@ -34,13 +34,13 @@ export default function Security() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Lock} title={tx("Encrypted in transit and at rest", "مشفّرة أثناء النقل وفي التخزين")}>{tx("TLS 1.2 or later on every connection, data encrypted where it is stored, and secrets sealed with AES-256.", "TLS 1.2 أو أحدث في كل اتصال، والبيانات مشفّرة حيث تُخزَّن، والأسرار مختومة بتشفير AES-256.")}</Card>
-          <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن")}>{tx("Passkeys or a second factor, password policy, lockout after repeated failures, and sessions that time out.", "مفاتيح المرور أو عامل ثانٍ، وسياسة كلمات مرور، وقفل بعد المحاولات الفاشلة، وجلسات تنتهي تلقائياً.")}</Card>
+          <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن")}>{tx("Passkeys or a second factor, password policy, lockout after repeated failures, and sessions that time out.", "مفاتيح المرور أو عامل تحقق ثانٍ، وسياسة كلمات مرور، وقفل بعد المحاولات الفاشلة، وجلسات تنتهي تلقائياً.")}</Card>
           <Card icon={FileScan} title={tx("Uploads screened", "فحص الملفات المرفوعة")}>{tx("Only PDFs and images; files that carry scripts or embedded content are refused.", "ملفات PDF والصور فقط، ويُرفض أي ملف يحمل نصوصاً برمجية أو محتوى مضمّناً.")}</Card>
           <Card icon={UserCheck} title={tx("Signed by the sender", "موقّع من المرسل")}>{tx("Each document is signed by the sending company's authorised signatory.", "يوقّع كل مستند المفوضُ بالتوقيع لدى الشركة المرسلة.")}</Card>
-          <Card icon={BadgeCheck} title={tx("Companies verified", "شركات موثّقة")}>{tx("Registration, licences and signatories checked before a company shows as verified.", "يُتحقق من السجل والتراخيص والمفوضين قبل أن تظهر الشركة موثّقة.")}</Card>
-          <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون")}>{tx("Against sanctions lists every morning.", "مقابل قوائم العقوبات كل صباح.")}</Card>
-          <Card icon={Eye} title={tx("Only what is sent", "ما يُرسل فقط")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.")}</Card>
-          <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, including every time a file is opened.", "من فعل ماذا ومتى، بما في ذلك كل مرة يُفتح فيها الملف.")}</Card>
+          <Card icon={BadgeCheck} title={tx("Companies verified", "شركات موثّقة")}>{tx("Registration, licences and signatories checked before a company shows as verified.", "يُتحقق من السجل التجاري والتراخيص والمفوضين بالتوقيع قبل أن تظهر الشركة موثّقة.")}</Card>
+          <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون")}>{tx("Against sanctions lists every morning.", "يُفحصون مقابل قوائم العقوبات كل صباح.")}</Card>
+          <Card icon={Eye} title={tx("Only what is sent", "لكل جهة ما يُرسل إليها فقط")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.")}</Card>
+          <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, including every time a file is opened.", "من قام بكل إجراء ومتى، بما في ذلك كل مرة يُفتح فيها الملف.")}</Card>
           <Card icon={Server} title={tx("Data kept in Kuwait", "البيانات محفوظة في الكويت")}>{tx("Trade and customs data will be stored in Kuwait before any company goes live.", "ستُحفظ بيانات التجارة والجمارك في الكويت قبل أن تبدأ أي شركة العمل.")}</Card>
         </div>
         <div className="mt-4">

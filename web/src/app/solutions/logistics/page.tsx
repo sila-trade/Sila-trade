@@ -10,11 +10,11 @@ export default function Logistics() {
     <SolutionPage scene="shipments-forwarder"
       title={tx("Transport documents, submitted once", "مستندات النقل تُقدَّم مرة واحدة")}
       sub={tx("Submit bills of lading, air waybills and road consignment notes into each client's file, where the importer, the broker and the agent see them.",
-        "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري في ملف كل عميل، حيث يراها المستورد والمخلّص والوكيل.")}
+        "قدّم بوالص الشحن البحري والجوي وسندات النقل البري في ملف كل عميل، حيث يراها المستورد والمخلّص والوكيل.")}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصل معنا") }}
       items={[
         { icon: LayoutList, title: tx("Every client's files in one list", "ملفات كل العملاء في قائمة واحدة"), line: tx("By stage and next action, by sea, air and land.", "حسب المرحلة والخطوة التالية، بحراً وجواً وبراً.") },
-        { icon: FileCheck2, title: tx("Checked against the invoice", "مطابقة مع الفاتورة"), line: tx("Weights, packages and consignee reconciled as you submit.", "تُطابق الأوزان والطرود والمرسل إليه عند التقديم.") },
+        { icon: FileCheck2, title: tx("Checked against the invoice", "مطابقة مع الفاتورة"), line: tx("Weights, packages and consignee reconciled as you submit.", "تُطابَق الأوزان وعدد الطرود والمرسل إليه مع الفاتورة عند التقديم.") },
         { icon: FileSignature, title: tx("Bills of lading issued in the file", "بوالص تصدر في الملف"), line: tx("As an eBL, a sea waybill or paper, after the shipper approves the draft.", "إلكترونية أو بحرية غير قابلة للتداول أو ورقية، بعد اعتماد الشاحن للمسودة.") },
         { icon: ArrowLeftRight, title: tx("eBLs across platforms", "بوالص إلكترونية عبر المنصات"), line: tx("Sent and received over the DCSA standard, or issued from your own system.", "تُرسل وتُستلم وفق معيار DCSA، أو تصدر من نظامك.") },
         { icon: PackageCheck, title: tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم"), line: tx("The shipping agent issues both into the same file.", "يصدرهما الوكيل الملاحي في الملف نفسه.") },

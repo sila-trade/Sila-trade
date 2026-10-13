@@ -13,12 +13,12 @@ export default function Importers() {
         "افتح ملفاً لكل شحنة: تحدد صلة المستندات التي تحتاجها، وتجمعها من موردك ووكيل الشحن، وتفحص كلاً منها قبل وصول البضاعة.")}
       action={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }}
       items={[
-        { icon: FileText, title: tx("Documents from the goods", "المستندات من البضاعة"), line: tx("Pick the goods from the tariff; the documents, approvals and duty follow.", "اختر البضاعة من التعرفة، فتتبعها المستندات والموافقات والرسوم.") },
-        { icon: BellRing, title: tx("Requests and reminders", "طلبات وتذكيرات"), line: tx("Each supplier and forwarder gets a link to what it owes, and a reminder when it is due.", "يتلقى كل مورد ووكيل شحن رابطاً لما عليه، وتذكيراً حين يحل موعده.") },
-        { icon: FileCheck2, title: tx("Checked as they arrive", "تُفحص فور وصولها"), line: tx("A missing document or a mismatch shows before the goods arrive, not at the port.", "يظهر المستند الناقص أو غير المطابق قبل وصول البضاعة، لا في الميناء.") },
-        { icon: KeyRound, title: tx("You decide who gets each document", "أنت تقرّر من يتسلّم كل مستند"), line: tx("Documents reach you first; you send each on to your broker, your bank or customs, or have each go automatically to the parties that use it.", "تصلك المستندات أولاً، فترسل كلاً منها إلى مخلّصك أو بنكك أو الجمارك، أو تجعله يصل تلقائياً إلى الأطراف التي تستخدمه.") },
-        { icon: FolderLock, title: tx("Company papers given once", "أوراق الشركة مرة واحدة"), line: tx("Your registration, licence and signatory are given when you register, never per shipment.", "يُقدَّم سجلك ورخصتك والمفوض بالتوقيع عند التسجيل، لا مع كل شحنة.") },
-        { icon: FileOutput, title: tx("Your broker declares", "مخلّصك يقدّم البيان"), line: tx("Your broker prepares the declaration from the same checked file.", "يُعدّ مخلّصك البيان من الملف المفحوص نفسه.") },
+        { icon: FileText, title: tx("Documents from the goods", "المستندات بحسب البضاعة"), line: tx("Pick the goods from the tariff; the documents, approvals and duty follow.", "اختر البضاعة من التعرفة، فتُحدَّد تبعاً لها المستندات والموافقات والرسوم.") },
+        { icon: BellRing, title: tx("Requests and reminders", "طلبات وتذكيرات"), line: tx("Each supplier and forwarder gets a link to what it owes, and a reminder when it is due.", "يتلقى كل مورد ووكيل شحن رابطاً بما هو مطلوب منه، وتذكيراً حين يحل موعده.") },
+        { icon: FileCheck2, title: tx("Checked as they arrive", "مستندات تُفحص فور وصولها"), line: tx("A missing document or a mismatch shows before the goods arrive, not at the port.", "يظهر المستند الناقص أو غير المطابق قبل وصول البضاعة، لا في الميناء.") },
+        { icon: KeyRound, title: tx("You decide who gets each document", "أنت تقرّر من يتسلّم كل مستند"), line: tx("Documents reach you first; you send each on to your broker, your bank or customs, or have each go automatically to the parties that use it.", "تصلك المستندات أولاً، فترسل كلاً منها إلى مخلّصك أو بنكك أو الجمارك، أو تختار وصوله تلقائياً إلى الأطراف التي تستخدمه.") },
+        { icon: FolderLock, title: tx("Company papers given once", "أوراق الشركة مرة واحدة"), line: tx("Your registration, licence and signatory are given when you register, never per shipment.", "تُقدّم سجلك التجاري ورخصتك واعتماد المفوض بالتوقيع عند التسجيل، لا مع كل شحنة.") },
+        { icon: FileOutput, title: tx("Your broker declares", "مخلّصك يُعدّ البيان"), line: tx("Your broker prepares the declaration from the same checked file.", "يُعدّ مخلّصك البيان من الملف المفحوص نفسه.") },
       ]}
       end={{ title: tx("Start with your next shipment", "ابدأ بشحنتك القادمة"), sub: tx("We set up your first file with you.", "نجهّز معك ملفك الأول.") }} />
   );

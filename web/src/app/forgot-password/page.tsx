@@ -19,7 +19,7 @@ export default function ForgotPassword() {
     setPending(false);
   };
   return (
-    <AuthPage title={tx("Set a new password", "عيّن كلمة مرور جديدة")} sub={tx("We e-mail a link that works for one hour.", "نرسل رابطاً صالحاً لساعة واحدة.")}>
+    <AuthPage title={tx("Set a new password", "عيّن كلمة مرور جديدة")} sub={tx("We e-mail a link that works for one hour.", "نرسل إليك رابطاً صالحاً لمدة ساعة.")}>
       {sent ? <Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx("If an account uses that address, the link is on its way.", "إن كان هناك حساب بهذا العنوان فالرابط في الطريق.")}</p></Done> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
@@ -27,7 +27,7 @@ export default function ForgotPassword() {
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Send the link", "أرسل الرابط")}</button>
         </form>
       )}
-      <p className="mt-5 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Back to sign in", "العودة لتسجيل الدخول")}</Link></p>
+      <p className="mt-5 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Back to sign in", "العودة إلى تسجيل الدخول")}</Link></p>
     </AuthPage>
   );
 }

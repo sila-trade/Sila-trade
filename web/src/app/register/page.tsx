@@ -127,7 +127,7 @@ function Inner() {
         <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? tx("Register your brokerage", "سجّل مكتب التخليص") : tx("Register your company", "سجّل شركتك")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
           : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
-          : tx("For trading companies and customs brokerages. Your company's papers come next, once; you start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تأتي أوراق شركتك بعد ذلك، مرة واحدة، وتبدأ العمل بينما تتحقق منها صلة. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
+          : tx("For trading companies and customs brokerages. Your company's papers come next, once; you start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتك بعد ذلك مرة واحدة، وتبدأ العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم.")}</p>
 
         {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(by.name)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
         {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila as its customs broker. Register your brokerage here; ${L(by.short)} then signs your appointment.`, `دعت ${L(by.name)} ${L(inv.name)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(by.short)} تفويضكم.`)}</p>}
@@ -146,7 +146,7 @@ function Inner() {
               <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {choice("trading", Building2, tx("Trading company", "شركة تجارية"), tx("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستورد البضائع: افتح الشحنات واستلم مستندات الموردين وفوّض مخلّصاً."))}
-                {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّص البضائع لعملائك: ملفات تكتمل تلقائياً وورقة البيان."))}
+                {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّص البضائع لعملائك: ملفات تكتمل تلقائياً وورقة بيان جاهزة."))}
               </div>
             </section>
           )}
