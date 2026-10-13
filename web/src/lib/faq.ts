@@ -93,7 +93,7 @@ export const FAQ: FaqItem[] = [
     a: b("No. Sila's check against the credit's terms is for reference. The bank examines a credit's documents and decides in its own systems; under a collection, the documents are presented as listed and not examined. Issuing the credit and moving the money stay with the bank.", "لا. فحص صلة مقابل شروط الاعتماد للاسترشاد. ويفحص البنك مستندات الاعتماد ويقرر في أنظمته، أما في التحصيل فتُقدَّم المستندات كما هي مسرودة دون فحص. ويبقى إصدار الاعتماد وتحويل الأموال لدى البنك.") },
   { id: "bank-account", for: ["banks"],
     q: b("Does the bank need an account?", "هل يحتاج البنك إلى حساب؟"),
-    a: b("No. The importer sends the file to its bank through a secure link to that one shipment, open for 30 days or until the importer closes it.", "لا. يرسل المستورد الملف إلى بنكه عبر رابط آمن لتلك الشحنة وحدها، مفتوح 30 يوماً أو حتى يغلقه المستورد.") },
+    a: b("No. The importer sends the file to its bank through a secure link to that one shipment, open while the credit or collection runs.", "لا. يرسل المستورد الملف إلى بنكه عبر رابط آمن لتلك الشحنة وحدها، مفتوح ما دام الاعتماد أو التحصيل سارياً.") },
   { id: "bank", for: ["importers", "exporters", "banks"],
     q: b("Does Sila work with letters of credit?", "هل تعمل صلة مع الاعتمادات المستندية؟"),
     a: b("Yes. The letter of credit is one of the file's documents, and Sila checks the others against its terms. The importer sends them to its bank through a secure link; the bank examines and pays in its own systems.", "نعم. الاعتماد المستندي أحد مستندات الملف، وتفحص صلة بقية المستندات مقابل شروطه. ويرسلها المستورد إلى بنكه عبر رابط آمن، ويفحص البنك ويدفع في أنظمته.") },

@@ -25,7 +25,7 @@ export default function Banks() {
           tx("Each document is checked against the credit's terms as it arrives, before presentation.", "يُفحص كل مستند مقابل شروط الاعتماد فور وصوله، قبل التقديم.")],
       ]}
       items={[
-        { icon: Link2, title: tx("Nothing to install", "لا شيء يُثبَّت"), line: tx("A secure link to one shipment, open for 30 days or until the importer closes it.", "رابط آمن لشحنة واحدة، مفتوح 30 يوماً أو حتى يغلقه المستورد.") },
+        { icon: Link2, title: tx("Nothing to install", "لا شيء يُثبَّت"), line: tx("A secure link to one shipment, open while the credit or collection runs.", "رابط آمن لشحنة واحدة، مفتوح ما دام الاعتماد أو التحصيل سارياً.") },
         { icon: Upload, title: tx("Upload what you issue", "ارفع ما تصدره"), line: tx("The importer can ask you to upload the letter of credit through the same link.", "يستطيع المستورد أن يطلب منك رفع الاعتماد عبر الرابط نفسه.") },
         { icon: FileStack, title: tx("One PDF to verify", "ملف PDF واحد للتحقق"), line: tx("A document set with each document's fingerprint, verifiable by its reference.", "مجموعة مستندات ببصمة كل مستند، يُتحقق منها بمرجعها.") },
         { icon: MessageSquareText, title: tx("Questions to the importer", "أسئلتك إلى المستورد"), line: tx("Through the same link, kept with the file.", "عبر الرابط نفسه، وتبقى مع الملف.") },
