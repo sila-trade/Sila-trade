@@ -8,7 +8,6 @@ import { lowerFirst, arDocs } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy } from "./law";
 import { eblReady } from "./kyb";
-import { bankConfirmed } from "./banks";
 import { PERIODS } from "./periods";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -646,11 +645,7 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
   // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
   const label = b("Sila's check against the credit", "فحص صلة مقابل الاعتماد");
   if (!lc) return undefined;
-  // a credit from a bank Sila hasn't confirmed doesn't count yet: nothing is checked against it
-  const issuer = st.orgs[lc.submittedBy];
   // (the credit among its documents: whoever doesn't see the credit doesn't see the check)
-  if (!fabricating() && issuer?.kind === "bank" && !bankConfirmed(issuer)) return { key: "credit", label, state: "pending", docs: [lc.id],
-    detail: b(`Sila is confirming this upload comes from ${issuer.short.en}; the supplier is asked once it has`, `تتحقق صلة من أن هذا المرفوع صادر عن ${issuer.short.ar}، ويُطلب من المورد بعد ذلك`) };
   if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [lc.id] };
   const day = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.en, { day: "numeric", month: "short", timeZone: HOME.timeZone });
   const dayAr = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.ar, { day: "numeric", month: "long", timeZone: HOME.timeZone });

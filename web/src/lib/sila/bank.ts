@@ -3,8 +3,6 @@ import { CARRIAGE_TYPES, DOC, DOC_GROUPS, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
-import { bankConfirmed } from "./banks";
-import { fabricating } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
 
@@ -53,15 +51,12 @@ export function addBankingDays(iso: string, n: number): string {
 export const examineBy = (set: Pick<BankSet, "presentedAt" | "through">) => (set.presentedAt && !set.through ? addBankingDays(set.presentedAt, PERIODS.examinationBankingDays) : undefined);
 
 /**
- * Whether the credit counts: it came from a bank Sila confirmed (its own domain, or verified), or it is the importer's
- * own signed copy. Until then the supplier isn't asked, and nothing is checked against it.
+ * Whether the credit counts: it is in, from the importer's bank on its link (or the importer's own signed copy). Sila
+ * doesn't vouch for the issuing bank: the beneficiary's own bank authenticates the credit when it advises it (UCP 600,
+ * Art. 9), between the banks and outside Sila. So the supplier is asked for its documents as soon as the credit is in.
  */
 export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): boolean {
-  const k = creditOf(st, s);
-  if (!k) return false;
-  if (fabricating()) return true;
-  const by = st.orgs[st.docs[k.doc]?.submittedBy ?? ""];
-  return by?.kind !== "bank" || bankConfirmed(by);
+  return !!creditOf(st, s);
 }
 
 /**

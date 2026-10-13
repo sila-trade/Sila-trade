@@ -492,8 +492,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (lcItem && isImporter && !proformaOpen && !creditConfirmed(st, s)) {
     const issuer = lcItem.doc ? st.docs[lcItem.doc]?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
     const then = tx(`Then ${name(s.exporter)} is asked for its documents under it.`, `ثم يُطلب من ${name(s.exporter)} مستنداته بموجبه.`);
-    if (lcItem.doc) return { tone: "wait", title: tx(`Sila is confirming this credit comes from ${name(issuer ?? "")}`, `تتحقق صلة من أن هذا الاعتماد صادر عن ${name(issuer ?? "")}`),
-      body: `${tx(`Letter of credit ${st.docs[lcItem.doc]?.number ?? ""} is in.`, `ورد الاعتماد ${st.docs[lcItem.doc]?.number ?? ""}.`)} ${then}`, primary: issuer ? message(issuer) : undefined };
     if (issuer && issuer !== s.importer) return { tone: "wait", title: tx(`Waiting on ${name(issuer)} for the letter of credit`, `بانتظار ${name(issuer)} للاعتماد المستندي`), body: then, primary: message(issuer) };
   }
   // anyone else on the file (the broker, the forwarder): the supplier is asked for its documents once the credit is in

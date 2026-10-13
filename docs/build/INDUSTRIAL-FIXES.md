@@ -224,6 +224,10 @@ Found and fixed on the way (deployed and checked on hosted):
     shipment, not the import papers.
   - Issuing while asks are out is flagged and recorded, not refused: when to issue is the bank's call. The broker is no
     longer flagged on what the bank asked the importer for.
+- A credit counts as soon as the importer's bank uploads it (owner, 13 Oct). The supplier is asked for its documents at
+  once; Sila no longer holds them until it has verified the issuing bank. In practice the beneficiary's own bank
+  authenticates the credit when it advises it (UCP 600, Art. 9), between the banks; Sila doesn't vouch for banks. A file
+  held under the earlier rule is caught up when the server starts (recheckFiles).
 
 ## Rejected or deferred
 

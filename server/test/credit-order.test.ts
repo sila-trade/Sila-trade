@@ -11,7 +11,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Under a letter of credit the order is the trade's: the supplier's proforma first, the importer applies to its bank
 // with it, the bank issues the credit, and only then is the supplier asked for what it ships and presents under it. A
-// credit counts only from a bank Sila confirmed; an amendment binds the supplier once it accepts it; the bank may
+// credit counts once its bank uploads it (the beneficiary's own bank authenticates it when advising, outside Sila); an amendment binds the supplier once it accepts it; the bank may
 // decline. The credit and its papers stay between the sale's parties and their banks. The delivery order comes after
 // the goods arrive.
 
@@ -26,7 +26,7 @@ const open = () => COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb",
 }) as string;
-/** the importer's bank, on its link, asked for the credit (the sandbox's test bank: Sila confirms it by verifying it) */
+/** the importer's bank, on its link, asked for the credit */
 const bankOn = (id: string) => {
   COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC").key]);
   const bank = file(id).bank!;
@@ -62,13 +62,28 @@ describe("under a letter of credit", () => {
     expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
   });
 
-  it("a credit from a bank Sila hasn't confirmed counts for nothing yet", () => {
+  it("a credit counts as soon as the bank uploads it: Sila doesn't vouch for the bank, the supplier's own bank does", () => {
     setEnv({ sandbox: true });
     const id = open();
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     const { desk } = bankOn(id);
     COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
-    expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
-    expect(file(id).checks.find((c) => c.key === "credit")?.state).toBe("pending");
+    expect(file(id).creditAskedAt).toBeDefined();
+    expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
+  });
+
+  it("a file whose supplier was held under an earlier rule is asked when Sila next rechecks its files", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    const { desk } = bankOn(id);
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
+    // as it stood: the credit in, the supplier never asked under it
+    delete file(id).creditAskedAt;
+    const r = asked(id)!; r.keys = [item(id, "PROFORMA").key];
+    COMMANDS.recheckFiles(st, { org: "sila", person: "system" });
+    expect(file(id).creditAskedAt).toBeDefined();
+    expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
   });
 
   it("once the credit counts, the supplier is asked once for everything, and sees the credit; the importer never sends it on", () => {

@@ -1,7 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
 import { creditConfirmed, creditOf } from "./bank";
-import { bankConfirmed } from "./banks";
 import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { isClosed, isOpen, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -297,15 +296,13 @@ export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org:
 
 /**
  * Why a carrier or a bank with an account gives its papers, when it must: an eBL on one of its files passes through it
- * (only between verified companies), or it is a bank Sila can't confirm from its own address (the sandbox's test bank)
- * issuing a credit, which counts once Sila has confirmed it. Otherwise it works from its account without them.
+ * (only between verified companies). Otherwise it works from its account without them.
  */
-export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: string): "ebl" | "credit" | undefined {
+export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: string): "ebl" | undefined {
   const o = st.orgs[org];
   if (!o?.member || (o.kind !== "carrier" && o.kind !== "bank") || o.verified === "verified") return undefined;
   const live = st.shipments.filter((s) => !s.cancelled);
   if (live.some((s) => eblFile(st, s) && eblParties(s).includes(org))) return "ebl";
-  if (o.kind === "bank" && !bankConfirmed(o) && live.some((s) => s.payment === "lc" && s.bank === org)) return "credit";
   return undefined;
 }
 

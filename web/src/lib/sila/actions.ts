@@ -419,6 +419,8 @@ export function recheckFiles(st: State, _a: Actor): number {
     if (s.cancelled || s.declaration.state === "released") continue;
     const was = JSON.parse(JSON.stringify({ checks: s.checks, checklist: s.checklist })) as Pick<Shipment, "checks" | "checklist">;
     recheck(st, s);
+    // a credit in whose supplier was never asked under it (held, before a credit counted as soon as it was in): asked now
+    if (s.payment === "lc" && s.declaration.state === "not_ready" && creditConfirmed(st, s) && !creditAskedOf(st, s)) { applyCredit(st, s); n++; continue; }
     // nothing the rules say differently: the file stays exactly as it was, so nothing is written
     if (canon({ checks: s.checks, checklist: s.checklist }) === canon(was)) { s.checks = was.checks; s.checklist = was.checklist; continue; }
     n++;
@@ -3153,7 +3155,7 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(s.payment === "lc" || s.payment === "cad", "not_through_banks", "A document set is for a file paid through the banks", "مجموعة المستندات لملف يُدفع عبر البنوك");
-  need(s.payment !== "lc" || creditConfirmed(st, s), "no_credit", "The letter of credit isn't in yet from a bank Sila confirmed: the set follows its terms", "لم يرد الاعتماد المستندي بعد من بنك أكّدته صلة: المجموعة تتبع شروطه");
+  need(s.payment !== "lc" || creditConfirmed(st, s), "no_credit", "The letter of credit isn't in yet: the set follows its terms", "لم يرد الاعتماد المستندي بعد: المجموعة تتبع شروطه");
   need(canMakeBankSet(st, s, a), "not_party", "Only the seller makes the document set it presents to the banks", "لا يُعدّ مجموعة المستندات التي تُقدَّم إلى البنوك إلا البائع");
   const allowed = new Set(bankSetDocs(st, s).map((d) => d.id).filter((d) => seesDoc(st, s, a.org, d)));
   const pick = [...new Set(docs)].filter((d) => allowed.has(d));
