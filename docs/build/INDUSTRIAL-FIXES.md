@@ -236,11 +236,12 @@ Found and fixed on the way (deployed and checked on hosted):
 - Reused papers (owner, 13 Oct, SF-26-01032: the reused invoice was flagged, the reused packing list, certificate of
   origin, sea waybill and health certificate were not): the check covers every paper issued for one consignment, not
   only the invoice. The seller's invoice, packing list and weight certificate, the document of carriage, the delivery
-  order, the certificate of origin, the certificates that cover the consignment's goods, the insurance certificate and
-  the export declaration: the same kind and number on an earlier live file, from the same supplier or the same named
+  order, the certificate of origin, the official health, veterinary and phytosanitary certificates (issued per
+  consignment), the food release, fumigation and inspection certificates, the insurance certificate and the export
+  declaration: the same kind and number on an earlier live file, from the same supplier or the same named
   issuer, is the same paper used twice. Each row goes back with its own paper and the other file; the check and the
   customs signal name them all. Papers that outlast a shipment are not compared (licences, an open policy, a product's
-  certificate, the contract, the pro-forma, a credit). A cancelled file's papers no longer count as used. Held from
+  or establishment's certificate: halal, conformity and permits can be either; the contract, the pro-forma, a credit). A cancelled file's papers no longer count as used. Held from
   hosted until the owner says so: the start-up recheck would send SF-26-01032's four reused papers back at once.
 
 ## Rejected or deferred

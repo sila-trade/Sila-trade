@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { CARRIAGE_TYPES, COUNTRY, DOC, DOC_GROUPS, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
@@ -632,12 +632,15 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
 
 /**
  * The papers issued for one consignment, each with a number of its own: the seller's invoice, packing list and weight
- * certificate, the document of carriage, the delivery order, the certificate of origin, the certificates that cover the
- * consignment's goods, the insurance certificate and the export declaration. The same number on another file is the
- * same paper used twice. Papers that outlast a shipment are not among them: licences and company papers, an open
- * policy, a product's own certificate, the contract, the pro-forma, a credit (which may allow partial shipments).
+ * certificate, the document of carriage, the delivery order, the certificate of origin, the official health, veterinary
+ * and phytosanitary certificates (written for one consignment, its lots and quantity: Codex CAC/GL 38, WOAH, ISPM 12),
+ * the food release, the fumigation and inspection certificates, the insurance certificate and the export declaration.
+ * The same number on another file is the same paper used twice. Papers that may cover more than one shipment are not
+ * among them: licences and company papers, an open policy, a product's or an establishment's certificate (a halal
+ * certificate, a conformity certificate or a permit can be either), the contract, the pro-forma, a credit (which may
+ * allow partial shipments).
  */
-export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", ...DOC_GROUPS.coversGoods, "INSCERT", "EXPORTDECL"];
+export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", "HEALTH", "VET", "PHYTO", "FOOD", "FUMIGATION", "INSPECTION", "INSCERT", "EXPORTDECL"];
 const sameKind = (x: DocType, y: DocType) => x === y || (CARRIAGE_TYPES.includes(x) && CARRIAGE_TYPES.includes(y));
 const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
 /**
