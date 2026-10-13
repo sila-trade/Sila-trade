@@ -143,6 +143,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
+  askImporter: spec(t(id, z.array(docType).min(1).max(20)), onFile, { link: true }),
   releaseGoods: spec(t(id, text(80)), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),

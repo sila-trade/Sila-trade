@@ -244,6 +244,7 @@ export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("se
 export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };
 export const setDistribution = (a: Actor, ...args: Args<"setDistribution">) => { command("setDistribution", a, ...args); };
 export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { command("shareWithBank", a, ...args); };
+export const askImporter = (a: Actor, ...args: Args<"askImporter">) => { command("askImporter", a, ...args); };
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
 export const acceptAppointment = (a: Actor, ...args: Args<"acceptAppointment">) => command("acceptAppointment", a, ...args);

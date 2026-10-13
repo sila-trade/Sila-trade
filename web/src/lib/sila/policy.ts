@@ -205,6 +205,12 @@ export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: strin
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);
+/**
+ * The importer's bank asking the importer for documents through its link: the bank the credit or the collection goes
+ * through, by its own people, while its role on the file runs (it decides what it needs before it issues or acts).
+ */
+export const canAskImporter = (st: St, s: Shipment, a: Actor) =>
+  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && s.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");

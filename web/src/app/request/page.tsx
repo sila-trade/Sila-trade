@@ -32,6 +32,7 @@ import { answerBl, askLine, claimAccount, nameForwarder, openedLink, updateDates
 import { TitlePass } from "@/components/sila/title-pass";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
+import { CreditRequest } from "@/components/sila/credit-request";
 import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { actName, creditConfirmed, creditOf, examineBy, nextActs } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
@@ -164,7 +165,7 @@ function Inner() {
         {elsewhere && (session?.ws === "trade" || session?.ws === "broker") && (
           <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
             <ArrowLeft className="size-4 rtl:-scale-x-100" />{preview ? tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)
-              : tx(`You are acting as ${L(org.short)} in the sandbox, recorded under your name. Back to ${s.id}`, `تعمل بصفة ${L(org.short)} في بيئة الاختبار، ويُسجَّل ذلك باسمك. العودة إلى ${s.id}`)}
+              : tx(`You are acting as ${L(org.short)}, recorded under your name. Back to ${s.id}`, `تعمل بصفة ${L(org.short)}، ويُسجَّل ذلك باسمك. العودة إلى ${s.id}`)}
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
@@ -289,6 +290,9 @@ function Inner() {
         </ul>
       </Card>}
 
+
+      {/* the credit asked for, as the file states it, and what the bank asked the importer for */}
+      {bank && <CreditRequest s={s} me={me} />}
 
       {/* the dates it books, below what it is asked for: the upload comes first */}
       {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}

@@ -415,8 +415,11 @@ export type ChecklistItem = {
   doc?: string;
   rule?: string; // rule id it came from
   layer?: Layer; // which layer of the rules added it
-  /** where it came from: the rules, the broker, a customs or agency question, or the letter of credit (it calls for it) */
-  addedBy: "rules" | "broker" | "customs" | "credit";
+  /** where it came from: the rules, the broker, a customs or agency question, the letter of credit (it calls for it), or
+   * the importer's bank, which asked the importer for it through its link */
+  addedBy: "rules" | "broker" | "customs" | "credit" | "bank";
+  /** the bank that asked for it (addedBy "bank"): it goes to that bank once uploaded */
+  askedBy?: string;
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the

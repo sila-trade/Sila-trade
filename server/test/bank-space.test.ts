@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { itemFor } from "@core/engine";
+import { itemFor, paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -39,10 +39,13 @@ describe("the importer's exchange space with its bank", () => {
     expect(space).toMatchObject({ token, to: bank.id, from: "gulf", via: "link", keys: [credit().key] });
     expect(Date.parse(space.until!) - Date.now()).toBeGreaterThan(29 * 864e5);
     expect(st.mails[0]).toMatchObject({ to: bank.id, email: BANK.email, token, shipment: FILE });
-    // the bank sees what was shared, and nothing else on the file
+    // the bank sees what was shared, with the importer's import licence that a request for a credit carries, and
+    // nothing else on the file
+    const licence = paperOf(st, "gulf", "IL")!.id;
     expect(seesDoc(st, file(), bank.id, cr)).toBe(true);
+    expect(seesDoc(st, file(), bank.id, licence)).toBe(true);
     expect(seesDoc(st, file(), bank.id, il)).toBe(false);
-    expect(Object.keys(viewFor(st, bank.id).docs)).toEqual([cr]);
+    expect(Object.keys(viewFor(st, bank.id).docs).sort()).toEqual([cr, licence].sort());
     // it owes the credit now, and uploads it from its link
     expect(credit().owner).toBe(bank.id);
     COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, credit().key, { name: "lc.pdf", size: 1000 }, "link");

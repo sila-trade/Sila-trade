@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
+import { addDays, paperOf, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -14,13 +14,14 @@ import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, K
 import { isGov, OPERATOR } from "./gov";
 import { reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
+import { BANK_ASKS } from "./credit";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, onBanksSide, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
+import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -767,6 +768,13 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
       s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [asker], docs: [doc.id] }];
     }
     answerWith(st, s, doc.id);
+  }
+  // asked by the importer's bank: the importer's upload is its answer, and goes to that bank as it is sent
+  if (it.askedBy && a.org === s.importer && st.orgs[it.askedBy]) {
+    const space = bankSpace(st, s, it.askedBy);
+    s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [it.askedBy], docs: [doc.id], ...(space?.until ? { until: space.until } : {}) }];
+    notify(st, "trade", it.askedBy, b(`${orgName(st, a.org).en} sent the ${lowerFirst(DOC[type].name.en)} you asked for · ${s.id}`, `أرسلت ${orgName(st, a.org).ar} ${DOC[type].name.ar} الذي طلبتموه · ${s.id}`),
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   }
   // the owner's request closes once everything on it is in, whoever added the last of it
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
@@ -1956,6 +1964,10 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   // a credit is applied for with the supplier's proforma invoice: asked without it, the file says so (the bank decides)
   const proforma = ids.map((d) => st.docs[d]).find((d) => d?.type === "PROFORMA");
   const lcAsk = items.some((i) => i!.type === "LC");
+  // and with the importer's import licence, from its papers: the bank checks the goods may be imported under it (the
+  // only company paper a credit request carries; the bank keeps the rest on its own file)
+  const licence = lcAsk ? paperOf(st, s.importer, "IL") : undefined;
+  if (licence && !ids.includes(licence.id)) { ids.push(licence.id); if (!s.docs.includes(licence.id)) s.docs.push(licence.id); }
   const id = named(st, bank, "bank");
   if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
@@ -1986,6 +1998,30 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
  * A bank named for the first time is one Kuwait's central bank licenses (banks.ts), by an e-mail address at that bank;
  * the same e-mail is the same bank. In the demo any name will do: its banks are made up.
  */
+/**
+ * The importer's bank asks the importer, through its link, for documents it needs before it issues the credit (or
+ * while it acts on a collection): each one goes on the importer's list as asked by the bank, and reaches the bank as the
+ * importer uploads it. The bank decides what it needs; issuing stays its own act.
+ */
+export function askImporter(st: State, a: Actor, shipId: string, types: DocType[]) {
+  const s = ship(st, shipId);
+  need(canAskImporter(st, s, a), "not_the_bank", "Only the bank the credit or collection goes through asks the importer for documents here", "لا يطلب المستندات هنا إلا البنك الذي يمر عبره الاعتماد أو التحصيل");
+  need(!!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
+  const kinds = [...new Set(types)];
+  need(kinds.length > 0 && kinds.every((t) => BANK_ASKS.includes(t)), "not_askable", "Ask for the documents on the list", "اطلب المستندات الواردة في القائمة");
+  const fresh = kinds.filter((t) => !s.checklist.some((i) => i.askedBy === a.org && i.type === t && isOpen(i)));
+  need(fresh.length > 0, "already_asked", "You already asked for these", "سبق أن طلبتم هذه المستندات");
+  const by = orgName(st, a.org);
+  for (const t of fresh) s.checklist.push({ key: `B-${uid("K")}`, type: t, label: b(`${DOC[t].name.en}, for ${by.en}`, `${DOC[t].name.ar}، لـ${by.ar}`),
+    owner: s.importer, due: "before_shipping", state: "to_submit", addedBy: "bank", askedBy: a.org });
+  const list = { en: fresh.map((t) => `the ${lowerFirst(DOC[t].name.en)}`).join(", "), ar: fresh.map((t) => DOC[t].name.ar).join("، ") };
+  addEvent(s, now(), b(`${by.en} asked ${orgName(st, s.importer).en} for ${list.en}`, `طلب ${by.ar} من ${orgName(st, s.importer).ar} ${list.ar}`), nameOf(st, a), s.payment === "lc" ? "applicant" : "banks");
+  notify(st, "trade", s.importer, b(`${by.en} asks you for ${list.en} · ${s.id}`, `يطلب منكم ${by.ar} ${list.ar} · ${s.id}`),
+    s.payment === "lc" ? b("It issues the letter of credit once it has them. Upload them in the file; they go to the bank.", "يُصدر الاعتماد المستندي بعد استلامها. ارفعوها في الملف وتصل إلى البنك.") : b("Upload them in the file; they go to the bank.", "ارفعوها في الملف وتصل إلى البنك."),
+    `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  audit(st, a, "trade", b(`Asked ${orgName(st, s.importer).en} for ${fresh.length} document(s) on ${s.id}`, `طلب من ${orgName(st, s.importer).ar} ${fresh.length} مستند(ات) في ${s.id}`));
+}
+
 function licensedBank(st: State, _a: Actor, bank: string | NewParty) {
   if (typeof bank === "string" || fabricating()) return;
   const email = bank.email.trim().toLowerCase();
@@ -4359,7 +4395,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, recordBankAct, answerAmendment, answerWaiver, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

@@ -217,11 +217,15 @@ export const invoiceIn = (s: Shipment) => s.checklist.some((i) => i.type === "IN
 export const waitsForInvoice = (st: St, s: Shipment, o: string) =>
   !invoiceIn(s) && (o === CUSTOMS ? !s.customs.reachedAt : st.orgs[o]?.kind === "agency" && !s.customs.agencies?.includes(o));
 
+/** A company paper on the file only because it went with a request to the importer's bank (the import licence with a
+ *  credit request): it goes nowhere else from the file. */
+const toBankOnly = (st: St, s: Shipment, id: string) => st.docs[id]?.source === "papers" && !s.checklist.some((i) => i.doc === id);
+
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
-    if (d.type === "LC") continue;
+    if (d.type === "LC" || toBankOnly(st, s, id)) continue;
     const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !waitsForInvoice(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
@@ -236,7 +240,7 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
 export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs: string[] } {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
   const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
-  const docs = currentDocs(st, s).filter((id) => seesDoc(st, s, by, id) && s.checklist.find((i) => i.doc === id)?.state !== "needs_correction"
+  const docs = currentDocs(st, s).filter((id) => seesDoc(st, s, by, id) && !toBankOnly(st, s, id) && s.checklist.find((i) => i.doc === id)?.state !== "needs_correction"
     && gov.some((o) => govNeeds(st, s, o, id) && !seesDoc(st, s, o, id)));
   return { to: gov.filter((o) => docs.some((d) => govNeeds(st, s, o, d))), docs };
 }
@@ -339,7 +343,8 @@ function releasedTo(st: State, org: string): State {
     const banks = outside && (s.payment === "lc" || ((gov || broker) && !!s.bank) || !!s.sellerBank || !!s.collection || (!!s.bankHold && org !== s.agent && !broker) || s.checklist.some(bankRow));
     const asked = s.checklist.some((i) => i.amendAsked && org !== i.owner);
     const away = !seesGovSide(st, s, org);
-    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    const bankAsked = s.checklist.some((i) => i.askedBy && i.askedBy !== org);
+    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -351,7 +356,9 @@ function releasedTo(st: State, org: string): State {
       .filter((i) => !govSkips(st, s, org, i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || usersOf(st, s, i.type).includes(org))
         // what customs or an agency asked of someone else is between them and the importer's side; and each body
         // reads its own questions only
-        && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org))
+        && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)
+        // what the importer's bank asked the importer for is between the two of them
+        && !(i.askedBy && i.askedBy !== org))
       // a bank's refusal stays with the sale's parties and their banks: to the others the document stands as it was sent,
       // but to its issuer, which the seller asks for an amended copy (without the bank's words)
       .map((i) => (outside && bankReturned(st, i) ? (i.owner === org
