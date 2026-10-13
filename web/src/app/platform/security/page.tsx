@@ -41,7 +41,7 @@ export default function Security() {
           <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون")}>{tx("Against sanctions lists every morning.", "يُفحصون مقابل قوائم العقوبات كل صباح.")}</Card>
           <Card icon={Eye} title={tx("Only what is sent", "لكل جهة ما يُرسل إليها فقط")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.")}</Card>
           <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, including every time a file is opened.", "من قام بكل إجراء ومتى، بما في ذلك كل مرة يُفتح فيها الملف.")}</Card>
-          <Card icon={Server} title={tx("Data kept in Kuwait", "البيانات محفوظة في الكويت")}>{tx("Trade and customs data will be stored in Kuwait before any company goes live.", "ستُحفظ بيانات التجارة والجمارك في الكويت قبل أن تبدأ أي شركة العمل.")}</Card>
+          <Card icon={Server} title={tx("Data residency", "إقامة البيانات")}>{tx("Data is stored in accordance with regional data residency requirements.", "تُحفظ البيانات وفقاً لمتطلبات إقامة البيانات المعمول بها في المنطقة.")}</Card>
         </div>
         <div className="mt-4">
           <Callout title={tx("Recognised in law", "معترف بها قانوناً")}>

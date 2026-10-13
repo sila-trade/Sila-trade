@@ -17,7 +17,7 @@ export default function Logistics() {
         { icon: FileCheck2, title: tx("Checked against the invoice", "مطابقة مع الفاتورة"), line: tx("Weights, packages and consignee reconciled as you submit.", "تُطابَق الأوزان وعدد الطرود والمرسل إليه مع الفاتورة عند التقديم.") },
         { icon: FileSignature, title: tx("Bills of lading issued in the file", "بوالص تصدر في الملف"), line: tx("As an eBL, a sea waybill or paper, after the shipper approves the draft.", "إلكترونية أو بحرية غير قابلة للتداول أو ورقية، بعد اعتماد الشاحن للمسودة.") },
         { icon: ArrowLeftRight, title: tx("eBLs across platforms", "بوالص إلكترونية عبر المنصات"), line: tx("Sent and received over the DCSA standard, or issued from your own system.", "تُرسل وتُستلم وفق معيار DCSA، أو تصدر من نظامك.") },
-        { icon: PackageCheck, title: tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم"), line: tx("The shipping agent issues both into the same file.", "يصدرهما الوكيل الملاحي في الملف نفسه.") },
+        { icon: PackageCheck, title: tx("Delivery order", "إذن التسليم"), line: tx("The shipping agent issues it in the same file once the goods arrive.", "يصدره الوكيل الملاحي في الملف نفسه بعد وصول البضاعة.") },
         { icon: MessageSquareText, title: tx("Status in the file", "الحالة في الملف"), line: tx("Clients and brokers follow the file instead of asking for updates.", "يتابع العملاء والمخلّصون الملف بدلاً من السؤال عن المستجدات.") },
       ]}
       end={{ title: tx("Bring your clients' files into Sila", "انقل ملفات عملائك إلى صلة"), sub: tx("Tell us which carriers you represent.", "أخبرنا بالناقلين الذين تمثلهم.") }} />

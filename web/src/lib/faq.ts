@@ -64,7 +64,7 @@ export const FAQ: FaqItem[] = [
     a: b("Yes. A forwarder submits transport documents into each client's file it is part of, by sea, air and land, and sees every file's status in one list.", "نعم. يقدّم وكيل الشحن مستندات النقل في ملف كل عميل هو طرف فيه، بحراً وجواً وبراً، ويرى حالة كل الملفات في قائمة واحدة.") },
   { id: "delivery-order", for: ["logistics", "importers"],
     q: b("How do delivery orders work in Sila?", "كيف تعمل أذونات التسليم في صلة؟"),
-    a: b("The shipping agent sends its arrival notice through its link. Once its charges are paid and the bill of lading is surrendered or handed in, it issues the delivery order into the same file.", "يرسل الوكيل الملاحي إشعار الوصول عبر رابطه. وبعد دفع رسومه وتسليم البوليصة، يصدر إذن التسليم في الملف نفسه.") },
+    a: b("Once the goods arrive, the shipping agent's charges are paid and the bill of lading is surrendered or handed in, the agent issues the delivery order into the same file through its link.", "بعد وصول البضاعة ودفع رسوم الوكيل الملاحي وتسليم البوليصة، يصدر الوكيل إذن التسليم في الملف نفسه عبر رابطه.") },
   { id: "ai", for: ["general", "customs", "brokers"],
     q: b("Does Sila use AI to decide anything?", "هل تستخدم صلة الذكاء الاصطناعي في اتخاذ أي قرار؟"),
     a: b("No. AI only reads uploaded documents into fields, and the sender confirms anything it wasn't sure of. Every check is a fixed rule that gives the same answer every time, and no decision is made by Sila.", "لا. يقتصر الذكاء الاصطناعي على قراءة المستندات المرفوعة وتعبئة حقولها، ويؤكد المرسل ما لم يكن متأكداً منه. وكل فحص قاعدة ثابتة تعطي النتيجة نفسها في كل مرة، ولا تتخذ صلة أي قرار."),
