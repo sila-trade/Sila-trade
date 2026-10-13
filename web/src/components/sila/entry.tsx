@@ -6,7 +6,7 @@ import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POSTS } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -350,8 +350,13 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         </>}
       </div>
 
-      {/* the usual ones, then the file's own certificates a credit may call for (a health certificate on food) */}
-      {type === "LC" && <Calls value={value.calls ?? []} usual={s ? [...new Set([...bankDocsFor(s), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : []} onChange={(calls) => set({ calls })} />}
+      {/* the usual ones, then the file's own certificates a credit may call for (a health certificate on food); the
+          transport document once, as the file holds it (its sea waybill, its bill of lading) */}
+      {type === "LC" && (() => {
+        const tr = s?.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
+        const usual = s ? [...new Set([...bankDocsFor(s).map((t) => (tr && CARRIAGE_TYPES.includes(t) ? tr.type : t)), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : [];
+        return <Calls value={value.calls ?? []} usual={usual} names={tr ? { [tr.type]: tr.label } : {}} seller={s ? st.orgs[s.exporter]?.short : undefined} onChange={(calls) => set({ calls })} />;
+      })()}
 
       {COVERS_GOODS.includes(type) && (
         <div>
@@ -472,20 +477,24 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
 }
 
 /** The documents a credit calls for, ticked as it lists them: the usual ones first, the rest on demand. */
-function Calls({ value, usual, onChange }: { value: Entered["calls"] & {}; usual: Entered["calls"] & {}; onChange: (v: NonNullable<Entered["calls"]>) => void }) {
+function Calls({ value, usual, names, seller, onChange }: { value: Entered["calls"] & {}; usual: Entered["calls"] & {}; names: Partial<Record<DocType, Bi>>; seller?: Bi; onChange: (v: NonNullable<Entered["calls"]>) => void }) {
   const tx = useTx();
+  const { L } = useT();
   const [more, setMore] = useState(false);
-  const rest = BANK_TYPES.filter((t) => !usual.includes(t));
+  // (not one the file's own document already stands for under its name: its sea waybill)
+  const rest = BANK_TYPES.filter((t) => !usual.includes(t) && !Object.values(names).some((n) => n?.en === DOC[t].name.en));
   const shown = [...usual, ...rest.filter((t) => more || value.includes(t))];
   const box = (t: (typeof BANK_TYPES)[number]) => (
     <label key={t} className="flex items-center gap-2 text-[13px]">
       <input type="checkbox" checked={value.includes(t)} onChange={(e) => onChange(e.target.checked ? [...value, t] : value.filter((x) => x !== t))} className="size-4 shrink-0 accent-sea-500" />
-      {tx(DOC[t].name.en, DOC[t].name.ar)}
+      {L(names[t] ?? DOC[t].name)}
     </label>
   );
   return (
     <fieldset>
       <legend className={label}>{tx("Documents it calls for", "المستندات التي يطلبها")}</legend>
+      {/* what they are: the beneficiary's presentation, later; Sila asks for them once the credit is in */}
+      <p className="-mt-0.5 mb-2 text-[12px] text-muted">{tx(`What ${seller ? L(seller) : "the beneficiary"} presents to you after shipment. Sila asks ${seller ? L(seller) : "it"} for them once the credit is in.`, `ما يقدّمه ${seller ? L(seller) : "المستفيد"} إليكم بعد الشحن. وتطلبها صلة منه بعد ورود الاعتماد.`)}</p>
       <div className="grid gap-1.5 sm:grid-cols-2">{shown.map(box)}</div>
       {!more && rest.some((t) => !value.includes(t)) && <button type="button" onClick={() => setMore(true)} className="mt-2 text-[12.5px] font-medium text-accent-text">{tx("Other documents", "مستندات أخرى")}</button>}
     </fieldset>
