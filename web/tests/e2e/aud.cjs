@@ -64,7 +64,7 @@ let n = 0;
     const fw = (await st()).requests.find((r) => r.shipment === id && r.to === "wafra");
     await go(`/request/?t=${fw.token}`); await shot("fw-link");
     log("FW LINK:", (await p.locator("main").innerText()).slice(0, 500).replace(/\n+/g, " | "));
-    await p.getByRole("link", { name: "Issue the bill of lading" }).click(); await p.waitForTimeout(700); await shot("fw-bl-choose");
+    await p.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).click(); await p.waitForTimeout(700); await shot("fw-bl-choose");
     await p.getByRole("button", { name: /Use an example/ }).click(); await p.waitForTimeout(1800);
     if (!(await p.locator("#bl-vessel").inputValue())) await p.fill("#bl-vessel", "Gulf Pearl");
     if (!(await p.locator("#bl-voyage").inputValue())) await p.fill("#bl-voyage", "GP214E");

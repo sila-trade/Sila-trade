@@ -37,7 +37,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const fw = s.requests.find((r) => r.shipment === f1.id && r.to === "wafra");
   const sup = s.requests.find((r) => r.shipment === f1.id && r.to === "ningbo");
   await link(`/request/?t=${fw.token}`);
-  await p.getByRole("link", { name: "Issue the bill of lading" }).click(); await p.waitForURL(/request\/bl/); await p.waitForTimeout(600);
+  await p.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).click(); await p.waitForURL(/request\/bl/); await p.waitForTimeout(600);
   await p.getByRole("button", { name: /Fill in the form/ }).click(); await p.waitForTimeout(500);
   s = await st();
   let bl = s.shipments.find((x) => x.id === f1.id).bl;
@@ -120,7 +120,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const lineReq = s.requests.find((r) => r.shipment === f2.id && r.to === "pearl");
   ok(f.line === "pearl" && f.checklist.find((i) => i.type === "BL").owner === "pearl" && !!lineReq && s.mails.some((m) => m.to === "pearl" && m.shipment === f2.id), "the line gets its own link to issue it");
   await link(`/request/?t=${lineReq.token}`);
-  ok(await p.getByRole("link", { name: "Issue the bill of lading" }).isVisible(), "the line's link offers to issue it");
+  ok(await p.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).isVisible(), "the line's link offers to issue it");
   await p.goto(base + `/request/bl/?t=${lineReq.token}`); await p.waitForTimeout(600);
   await p.getByRole("button", { name: /Use an example/ }).click(); await p.waitForTimeout(1800);
   s = await st(); f = s.shipments.find((x) => x.id === f2.id);

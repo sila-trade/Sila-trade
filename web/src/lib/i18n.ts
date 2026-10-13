@@ -162,10 +162,11 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 
 /** A name inside an English sentence: "Regulated products (KUCAS)" → "regulated products (KUCAS)", acronyms kept. */
 export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
 /** "for" in Arabic before a noun: "للاعتماد" before the article, "لميناء" before an Arabic word, "لـWafrah" before a Latin name. */
 export const arFor = (x: string) => (x.startsWith("ال") ? `لل${x.slice(2)}` : /^[\u0600-\u06ff]/.test(x) ? `ل${x}` : `لـ${x}`);
 
-const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "الشعيبة", Kuwait: "الكويت", Nuwaiseeb: "النويصيب", Abdali: "العبدلي" };
+const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "الشعيبة", Kuwait: "الكويت", Nuwaiseeb: "النويصيب", Abdali: "العبدلي", Salmi: "السالمي" };
 /** Terms of sale with a Kuwaiti place in Arabic ("CFR Shuwaikh" → "CFR الشويخ"); foreign places stay as written. */
 const PLACES_AR: [RegExp, string][] = [
   [/\bShuwaikh Port\b/g, "ميناء الشويخ"], [/\bShuaiba Port\b/g, "ميناء الشعيبة"], [/\bKuwait (International )?Airport\b/g, "مطار الكويت الدولي"],

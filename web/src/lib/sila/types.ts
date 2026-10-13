@@ -370,6 +370,8 @@ export type BlForm = {
   goods: { desc: string; packages: number; kind: string; grossKg: number; cbm: number; hs: string; container?: string }[];
   marks: string;
   freight: "prepaid" | "collect";
+  /** on paper, the number of originals issued: the full set */
+  originals?: number;
   /** the carrier's booking reference, and its terms and conditions as printed on the bill */
   booking?: string;
   terms?: string;
@@ -444,7 +446,8 @@ export type Declaration = {
  * Where the original bills of lading are: sent by courier, through the banks (cash against documents, letter of
  * credit), or not needed at all (telex release). One original goes to the shipping agent for the delivery order.
  */
-export type Originals = { how: "courier" | "bank" | "telex"; ref?: string; receivedAt?: string };
+/** A paper bill's originals: how they travel, how many the carrier issued (the full set), the courier's reference */
+export type Originals = { how: "courier" | "bank" | "telex"; issued?: number; ref?: string; receivedAt?: string };
 
 export type Question = {
   id: string;

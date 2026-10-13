@@ -159,7 +159,7 @@ let t;
     await signHere(p, secret);
   };
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(opened, fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByRole("link", { name: "Issue the bill of lading" }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
   { const fill = fw.getByRole("button", { name: /Fill in the form/ }); if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); } }
   { const shared = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]"); if (await shared.count() && await shared.isChecked()) { await shared.uncheck(); await fw.waitForTimeout(300); } }
   if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }

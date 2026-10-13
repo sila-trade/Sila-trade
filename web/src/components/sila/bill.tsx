@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { blDraft, creditBank } from "@/lib/sila/engine";
-import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
+import type { BlForm, BlKind, Originals, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -20,11 +20,14 @@ export function useKinds(pay?: Shipment["payment"]) {
         ? tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
         : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
     swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
-    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك، ويتابعها الملف.") },
+    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
 
 /** The bill of lading as it will be issued: the paper the issuer, the shipper and later the holder see. */
+// the originals issued, in words as a bill states them
+const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
+
 export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind?: BlKind; className?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -84,7 +87,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       </div>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
         {box(tx("Freight", "أجرة الشحن"), f.freight === "prepaid" ? tx("Prepaid", "مدفوعة مقدماً") : tx("Collect", "تُدفع عند الوصول"))}
-        {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : tx("Three (3)", "ثلاثة (3)"))}
+        {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : f.originals ? tx(`${COUNT.en[f.originals - 1]} (${f.originals})`, `${COUNT.ar[f.originals - 1]} (${f.originals})`) : "—")}
       </div>
       <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
         {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدرت إلكترونياً في صلة وفق شروط صلة للبوليصة الإلكترونية، ولا تصح ورقياً ما لم يحوّلها الناقل.")
@@ -196,9 +199,34 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
             <div><label className={label} htmlFor="bl-freight">{tx("Freight", "أجرة الشحن")}</label>
               <select id="bl-freight" value={f.freight} onChange={(e) => set({ freight: e.target.value as BlForm["freight"] })} className={field}><option value="prepaid">{tx("Prepaid", "مدفوعة مقدماً")}</option><option value="collect">{tx("Collect", "تُدفع عند الوصول")}</option></select>
               <p className="mt-1 text-[12px] text-faint">{tx(`From the terms: ${s.incoterm}`, `من شرط التسليم: ${s.incoterm}`)}</p></div>
+            {s.billKind !== "ebl" && s.billKind !== "swb" && <OriginalsCount id="bl-orig" disabled={readOnly} value={f.originals} onChange={(v) => set({ originals: v })} />}
           </div>
         </div>
       ))}
     </fieldset>
+  );
+}
+
+/** How a paper bill's originals travel: by courier, through the banks, or surrendered at origin (a telex release). */
+export function OriginalsHow({ id, value, onChange }: { id: string; value: Originals["how"]; onChange: (v: Originals["how"]) => void }) {
+  const tx = useTx();
+  return (
+    <div><label htmlFor={id} className={label}>{tx("The original bills", "أصول البوليصة")}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as Originals["how"])} className={field}>
+        <option value="courier">{tx("Sent by courier", "تُرسل بالبريد السريع")}</option>
+        <option value="bank">{tx("Sent through the banks", "تُرسل عبر البنوك")}</option>
+        <option value="telex">{tx("Surrendered at origin (telex release)", "سُلّمت في بلد الشحن (إفراج بالتلكس)")}</option>
+      </select></div>
+  );
+}
+
+/** The originals issued on paper: one to nine, the full set. */
+export function OriginalsCount({ id, value, onChange, disabled }: { id: string; value?: number; onChange: (v?: number) => void; disabled?: boolean }) {
+  const tx = useTx();
+  return (
+    <div><label className={label} htmlFor={id}>{tx("Originals issued", "الأصول الصادرة")}</label>
+      <select id={id} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(Number(e.target.value) || undefined)} className={field}>
+        <option value="">—</option>{COUNT.en.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+      </select></div>
   );
 }

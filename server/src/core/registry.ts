@@ -126,7 +126,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   submitDocument: spec(t(id, id, file.optional(), z.enum(["member", "link"]).optional(), z.object({
     dates: z.object({ etd: iso, eta: iso.optional() }).strict().optional(), agent: z.union([id, newParty]).optional(),
     containers: text(500).optional(),
-    originals: z.object({ how: z.enum(["courier", "bank", "telex"]), ref: text(80).optional() }).strict().optional(),
+    originals: z.object({ how: z.enum(["courier", "bank", "telex"]), issued: z.number().int().min(1).max(9).optional(), ref: text(80).optional() }).strict().optional(),
   }).strict().optional(), stated), (a, actor) => {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
@@ -156,12 +156,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(), eta: text(40).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
     goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
-    marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
+    marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), originals: z.number().int().min(1).max(9).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
     booking: text(35).optional(), terms: z.string().max(50_000).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
   }).strict()), onFile, { link: true }),
   sendBlForCheck: spec(t(id), onFile, { link: true }),
   answerBl: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
-  issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
+  issueBl: spec(t(id, z.enum(["ebl", "swb", "paper"]), z.boolean().optional(), z.union([id, newParty]).optional(), z.enum(["courier", "bank", "telex"]).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[3] === "string" ? [a[3] as string] : [], partyEmails: partyEmail(a[3], "carrier") }), { link: true }),
   endorseEbl: spec(t(id, id, z.boolean().optional()), onFile, { link: true }),
   // the next holder (a bank, the buyer) is loaded with the file: its verification and eBL terms are checked
   transferEbl: spec(t(id, id, id, text(80).optional(), text(1000).optional(), z.boolean().optional(), iso.optional()), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] }), { link: true }),

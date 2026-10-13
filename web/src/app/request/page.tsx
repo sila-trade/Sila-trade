@@ -21,7 +21,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
+import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
@@ -128,7 +128,8 @@ function Inner() {
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
   const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => ["BL", "AWB", "CMR"].includes(i.type) && !!i.doc);
-  const canArrive = org.id === s.forwarder || org.id === s.agent;
+  // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
+  const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila
   const issuesBl = org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
   // what refuses sending an item (the file cancelled), and what is usually done first: its date, or what the procedure
@@ -256,7 +257,10 @@ function Inner() {
                 {correcting(it)
                   ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
                   : isOpen(it) && <ItemBadge it={it} quiet />}
-                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
+                {/* a forwarder or line issues the bill in Sila, or (all but an eBL) uploads one it issued in its own system */}
+                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <span className="flex flex-wrap items-center justify-end gap-2">
+                    {!s.bl && s.billKind !== "ebl" && <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload yours", "ارفعوا بوليصتكم")}</button>}
+                    <BlAction s={s} token={token} inSila={!s.bl && s.billKind !== "ebl"} /></span>
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
@@ -419,7 +423,8 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   if (!docs.length) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx(`From ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `من ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`)} count={docs.length} />
+      {/* each row names its sender: the importer, the carrier that issued a bill to the shipper, a bank */}
+      <CardHeader title={tx("Sent to you", "أُرسلت إليكم")} count={docs.length} />
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id}>
@@ -475,16 +480,17 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
   );
 }
 
-/** Messages with the buyer about this shipment, from the link: questions, delays, anything that isn't a document. */
 /** Messages about this shipment with the buyer, its broker, and anyone else on the file who wrote. */
 function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const mine = me.st.messages.filter((m) => m.shipment === s.id && (m.to === me.org.id || m.from === me.org.id));
   const wrote = [...mine].reverse().map((m) => (m.from === me.org.id ? m.to : m.from));
-  // a bank talks with the importer that shared the file with it; the others with the buyer and its broker
+  // a bank talks with the importer that shared the file with it; the others with the buyer and its broker, and the
+  // seller with the forwarder it booked the carriage through (C and D terms), which settle the booking between them
   const bank = me.org.kind === "bank";
-  const parties = [...new Set([s.importer, ...(s.broker && !bank ? [s.broker] : []), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
+  const sellers = s.forwarder && sellerCarries(s.incoterm) ? [s.exporter, s.forwarder].filter((x) => x !== me.org.id && [s.exporter, s.forwarder].includes(me.org.id)) : [];
+  const parties = [...new Set([s.importer, ...(s.broker && !bank ? [s.broker] : []), ...sellers, ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
   const [with_, setWith] = useState(latest ?? s.importer);
   const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
@@ -508,11 +514,11 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
 const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 /** The issuer's way into the bill of lading, and where it stands. */
-function BlAction({ s, token }: { s: Shipment; token: string }) {
+function BlAction({ s, token, inSila }: { s: Shipment; token: string; inSila?: boolean }) {
   const tx = useTx();
   const state = s.bl?.state;
   if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the bill of lading", "أصدروا بوليصة الشحن") : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
+  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? (inSila ? tx("Issue it in Sila", "أصدروها في صلة") : tx("Issue the bill of lading", "أصدروا بوليصة الشحن")) : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
 }
 
 /** No forwarder: the supplier names the shipping line, which issues the bill of lading in Sila from its own link. */

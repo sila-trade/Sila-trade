@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
-import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries } from "./catalog";
+import { AGENT_NAME, againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries } from "./catalog";
 import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -24,7 +24,7 @@ import { byLink, agencySees, canAddMeasure, canPlanAgency, amends, atCustoms, eb
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BankActKind, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -482,9 +482,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
   };
-  // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
-  // lading names
-  if (d.mode === "sea" && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
+  // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
+  // here, whom its transport document names
+  if (hasAgent(d.mode) && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
@@ -536,7 +536,7 @@ export type Confirmed = {
   dates?: { etd: string; eta?: string }; agent?: string | NewParty;
   /** by sea: the container numbers on the bill of lading (none for a shared container) */
   containers?: string;
-  originals?: { how: "courier" | "bank" | "telex"; ref?: string };
+  originals?: { how: "courier" | "bank" | "telex"; issued?: number; ref?: string };
 };
 
 /**
@@ -585,7 +585,7 @@ function applyEntered(doc: Doc, e?: Entered) {
 }
 
 /** The shipping agent's one request: whatever it still owes on the file (the delivery order). */
-function askAgent(st: State, s: Shipment, from: string) {
+function askAgent(st: State, s: Shipment, from: string, by = from) {
   if (!s.agent || !st.orgs[s.agent]) return;
   const keys = s.checklist.filter((i) => i.owner === s.agent && isOpen(i)).map((i) => i.key);
   if (!keys.length) return;
@@ -593,17 +593,21 @@ function askAgent(st: State, s: Shipment, from: string) {
   if (open) { open.keys = [...new Set([...open.keys, ...keys])]; return; }
   requestOf(st, s, s.agent, from, keys);
   // told once, when it is asked: the delivery order is issued into the file when the goods arrive
-  const when = s.eta ? b(` (due ${fmtDate(s.eta, "en")})`, ` (موعد الوصول ${fmtDate(s.eta, "ar")})`) : b("", "");
-  notify(st, wsOf(st, s.agent), s.agent, b(`${orgName(st, from).en} names you as the shipping agent`, `سمّتكم ${orgName(st, from).ar} وكيلاً ملاحياً`),
+  const when = s.eta ? b(` (arriving ${fmtDate(s.eta, "en")})`, ` (الوصول ${fmtDate(s.eta, "ar")})`) : b("", "");
+  const as = hasAgent(s.mode) ? AGENT_NAME[s.mode] : AGENT_NAME.sea;
+  notify(st, wsOf(st, s.agent), s.agent, b(`${orgName(st, by).en} names you as ${as.en}`, `سمّتكم ${orgName(st, by).ar} بصفة ${as.ar}`),
     b(`Issue the delivery order into this file when the goods arrive${when.en}`, `أصدروا إذن التسليم في هذا الملف عند وصول البضاعة${when.ar}`), fileHref(wsOf(st, s.agent), s.id), { mail: "documents_asked" });
 }
 
+/** The agent at arrival, named as the file's mode has it, without the article: "shipping agent", "airline's cargo agent". */
+const lowerAgent = (m: Mode) => { const n = AGENT_NAME[hasAgent(m) ? m : "sea"]; return b(n.en.replace(/^the /, ""), n.ar); };
+
 /** Hand the agent-owned items to the agent once the file knows who it is. */
-function setAgent(st: State, s: Shipment, agent: string, from: string) {
+function setAgent(st: State, s: Shipment, agent: string, from: string, by = from) {
   if (s.agent) return;
   s.agent = agent;
   for (const i of s.checklist) if (isOpen(i) && st.rules.find((r) => r.id === i.rule)?.owner === "agent") i.owner = agent;
-  askAgent(st, s, from);
+  askAgent(st, s, from, by);
 }
 
 /** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
@@ -651,7 +655,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
-  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag) setAgent(st, s, ag, s.importer); }
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag) setAgent(st, s, ag, s.importer, a.org); }
   // a sea waybill sent for the bill of lading is one, named as one wherever the document shows
   const type: DocType = it.type === "BL" && s.billKind === "swb" ? "SWB" : it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
@@ -1109,7 +1113,7 @@ export function startBl(st: State, a: Actor, shipId: string, source: BlForm["sou
 }
 
 /** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
-export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "eta", "containers", "shared", "goods", "marks", "freight", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
+export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "eta", "containers", "shared", "goods", "marks", "freight", "originals", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
 export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDITABLE.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
 
 /** The issuer saves the draft (or the amendment). */
@@ -1118,7 +1122,8 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl, "no_bill", "The bill of lading isn't started yet", "لم يبدأ إعداد بوليصة الشحن بعد");
   need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
-  const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
+  const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
+  need(originals === undefined || (Number.isInteger(originals) && originals >= 1 && originals <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
   need(!eta || !(onBoard ?? s.bl.onBoard) || kwDay(eta) >= kwDay((onBoard ?? s.bl.onBoard)!), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
   // consigned to the importer, to the shipper's own order (under any terms: the seller keeps control until it endorses
   // it on), or to the order of the bank a credit or collection goes through, as the parties instructed (a bank only with
@@ -1139,7 +1144,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   // the bill's number is the issuer's own, until it is issued
   const num = !s.bl.doc && number !== undefined ? number.trim() : undefined;
   if (pol !== undefined && !polCode) delete s.bl.polCode;
-  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, polCode, pod, onBoard, eta, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
+  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, polCode, pod, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
 }
 
 /** The draft goes to the shipper to check. */
@@ -1218,7 +1223,7 @@ const contactFor = (org: string, mail: string, kind: "carrier" | "bank" = "carri
   return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: mail.trim(), unnamed: true };
 };
 
-export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty) {
+export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty, originals?: Originals["how"]) {
   const s = ship(st, shipId);
   const bl = s.bl;
   const it = blItemOf(s);
@@ -1279,22 +1284,27 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     if (bl.eta) s.eta = bl.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
   }
-  // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
-  s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
+  // paper travels as originals, by courier or through the banks, or is surrendered at origin (a telex release); an
+  // eBL or a sea waybill needs none
+  s.originals = kind === "paper" ? { how: originals ?? (s.payment === "cad" || s.payment === "lc" ? "bank" : "courier"), ...(bl.originals ? { issued: bl.originals } : {}) } : undefined;
+  const telex = s.originals?.how === "telex";
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
   const lineAgent = agent ? named(st, agent, "carrier") : fabricating() && !ownOrder ? AGENT : undefined;
-  if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer);
+  if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer, a.org);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
+    : s.originals?.how === "telex" ? b(`Paper bill of lading ${bl.number} issued and surrendered at origin (telex release)`, `صدرت بوليصة ورقية ${bl.number} وسُلّمت في بلد الشحن (إفراج برقي)`)
     : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
   goneAhead(st, s, a, "bl:issue", open);
+  // released by telex at origin while a bank needs the originals: on the file for the sale's parties and banks
+  if (telex && (s.payment === "lc" || s.payment === "cad")) goneAhead(st, s, a, "telex", [flag("telex_release", "Released by telex at origin: the bank holds no title once the originals are surrendered there", "أُفرج عنها برقياً في بلد الشحن: لا يحوز البنك سند الملكية بعد تسليم الأصول هناك")], "banks");
   recheck(st, s);
   applyCredit(st, s);
   closeRequest(st, s, a.org);
   // the bill goes to the importer first, and to its shipper, who checked the draft
-  const issued = kind === "swb" ? b(`Sea waybill issued · ${s.id}`, `صدرت البوليصة البحرية غير القابلة للتداول · ${s.id}`) : b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة بحرية غير قابلة للتداول: لا حاجة إلى أصول") : b("Paper: the originals follow", "ورقية: تتبعها الأصول");
+  const issued = kind === "swb" ? b(`Sea waybill issued · ${s.id}`, `صدرت البوليصة البحرية غير القابلة للتداول · ${s.id}`) : b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة بحرية غير قابلة للتداول: لا حاجة إلى أصول") : telex ? b("Paper, surrendered at origin (telex release): no originals to wait for", "ورقية، سُلّمت في بلد الشحن (إفراج برقي): لا أصول بانتظارها") : b("Paper: the originals follow", "ورقية: تتبعها الأصول");
   tellImporterOf(st, s, a, issued, how, "bill_of_lading");
   if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how, fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
@@ -1575,12 +1585,12 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
-  need(!c.agent || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a shipping agent", "لا وكيل ملاحياً إلا للشحن البحري");
+  need(!c.agent || hasAgent(s.mode), "no_agent_by_land", "By land the truck delivers to the consignee: there is no agent at arrival", "في الشحن البري تسلّم الشاحنة البضاعة إلى المرسل إليه: لا وكيل عند الوصول");
   need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
   // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
   const bill = blItemOf(s);
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", "The bill of lading is in already: it stays as it was issued", "وصلت بوليصة الشحن بالفعل: تبقى كما صدرت");
-  need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(i) && !!i.doc), "agent_sent", "The shipping agent has sent documents on this file already: it stays", "أرسل الوكيل الملاحي مستندات في هذا الملف بالفعل: يبقى كما هو");
+  need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(i) && !!i.doc), "agent_sent", "The agent has sent documents on this file already: it stays", "أرسل الوكيل مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   const changed: Bi[] = [];
@@ -1648,7 +1658,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const next = c.forwarder ?? undefined;
     // without a forwarder, the supplier books the transport and the line's agent handles arrival
     if (s.forwarder) swap(s.forwarder, next ?? s.exporter);
-    if (s.agent === s.forwarder) s.agent = s.mode === "sea" ? next : s.agent;
+    if (s.agent === s.forwarder) s.agent = hasAgent(s.mode) ? next : s.agent;
     s.forwarder = next;
     // what a forwarder issues follows it: the transport document, and the freight invoice under E and F terms
     for (const i of s.checklist) {
@@ -1660,7 +1670,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   }
   if (c.agent) {
     const next = partyFor(st, c.agent, "carrier");
-    need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the shipping agent: one on Sila, or its company and e-mail", "سمِّ الوكيل الملاحي: جهة على صلة، أو اسم شركته وبريدها");
+    need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the agent at arrival: one on Sila, or its company and e-mail", "سمِّ الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده");
     if (next !== s.agent) {
       const old = s.agent;
       for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(i)) i.owner = next;
@@ -1671,7 +1681,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
       }
       s.agent = next;
       ask(next);
-      changed.push(b("shipping agent", "الوكيل الملاحي"));
+      changed.push(lowerAgent(s.mode));
     }
   }
   const was = s.broker;

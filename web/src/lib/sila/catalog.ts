@@ -78,6 +78,10 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
 };
 
 export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
+/** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
+ * at the airport; by land the truck delivers to the consignee, with no agent. */
+export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: b("the shipping agent", "الوكيل الملاحي"), air: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران") };
+export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
 
 /**
  * The kinds of package goods are counted in, by their UN/ECE Recommendation 21 codes (the codes customs declarations
@@ -137,6 +141,10 @@ export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locod
   shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
   airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false },
+  // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared
+  // at the first customs office they reach (Common Customs Law, Art. 36)
+  salmi: { name: b("Salmi border", "منفذ السالمي"), mode: "land", pilot: false },
+  abdali: { name: b("Abdali border", "منفذ العبدلي"), mode: "land", pilot: false },
 };
 
 /** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */

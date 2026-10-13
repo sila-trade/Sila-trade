@@ -94,10 +94,32 @@ order is the build order: core (chronology, requests, views) first, then the scr
 - a5-02: one halal goods list for the checklist, PAFN's checks and the law page.
 - Hard-coding: periods (incl. the appointment period in every signature screen), home country and time zone,
   Incoterms table, language by country, link-party rule in one place.
+- a2-09, a2-10: banks' e-mails keep each event's kind (an act to record, an answer); the request to a bank asks for
+  the credit or the collection, with no customs line (commit 38a2d15).
+- a2-12, a2-14..a2-16, a2-18..a2-20: the credit's own presentation period and tolerance; a presentation checked as of
+  its day, a late one on the file; five banking days to examine on the deployment's working week, a refusal after
+  them on the file; a refusal states what the bank does with the documents (holding, returning, or holding until a
+  waiver), then "returned"; under D/A the accepted draft's maturity, then paid or dishonoured; the corrected set
+  presented by the last day (38a2d15).
+- a2-22, a2-24..a2-29: wording (sea waybill in the set, D/A "when you accept the draft", the file's transport document
+  by mode), the bank's release on its desk, the bill of exchange under D/A, the credit's own count, no end date while
+  the bank's role runs (38a2d15).
+- a1-12, a1-25: a paper bill's originals: by courier, through the banks, or surrendered at origin (telex release), on
+  the upload and on the line's issue page, and how many were issued (the full set), on the bill and the file.
+- a1-16: a forwarder or line uploads a bill it issued in its own system, beside issuing it in Sila (an eBL is issued
+  in Sila).
+- a1-17, a1-20: by air the airline's cargo agent is named (on the upload, on correcting the file; a forwarder in
+  Kuwait for its own air waybill) and issues the delivery order; the agent's notice names who named it and says the
+  arrival date as an arrival; by land there is no agent.
+- a1-19, a1-22: what the delivery order is given against, as a phrase: a straight bill handed in by its named
+  consignee; the consignee's identity by air and land, or the release of the bank named.
+- a1-21: the documents sent to a link party are titled "Sent to you", each row naming its sender.
+- a1-24: Salmi and Abdali land posts; the transport document's arrival place lists only its mode's posts, "Place of
+  delivery" by land.
+- a1-26: the seller who booked the carriage itself (C and D terms, no forwarder) moves the arrival from its link.
+- a1-27: the seller and the forwarder it booked through write to each other on the file.
 
 ### Next
-- a2-09, a2-10 bank e-mails; a2-12, a2-14..a2-20 credit fields and bank acts; a2-22, a2-24..a2-31.
-- a1-12, a1-16, a1-17, a1-19..a1-27.
 - a5-04..a5-25 (payment names by D/P and D/A, fallback FX table, DO sheet, rule schema, verify URL, the remaining
   literals); text cuts.
 
@@ -106,4 +128,7 @@ order is the build order: core (chronology, requests, views) first, then the scr
 - a1-24 (posts as editable data): the missing land and sea posts are added to the posts list now; making the list
   editable by Sila's admin is deferred, as it needs a migration of every file's post reference.
 - a2-17 (maturity tracking for usance credits): the credit records how it is available and its tenor, and the plans
-  name the one path that applies; tracking each maturity date with reminders is deferred to the bank workstream.
+  name the one path that applies; a collection against acceptance records the draft's maturity and its payment or
+  dishonour. Recording a usance credit's maturity and reminding before it is deferred to the bank workstream.
+- a1-23 (CMR named only on a CMR route): needs a verified list of the convention's contracting states, kept as data;
+  until then the land document keeps its present name.

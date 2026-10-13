@@ -2,7 +2,7 @@ import { agencyDecides, deciders } from "./agency";
 import { actName, bankSetDocs, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit, notIn, presentBy } from "./bank";
 import { PERIODS } from "./periods";
 import { fmtDate, kwDay, relDays } from "../format";
-import { DOC, POSTS, readField } from "./catalog";
+import { AGENT_NAME, DOC, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
 import { agencyOf, isApproval } from "./process";
@@ -12,7 +12,7 @@ import type { Actor } from "./policy";
 import { CUSTOMS, hadEarlier, releasePlan, usersOf } from "./view";
 import { isLicensed, teamOf } from "./roles";
 import { byLink, canMakeBankSet, canNameBank, canShare } from "./policy";
-import { type Bi, lowerFirst, owns, arDaysOf, arDocs, arDocsOf, arFor, enDays } from "../i18n";
+import { type Bi, lowerFirst, owns, upperFirst, arDaysOf, arDocs, arDocsOf, arFor, enDays } from "../i18n";
 import type { ChecklistItem, Org, Shipment, State, Me } from "./types";
 import type { Term } from "./terms";
 
@@ -130,7 +130,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const shareNow = !s.customs.shared && !s.cancelled && d.state === "not_ready" && !hasArrived(s, now) && canShare(st, me.actor, s);
   const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
-  const agentName = s.agent ? name(s.agent) : tx("the shipping agent", "الوكيل الملاحي");
+  const agentName = s.agent ? name(s.agent) : L(s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea);
 
   // ---- a field Sila read with low confidence on a document this company uploaded: it confirms what its document says
   const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
@@ -548,7 +548,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, against ${deliveredAgainst(s, st).en} and their charges.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، مقابل ${deliveredAgainst(s, st).ar} ورسومها.`)
         : i.type === "DO"
-          ? tx(`${s.mode === "air" ? "The airline's cargo agent" : "The shipping agent"} issues it when the goods arrive, around ${fmtDate(s.eta, "en")}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${s.mode === "air" ? "وكيل الشحن الجوي لشركة الطيران" : "الوكيل الملاحي"} عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}. ${isBroker ? "استلمه حينها وأضفه هنا." : `يستلمه ${broker}.`}`)
+          ? tx(`${upperFirst((s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).en)} issues it when the goods arrive, around ${fmtDate(s.eta, "en")}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${(s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).ar} عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}. ${isBroker ? "استلمه حينها وأضفه هنا." : `يستلمه ${broker}.`}`)
           : `${note(i)}${due(i.dueAt, true)}.`,
       primary: isBroker ? message(s.importer) : message(s.broker),
     };

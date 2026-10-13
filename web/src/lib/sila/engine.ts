@@ -357,12 +357,15 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
 export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
   // bank it names (Montreal Convention, Art. 13); a road consignment note likewise
-  if (s.mode === "air") return b("release to the consignee the air waybill names, or on the bank's release where it names a bank", "التسليم إلى المرسل إليه المذكور في بوليصة الشحن الجوي، أو بإفراج البنك إن كان هو المذكور");
-  if (s.mode === "land") return b("delivery to the consignee the consignment note names, or on the bank's release where it names a bank", "التسليم إلى المرسل إليه المذكور في إشعار الشحن، أو بإفراج البنك إن كان هو المذكور");
+  if (s.mode === "air") return b("the identity of the consignee the air waybill names, or the release of the bank it names", "إثبات هوية المرسل إليه المذكور في بوليصة الشحن الجوي، أو إفراج البنك إن كان هو المذكور");
+  if (s.mode === "land") return b("the identity of the consignee the consignment note names, or the release of the bank it names", "إثبات هوية المرسل إليه المذكور في إشعار الشحن، أو إفراج البنك إن كان هو المذكور");
   const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
   if (bl?.ebl || s.billKind === "ebl") return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
-  if (bl?.type === "SWB" || s.billKind === "swb") return b("release to the consignee the waybill names, with no original", "التسليم إلى المرسل إليه المذكور في البوليصة، دون أصل");
+  if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في البوليصة، دون أصل");
   if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم البوليصة في مكتب بلد الشحن (إفراج برقي)");
+  // a straight bill names its consignee and is not to order: an original handed in by it, with no endorsement
+  // (Maritime Commercial Law, Art. 178(1), 185)
+  if (s.bl?.state === "issued" && !s.bl.toOrder) return b("an original bill of lading handed in by the consignee it names", "تسليم أصل بوليصة الشحن من المرسل إليه المذكور فيها");
   return b("an endorsed original bill of lading handed in", "تسليم أصل بوليصة الشحن مظهّراً");
 }
 
@@ -1004,6 +1007,8 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     shared: boxes.length ? false : fabricating() ? true : undefined,
     goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : "",
     freight: sellerCarries(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
+    // on paper, the usual full set of three originals, which the issuer changes to what it issues
+    ...(kind !== "ebl" && kind !== "swb" ? { originals: 3 } : {}),
     // a full container is taken at the yard; cargo in a shared one at the freight station
     ...(boxes.length || fabricating() ? { receipt: boxes.length ? "CY" as const : "CFS" as const, delivery: boxes.length ? "CY" as const : "CFS" as const } : {}),
     booking: fabricating() ? `BK${hash(`${s.id}bk`).replace(/\D/g, "").slice(0, 8)}` : "", terms: st.orgs[issuer]?.carrier?.terms ?? "",

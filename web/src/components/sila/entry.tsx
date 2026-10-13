@@ -11,7 +11,7 @@ import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
-import type { Doc, DocType, Line, Shipment, State } from "@/lib/sila/types";
+import type { Doc, DocType, Line, Mode, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -225,6 +225,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
+  // how a transport document carries the goods: the file's mode, else the document's own kind
+  const carriedBy: Mode = s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land");
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}{(opts.required || law.some((f) => f.key === k)) && <span className="text-bad"> *</span>}</label>
       <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr", d(k))} /><Check k={k} /></div>
@@ -281,13 +283,14 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
-          <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land")} from={s?.origin.from ?? s?.origin.country ?? ""}
+          <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}
             code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
-          <div><label htmlFor="e-pod" className={label}>{tx("Discharged at", "مكان التفريغ")}</label>
+          {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
+          <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? tx("Place of delivery", "مكان التسليم") : carriedBy === "air" ? tx("Arrives at", "مطار الوصول") : tx("Discharged at", "مكان التفريغ")}</label>
             <select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
               onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
               <option value="">—</option>
-              {Object.entries(POSTS).map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
+              {Object.entries(POSTS).filter(([, p]) => p.mode === carriedBy).map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
             </select><Check k="pod" /></div>
           {SEA.includes(type) && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the document", "أرقام الحاويات كما في المستند"), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
           {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}

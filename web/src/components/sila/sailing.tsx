@@ -56,7 +56,7 @@ export function AgentPicker({ id, value, onChange, st, title }: { id: string; va
 
 /**
  * The sailing as the transport document shows it, confirmed by the sender: when the goods left and when they arrive,
- * and (by sea, if the file doesn't know yet) the agent at the arrival port who issues the delivery order. The container
+ * and (by sea or air, if the file doesn't know yet) the agent at arrival who issues the delivery order. The container
  * numbers are asked here unless the document's own form already asks them.
  */
 export function SailingFields({ s, me, value, onChange, containers = true }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void; containers?: boolean }) {
@@ -72,9 +72,9 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
           <p className="mt-1 text-[12px] text-faint">{tx("The importer returns each one empty after collecting the goods. Leave it blank for cargo in a shared container.", "يعيد المستورد كل حاوية فارغة بعد استلام البضاعة. اتركه فارغاً للبضاعة في حاوية مشتركة.")}</p>
         </div>
       )}
-      {s.mode === "sea" && !s.agent && (
+      {s.mode !== "land" && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
+          <AgentPicker id="sail-agent" value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
         </div>
       )}
     </div>

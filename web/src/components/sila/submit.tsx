@@ -6,12 +6,13 @@ import { readDocument } from "@/lib/sila/engine";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
-import type { Shipment } from "@/lib/sila/types";
+import type { Originals, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { submitOpen, useTx } from "./bits";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
+import { OriginalsCount, OriginalsHow } from "./bill";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { creditDoc, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
@@ -41,6 +42,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sailSet, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
+  // a paper bill's originals: sent by courier, through the banks, or surrendered at origin (a telex release)
+  const [originals, setOriginals] = useState<Originals["how"]>(s.payment === "lc" || s.payment === "cad" ? "bank" : "courier");
+  const [issued, setIssued] = useState<number | undefined>(undefined);
+  const paperBill = it?.type === "BL" && s.billKind !== "swb";
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
 
@@ -77,7 +82,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
   const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
   // the dates once both are given (the form can't be signed before)
-  const confirmed = transport ? { ...(sail.etd ? { dates: { etd: onDay(s.etd, sail.etd), ...(sail.eta ? { eta: onDay(s.eta, sail.eta) } : {}) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}) }
+  const confirmed = transport ? { ...(sail.etd ? { dates: { etd: onDay(s.etd, sail.etd), ...(sail.eta ? { eta: onDay(s.eta, sail.eta) } : {}) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}),
+    ...(paperBill ? { originals: { how: originals, ...(issued ? { issued } : {}) } } : {}) }
     : undefined;
   const n = (x: number) => fmtNum(x, lang);
   // why it can't be signed yet, in a word: the document's fields, then the sailing
@@ -175,6 +181,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing it shows", "بيانات الإبحار كما تظهر فيه") : s.mode === "air" ? tx("The flight it shows", "بيانات الرحلة الجوية كما تظهر فيه") : tx("The journey it shows", "بيانات الرحلة البرية كما تظهر فيه")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
+                  {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsHow id="sub-orig" value={originals} onChange={setOriginals} /><OriginalsCount id="sub-count" value={issued} onChange={setIssued} /></div>}
                 </div>
               )}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>

@@ -107,7 +107,7 @@ let t;
   // ================================================================ Part 3: the forwarder issues the bill of lading in Sila
   const fw = await page("forwarder"); fw.link = tok(fwd);
   await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByRole("link", { name: "Issue the bill of lading" }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
   const fill = await fw.getByRole("button", { name: /Fill in the form/ });
   if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
   // consolidated cargo from the freight station: the forwarder says it is part of a shared container

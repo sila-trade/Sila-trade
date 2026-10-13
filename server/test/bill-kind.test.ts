@@ -63,7 +63,7 @@ describe("the bill of lading the buyer and seller agreed", () => {
     drafted(id);
     expect(() => COMMANDS.issueBl(st, fwd, id, "ebl", true)).toThrow(expect.objectContaining({ code: "bill_kind_agreed" }));
     COMMANDS.issueBl(st, fwd, id, "paper");
-    expect(file(id).originals).toEqual({ how: "courier" });
+    expect(file(id).originals).toEqual({ how: "courier", issued: 3 });
   });
 
   it("with an eBL agreed, the draft is to order and issues as an eBL", () => {
