@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { kwDay } from "../format";
 import { fromFiling, isActionable, isDeclared, isOpen } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
@@ -119,9 +120,10 @@ export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
-  // a step with no date yet keeps its place after the one before it
+  // by the day each falls on (a step with no date yet keeps its place after the one before it); on the same day, in
+  // the import's order
   let at = "";
-  const steps = docs.map((x, i) => { at = x.when ?? at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
+  const steps = docs.map((x, i) => { at = x.when ? kwDay(x.when) : at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
   steps.push(
     { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );

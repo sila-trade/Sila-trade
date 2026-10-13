@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
-import { againName, AGENT_NAME, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -704,7 +704,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   it.returnedBy = undefined; delete it.bankReturn;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   if (type === "INV") {
-    s.refs.invoice ??= doc.number;
+    // a corrected invoice's number is the file's from now on
+    if (prev || !s.refs.invoice) s.refs.invoice = doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
     // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice
     if (doc.lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
@@ -1760,7 +1761,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.some((x) => x.en === "bill of lading") && line(b("Bill of lading", "بوليصة الشحن"), billName(before.billKind), billName(s.billKind)),
     changed.some((x) => x.en === "supplier") && line(b("Supplier", "المورد"), name(before.exporter), name(s.exporter)),
     changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
-    changed.some((x) => x.en === "shipping agent") && line(b("Shipping agent", "الوكيل الملاحي"), name(before.agent), name(s.agent)),
+    changed.some((x) => x.en === lowerAgent(s.mode).en) && line(agentRole(s.mode), name(before.agent), name(s.agent)),
     which === "all" && changed.some((x) => x.en === "broker") && line(b("Customs broker", "المخلّص الجمركي"), name(before.broker), name(s.broker ?? s.awaitingBroker)),
   ].filter((x): x is Bi => !!x);
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];

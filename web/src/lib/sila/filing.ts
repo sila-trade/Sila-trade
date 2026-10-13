@@ -1,7 +1,7 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import type { Bi, Lang } from "../i18n";
-import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS, agentRole } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
@@ -82,7 +82,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Exporter", "المصدّر"), v: exp ? `${L(exp.name)} · ${country(exp.country)}` : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
-      ...(s.agent && st.orgs[s.agent] ? [{ k: s.mode === "air" ? tx("Airline's cargo agent", "وكيل الشحن الجوي") : tx("Shipping agent", "الوكيل الملاحي"), v: L(st.orgs[s.agent].name) }] : []),
+      ...(s.agent && st.orgs[s.agent] ? [{ k: tx(agentRole(s.mode).en, agentRole(s.mode).ar), v: L(st.orgs[s.agent].name) }] : []),
       ...(s.mode === "land" && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr }] : []),
     ],
     [

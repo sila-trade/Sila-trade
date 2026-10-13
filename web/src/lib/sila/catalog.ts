@@ -82,6 +82,8 @@ export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air",
  * at the airport; by land the truck delivers to the consignee, with no agent. */
 export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: b("the shipping agent", "الوكيل الملاحي"), air: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران") };
 export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
+/** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
+export const agentRole = (m: Mode): Bi => (m === "air" ? b("Airline's cargo agent", "وكيل الشحن لشركة الطيران") : b("Shipping agent", "الوكيل الملاحي"));
 
 /**
  * The kinds of package goods are counted in, by their UN/ECE Recommendation 21 codes (the codes customs declarations

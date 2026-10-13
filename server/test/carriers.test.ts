@@ -70,7 +70,8 @@ describe("the agent at arrival", () => {
     const agent = file(id).agent!;
     expect(agent).toBeDefined();
     expect(file(id).checklist.find((i) => i.type === "DO")?.owner).toBe(agent);
-    expect(deliveredAgainst(file(id), st).en).toMatch(/^the identity of the consignee the air waybill names/);
+    // paid on open account, no bank is named: the consignee's identity alone
+    expect(deliveredAgainst(file(id), st).en).toBe("the identity of the consignee the air waybill names");
     expect(file(id).events.some((e) => /airline's cargo agent/.test(e.action.en))).toBe(true);
   });
 

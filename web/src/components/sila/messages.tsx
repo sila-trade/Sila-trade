@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, Search, X } from "lucide-react";
 import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { DOC } from "@/lib/sila/catalog";
+import { DOC, agentRole } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
 import { isLive } from "@/lib/sila/policy";
@@ -335,7 +335,7 @@ export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: 
     ?? sel.parties.find((o) => o.id === (me.ws === "broker" ? sel.s?.importer : sel.s?.broker)) ?? sel.parties[0]);
   const role = (s: Shipment | undefined, id: string) => !s ? (me.st.orgs[id]?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : tx("Client", "العميل"))
     : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
-    : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
+    : id === s.agent ? tx(agentRole(s.mode).en, agentRole(s.mode).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
 
   if (folders.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (

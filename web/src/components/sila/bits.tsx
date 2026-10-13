@@ -4,7 +4,7 @@ import { spellOut } from "@/lib/sila/spell";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
+import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole } from "@/lib/sila/catalog";
 import { gateOf, hasArrived, isDeclared, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
@@ -261,7 +261,7 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
   // a forwarder that also handles the arrival is one row, not two
   const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
-    [both ? tx("Forwarder and shipping agent", "وكيل الشحن والوكيل الملاحي") : tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
+    [both ? tx("Forwarder and shipping agent", "وكيل الشحن والوكيل الملاحي") : tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx(agentRole(s.mode).en, agentRole(s.mode).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
     // the importer's bank, under a credit or a collection
     [s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل"), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
   ];

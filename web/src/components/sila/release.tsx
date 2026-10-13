@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { DOC, agentRole } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments, setDistribution } from "@/lib/sila/store";
@@ -21,7 +21,7 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   if (org === s.exporter) return { en: "Supplier", ar: "المورد" };
   if (org === s.forwarder && org === s.agent) return { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل الملاحي في الميناء" };
   if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
-  if (org === s.agent) return { en: "Shipping agent", ar: "الوكيل الملاحي" };
+  if (org === s.agent) return agentRole(s.mode);
   if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
   if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تعتمد البضاعة" };
   return { en: "", ar: "" };

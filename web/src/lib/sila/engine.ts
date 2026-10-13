@@ -364,8 +364,13 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
 export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
   // bank it names (Montreal Convention, Art. 13); a road consignment note likewise
-  if (s.mode === "air") return b("the identity of the consignee the air waybill names, or the release of the bank it names", "إثبات هوية المرسل إليه المذكور في بوليصة الشحن الجوي، أو إفراج البنك إن كان هو المذكور");
-  if (s.mode === "land") return b("the identity of the consignee the consignment note names, or the release of the bank it names", "إثبات هوية المرسل إليه المذكور في إشعار الشحن، أو إفراج البنك إن كان هو المذكور");
+  if (s.mode === "air" || s.mode === "land") {
+    const note = s.mode === "air" ? b("air waybill", "بوليصة الشحن الجوي") : b("consignment note", "إشعار الشحن");
+    // a bank is named only where the goods are paid through one
+    if (s.bankHold) return b(`the release of the bank the ${note.en} names as consignee`, `إفراج البنك المذكور مرسلاً إليه في ${note.ar}`);
+    if (s.payment === "lc" || s.payment === "cad") return b(`the identity of the consignee the ${note.en} names, or the release of the bank it names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}، أو إفراج البنك إن كان هو المذكور`);
+    return b(`the identity of the consignee the ${note.en} names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}`);
+  }
   const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
   if (bl?.ebl || s.billKind === "ebl") return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
   if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في البوليصة، دون أصل");
