@@ -71,9 +71,11 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // the signatory is the signed-in person, acting for their organisation
   // someone on a request link Sila knows only by its company's e-mail signs with the name they type below
   // on a request link whoever holds the link signs, with the name they type: no name is shown for them
-  const unnamed = (signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code"));
-  const who = { name: unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختاره أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
-    role: unnamed ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
+  // on a link, the code was typed a little while ago in this browser: the same person signs again, without a new one
+  const again = LIVE && begun?.confirmed && begun.name ? begun.name : "";
+  const unnamed = !again && ((signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code")));
+  const who = { name: again ? { en: again, ar: again } : unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختاره أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+    role: unnamed || again ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
   const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;
@@ -212,7 +214,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <div className="grid gap-2">
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
-                      : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}`, `أُرسل إلى ${begun.to}`)] as const
+                      : LIVE && k === "code" && begun?.confirmed ? [LIVE_METHODS.code[0], tx(`Code confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّد الرمز عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا يُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
+                      : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}, then not asked again for 15 minutes`, `أُرسل إلى ${begun.to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة`)] as const
                       : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], tx(`Password confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّدت كلمة المرور عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا تُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
                       : LIVE && k === "name" && begun?.signatories?.length ? [LIVE_METHODS.name[0], L(LIVE_METHODS.name[1]), tx("One of your company's authorised signatories", "أحد المفوضين بالتوقيع لدى شركتكم")] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
@@ -235,17 +238,17 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     );
                   })}
                 </div>
-                {LIVE && begun && (method === "name" || method === "code") && !!begun.signatories?.length && (
+                {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !!begun.signatories?.length && (
                   <select id="sign-name" aria-label={tx("Who signs", "من يوقّع")} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
                     <option value="">{tx("Who signs", "من يوقّع")}</option>
                     {begun.signatories.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 )}
-                {LIVE && begun && (method === "name" || method === "code") && !begun.signatories?.length && (
+                {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !begun.signatories?.length && (
                   <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}
                     type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
-                {LIVE && begun && method === "code" && (
+                {LIVE && begun && !begun.confirmed && method === "code" && (
                   <input id="sign-code" aria-label={tx("The code from the e-mail", "الرمز من الرسالة")} placeholder={tx("The code from the e-mail", "الرمز من الرسالة")} value={mailed}
                     onChange={(e) => setMailed(e.target.value.replace(/\D/g, "").slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
@@ -307,7 +310,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || ((method === "name" || method === "code") && !secret.trim()) || (method === "code" && mailed.length !== 6)))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (!begun.confirmed && (((method === "name" || method === "code") && !secret.trim()) || (method === "code" && mailed.length !== 6)))))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
               </button>
             </div>

@@ -9,9 +9,10 @@ import { api, ApiError } from "./api";
 
 export type Method = "idp" | "name" | "code";
 /** `to`: the mailbox a code went to, masked */
-/** `confirmed`: the person signed in again a little while ago in this session, so this statement signs without it */
+/** `confirmed`: the person signed in again a little while ago in this session (or, on a link, typed the e-mailed code in
+ * this browser), so this statement signs without it; `name`: on a link, who signed with that code */
 /** `signatories`: on a link, the people the company's papers name as signing for it; the signer is one of them */
-export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; signatories?: string[] };
+export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
 /** `act`: the signed command it is for and what it acts on (the file, the broker, the paper, the post): the server
  * takes the signature for that act only */
 export type Statement = { title: string; fields: { label: string; value: string }[]; act: { name: string; subject?: string } };
@@ -41,6 +42,7 @@ function signInAgain(url: string): Promise<"signed" | "closed"> {
 
 /** Sign with the chosen method: signing in again at Keycloak, or the typed name on a request link (and the code). */
 export async function finishSigning(b: Begun, method: Method, name: string, lang?: string, code = "") {
+  if (b.confirmed && method === "code") return api<{ signature: string; method: Method }>("POST", "/api/sign/finish", { id: b.id, proof: { method, name: b.name ?? "", code: "" } });
   if (method === "idp" && b.confirmed) return api<{ signature: string; method: Method }>("POST", "/api/sign/finish", { id: b.id, proof: { method } });
   if (method === "idp") {
     const how = await signInAgain(`${b.idp ?? `/api/sign/idp/start?id=${b.id}`}${lang ? `&lang=${lang}` : ""}`);

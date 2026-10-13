@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { beginSigning, finishSigning, type Proof } from "../auth/signing";
+import { beginSigning, finishSigning, SIGNING_WINDOW, SITTING, type Proof } from "../auth/signing";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { HttpError } from "../core/execute";
@@ -11,7 +11,8 @@ import { sendError, who } from "../http/caller";
 
 // Signing over HTTP: begin (the statement the screen shows, fixed and hashed) and finish (a typed name on a link, with
 // the e-mailed code on a bank's, or the re-authentication at Keycloak routes/oidc.ts took). A signature is then sent
-// with its command (routes/api.ts).
+// with its command (routes/api.ts). The code typed on a link leaves a cookie in that browser (SITTING): its next
+// statements on that link sign on it for a while (auth/signing.ts).
 
 const statement = z.object({
   title: z.string().trim().min(1).max(300),
@@ -37,16 +38,18 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const w = await who(pool, config, req, { write: true });
     if (!(await hit(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
     const { act, ...st } = parse(statement, req);
-    const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"] });
+    const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"], sitting: w.kind === "link" ? req.cookies[SITTING] : undefined });
     // a bank's code goes out now, not with the mailer's next round
     if (begun.methods.includes("code")) bus?.wakeMailer();
     return begun;
   });
 
-  route("POST", "/api/sign/finish", async (req) => {
+  route("POST", "/api/sign/finish", async (req, reply) => {
     const w = await who(pool, config, req, { write: true });
     const b = parse(z.object({ id: z.string().uuid(), proof }).strict(), req);
-    return finishSigning(pool, config, w, b.id, b.proof as Proof);
+    const { sitting, ...done } = { sitting: undefined, ...(await finishSigning(pool, config, w, b.id, b.proof as Proof)) };
+    if (sitting) reply.setCookie(SITTING, sitting, { httpOnly: true, secure: config.secure, sameSite: "strict", path: "/api/sign/", maxAge: SIGNING_WINDOW * 60 });
+    return done;
   });
 
 }

@@ -228,6 +228,11 @@ Found and fixed on the way (deployed and checked on hosted):
   once; Sila no longer holds them until it has verified the issuing bank. In practice the beneficiary's own bank
   authenticates the credit when it advises it (UCP 600, Art. 9), between the banks; Sila doesn't vouch for banks. A file
   held under the earlier rule is caught up when the server starts (recheckFiles).
+- Signing on a link (owner, 13 Oct: "the code is requested on every little action"): the e-mailed code is asked once
+  per sitting, as the password is for seats. A code typed on a link leaves an httpOnly cookie in that browser, scoped
+  to signing; for 15 minutes that link's next statements sign on it, by the same person, each still shown and
+  confirmed, its evidence naming the code-signed signature it rests on. Another browser holding the link (whoever sent
+  it) still needs a code, and acts on an eBL's title always take their own.
 
 ## Rejected or deferred
 
