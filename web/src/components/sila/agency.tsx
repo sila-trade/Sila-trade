@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { AGENCY, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { agencyScope, agencyChecks, agencyItems, agencyLines, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
@@ -60,7 +60,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const marks: React.ReactNode[] = [
     open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
-      : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
+      : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org, side.plan.path)).split(";")[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
       : open && suggestPath(st, s, me.org)?.path ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
     open && !c.fail && c.pending > 0 && !side?.plan && <span key="c" className="text-muted">{tx("Documents to come", "مستندات قادمة")}</span>,
   ].filter(Boolean);
@@ -209,7 +209,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const owing = [...new Set(owed.map((i) => L(st.orgs[i.owner]?.short ?? { en: "", ar: "" })))].join(tx(" and ", " و"));
 
   // where the file stands for the agency, in one line
-  const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
+  const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
@@ -238,7 +238,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     side?.plan && !editingPlan ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done",
       meta: <>
-        <span className="block font-medium text-fg">{L(pathName(me.org.id, side.plan.path))}</span>
+        <span className="block font-medium text-fg">{L(pathName(me.org, side.plan.path))}</span>
         <span className="block">{side.booked && <>{tx("expected", "المتوقع")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
         {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّر الخطة")}</button>}
       </>,
@@ -247,10 +247,10 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
     } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped", meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") },
     final ? {
-      name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org.id, final.kind)), state: "done",
+      name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org, final.kind)), state: "done",
       meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{final.ref}</span> · {who(final.by)} · {day(final.at)}{final.note ? ` · ${final.note}` : ""}{relDoc && relDoc.number !== final.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
     } : !toDecide.length ? { name: tx("Outcome", "النتيجة"), state: "current", body: <>
-      {o && <p className="text-muted">{L(outcomeName(me.org.id, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
+      {o && <p className="text-muted">{L(outcomeName(me.org, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
       <OutcomeForm s={s} me={me} />
     </> }
     : !stopping(toDecide).length ? { name: tx("Outcome", "النتيجة"), state: "later", hint: <EarlyOutcome s={s} me={me} open={flags(toDecide)} /> }
@@ -273,16 +273,16 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const tx = useTx();
   const side = s.agencies?.[me.org.id];
   const call = suggestPath(me.st, s, me.org);
-  const paths = AGENCY[me.org.id]?.paths ?? [];
+  const paths = agencyScope(me.org)?.paths ?? [];
   const places = placesFor(s);
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? call?.path ?? paths[0]);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
   // the rule's plan, confirmed in one press; another plan is the inspector's to record, under "Record a different plan"
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
-  const booking = needsBooking(me.org.id, path);
+  const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
-  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org.id, p) && day ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
+  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
   const rules = PLAN_RULES[me.org.id] ?? [];
   const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => !!rs?.length && (
     <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
@@ -314,26 +314,26 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   // the goods can't come in: nothing to plan
   if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{missing}{why}{how}</div>;
   if (call?.path && !choosing) {
-    const book = needsBooking(me.org.id, call.path) || (!!call.alt && needsBooking(me.org.id, call.alt));
+    const book = needsBooking(me.org, call.path) || (!!call.alt && needsBooking(me.org, call.alt));
     return (
       <div className="space-y-3">
         {missing}
         {/* the rule that applies leads: why, on this file, then what it sets */}
         <div className="rounded-xl bg-accent-soft px-3 py-2.5">
           {!!call.triggers?.length && <div className="mb-2">{reasons(call.triggers)}</div>}
-          <div className="font-medium text-fg">{L(pathName(me.org.id, call.path))}</div>
+          <div className="font-medium text-fg">{L(pathName(me.org, call.path))}</div>
           {call.required && <div className="text-fg">{L(call.required)}</div>}
           <div>{call.set ? <span className="text-[12px] text-muted">{tx("Required by", "تقتضيه")} </span> : null}<Cites cs={call.cite} /></div>
           {!call.set && call.alt && call.altWhen && (
             <div className="mt-2 border-t border-line pt-2 text-muted">
-              <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org.id, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
+              <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
             </div>
           )}
           {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(`${day}T09:00:00+03:00`, lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org.id, call.path)).split(";")[0]}</button>
-          {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org.id, call.alt)).split(";")[0]}</button>}
+          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(";")[0]}</button>
+          {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(";")[0]}</button>}
           {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Record a different plan", "سجّل خطة أخرى")}</button>}
         </div>
         {how}
@@ -343,15 +343,15 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   return (
     <div className="space-y-3">
       {missing}
-      {call?.path && <p className="text-muted">{call.set ? tx("The rules' plan", "خطة القواعد") : tx("The rules' plan, unless the condition below applies", "خطة القواعد، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(pathName(me.org.id, call.path))}</span> <Cites cs={call.cite} /></p>}
-      {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org.id, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
+      {call?.path && <p className="text-muted">{call.set ? tx("The rules' plan", "خطة القواعد") : tx("The rules' plan, unless the condition below applies", "خطة القواعد، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(pathName(me.org, call.path))}</span> <Cites cs={call.cite} /></p>}
+      {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
       {why}
       <fieldset className="space-y-1.5">
         <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>
         {paths.map((p) => (
           <label key={p} className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border bg-surface-solid px-3 py-2", path === p ? "border-sea-400 bg-accent-soft" : "border-line")}>
             <input type="radio" name="plan" checked={path === p} onChange={() => setPath(p)} className="size-4" />
-            <span className="text-[13px]">{L(pathName(me.org.id, p))}</span>
+            <span className="text-[13px]">{L(pathName(me.org, p))}</span>
           </label>
         ))}
       </fieldset>
@@ -385,7 +385,7 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
         <ul className="divide-y divide-line">
           {lines.map((l, i) => {
             const kw = lineOf(l.hs);
-            const risk = me.org.id === "pafn" ? lineRisk(me.st, s, l) : undefined;
+            const risk = regimeOf(me.org)?.scheme === "food" ? lineRisk(me.st, s, l, me.org) : undefined;
             const packed = plLines.find((x) => x.hs === l.hs);
             return (
               <li key={i} className="px-5 py-3">
@@ -529,7 +529,7 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
     <>
       {sides.map(({ o, side }) => (
         <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>
-          {[side.plan && `${L(o.short)}: ${L(pathName(o.id, side.plan.path)).split(";")[0]}`,
+          {[side.plan && `${L(o.short)}: ${L(pathName(o, side.plan.path)).split(";")[0]}`,
             side.booked && tx(`${BOOKING[side.booked.kind].en} expected ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} متوقعة ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`),
             side.checked && tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`)]
             .filter(Boolean).join(" · ")}
@@ -559,16 +559,16 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
       <ul className="divide-y divide-line">
         {sides.map(({ o, side, ms }) => {
           const release = agencyItems(s, o).approvals[0];
-          const status = side.outcome ? <Badge tone={isRefusal(side.outcome.kind) ? "bad" : side.outcome.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o.id, side.outcome.kind)).split(":")[0]}</Badge>
+          const status = side.outcome ? <Badge tone={isRefusal(side.outcome.kind) ? "bad" : side.outcome.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o, side.outcome.kind)).split(":")[0]}</Badge>
             : side.plan ? <Badge tone="neutral">{tx("Planned", "مخطط لها")}</Badge>
               : <Badge tone="warn">{tx("Not planned yet", "لم يُخطط بعد")}</Badge>;
           return (
             <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
               {ms.map((m) => <p key={m.id} className={cx("flex items-start gap-1.5", m.action === "ban" ? "font-medium text-bad" : "text-fg")}><ShieldBan className="mt-0.5 size-3.5 shrink-0" /><span>{L(measureText(me.st, m))} <span className="ltr font-mono text-[12px] text-muted">{m.ref}</span></span></p>)}
-              {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o.id, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
-              {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
-              {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
+              {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
+              {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
+              {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
               {!side.outcome && <p className="text-muted">{side.checked ? tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`) : tx(`${o.short.en} hasn't checked the documents yet`, `لم تراجع ${o.short.ar} المستندات بعد`)}</p>}
             </li>
           );
@@ -599,7 +599,7 @@ function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] })
 function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker[] }) {
   const { L } = useT();
   const tx = useTx();
-  const kinds = OUTCOMES[me.org.id] ?? [];
+  const kinds = outcomesOf(me.org);
   const [kind, setKind] = useState<Outcome | null>(null);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
@@ -612,7 +612,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
         <legend className="sr-only">{tx("Outcome", "النتيجة")}</legend>
         {kinds.map((k) => (
           <label key={k} className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border bg-surface-solid px-3 py-2", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
-            <input type="radio" name="outcome" checked={kind === k} onChange={() => setKind(k)} className="size-4" /><span className="text-[13px]">{L(outcomeName(me.org.id, k))}</span>
+            <input type="radio" name="outcome" checked={kind === k} onChange={() => setKind(k)} className="size-4" /><span className="text-[13px]">{L(outcomeName(me.org, k))}</span>
           </label>
         ))}
       </fieldset>
@@ -634,7 +634,7 @@ export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
       {rs.length ? <>
         <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last 12 months`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])} خلال آخر 12 شهراً`)}</div>
         <ul className="mt-1 space-y-0.5 text-muted">
-          {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org.id, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
+          {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
         </ul>
       </> : <span className="text-muted">{tx("No consignment refused by you in the last 12 months.", "لم ترفضوا أي شحنة له خلال آخر 12 شهراً.")}</span>}
     </div>

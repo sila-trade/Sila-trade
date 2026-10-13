@@ -1,4 +1,4 @@
-import { forAgency } from "./agency";
+import { bodyOf, forAgency } from "./agency";
 import { fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "./engine";
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
@@ -77,7 +77,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
   // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
-  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === d.issuer && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
+  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === bodyOf(st.orgs[d.issuer ?? ""]) && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
   // the shipping agent's arrival notice and delivery order are addressed to the importer and the broker clearing the
   // goods, who pays the charges and collects the order: the broker has them as the agent sends them
   if (d.type === "DO" && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;

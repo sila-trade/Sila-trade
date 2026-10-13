@@ -38,7 +38,8 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): 
  * The approvals an agency gives on the declaration itself (research/20): MicroClear routes a declaration to the
  * agencies once the broker files it, and the agency checks, samples or tests the goods before it releases them. So
  * PAFN's food release and PAI's conformity clearance come before customs releases the goods, not before the
- * declaration; every other document on the checklist comes before the declaration. By the agency that gives it.
+ * declaration; every other document on the checklist comes before the declaration. By the legal body that gives it
+ * (law.ts), whichever company on Sila stands for that body.
  */
 export const RELEASED_BY: Partial<Record<DocType, string>> = { FOOD: "pafn", COC: "pai" };
 /** The step an item holds up: the declaration, or (an agency's release) customs' release of the goods. */

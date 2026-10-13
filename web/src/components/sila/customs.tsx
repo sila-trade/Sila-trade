@@ -106,7 +106,7 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
 export function agencyNotes(st: State, s: Shipment): Bi[] {
   return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
     const side = s.agencies?.[o.id];
-    const what = side?.outcome ? outcomeName(o.id, side.outcome.kind) : side?.plan ? pathName(o.id, side.plan.path) : { en: "not planned yet", ar: "لم يُخطط بعد" };
+    const what = side?.outcome ? outcomeName(o, side.outcome.kind) : side?.plan ? pathName(o, side.plan.path) : { en: "not planned yet", ar: "لم يُخطط بعد" };
     const first = (x: string) => x.split(/[;:]/)[0];
     const name = govName(o);
     return { en: `${name.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${name.ar}: ${first(what.ar)}` };

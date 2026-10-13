@@ -171,7 +171,7 @@ export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: strin
   // an agency decides on the broker's declaration, in its own system: not before the declaration is made
   if (!isDeclared(s)) out.push(flag("not_declared", "The broker hasn't declared the goods yet: the agency decides on the declaration", "لم يقدّم المخلّص البيان بعد: تبتّ الجهة في البيان"));
   const o = s.agencies?.[org]?.outcome;
-  if (o && o.kind !== "retest") out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(org, o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(org, o.kind).ar} (المرجع ${o.ref})`));
+  if (o && o.kind !== "retest") out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة"));
   return out;
 }

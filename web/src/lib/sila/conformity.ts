@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
-import { agencyLines, kucasClass, lineRisk, measuresFor } from "./agency";
+import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
 import { type Cite, cite, citeText, INSTRUMENT } from "./law";
 import { GMARK_LIST2 } from "./catalog";
 import { docOf } from "./engine";
@@ -288,7 +288,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const tir = docOf(st, s, "KTIR");
   const all = groupsOn(o.id, agencyLines(st, s, o));
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
-  const consignment = o.id !== "pai" || !all.length ? undefined : tir
+  const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
     : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b("Without it, PAI inspects at the port", "ومن دونه تفحص هيئة الصناعة في المنفذ") } };
@@ -335,7 +335,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     }
     const coa = docOf(st, s, "COA");
     if (coa) onFile.push({ doc: "COA", what: b(`Lab analysis ${coa.number}`, `شهادة التحليل ${coa.number}`) });
-    const risks = lines.map((l) => lineRisk(st, s, l));
+    const risks = lines.map((l) => lineRisk(st, s, l, o));
     const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks.find((r) => r.risk === "low") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
     // as the plan's rules read (agency.ts PLAN_RULES): a measure or high risk has the food sampled and held (Art. 6, 34,

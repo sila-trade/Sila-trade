@@ -28,7 +28,7 @@ import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { isOpenForAgency, releaseOf } from "./sila/agency";
-import { agencyFiles, MEASURES } from "@/lib/sila/agency";
+import { agencyFiles, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
@@ -96,7 +96,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       { href: "/agency", label: b("Before arrival", "قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForAgency(s, me.org.id) && !releaseOf(s, me.org) && (!s.agencies?.[me.org.id]?.checked || !s.agencies?.[me.org.id]?.plan)).length },
       { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
-      { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => MEASURES.includes(me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
+      { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
       { href: "/agency/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },
   ],
@@ -296,7 +296,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const sub = me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"))
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
-    : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "Kuwait Conformity Assessment Scheme (KUCAS)", me.org.id === "pafn" ? "إفراج الأغذية" : "نظام الكويت لتقييم المطابقة (KUCAS)")
+    : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)
     // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
     : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
     : b("Platform operator", "مشغّل المنصة");
