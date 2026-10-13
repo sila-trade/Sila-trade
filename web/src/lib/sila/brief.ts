@@ -19,7 +19,7 @@ export const PROBLEMS = {
   hs: b("HS code not in Kuwait's tariff, or goods prohibited", "رمز غير موجود في التعرفة الكويتية أو بضاعة ممنوعة"),
   math: b("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
   consignee: b("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"),
-  duplicate: b("Invoice reused on another file", "فاتورة مكررة في ملف آخر"),
+  duplicate: b("Documents reused from another file", "مستندات مكررة من ملف آخر"),
   declared: b("Documents differ from what the file declares", "مستندات تخالف ما يصرّح به الملف"),
   origin: b("Origin disagrees, or a duty-free origin isn't backed", "منشأ غير متطابق أو منشأ معفى غير مُثبت"),
   export: b("Invoice under the export declaration", "فاتورة دون بيان التصدير"),

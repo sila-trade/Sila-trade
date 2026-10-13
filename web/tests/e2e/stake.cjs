@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   let t = await text();
   // the desk leads each row with its first signal: the desks' duty-free claim with its stake, the tiles with the reused invoice
   ok(/SF-26-0418[\s\S]*Duty at stake: about KWD 1,087/.test(t), "look closely: the unbacked duty-free claim, with the duty at stake, on its row");
-  ok(/SF-26-0416[\s\S]*Invoice CL-2026-0871 is also on file SF-26-0353/.test(t), "look closely: the tiles lead with the reused invoice; the stake opens on the file");
+  ok(/SF-26-0416[\s\S]*Invoice CL-2026-0871 and packing list CL-2026-0871 are also on file SF-26-0353/.test(t), "look closely: the tiles lead with the reused papers; the stake opens on the file");
   await p.goto(B + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(1000);
   t = await text();
   ok(/Duty at stake: about KWD 277/.test(t), "tiles: the stake on the signals card, from the export declaration");

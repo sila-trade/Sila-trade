@@ -45,7 +45,7 @@ fs.mkdirSync("cust", { recursive: true });
   // 2. the pack: signals, and the declaration from what the broker recorded
   await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
   const sigCard = p.locator("main").getByRole("heading", { name: "Signals" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
-  ok(await sigCard.getByText(/Invoice CL-2026-0871 is also on file SF-26-0353/).isVisible() && await sigCard.getByText("Look closely", { exact: true }).first().isVisible(), "signals: the reused invoice, look closely");
+  ok(await sigCard.getByText(/Invoice CL-2026-0871 and packing list CL-2026-0871 are also on file SF-26-0353/).isVisible() && await sigCard.getByText("Look closely", { exact: true }).first().isVisible(), "signals: the reused papers, look closely");
   // PAI gives the certificate on the filed declaration, after arrival: not a missing document before it
   ok(!(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet/).count()), "signals: no 'not in yet' for the certificate PAI gives after the declaration");
   let s = await st();

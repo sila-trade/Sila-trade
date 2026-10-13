@@ -7,7 +7,7 @@ import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSqua
 import { fmtDate, fmtNum } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { CHECK_STATE, DOC, STAGE } from "@/lib/sila/catalog";
-import { docOf, stage } from "@/lib/sila/engine";
+import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -25,7 +25,7 @@ const RULE: Record<string, Bi> = {
   hs: b("A 12-digit line of Kuwait's tariff on every invoice line, for goods that are not prohibited.", "بند من 12 رقماً في التعرفة الكويتية لكل بند في الفاتورة، لبضائع غير ممنوعة."),
   math: b("Quantity × unit price on every line, and the lines add up to the total.", "الكمية × سعر الوحدة في كل بند، ومجموع البنود يساوي الإجمالي."),
   consignee: b("The consignee holds a Kuwaiti import licence valid on arrival.", "المرسل إليه يحمل رخصة استيراد كويتية سارية عند الوصول."),
-  duplicate: b("One invoice per shipment.", "فاتورة واحدة لكل شحنة."),
+  duplicate: b("Each consignment's own invoice, packing list, transport document and certificates, on no other file.", "لكل شحنة فاتورتها وقائمة تعبئتها ومستند نقلها وشهاداتها، ولا تُستخدم في ملف آخر."),
   issuer: b("Every sender verified, every document unchanged since it was signed.", "كل مرسل موثّق، وكل مستند لم يتغير منذ توقيعه."),
 };
 
@@ -98,13 +98,13 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
   );
 }
 
-/** Under a failed or flagged check: the rule, the evidence (for a reused invoice, the two files), where it stands, and what to do. */
+/** Under a failed or flagged check: the rule, the evidence (for reused papers, the two files), where it stands, and what to do. */
 function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }) {
   const { L } = useT();
   const tx = useTx();
   // who has to act: the checklist items this check sent back
-  const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && i.reason?.en === c.detail.en).map((i) => i.owner))];
-  const other = c.key === "duplicate" ? otherFile(st, s) : undefined;
+  const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
+  const other = c.key === "duplicate" ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   return (
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
@@ -137,13 +137,6 @@ function Fact({ k, children }: { k: React.ReactNode; children: React.ReactNode }
   );
 }
 
-/** The earlier file that carries the same invoice number. */
-function otherFile(st: State, s: Shipment) {
-  const inv = docOf(st, s, "INV");
-  if (!inv) return undefined;
-  return st.shipments.find((o) => o.id !== s.id && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
-}
-
 /** Where the viewer could open a file, if they may see it at all (need to know: a party to it, or customs once it's sent in). */
 function hrefFor(o: Shipment, me?: Me) {
   if (!me) return undefined;
@@ -153,7 +146,7 @@ function hrefFor(o: Shipment, me?: Me) {
   return undefined;
 }
 
-/** The other file that carries the same invoice, side by side with this one. */
+/** The earlier file that carries the same papers, side by side with this one. */
 function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();

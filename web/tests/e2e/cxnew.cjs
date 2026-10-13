@@ -68,7 +68,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // the checks panel: rule, evidence, status and an action, no explainer paragraphs
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#checks");
   const ck = await p.locator("main").innerText();
-  ok(/Invoice CL-2026-0871 is also on file SF-26-0353/.test(ck) && /Rule\s*One invoice per shipment\./.test(ck) && /Status\s*Returned for correction to/.test(ck) && /Ask the broker/.test(ck), "reused invoice: finding, rule, status, Ask the broker");
+  ok(/Invoice CL-2026-0871 and packing list CL-2026-0871 are also on file SF-26-0353/.test(ck) && /Rule\s*Each consignment's own invoice, packing list, transport document and certificates, on no other file\./.test(ck) && /Status\s*Returned for correction to/.test(ck) && /Ask the broker/.test(ck), "reused papers: finding, rule, status, Ask the broker");
   ok(!/What Sila compared|Why it matters|What happens next/.test(ck), "no explainer paragraphs under the check");
   await p.getByRole("link", { name: "Ask the broker" }).first().click(); await p.waitForTimeout(500);
   ok((await sel()) === "Questions", "Ask the broker opens the Questions tab");

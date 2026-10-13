@@ -441,7 +441,8 @@ export type ChecklistItem = {
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";
-export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[] };
+/** `why`: a failed check's reason for each document it sends back, where each has its own (document id → reason). */
+export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[]; why?: Record<string, Bi> };
 
 export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
 export type Declaration = {

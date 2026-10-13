@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, DOC_GROUPS, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
@@ -513,17 +513,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [tr.id] });
     }
   }
-  // 5. the invoice number has not appeared on another file (only a number that is there can be compared)
-  if (!inv?.number) checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
-  else {
-    // the same supplier's invoice on an earlier file: another supplier's invoice that happens to carry the same number is
-    // no duplicate, and another importer's file is named without its number
-    const other = st.shipments.find((o) => o.id !== s.id && o.exporter === s.exporter && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
-    checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
-      detail: !other ? b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`)
-        : other.importer === s.importer ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`)
-          : b(`Invoice ${inv.number} from the same supplier is also on another importer's file`, `الفاتورة ${inv.number} من المورد نفسه موجودة أيضاً في ملف مستورد آخر`), docs: [inv.id] });
-  }
+  // 5. no paper issued for one consignment is on another file
+  checks.push(reuseCheck(st, s));
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
   //    gave estimates when opening the file)
@@ -637,6 +628,69 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
   if (f.place && i.place && s.termsFrom !== "invoice" && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: b(`The invoice names ${inv.incoterm?.trim()}; the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
   return { key: "terms", label, state: "pass", docs: [inv.id], detail: b(`${s.incoterm} on the file and the invoice`, `${s.incoterm} في الملف والفاتورة`) };
+}
+
+/**
+ * The papers issued for one consignment, each with a number of its own: the seller's invoice, packing list and weight
+ * certificate, the document of carriage, the delivery order, the certificate of origin, the certificates that cover the
+ * consignment's goods, the insurance certificate and the export declaration. The same number on another file is the
+ * same paper used twice. Papers that outlast a shipment are not among them: licences and company papers, an open
+ * policy, a product's own certificate, the contract, the pro-forma, a credit (which may allow partial shipments).
+ */
+export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", ...DOC_GROUPS.coversGoods, "INSCERT", "EXPORTDECL"];
+const sameKind = (x: DocType, y: DocType) => x === y || (CARRIAGE_TYPES.includes(x) && CARRIAGE_TYPES.includes(y));
+const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
+/**
+ * Each paper on the file issued for one consignment that an earlier live file already carries: the same kind and number,
+ * from the same supplier, or from the same issuer where both name it (a chamber's certificate, a carrier's bill). Another
+ * supplier's invoice that happens to carry the same number is no duplicate.
+ */
+export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { item: ChecklistItem; doc: Doc; other: Shipment }[] {
+  const out: { item: ChecklistItem; doc: Doc; other: Shipment }[] = [];
+  for (const item of s.checklist) {
+    const doc = item.doc ? st.docs[item.doc] : undefined;
+    if (!doc || !ONCE.includes(item.type) || !refOf(doc.number)) continue;
+    const body = refOf(doc.issuingBody?.en);
+    const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.checklist.some((i) => {
+      const d = i.doc ? st.docs[i.doc] : undefined;
+      if (!d || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
+      return o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body);
+    }));
+    if (other) out.push({ item, doc, other });
+  }
+  return out;
+}
+/** A paper by the name its row has ("Sea waybill" for a waybill on the bill of lading's row), and its number. */
+const paperNamed = (item: ChecklistItem, doc: Doc, first: boolean): Bi => {
+  const n = item.type === "INV" ? DOC.INV.short : item.label ?? DOC[item.type].name;
+  return b(`${first ? n.en : lowerFirst(n.en)} ${doc.number}`, `${n.ar} ${doc.number}`);
+};
+const listOf = (xs: Bi[]): Bi => ({
+  en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
+  ar: xs.map((x) => x.ar).join("، و"),
+});
+/** Where else a paper is: the file by its number when it is the same importer's; another importer's file is not named. */
+const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => other.importer === s.importer
+  ? b(`${what.en} ${many ? "are" : "is"} also on file ${other.id}`, `يحمل الملف ${other.id} أيضاً ${what.ar}`)
+  : b(`${what.en} ${many ? "are" : "is"} also on another importer's file`, `يحمل ملف مستورد آخر أيضاً ${what.ar}`);
+
+function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
+  const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
+  const mine = s.checklist.filter((i) => i.doc && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
+  if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
+  const found = reusedOn(st, s);
+  if (!found.length) {
+    return { key: "duplicate", label, state: "pass", docs: mine.map((d) => d.id),
+      detail: mine.length === 1 ? b(`${mine[0].number} appears only on this file`, `${mine[0].number} لا يظهر إلا في هذا الملف`)
+        : b(`None of the ${mine.length} documents is on another file`, `لا يظهر أيٌّ من المستندات (${mine.length}) في ملف آخر`) };
+  }
+  // each paper's row says only its own; the check says them all, by the file they are on
+  const why: Record<string, Bi> = {};
+  for (const f of found) why[f.doc.id] = onOther(s, f.other, paperNamed(f.item, f.doc, true), false);
+  const groups = [...new Set(found.map((f) => f.other.id))].map((id) => found.filter((f) => f.other.id === id));
+  const parts = groups.map((g) => onOther(s, g[0].other, listOf(g.map((f, i) => paperNamed(f.item, f.doc, i === 0))), g.length > 1));
+  return { key: "duplicate", label, state: "fail", docs: found.map((f) => f.doc.id), why,
+    detail: b(parts.map((x) => x.en).join("; "), parts.map((x) => x.ar).join("؛ ")) };
 }
 
 function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
@@ -886,7 +940,9 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
 /** Which checklist item a failed check sends back for correction. */
 function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
-  if (c.key === "hs" || c.key === "math" || c.key === "duplicate" || c.key === "terms") return ["INV"];
+  if (c.key === "hs" || c.key === "math" || c.key === "terms") return ["INV"];
+  // each paper used on another file, back to whoever sent it
+  if (c.key === "duplicate") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
@@ -910,7 +966,9 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   s.checks = runChecks(st, s);
   if (isDeclared(s)) return; // the file's history stays as it was
   const reasons = new Map<DocType, Bi>();
-  for (const c of s.checks) for (const t of blame(st, s, c)) if (!reasons.has(t)) reasons.set(t, c.detail);
+  // a check that sends several documents back gives each its own reason where it has one
+  const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => st.docs[d]?.type === t); return (id && c.why?.[id]) || c.detail; };
+  for (const c of s.checks) for (const t of blame(st, s, c)) if (!reasons.has(t)) reasons.set(t, whyOf(c, t));
   for (const it of s.checklist) {
     if (!it.doc) continue;
     if (it.state === "in_review") continue;

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
-import { runChecks } from "@core/engine";
+import { recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -173,6 +173,42 @@ describe("the checks on a file's documents", () => {
     expect(check("duplicate").state).toBe("pass");
     // another supplier's invoice that happens to carry the same number is no duplicate
     later.exporter = "mumbai";
+    expect(dup().state).toBe("pass");
+  });
+
+  it("duplicate: every paper issued for one consignment, not only the invoice; each goes back with its own reason", () => {
+    send("INV", INV); send("PL", PL); send("COO", COO);
+    expect(check("duplicate").detail.en).toBe("None of the 3 documents is on another file");
+    // a later file carrying the same papers
+    const later = structuredClone(file());
+    Object.assign(later, { id: "SF-26-9998", createdAt: new Date(Date.parse(file().createdAt) + 864e5).toISOString() });
+    st.shipments.push(later);
+    const dup = () => runChecks(st, later).find((c) => c.key === "duplicate")!;
+    const c = dup();
+    expect(c.state).toBe("fail");
+    for (const x of ["Invoice NB-INV-26-0091", "packing list NB-PL-26-0091", "certificate of origin CCPIT-NB-26-44120"]) expect(c.detail.en).toContain(x);
+    expect(c.detail.en).toMatch(new RegExp(`are also on file ${FILE}$`));
+    expect(c.detail.ar).toMatch(new RegExp(`^يحمل الملف ${FILE} أيضاً `));
+    // each row is sent back with its own paper, not the whole list
+    later.checks = c ? [c] : [];
+    recheck(st, later);
+    const row = (t: string) => later.checklist.find((i) => i.type === t)!;
+    expect(row("PL")).toMatchObject({ state: "needs_correction", reason: { en: `Packing list NB-PL-26-0091 is also on file ${FILE}` } });
+    expect(row("COO").reason?.en).toBe(`Certificate of origin CCPIT-NB-26-44120 is also on file ${FILE}`);
+    expect(row("INV").reason?.en).toBe(`Invoice NB-INV-26-0091 is also on file ${FILE}`);
+    // another supplier's file: its own invoice and packing list may carry the same numbers, but a certificate from the same
+    // chamber with the same number is the same certificate
+    later.exporter = "mumbai";
+    expect(dup().docs.map((id) => st.docs[id].type)).toEqual(["COO"]);
+    // another chamber's certificate that happens to carry the same number is not
+    const coo = later.checklist.find((i) => i.type === "COO")!;
+    const other = { ...copy(st.docs[coo.doc!]), id: "DOC-OTHER-CHAMBER", issuingBody: { en: "CCPIT Shanghai", ar: "CCPIT Shanghai" } };
+    st.docs[other.id] = other; coo.doc = other.id;
+    expect(dup().state).toBe("pass");
+    // papers on a cancelled file were never used
+    later.exporter = file().exporter;
+    expect(dup().state).toBe("fail");
+    file().cancelled = { at: AT, by: "p-fatima", reason: { en: "Opened twice", ar: "فُتح مرتين" } };
     expect(dup().state).toBe("pass");
   });
 
