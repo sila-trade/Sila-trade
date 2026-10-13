@@ -20,9 +20,9 @@ import { canDate, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
+import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -32,7 +32,7 @@ import { answerBl, askLine, claimAccount, nameForwarder, openedLink, updateDates
 import { TitlePass } from "@/components/sila/title-pass";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
-import { CreditRequest } from "@/components/sila/credit-request";
+import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { actName, creditConfirmed, creditOf, examineBy, nextActs } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
@@ -102,12 +102,26 @@ function Inner() {
   const dueBy = due && s.payment === "lc" ? examineBy(due) : undefined;
   const ref = bank ? creditOf(st, s)?.ref : undefined;
   const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  // the importer's own bank on a credit: the credit asked of it (to issue), or issued; and what it asked the importer for
+  // that isn't in yet
+  const credit = bank && s.payment === "lc" && s.bank === org.id ? s.checklist.find((i) => i.type === "LC" && i.owner === org.id) : undefined;
+  const pf = credit ? docOf(st, s, "PROFORMA") : undefined;
+  const asksOut = bank ? s.checklist.filter((i) => i.askedBy === org.id && isOpen(i)) : [];
+  const waitingFor = asksOut.length ? tx(` Waiting for ${buyer}: ${asksOut.map((i) => lowerFirst(DOC[i.type].name.en)).join(", ")}.`, ` بانتظار ${buyer}: ${asksOut.map((i) => DOC[i.type].name.ar).join("، ")}.`) : "";
+  const issued = credit?.doc ? st.docs[credit.doc] : undefined;
   const bankLead = !bank ? "" : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
     : org.id === s.sellerBank && org.id !== s.bank
     ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
-    : s.payment === "lc" ? tx(`${buyer}'s letter of credit${ref ? ` ${ref}` : ""}.`, `الاعتماد المستندي لـ${buyer}${ref ? ` ${ref}` : ""}.`)
-    : s.payment === "cad" ? tx(`${buyer}'s documentary collection.`, `التحصيل المستندي لـ${buyer}.`) : "";
+    // asked to issue: by whom, when, for how much and for whom; then what is still out, or the choice before it
+    : credit && isOpen(credit) ? `${tx(`${buyer} asked you${space ? ` on ${fmtDate(space.at, "en")}` : ""} to issue a letter of credit${pf?.total !== undefined ? ` for ${pf.currency ?? s.currency} ${fmtNum(pf.total, "en")}` : ""} in favour of ${seller}.`,
+        `طلبت ${buyer}${space ? ` في ${fmtDate(space.at, "ar")}` : ""} أن تُصدروا اعتماداً مستندياً${pf?.total !== undefined ? ` بمبلغ ${pf.currency ?? s.currency} ${fmtNum(pf.total, "ar")}` : ""} لصالح ${seller}.`)}${waitingFor || tx(" Issue it here, or ask for documents first.", " أصدروه هنا، أو اطلبوا مستندات أولاً.")}`
+    : credit ? `${tx(`You issued ${ref ?? "the credit"}${issued ? ` on ${fmtDate(issued.at, "en")}` : ""}. ${seller}'s documents under it come here when presented.`, `أصدرتم ${ref ?? "الاعتماد"}${issued ? ` في ${fmtDate(issued.at, "ar")}` : ""}. وتصل مستندات ${seller} بموجبه إلى هنا عند تقديمها.`)}${waitingFor}`
+    : s.payment === "cad" ? tx(`${seller}'s documents for collection come here when presented.`, `تصل مستندات ${seller} للتحصيل إلى هنا عند تقديمها.`) : "";
+  // the bank's page is named for the customer and what it runs for it
+  const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${buyer}'s letter of credit`, `الاعتماد المستندي لـ${buyer}`)
+    : org.id === s.bank && s.payment === "cad" ? tx(`${buyer}'s documentary collection`, `التحصيل المستندي لـ${buyer}`)
+    : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`);
   // a bank the goods are consigned to still releases them after its space closed
   // and a bank holding the file's eBL still passes it on
   const holdsEbl = docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === org.id);
@@ -169,7 +183,7 @@ function Inner() {
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {bank ? <>{bankLead}{space?.until && !bankRole(s, org.id) ? ` ${tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}` : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? (!left ? tx(`The delivery order is in the file. ${L(st.orgs[s.importer].short)} and its broker take it from here.`, `إذن التسليم في الملف. وتتابع ${L(st.orgs[s.importer].short)} ومخلّصها من هنا.`)
@@ -227,7 +241,7 @@ function Inner() {
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
       {presentFirst && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={tx("Asked of you", "المطلوب منكم")} sub={left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -246,6 +260,8 @@ function Inner() {
                       : tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`))
                     // one the letter of credit calls for: presented to the bank, by the last day to present
                     : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
+                    // asked of a bank: when, not the importer's own milestone
+                    : bank && space && isOpen(it) ? tx(`Asked ${fmtDate(space.at, "en")}`, `طُلب ${fmtDate(space.at, "ar")}`)
                     : oneDue && it.dueAt === oneDue ? null
                     : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
@@ -291,8 +307,8 @@ function Inner() {
       </Card>}
 
 
-      {/* the credit asked for, as the file states it, and what the bank asked the importer for */}
-      {bank && <CreditRequest s={s} me={me} />}
+      {/* the credit asked for, as the file states it, until it is in */}
+      {bank && <CreditTerms s={s} me={me} />}
 
       {/* the dates it books, below what it is asked for: the upload comes first */}
       {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
@@ -426,7 +442,11 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The documents on the file someone else sent that the importer released to this party (docs/adr/0014). */
+/**
+ * The documents on the file others sent this party (docs/adr/0014), one card per sender: whoever sent it here (the
+ * release that carried it), else whoever uploaded it. A bank also sees, under the importer, what it asked the importer
+ * for: what is still out first.
+ */
 function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -437,28 +457,55 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id) && !d.ebl);
   // each document at its latest version released to this party: one replaced since isn't listed
   const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
-  if (!docs.length) return null;
+  // who sent it here, and when
+  const sent = (d: Doc) => {
+    const r = (s.releases ?? []).filter((x) => x.to.includes(me.org.id) && x.docs.includes(d.id)).sort((a, b) => a.at.localeCompare(b.at))[0];
+    return r ? { org: r.org, at: r.at } : { org: d.submittedBy, at: d.at };
+  };
+  const asks = me.org.kind === "bank" ? s.checklist.filter((i) => i.askedBy === me.org.id && isOpen(i)) : [];
+  const senders = [...new Set([...(asks.length ? [s.importer] : []), ...docs.map((d) => sent(d).org)])].filter((o) => me.st.orgs[o]);
+  if (!senders.length) return null;
+  const name = (o: string) => L(me.st.orgs[o]?.short ?? { en: "", ar: "" });
   return (
-    <Card className="mt-6">
-      {/* each row names its sender: the importer, the carrier that issued a bill to the shipper, a bank */}
-      <CardHeader title={tx("Sent to you", "أُرسلت إليكم")} count={docs.length} />
-      <ul className="divide-y divide-line">
-        {docs.map((d) => (
-          <li key={d.id}>
-            <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
-                {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
-                {d.type === "LC" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
-              </span>
-              <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <>
+      {senders.map((o) => {
+        const mine = docs.filter((d) => sent(d).org === o);
+        const out = o === s.importer ? asks : [];
+        return (
+          <Card key={o} className="mt-6">
+            <CardHeader title={tx(`From ${name(o)}`, `من ${name(o)}`)} count={mine.length || undefined} />
+            <ul className="divide-y divide-line">
+              {/* asked of the importer and not in yet */}
+              {out.map((i) => (
+                <li key={i.key} className="px-5 py-3">
+                  <span className="block truncate text-[13px] font-medium">{L(DOC[i.type].name)}</span>
+                  <span className="block truncate text-[12px] text-muted">{i.askedAt ? tx(`You asked ${fmtDate(i.askedAt, "en")}`, `طلبتموه ${fmtDate(i.askedAt, "ar")}`) : tx("You asked for it", "طلبتموه")}</span>
+                </li>
+              ))}
+              {mine.map((d) => {
+                const at = sent(d).at;
+                // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
+                const by = d.issuer && d.issuer !== o && me.st.orgs[d.issuer] ? name(d.issuer) : undefined;
+                return (
+                  <li key={d.id}>
+                    <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرتها ${by} · `) : ""}{fmtDate(at, lang)}</span>
+                        {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
+                        {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
+                      </span>
+                      <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        );
+      })}
       <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
-    </Card>
+    </>
   );
 }
 

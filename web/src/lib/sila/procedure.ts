@@ -9,7 +9,7 @@ import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
-import { TRANSPORT_ITEMS } from "./catalog";
+import { DOC, TRANSPORT_ITEMS } from "./catalog";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -73,6 +73,12 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه"));
+  // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
+  if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
+    const asked = s.checklist.filter((x) => x.askedBy === a.org && isOpen(x));
+    if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(DOC[x.type].name.en)}`).join(", ")}: not in yet`,
+      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => DOC[x.type].name.ar).join("، ")}: لم تصل بعد`));
+  }
   const pre = waitsFor(it, s);
   if (pre) out.push(flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   // the delivery order is the shipping agent's to give, against its charges and the bill as it decides; Sila holds it
@@ -96,6 +102,8 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
     // holds it up, nor a bank's refusal of a document in the seller's presentation (the sale's matter, not customs')
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
+    // what the importer's bank asked the importer for is between them: the broker doesn't see it
+    if (it.askedBy) continue;
     if (it.bankReturn && it.state === "needs_correction") continue;
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)

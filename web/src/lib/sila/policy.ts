@@ -210,7 +210,7 @@ export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
  * through, by its own people, while its role on the file runs (it decides what it needs before it issues or acts).
  */
 export const canAskImporter = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && s.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
+  bankingLive(s) && s.payment === "lc" && s.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");

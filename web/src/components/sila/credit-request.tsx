@@ -3,84 +3,128 @@ import { useState } from "react";
 import { CircleCheck, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { BANK_ASKS, creditDetails } from "@/lib/sila/credit";
+import { bankAsks, creditDetails, sellerInsures } from "@/lib/sila/credit";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canAskImporter } from "@/lib/sila/policy";
 import { askImporter } from "@/lib/sila/store";
+import { seesDoc } from "@/lib/sila/view";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Modal } from "../ui";
 import { useTx } from "./bits";
 
+const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined);
+
 /**
- * The credit asked for, as the file states it (what the applicant writes on its bank's form, and the bank keys in), and
- * what the bank asked the importer for: the bank asks from its link, the importer's uploads come to it. Before the
- * credit is in; under a collection, only the bank's asks.
+ * The credit the importer asks its bank for, as the file states it: what the applicant writes on its bank's form and
+ * the bank keys in. Until the credit is in.
  */
-export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
+export function CreditTerms({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const lc = s.checklist.find((i) => i.type === "LC");
+  if (s.payment !== "lc" || !lc || !isOpen(lc)) return null;
+  const rows = creditDetails(me.st, s);
+  if (!rows.length) return null;
+  const bank = me.org.kind === "bank";
+  const imp = L(shortOf(me, s.importer) ?? { en: "the importer", ar: "المستورد" });
+  return (
+    <Card className="mt-6">
+      <CardHeader title={bank ? tx(`The credit ${imp} asks for`, `الاعتماد الذي تطلبه ${imp}`) : tx("The credit you ask for", "الاعتماد الذي تطلبونه")}
+        sub={bank ? tx("As the file states it, for your application.", "كما يذكره الملف، لطلب الاعتماد.") : tx("As the file states it, for your bank's application form.", "كما يذكره الملف، لنموذج طلب الاعتماد لدى بنككم.")} />
+      <dl className="divide-y divide-line">
+        {rows.map((r, i) => (
+          <div key={i} className="grid gap-x-4 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[170px_1fr]">
+            <dt className="text-[12.5px] text-muted">{L(r.k)}</dt>
+            <dd className="text-[13.5px]">{L(r.v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+/**
+ * The bank asks the importer for documents: only what fits the file (insurance where the buyer insures, the deal's own
+ * papers), each with why; what the importer already sent, and who insures otherwise, said above the list.
+ */
+export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<DocType[]>([]);
-  const bank = me.org.kind === "bank";
-  const lc = s.checklist.find((i) => i.type === "LC");
-  const before = s.payment === "lc" && !!lc && isOpen(lc);
-  const rows = before ? creditDetails(me.st, s) : [];
-  const asked = s.checklist.filter((i) => !!i.askedBy && (bank ? i.askedBy === me.org.id : true));
-  const canAsk = bank && canAskImporter(me.st, s, me.actor);
-  const left = BANK_ASKS.filter((t) => !asked.some((i) => i.type === t && isOpen(i)));
-  if (!rows.length && !canAsk && !asked.length) return null;
-  const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
+  if (!canAskImporter(me.st, s, me.actor)) return null;
+  // already with the bank: asked and open, or a document of that kind it holds
+  const holds = (t: DocType) => s.checklist.some((i) => i.askedBy === me.org.id && i.type === t && isOpen(i))
+    || s.docs.some((id) => me.st.docs[id]?.type === t && seesDoc(me.st, s, me.org.id, id));
+  const left = bankAsks(me.st, s).filter((x) => !holds(x.type));
+  if (!left.length) return null;
+  const imp = L(shortOf(me, s.importer) ?? { en: "the importer", ar: "المستورد" });
+  // what the importer sent this bank so far, by kind
+  const sent = [...new Set((s.releases ?? []).filter((r) => r.org === s.importer && r.to.includes(me.org.id)).flatMap((r) => r.docs)
+    .map((id) => me.st.docs[id]?.type).filter((t): t is DocType => !!t))];
+  const note = sellerInsures(me.st, s);
   const ask = () => { askImporter(me.actor, s.id, pick); setPick([]); setOpen(false); };
   return (
-    <Card className="mt-6">
-      <CardHeader title={rows.length ? tx("The credit asked for", "الاعتماد المطلوب") : tx(`Documents from ${imp}`, `مستندات من ${imp}`)}
-        sub={rows.length ? (bank ? tx("As the file states it, for your application.", "كما يذكره الملف، لطلب الاعتماد.") : tx("As the file states it, for your bank's application form.", "كما يذكره الملف، لنموذج طلب الاعتماد لدى بنكك.")) : undefined}
-        action={canAsk && left.length > 0 ? <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx(`Ask ${imp} for documents`, `اطلب مستندات من ${imp}`)}</button> : undefined} />
-      {rows.length > 0 && (
-        <dl className="divide-y divide-line">
-          {rows.map((r, i) => (
-            <div key={i} className="grid gap-x-4 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[170px_1fr]">
-              <dt className="text-[12.5px] text-muted">{L(r.k)}</dt>
-              <dd className="text-[13.5px]">{L(r.v)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {asked.length > 0 && (
-        <ul className="divide-y divide-line border-t border-line">
-          {asked.map((i) => {
-            const d = i.doc ? me.st.docs[i.doc] : undefined;
-            return (
-              <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
-                <span className="min-w-0">
-                  <span className="block font-medium">{L(DOC[i.type].name)}</span>
-                  <span className="block text-[12px] text-muted">{bank
-                    ? (isOpen(i) ? tx(`Asked of ${imp}`, `مطلوب من ${imp}`) : tx(`Sent ${d ? fmtDate(d.at, "en") : ""}${d?.number ? ` · ${d.number}` : ""}`, `أُرسل ${d ? fmtDate(d.at, "ar") : ""}${d?.number ? ` · ${d.number}` : ""}`))
-                    : tx(`Asked by ${L(me.st.orgs[i.askedBy!]?.short ?? { en: "your bank", ar: "بنكك" })}`, `بطلب من ${L(me.st.orgs[i.askedBy!]?.short ?? { en: "", ar: "بنكك" })}`)}</span>
-                </span>
-                {!isOpen(i) && <CircleCheck className="size-5 shrink-0 text-ok" />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <Modal open={open} onClose={() => setOpen(false)} title={tx(`Ask ${imp} for documents`, `اطلب مستندات من ${imp}`)}
+    <>
+      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Ask for documents", "اطلبوا مستندات")}</button>
+      <Modal open={open} onClose={() => setOpen(false)} title={tx(`Ask ${imp} for documents`, `اطلبوا مستندات من ${imp}`)}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!pick.length} onClick={ask} className={btn.primary}>{pick.length > 1 ? tx(`Ask for ${pick.length}`, `اطلب ${pick.length}`) : tx("Ask", "اطلب")}</button>
+          <button disabled={!pick.length} onClick={ask} className={btn.primary}>{pick.length > 1 ? tx(`Ask for ${pick.length}`, `اطلبوا ${pick.length}`) : tx("Ask", "اطلبوا")}</button>
         </>}>
-        <p className="mb-3 text-[13px] text-muted">{tx(`${imp} is told, and each document comes to you here as it is uploaded.`, `تُبلَّغ ${imp}، ويصلكم كل مستند هنا فور رفعه.`)}</p>
-        <div className="space-y-2">
-          {left.map((t) => (
-            <label key={t} className="flex items-center gap-2.5 text-[13.5px]">
-              <input type="checkbox" checked={pick.includes(t)} onChange={(e) => setPick(e.target.checked ? [...pick, t] : pick.filter((x) => x !== t))} />
-              <span>{L(DOC[t].name)}</span>
+        <div className="mb-4 space-y-1.5 text-[13px] text-muted">
+          {sent.length > 0 && <p>{tx(`Already with you from ${imp}: ${sent.map((t) => L(DOC[t].name)).join(", ")}.`, `لديكم من ${imp}: ${sent.map((t) => L(DOC[t].name)).join("، ")}.`)}</p>}
+          {note && <p>{L(note)}</p>}
+          <p>{tx(`${imp} is told, and each document comes to you here as it is uploaded.`, `تُبلَّغ ${imp}، ويصلكم كل مستند هنا فور رفعه.`)}</p>
+        </div>
+        <div className="space-y-3">
+          {left.map((x) => (
+            <label key={x.type} className="flex items-start gap-2.5">
+              <input type="checkbox" className="mt-1" checked={pick.includes(x.type)} onChange={(e) => setPick(e.target.checked ? [...pick, x.type] : pick.filter((t) => t !== x.type))} />
+              <span className="min-w-0">
+                <span className="block text-[13.5px] font-medium">{L(DOC[x.type].name)}</span>
+                <span className="block text-[12.5px] text-muted">{L(x.why)}</span>
+              </span>
             </label>
           ))}
         </div>
       </Modal>
-    </Card>
+    </>
+  );
+}
+
+/** The importer's side: the credit it asks for, and what its bank asked it for (each goes to the bank on upload). */
+export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const asked = s.checklist.filter((i) => !!i.askedBy).sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const bank = L(shortOf(me, s.bank) ?? { en: "your bank", ar: "بنككم" });
+  return (
+    <>
+      <CreditTerms s={s} me={me} />
+      {asked.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader title={tx(`Asked by ${bank}`, `بطلب من ${bank}`)} count={asked.filter(isOpen).length || undefined} />
+          <ul className="divide-y divide-line">
+            {asked.map((i) => {
+              const d = i.doc ? me.st.docs[i.doc] : undefined;
+              return (
+                <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
+                  <span className="min-w-0">
+                    <span className="block font-medium">{L(DOC[i.type].name)}</span>
+                    <span className="block text-[12px] text-muted">{isOpen(i) || !d
+                      ? (i.askedAt ? tx(`Asked ${fmtDate(i.askedAt, "en")}`, `طُلب ${fmtDate(i.askedAt, "ar")}`) : tx("Asked", "مطلوب"))
+                      : `${tx("Sent", "أُرسل")} ${fmtDate(d.at, lang)}${d.number ? ` · ${d.number}` : ""}`}</span>
+                  </span>
+                  {!isOpen(i) && <CircleCheck className="size-5 shrink-0 text-ok" />}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+    </>
   );
 }

@@ -1,19 +1,43 @@
 import { fmtDate, fmtNum } from "../format";
-import type { Bi } from "../i18n";
-import { COUNTRY, MODE, POSTS } from "./catalog";
-import { docOf, paperOf } from "./engine";
-import { consigneeLine } from "./guide";
-import { termsOf } from "./incoterms";
+import { type Bi, lowerFirst } from "../i18n";
+import { COUNTRY, DOC, MODE, POSTS } from "./catalog";
+import { bankDocsFor, docOf, paperOf } from "./engine";
+import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+/** A document the importer's bank may ask the importer for on this file, and why it fits the file. */
+export type BankAsk = { type: DocType; why: Bi };
+
+/** The file's delivery terms: the pro-forma invoice's, else the file's. */
+const termOf = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "PROFORMA")?.incoterm?.trim() || s.incoterm;
+
 /**
- * What the importer's bank may ask the importer for through its link, before it issues a credit or while it acts on a
- * collection: the insurance where the buyer insures, the deal's own papers, and the permits some goods need before they
- * ship. The bank decides what it needs; Sila carries the ask and the document.
+ * What the importer's bank may ask the importer for through its link while it runs the credit, as this file stands. The
+ * pro-forma invoice and the import licence already go with the request. Insurance cover only where the buyer insures:
+ * under CIF or CIP the seller insures and presents the certificate (UCP 600, Art. 28), and under the D rules the seller
+ * carries the goods' risk to the destination. Then the deal's own papers. The bank decides what it needs; Sila carries
+ * the ask and the document.
  */
-export const BANK_ASKS: DocType[] = ["INSPOL", "INSCERT", "CONTRACT", "PO", "PAAF", "MOH", "CHEM", "DUALUSE"];
+export function bankAsks(st: Pick<State, "docs" | "orgs">, s: Shipment): BankAsk[] {
+  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورّد");
+  const term = termOf(st, s), rule = incotermOf(term).rule;
+  return [
+    ...(insuranceInPrice(term) ? [] : [{ type: "INSPOL" as DocType, why: rule ? b(`${imp.en} insures the goods under ${rule}.`, `تؤمّن ${imp.ar} على البضاعة بموجب ${rule}.`) : b("The delivery terms don't say who insures the goods.", "لا تذكر شروط التسليم من يؤمّن على البضاعة.") }]),
+    { type: "CONTRACT", why: b(`${imp.en}'s contract of sale with ${exp.en}.`, `عقد البيع بين ${imp.ar} و${exp.ar}.`) },
+    { type: "PO", why: b(`${imp.en}'s order to ${exp.en}.`, `أمر الشراء من ${imp.ar} إلى ${exp.ar}.`) },
+  ];
+}
+
+/** Why the bank isn't offered the importer's insurance: the seller insures, or carries the risk, under the terms. */
+export function sellerInsures(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi | undefined {
+  const term = termOf(st, s), rule = incotermOf(term).rule, exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورّد");
+  if (!insuranceInPrice(term)) return undefined;
+  return termsOf(term)?.insures === "seller"
+    ? b(`${exp.en} insures the goods under ${rule}: its insurance certificate comes with the documents it presents.`, `يؤمّن ${exp.ar} على البضاعة بموجب ${rule}: وتأتي شهادة تأمينه مع المستندات التي يقدّمها.`)
+    : b(`${exp.en} carries the goods' risk to the destination under ${rule}.`, `يتحمّل ${exp.ar} مخاطر البضاعة حتى الوجهة بموجب ${rule}.`);
+}
 
 export type CreditRow = { k: Bi; v: Bi };
 
@@ -36,19 +60,26 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the pro-forma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
   for (const l of pf?.lines ?? []) rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en} · HS ${l.hs} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${l.origin ? ` · origin ${country(l.origin)?.en ?? l.origin}` : ""}`,
     `${l.desc.ar} · رمز ${l.hs} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${l.origin ? ` · المنشأ ${country(l.origin)?.ar ?? l.origin}` : ""}`) });
-  const term = pf?.incoterm?.trim() || s.incoterm;
+  const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   rows.push({ k: b("Shipment", "الشحن"), v: b(`${MODE[s.mode].en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}`, `${MODE[s.mode].ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}`) });
-  rows.push({ k: b("Transport document", "مستند النقل"), v: consigneeLine(st, s) });
-  // the insurance: the seller's under C-and-insurance terms (a certificate in the credit's documents), else the buyer's
-  const ins = termsOf(term)?.insures;
-  rows.push({ k: b("Insurance", "التأمين"), v: ins === "seller"
+  // the transport document the credit calls for: made out to the issuing bank, which so holds the goods until paid
+  const bank = s.bank ? st.orgs[s.bank]?.short : undefined;
+  if (bank) rows.push({ k: b("Transport document", "مستند النقل"), v: s.mode === "sea" && s.billKind !== "swb"
+    ? b(`To the order of ${bank.en}`, `لأمر ${bank.ar}`)
+    : b(`Consigned to ${bank.en}, with ${imp?.short.en ?? "the applicant"} to be notified`, `المرسل إليه ${bank.ar}، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`) });
+  // the insurance: the seller's under C-and-insurance terms (a certificate in the credit's documents), the seller's risk
+  // to the destination under the D rules, else the buyer's
+  const t = termsOf(term);
+  rows.push({ k: b("Insurance", "التأمين"), v: t?.insures === "seller"
     ? b("By the beneficiary: an insurance certificate among the documents, for at least 110% of the CIF or CIP value (UCP 600, Art. 28)", "على المستفيد: شهادة تأمين ضمن المستندات، بما لا يقل عن 110% من قيمة CIF أو CIP (المادة 28 من UCP 600)")
+    : t?.transitRisk === "seller" ? b("The beneficiary carries the risk to the destination; no insurance document", "يتحمّل المستفيد المخاطر حتى الوجهة؛ دون مستند تأمين")
     : b("By the applicant, outside the credit", "على طالب الاعتماد، خارج الاعتماد") });
-  // what the beneficiary presents: the supplier's documents on the file's list (not the pro-forma, which the credit
-  // doesn't call for)
-  const presents = s.checklist.filter((i) => [s.exporter, s.forwarder, s.line].includes(i.owner) && i.type !== "PROFORMA");
-  if (presents.length) rows.push({ k: b("Documents to present", "المستندات المطلوب تقديمها"), v: b(presents.map((i) => i.label.en).join(", "), presents.map((i) => i.label.ar).join("، ")) });
+  // what the credit usually calls for from the beneficiary, which it presents after shipment (the applicant ticks them
+  // on its bank's form): not what the bank needs from the applicant now
+  const calls = bankDocsFor(s);
+  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((t, i) => (i ? lowerFirst(DOC[t].name.en) : DOC[t].name.en)).join(", ")}`,
+    `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((t) => DOC[t].name.ar).join("، ")}`) });
   return rows.filter((r): r is CreditRow => !!r);
 }

@@ -33,9 +33,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.evaluate(() => localStorage.removeItem("sila_session"));
     await go("/request/?t=t-0415-bank");
     b = await body();
-    ok(new RegExp(t("Shared with you by Kuwait Auto Parts", "مشاركة معكم من الكويت لقطع الغيار")).test(b), `${lang} bank link: shared with it by the importer`);
+    ok(new RegExp(t("Kuwait Auto Parts's letter of credit", "الاعتماد المستندي لـالكويت لقطع الغيار")).test(b) && new RegExp(t("From Kuwait Auto Parts", "من الكويت لقطع الغيار")).test(b), `${lang} bank link: the importer's credit, and what it sent`);
     ok(new RegExp(t("Commercial invoice", "الفاتورة التجارية")).test(b) && new RegExp(t("Packing list", "قائمة التعبئة")).test(b) && !new RegExp(t("Certificate of origin", "شهادة المنشأ")).test(b), `${lang} bank link: the shared documents and no others`);
-    ok(new RegExp(t("Asked of you", "المطلوب منكم")).test(b) && new RegExp(t("Letter of credit", "الاعتماد المستندي")).test(b), `${lang} bank link: the letter of credit asked of it`);
+    ok(new RegExp(t("Asked of you by Kuwait Auto Parts", "المطلوب منكم من الكويت لقطع الغيار")).test(b) && new RegExp(t("Letter of credit", "الاعتماد المستندي")).test(b), `${lang} bank link: the letter of credit asked of it, by whom`);
     ok(!new RegExp(t("Verify your company", "وثّق شركتك")).test(b), `${lang} bank link: no account to make`);
     ok(await flat(), `${lang} bank link: no sideways scroll`);
     await p.screenshot({ path: `${OUT}/${lang}-2-bank.png`, fullPage: true });

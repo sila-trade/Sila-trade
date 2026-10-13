@@ -14,7 +14,7 @@ import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, K
 import { isGov, OPERATOR } from "./gov";
 import { reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
-import { BANK_ASKS } from "./credit";
+import { bankAsks } from "./credit";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
@@ -747,8 +747,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (forOwner) addEvent(s, doc.at, b(`${DOC[type].name.en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${DOC[type].name.ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
   else addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
-  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit"));
+  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "asks_open"));
   goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), "banks");
+  // the bank issued its credit before what it asked the importer for was in: between them
+  goneAhead(st, s, a, "credit:asks", open.filter((x) => x.code === "asks_open"), "applicant");
   recheck(st, s);
   // the credit's documents go on the seller's list, due by the last day to present
   applyCredit(st, s);
@@ -2008,16 +2010,17 @@ export function askImporter(st: State, a: Actor, shipId: string, types: DocType[
   need(canAskImporter(st, s, a), "not_the_bank", "Only the bank the credit or collection goes through asks the importer for documents here", "لا يطلب المستندات هنا إلا البنك الذي يمر عبره الاعتماد أو التحصيل");
   need(!!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   const kinds = [...new Set(types)];
-  need(kinds.length > 0 && kinds.every((t) => BANK_ASKS.includes(t)), "not_askable", "Ask for the documents on the list", "اطلب المستندات الواردة في القائمة");
+  const offered = bankAsks(st, s).map((x) => x.type);
+  need(kinds.length > 0 && kinds.every((t) => offered.includes(t)), "not_askable", "Ask for the documents on the list", "اطلب المستندات الواردة في القائمة");
   const fresh = kinds.filter((t) => !s.checklist.some((i) => i.askedBy === a.org && i.type === t && isOpen(i)));
   need(fresh.length > 0, "already_asked", "You already asked for these", "سبق أن طلبتم هذه المستندات");
   const by = orgName(st, a.org);
   for (const t of fresh) s.checklist.push({ key: `B-${uid("K")}`, type: t, label: b(`${DOC[t].name.en}, for ${by.en}`, `${DOC[t].name.ar}، لـ${by.ar}`),
-    owner: s.importer, due: "before_shipping", state: "to_submit", addedBy: "bank", askedBy: a.org });
+    owner: s.importer, due: "before_shipping", state: "to_submit", addedBy: "bank", askedBy: a.org, askedAt: now() });
   const list = { en: fresh.map((t) => `the ${lowerFirst(DOC[t].name.en)}`).join(", "), ar: fresh.map((t) => DOC[t].name.ar).join("، ") };
   addEvent(s, now(), b(`${by.en} asked ${orgName(st, s.importer).en} for ${list.en}`, `طلب ${by.ar} من ${orgName(st, s.importer).ar} ${list.ar}`), nameOf(st, a), s.payment === "lc" ? "applicant" : "banks");
   notify(st, "trade", s.importer, b(`${by.en} asks you for ${list.en} · ${s.id}`, `يطلب منكم ${by.ar} ${list.ar} · ${s.id}`),
-    s.payment === "lc" ? b("It issues the letter of credit once it has them. Upload them in the file; they go to the bank.", "يُصدر الاعتماد المستندي بعد استلامها. ارفعوها في الملف وتصل إلى البنك.") : b("Upload them in the file; they go to the bank.", "ارفعوها في الملف وتصل إلى البنك."),
+    b("Upload them in the file; Sila sends them to the bank.", "ارفعوها في الملف، وترسلها صلة إلى البنك."),
     `/trade/shipment/?id=${s.id}`, { mail: "update" });
   audit(st, a, "trade", b(`Asked ${orgName(st, s.importer).en} for ${fresh.length} document(s) on ${s.id}`, `طلب من ${orgName(st, s.importer).ar} ${fresh.length} مستند(ات) في ${s.id}`));
 }

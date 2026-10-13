@@ -142,7 +142,7 @@ let t;
   await t.shareWithBank(col, PW.colleague, fileId, { again: true, share: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
   await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
   const bkText = await main(bk);
-  ok(/Shared with you by/.test(bkText) && /BW-INV-26-0117/.test(bkText) && /OLKNB2604417/.test(bkText), "the bank sees the documents the importer shared, on its link");
+  ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bkText) && /BW-INV-26-0117/.test(bkText) && /OLKNB2604417/.test(bkText), "the bank sees the documents the importer shared, on its link");
   await bk.screenshot({ path: `${t.OUT}/everyone-5-bank.png`, fullPage: true });
 
   // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk

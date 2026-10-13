@@ -369,13 +369,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
-    // asked by the importer's bank: it issues the credit (or acts on the collection) once it has them; each goes to the
-    // bank as it is uploaded
+    // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);
       const what = asked.length > 1 ? tx(`${asked.length} documents`, arDocsOf(asked.length, true)) : lang === "en" ? `the ${lowerFirst(L(DOC[i.type].name))}` : L(DOC[i.type].name);
       return { tone: "do", title: tx(`${name(i.askedBy)} asks you for ${what}`, `يطلب منك ${name(i.askedBy)} ${what}`),
-        body: `${s.payment === "lc" ? tx("It issues the letter of credit once it has them. ", "يُصدر الاعتماد المستندي بعد استلامها. ") : ""}${tx(`Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `ارفعها هنا وترسلها صلة إلى البنك.`)}`,
+        body: tx(`For the letter of credit. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, "للاعتماد المستندي. ارفعها هنا وترسلها صلة إلى البنك."),
         primary: { kind: "submit", key: i.key, label: tx(`Upload ${lowerFirst(L(DOC[i.type].name))}`, `ارفع ${L(DOC[i.type].name)}`) }, secondary: message(i.askedBy) };
     }
     // asked for by customs or an agency, with the importer to decide: ask whoever issues it (all it asks of them at

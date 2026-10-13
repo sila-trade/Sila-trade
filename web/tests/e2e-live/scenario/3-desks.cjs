@@ -155,7 +155,7 @@ stage("desks", async (k) => {
   if (bm?.link) {
     await go(bk, bm.link, 2000);
     const bt = await main(bk);
-    ok(/Shared with you by/.test(bt) && new RegExp(f.invoiceNo).test(bt) && new RegExp(f.bl).test(bt), "Dasman Bank sees the invoice and the bill of lading Rawabi shared, on its link");
+    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && new RegExp(f.invoiceNo).test(bt) && new RegExp(f.bl).test(bt), "Dasman Bank sees the invoice and the bill of lading Rawabi shared, on its link");
     ok(!/Record the discrepancies|Waive the discrepancies/.test(bt), "the bank's examination stays in its own system: nothing to decide in Sila");
     await shot(bk, "desks-bank-documents");
   }

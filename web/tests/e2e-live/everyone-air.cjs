@@ -100,7 +100,7 @@ let t;
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt = await main(bk);
-    ok(/Shared with you by/.test(bt) && /LW-INV-26-2210/.test(bt) && /PRA-HAWB-260412/.test(bt), "the bank sees the invoice and the air waybill the importer shared, on its link");
+    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && /LW-INV-26-2210/.test(bt) && /PRA-HAWB-260412/.test(bt), "the bank sees the invoice and the air waybill the importer shared, on its link");
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
   }

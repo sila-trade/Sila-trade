@@ -122,7 +122,7 @@ stage("breakers", async (k) => {
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);
-    ok(/Shared with you by/.test(bt) && new RegExp(f.invoiceNo).test(bt) && /HAF-FRA-26-118204/.test(bt), "the bank sees the invoice and the air waybill Al-Fanar shared, on its link");
+    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && new RegExp(f.invoiceNo).test(bt) && /HAF-FRA-26-118204/.test(bt), "the bank sees the invoice and the air waybill Al-Fanar shared, on its link");
     ok(!/Record the discrepancies|Paid: release the documents/.test(bt), "a collection: the bank presents the documents in its own system; nothing to decide in Sila");
   }
   const sig = F.item(await k.state(fan), id, "SIG");
