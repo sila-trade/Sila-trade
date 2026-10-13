@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { HOME } from "@/lib/sila/home";
 import { WcoDownload } from "@/components/sila/wco";
 import { approveBlockers, flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
@@ -266,7 +267,7 @@ function Inner() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1240px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Tariff quantity", "الكمية بوحدة التعرفة"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Tariff quantity", "الكمية بوحدة التعرفة"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`)].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => {

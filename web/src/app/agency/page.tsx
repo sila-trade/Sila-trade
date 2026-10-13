@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { QrCode, Search } from "lucide-react";
@@ -8,7 +9,7 @@ import { useNow, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { agencyChecks, agencyFiles, checkSummary } from "@/lib/sila/agency";
-import { DAY, cmpDate } from "@/lib/sila/engine";
+import { cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 
@@ -30,10 +31,7 @@ function QuickLookup() {
 }
 
 /** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
-const dayOffset = (iso: string, now: number) => {
-  const kw = (t: number) => Math.floor((t + 3 * 3_600_000) / DAY);
-  return kw(new Date(iso).getTime()) - kw(now);
-};
+const dayOffset = (iso: string, now: number) => kwDays(iso, now);
 
 type Tab = "todo" | "planned" | "finished";
 type Window = "all" | "3" | "7";
@@ -114,7 +112,7 @@ export default function AgencyDesk() {
           {days.map((d) => (
             <Card key={d.key}>
               {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>}
-              <div className="divide-y divide-line">{d.files.map((s) => <AgencyRow key={s.id} s={s} st={st} />)}</div>
+              <div className="divide-y divide-line">{d.files.map((s) => <AgencyRow key={s.id} s={s} st={st} inTodo={tab === "todo"} />)}</div>
             </Card>
           ))}
         </div>

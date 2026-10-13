@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { COUNTRY, DOC, MODE, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import { filingChecks, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@core/filing";
+import { HOME } from "@core/home";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -70,7 +71,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   v.text("Items", { size: 12, font: f.b, gap: 2 });
   // the same columns as the sheet's items: origin, then the rate and Sila's duty estimate
   const ic = [{ h: "#", x: M, w: 12 }, { h: "Description", x: M + 14, w: 84 }, { h: "HS code", x: M + 100, w: 60 }, { h: "Origin", x: M + 162, w: 26 }, { h: "Pkgs", x: M + 190, w: 22 }, { h: "Quantity", x: M + 214, w: 54 },
-    { h: "Net kg", x: M + 270, w: 40 }, { h: "Gross kg", x: M + 312, w: 40 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 354, w: 52 }, { h: "Rate", x: M + 408, w: 34 }, { h: "Duty KWD", x: M + 444, w: A4.w - 2 * M - 444 }];
+    { h: "Net kg", x: M + 270, w: 40 }, { h: "Gross kg", x: M + 312, w: 40 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 354, w: 52 }, { h: "Rate", x: M + 408, w: 34 }, { h: `Duty ${HOME.currency.code}`, x: M + 444, w: A4.w - 2 * M - 444 }];
   // under the invoiced quantity, the quantity in the tariff code's unit when it is counted another way and not by weight (filing.ts)
   const qty = (l: Line, i: number) => { const q = tariffQty(l, pl?.lines?.[i]); return `${num(l.qty)} ${l.unit}${q && q.unit.en !== "kg" && q.qty !== l.qty ? `\n= ${num(q.qty)} ${q.unit.en}` : ""}`; };
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);

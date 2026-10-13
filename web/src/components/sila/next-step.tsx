@@ -129,6 +129,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
   const on = !!s.autoRelease;
   const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
   const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
+  const gov = !autoGov(me.st, s) ? "" : !s.customs.shared ? "share" : !invoiceIn(s) ? "invoice" : "";
   const label = on ? tx("Sent on automatically as they come in", "تُرسل تلقائياً عند وصولها") : tx("Send them on automatically as they come in", "أرسلها تلقائياً عند وصولها");
   return (
     <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
@@ -136,7 +137,8 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
         <Switch checked={on} onChange={(v) => setDistribution(me.actor, s.id, v)} label={label} />
         <div className="min-w-0">
           <div className="font-medium text-fg">{label}</div>
-          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}`, `إلى ${who.join("، ")}`)}{!autoGov(me.st, s) ? "" : !s.customs.shared ? tx(". Customs and the agencies once you share the file", ". والجمارك والجهات بعد مشاركة الملف") : !invoiceIn(s) ? tx(". Customs and the agencies from the supplier's invoice", ". والجمارك والجهات ابتداءً من فاتورة المورد") : ""}</div>}
+          {/* one sentence, so a name ending in a full stop ("W.L.L.") doesn't get a second one */}
+          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}${gov === "share" ? ". Customs and the agencies once you share the file" : gov === "invoice" ? ". Customs and the agencies from the supplier's invoice" : ""}`, `إلى ${who.join("، ")}${gov === "share" ? ". والجمارك والجهات بعد مشاركة الملف" : gov === "invoice" ? ". والجمارك والجهات ابتداءً من فاتورة المورد" : ""}`)}</div>}
           {route.length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>

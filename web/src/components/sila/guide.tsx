@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -14,7 +13,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
 import { arDocs } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx } from "../ui";
+import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, useNow, useTx } from "./bits";
 
 /**
@@ -25,7 +24,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const steps = stepsOf(s, now, !creditPending(me.st, s));
+  // the broker's appointment is between the importer and its broker
+  const steps = stepsOf(s, now, !creditPending(me.st, s)).filter((x) => x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator");
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
@@ -39,15 +39,13 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
   const status = (st: Step): string | null => {
     if (st.key !== "declaration") return null;
-    if (d.state === "draft") return tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
+    // (to the broker its next step says it, and leads to the sheet)
+    if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
     // approved or filed: the next-step card says where it stands, and the step folds to its date
     if (d.state === "approved" || isDeclared(s)) return null;
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
     return null;
   };
-  // the one thing to do in it, for the broker whose turn it is
-  const action = (st: Step) => st.key === "declaration" && st.state === "now" && isBroker && !held.length && !isDeclared(s)
-    ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.primary, "mt-2.5")}>{d.state === "draft" ? tx("Open the declaration", "افتح البيان") : tx("Prepare the declaration", "أعدّ البيان")}</Link> : null;
   return (
     <Card>
       <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} />
@@ -88,7 +86,6 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     )}
                   </div>
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
-                  {action(st)}
                   {explained && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(stepDetail(s, st.key))}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">

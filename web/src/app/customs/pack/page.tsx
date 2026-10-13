@@ -1,5 +1,6 @@
 "use client";
 import { atCustoms } from "@/lib/sila/policy";
+import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
@@ -183,7 +184,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   return (
     <Card>
       <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={sig.length}
-        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about KWD ${dutyAtStake(sig).toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${dutyAtStake(sig).toLocaleString("en-GB")} د.ك`)}</span> : undefined} />
+        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${dutyAtStake(sig).toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${dutyAtStake(sig).toLocaleString("en-GB")} ${HOME.currency.ar}`)}</span> : undefined} />
       {sig.length ? (
         <ul className="divide-y divide-line">
           {sig.map((x) => {

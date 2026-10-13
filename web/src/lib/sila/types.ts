@@ -4,7 +4,8 @@ import type { MailKind } from "./mail";
 // The Sila data model (research/07_PLATFORM.md). One shipment file per import; documents are submitted into
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
-export type Ws = "trade" | "broker" | "customs" | "agency" | "admin";
+export const WORKSPACES = ["trade", "broker", "customs", "agency", "admin"] as const;
+export type Ws = (typeof WORKSPACES)[number];
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
 export const PROFILES = ["importer", "exporter", "forwarder"] as const;
 export type Profile = (typeof PROFILES)[number];
@@ -195,6 +196,9 @@ export type Layer = (typeof LAYERS)[number];
 /** How the importer pays the supplier: decides where the original documents go. */
 export const PAYMENT_KINDS = ["advance", "open", "cad", "lc"] as const;
 export type Payment = (typeof PAYMENT_KINDS)[number];
+/** A documentary collection: documents against payment (D/P) or against acceptance of a draft (D/A), URC 522 Art. 7. */
+export const COLLECTIONS = ["dp", "da"] as const;
+export type Collection = (typeof COLLECTIONS)[number];
 /** Who owes a rule's document: a party by its role; "freight" is the forwarder that bills the freight, else the importer. */
 export const RULE_OWNERS = [...PROFILES, "broker", "agent", "freight"] as const;
 export type RuleOwner = (typeof RULE_OWNERS)[number];
@@ -509,7 +513,8 @@ export type AgencySide = {
   /** the outcome on the goods, as decided in the agency's own system */
   outcome?: { kind: Outcome; ref: string; by: string; at: string; note?: string };
 };
-export type AgencyPath = "documents" | "inspection" | "sample";
+export const AGENCY_PATHS = ["documents", "inspection", "sample"] as const;
+export type AgencyPath = (typeof AGENCY_PATHS)[number];
 
 /**
  * `audience`: a step between the parties to the sale and their banks ("banks"; "release" also the agent that delivers
@@ -518,7 +523,8 @@ export type AgencyPath = "documents" | "inspection" | "sample";
  * doesn't see the step); `prev`: in a reader's view, the fingerprint of the step before when that step isn't shown to
  * it, so the history still checks; `withheld`: a step shown without its words (views made before steps were left out).
  */
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant" | "gov"; withheld?: true; docType?: DocType; prev?: string };
+/** `by`: the company that took the step (`actor` is how it reads: the person, or the company) */
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; by?: string; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant" | "gov"; withheld?: true; docType?: DocType; prev?: string };
 
 export type Request = {
   id: string;
@@ -587,7 +593,7 @@ export type Shipment = {
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
   /** a documentary collection's terms (URC 522): documents against payment, or against acceptance of the draft */
-  collection?: "dp" | "da";
+  collection?: Collection;
   /**
    * By sea, the transport document the buyer and seller agreed on, as the importer recorded it when opening the file
    * (no default): an eBL issued in Sila, a paper bill of lading, or a sea waybill. The shipper asks its carrier for it,
@@ -741,7 +747,7 @@ export type Rule = {
    * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
    * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[] };
+  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
   source: Bi;
   note: Bi;
   /**
@@ -896,9 +902,11 @@ export type BankSet = {
  * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
  * (URC 522).
  */
-export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "accepted" | "unpaid" | "returned" | "paid" | "dishonoured";
+export const BANK_ACTS = ["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured"] as const;
+export type BankActKind = (typeof BANK_ACTS)[number];
 /** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
-export type Disposal = "holding" | "waiver" | "returning" | "instructions";
+export const DISPOSALS = ["holding", "waiver", "returning", "instructions"] as const;
+export type Disposal = (typeof DISPOSALS)[number];
 export type BankAct = {
   kind: BankActKind; ref: string; at: string; by: string; note?: string;
   /** refused: the documents the discrepancies are on, returned to their senders for correction */
@@ -920,7 +928,10 @@ export type Measure = {
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */
-export type Outcome = "released" | "reexport" | "destroy" | "retest" | "refused";
+export const OUTCOMES = ["released", "reexport", "destroy", "retest", "refused", "temporary"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+/** An outcome that ends the agency's part: not a re-test, nor a temporary release under undertaking pending the results. */
+export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "temporary";
 
 /**
  * Who is looking, in a workspace: the company and person, how they act, and the state as they see it. `admin`: adds and

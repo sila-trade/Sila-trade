@@ -6,7 +6,7 @@ import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } fro
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
 import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
-import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
@@ -278,7 +278,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
-                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : short(d.issuer)}</td>
+                    {/* (a transport document the shipper uploaded is the carrier's: it is named as sent, never as the shipper's own) */}
+                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : CARRIAGE_TYPES.includes(d.type) && st.orgs[d.issuer ?? ""]?.kind !== "carrier" && st.orgs[d.issuer ?? ""]?.profile !== "forwarder" ? tx(`Sent by ${short(d.issuer)}`, `أرسله ${short(d.issuer)}`) : short(d.issuer)}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
                   </tr>
                 ))}

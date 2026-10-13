@@ -136,15 +136,16 @@ export const PROFILE: Record<Profile, Bi> = {
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES } from "./incoterms";
 
-export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string }> = {
+/** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
+export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
   shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
   shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
   airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
-  nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false },
+  nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
   // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared
   // at the first customs office they reach (Common Customs Law, Art. 36)
-  salmi: { name: b("Salmi border", "منفذ السالمي"), mode: "land", pilot: false },
-  abdali: { name: b("Abdali border", "منفذ العبدلي"), mode: "land", pilot: false },
+  salmi: { name: b("Salmi border", "منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
+  abdali: { name: b("Abdali border", "منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
 };
 
 /** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */
@@ -299,6 +300,10 @@ export const RULES: Rule[] = [
     note: b("The goods, quantities, prices, Incoterm and the credit's terms: the importer applies for the credit with it", "البضاعة وكمياتها وأسعارها وشرط التسليم وشروط الاعتماد: يطلب المستورد الاعتماد بموجبها") },
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
+  // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the
+  // collecting bank to take them (URC 522, Art. 7)
+  { id: "P-BOE", layer: "payment", type: "BOE", owner: "exporter", due: "before_arrival", when: { payments: ["cad"], collections: ["da"] }, active: true, source: b("ICC Uniform Rules for Collections (URC 522), Art. 2 and 7", "القواعد الموحدة للتحصيل (URC 522) الصادرة عن غرفة التجارة الدولية، المادتان 2 و7"),
+    note: b("The seller's draft on the importer, sent with the documents for collection: the bank releases them once the importer accepts it", "كمبيالة البائع على المستورد، تُرسل مع المستندات للتحصيل: يسلّمها البنك بعد قبول المستورد لها") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
@@ -363,6 +368,8 @@ export const DOC_GROUPS = {
 } satisfies Record<string, DocType[]>;
 /** Every document of carriage: the bills of lading and waybills by sea, air and road, and the rail note (UCP 600, Art. 19–25). */
 export const CARRIAGE_TYPES: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "AWB", "HAWB", "CMR", "CIM"];
+/** The transport documents that carry no title: the carrier delivers to the consignee they name, original or not. */
+export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
 /** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air
  * waybill, the road consignment note. */
 export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR"];

@@ -1,4 +1,5 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
+import { HOME } from "./home";
 import type { Bi, Lang } from "../i18n";
 import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, hash } from "./engine";
@@ -49,7 +50,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const v = customsValue(st, s);
   const est = sheetDuty(st, s);
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
-  const rate = cur && cur !== "KWD" && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
+  const rate = cur && cur !== HOME.currency.code && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
     : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
@@ -109,7 +110,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
-      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} KWD${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} د.ك${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== "KWD" ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
+      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== "${HOME.currency.code}" ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
       { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },

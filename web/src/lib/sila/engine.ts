@@ -3,10 +3,10 @@ import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
-import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber } from "./law";
+import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy } from "./law";
 import { eblReady } from "./kyb";
 import { bankConfirmed } from "./banks";
 import { PERIODS } from "./periods";
@@ -72,9 +72,10 @@ function tariffMatch(r: Rule, kw: KwLine[]) {
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string; payment?: Payment }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string; payment?: Payment; collection?: Collection }, kw?: KwLine[]) {
   if (!r.active) return false;
   if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
+  if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;
   if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
@@ -228,11 +229,17 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
  * for one, and dropped while still unsent when they no longer do. Before the declaration only.
  */
 export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+  return relayer(s, "terms", rules);
+}
+/** The payment's rules again, once the importer changes how the goods are paid (the credit's or the collection's papers). */
+export const repay = (st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) => relayer(s, "payment", rules);
+/** One layer of rules again: what now applies is added, what no longer does and nobody has started is dropped. */
+function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
-  const want = rules.filter((r) => r.layer === "terms" && ruleApplies(r, s));
+  const want = rules.filter((r) => r.layer === layer && ruleApplies(r, s));
   for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
-  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "terms" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === layer && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
   return out;
@@ -1001,7 +1008,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     // under a collection, to the shipper's own order, endorsed through the banks (a bank is consignee only with its
     // agreement, URC 522, Art. 10(a)); the parties may agree otherwise, and the issuer writes what they instructed
     shipper: s.exporter, consignee: s.payment === "lc" ? creditBank(st, s) ?? s.importer : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
-    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "",
+    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "", eta: s.eta ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,
@@ -1075,7 +1082,7 @@ export function readDocument(
     fingerprint: digest(`${id}|${type}|${s.id}|${at}|${flaws.join(",")}`), source: opts.source ?? "member", date: at,
   };
   // food: the packing list gives each item's batch, production and expiry dates; the health certificate covers them
-  const food = lines.map((l, i) => ((lineOf(l.hs)?.agencies ?? []).includes(2) && !l.batch
+  const food = lines.map((l, i) => (isFoodBy(lineOf(l.hs)?.agencies ?? []) && !l.batch
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
@@ -1223,7 +1230,7 @@ export function docNumber(s: Shipment, type: DocType) {
 }
 
 /** Events are hash-chained, as in the existing ledger component. */
-export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi, audience?: LedgerEvent["audience"], docType?: DocType) {
+export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi & { org?: string }, audience?: LedgerEvent["audience"], docType?: DocType) {
   const prev = s.events[s.events.length - 1]?.hash ?? "0".repeat(64);
-  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false, ...(audience ? { audience } : {}), ...(docType ? { docType } : {}) });
+  s.events.push({ seq: s.events.length + 1, at, action, actor: { en: actor.en, ar: actor.ar }, ...(actor.org ? { by: actor.org } : {}), hash: digest(prev + at + action.en), anchored: false, ...(audience ? { audience } : {}), ...(docType ? { docType } : {}) });
 }

@@ -82,7 +82,7 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
   }, [reading, org, person.id, s.id]);
   return (
     <div className="mx-auto max-w-[760px]">
-      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدر بوليصة الشحن لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
+      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدروا بوليصة الشحن لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
       {reading ? (
         <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">

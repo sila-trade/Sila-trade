@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { OPERATOR } from "@core/gov";
 import type { Pool } from "pg";
 import { NETWORKS, type Config } from "../config";
 import { chainFrom, recordsFrom } from "../chain/chain";
@@ -94,7 +95,7 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const q = req.query as { code?: string; state?: string; error?: string };
     const person = q.state?.split(".")[0] ?? "";
     // the state names the admin who asked; it still has to be one of Sila's admins
-    const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = 'sila' and not \"left\" and (data->>'admin')::boolean", [person])).rowCount;
+    const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = $2 and not \"left\" and (data->>'admin')::boolean", [person, OPERATOR])).rowCount;
     // the state works once, for the round trip the admin started last (spent even when Google answers with an error)
     const spent = !!q.state && stateOk(config, q.state, person) && (await spendConsent(pool, q.state, person));
     if (q.error || !q.code || !isAdmin || !spent) return reply.redirect("/admin/?mail=refused");

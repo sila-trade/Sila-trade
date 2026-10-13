@@ -66,14 +66,14 @@ export function fmtNum(n: number, lang: Lang) {
   return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang)).format(n) : "—";
 }
 
-/** Kuwaiti dinars to the fils, as agents and customs quote them. */
+/** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them. */
 export function fmtFils(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n) : "—";
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
 }
 
-/** Kuwaiti dinars to the fils, where the heading already names the currency. */
+/** The same, where the heading already names the currency. */
 export function fmtFilsNum(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n) : "—";
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
 }
 
 export function short(hash: string) {

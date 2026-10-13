@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { fmtDate } from "../format";
 import { clock } from "./env";
@@ -59,7 +60,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const level = claim?.state === "fail" ? "high" : c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium";
     out.push({ key: `check-${c.key}`, level, ...(stake > 0
-      ? { stake, text: b(`${c.detail.en}. Duty at stake: about KWD ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} د.ك`) } : { text: c.detail }) });
+      ? { stake, text: b(`${c.detail.en}. Duty at stake: about ${HOME.currency.code} ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} ${HOME.currency.ar}`) } : { text: c.detail }) });
   }
   // an agency has suspended imports of the goods
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
@@ -97,7 +98,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
       const same = others.filter((o) => o.hs === l.hs).map((o) => o.kwd).sort((a, c) => a - c);
       if (same.length < 2) continue;
       const median = same[Math.floor(same.length / 2)];
-      if (l.kwd < median * 0.5) out.push({ key: `value-${l.hs}`, level: "high", text: b(`${l.desc.en}: KWD ${l.kwd.toFixed(2)} a kilo, under half the KWD ${median.toFixed(2)} on other shipments of HS ${l.hs}`, `${l.desc.ar}: ${l.kwd.toFixed(2)} د.ك للكيلو، أقل من نصف ${median.toFixed(2)} د.ك في شحنات أخرى للرمز ${l.hs}`) });
+      if (l.kwd < median * 0.5) out.push({ key: `value-${l.hs}`, level: "high", text: b(`${l.desc.en}: ${HOME.currency.code} ${l.kwd.toFixed(2)} a kilo, under half the ${HOME.currency.code} ${median.toFixed(2)} on other shipments of HS ${l.hs}`, `${l.desc.ar}: ${l.kwd.toFixed(2)} ${HOME.currency.ar} للكيلو، أقل من نصف ${median.toFixed(2)} ${HOME.currency.ar} في شحنات أخرى للرمز ${l.hs}`) });
     }
   }
   // an approval still missing close to arrival

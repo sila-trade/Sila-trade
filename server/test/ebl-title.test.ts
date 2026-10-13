@@ -97,10 +97,11 @@ describe("the documents under the credit", () => {
     expect(set.docs.every((d) => seesDoc(st, file(), "krung", d))).toBe(true);
     expect(() => COMMANDS.recordBankAct(st, sb, FILE, id, "complying", "KSB-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
     // the credit isn't the importer's to pass on: its bank issues it and the advising bank advises it (UCP 600, Art. 9);
-    // the beneficiary sees its reference copy as it is, and nobody is offered it to send
+    // the beneficiary and the seller's bank, which advises it and presents under it, see it as it is, and nobody is
+    // offered it to send
     const lc = file().checklist.find((i) => i.type === "LC")?.doc;
     if (lc) {
-      expect(seesDoc(st, file(), "krung", lc)).toBe(false);
+      expect(seesDoc(st, file(), "krung", lc)).toBe(true);
       expect(seesDoc(st, file(), "siam", lc)).toBe(true);
       expect(usersOf(st, file(), "LC", lc)).toEqual([]);
       expect(releaseTargets(st, imp, file())).not.toContain("krung");
@@ -182,10 +183,18 @@ describe("a bill to the order of a bank", () => {
 });
 
 describe("a straight bill", () => {
-  it("passes by no endorsement: its consignee surrenders it", () => {
+  it("passes by hand along the payment's path and stops at the consignee it names, who surrenders it", () => {
     st.docs[doc.id].ebl!.form = "straight";
-    expect(next()).toEqual([]);
-    expect(() => pass(seller, "kap")).toThrow(/straight bill/);
+    st.docs[doc.id].consignee = "kap";
+    const straight = () => titleNext(st, file(), st.docs[doc.id].ebl!, "kap");
+    // under the credit, through the issuing bank first, never straight to the buyer ahead of it
+    expect(straight().find((x) => x.expected)?.to).toBe("qibla");
+    pass(seller, "qibla");
+    expect(file().events.at(-1)?.action.en).toMatch(/^Straight eBL passed by/);
+    pass(bank, "kap", "QB-REL-9");
+    expect(st.docs[doc.id].ebl!.holder).toBe("kap");
+    // with its consignee it goes no further: it surrenders it for delivery
+    expect(straight().filter((x) => x.kind === "endorse")).toEqual([]);
   });
 });
 

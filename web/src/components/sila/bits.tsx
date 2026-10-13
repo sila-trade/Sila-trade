@@ -92,7 +92,7 @@ export function Journey({ s }: { s: Shipment }) {
     // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into
     // the file when it states none)
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta), done: arrived },
-    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
+    { label: t("Declared", "اعتُمد البيان"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
   ];
   const cur = steps.findIndex((x) => !x.done);
   return (

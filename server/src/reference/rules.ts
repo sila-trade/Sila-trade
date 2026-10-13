@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { OPERATOR } from "@core/gov";
 import type { Pool } from "pg";
 import { canonRule } from "@core/actions";
 import { RULES } from "@core/catalog";
@@ -19,7 +20,7 @@ export async function publishRules(pool: Pool) {
   const release = rulesRelease();
   const none = { release, rules: RULES.length, added: [] as string[], changed: [] as string[], retired: [] as string[] };
   // a database not set up yet takes its rules with the base scenario (npm run db:seed)
-  if (!(await pool.query("select 1 from orgs where id = 'sila'")).rowCount) return { ...none, waiting: true };
+  if (!(await pool.query("select 1 from orgs where id = $1", [OPERATOR])).rowCount) return { ...none, waiting: true };
   // nothing to publish when the database holds the release already
   const d = await rulesDrift(pool);
   if (!d.off.length && !d.retire.length) return none;

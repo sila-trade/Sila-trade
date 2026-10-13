@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import type { Q } from "../db/q";
 import { FX_CBK, setRates } from "@core/tariff";
+import { HOME } from "@core/home";
 import { get as httpGet, type Getter } from "../lib/get";
 
 // The Central Bank of Kuwait's exchange rates: its daily table (134 currencies against the dinar), read from
@@ -15,9 +16,9 @@ type Row = { date: string; base: string; quote: string; rate: number };
 
 /** Fetch the bank's latest table and keep it under its own day. The day stored, and how many currencies. */
 export async function refreshRates(pool: Pool, feed: FxFeed): Promise<{ day: string; currencies: number }> {
-  const r = await feed.get(`${feed.base}/v2/rates?base=KWD&providers=cbkkw`, { accept: "application/json", timeoutMs: 30_000, maxBytes: 2 * 1024 * 1024 });
+  const r = await feed.get(`${feed.base}/v2/rates?base=${HOME.currency.code}&providers=cbkkw`, { accept: "application/json", timeoutMs: 30_000, maxBytes: 2 * 1024 * 1024 });
   if (r.status !== 200) throw new Error(`exchange rates: HTTP ${r.status}`);
-  const rows = (JSON.parse(r.body.toString("utf8")) as Row[]).filter((x) => x.base === "KWD" && /^[A-Z]{3}$/.test(x.quote) && x.quote !== "KWD" && Number.isFinite(x.rate) && x.rate > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+  const rows = (JSON.parse(r.body.toString("utf8")) as Row[]).filter((x) => x.base === HOME.currency.code && /^[A-Z]{3}$/.test(x.quote) && x.quote !== HOME.currency.code && Number.isFinite(x.rate) && x.rate > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.date));
   if (rows.length < 10) throw new Error(`exchange rates: only ${rows.length} usable rows`);
   const day = rows.map((x) => x.date).sort().pop()!;
   const today = rows.filter((x) => x.date === day);

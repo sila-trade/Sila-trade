@@ -166,9 +166,9 @@ function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean })
   const n = (x: number) => x.toLocaleString(HOME.locale[lang as "en" | "ar"], { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
-      {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، CIF) · ${Math.round(v.ratio * 100)}%`)}
+      {tx(`${HOME.currency.code} ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: ${HOME.currency.code} ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} ${HOME.currency.ar} (UN Comtrade، ${v.years}، CIF) · ${Math.round(v.ratio * 100)}%`)}
       {/* the export declaration, when it prices the line, gives the duty at stake instead */}
-      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة للخطر`)}
+      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} ${HOME.currency.ar} من الرسوم معرّضة للخطر`)}
     </span>
   );
 }
@@ -292,7 +292,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="font-semibold">{claim.group === "gcc" ? tx("Duty-free: GCC national products", "إعفاء: منتجات وطنية خليجية") : tx("Duty-free: Arab goods under GAFTA", "إعفاء: سلع عربية ضمن منطقة التجارة الحرة")}</span>
-            {known && <span className={cx("font-medium", claim.state === "pass" ? "text-muted" : claim.state === "fail" ? "text-bad" : "text-warn")}>{claim.state === "pass" ? tx(`KWD ${fmtNum(claim.stake, lang)} waived`, `${fmtNum(claim.stake, lang)} د.ك معفاة`) : tx(`KWD ${fmtNum(claim.stake, lang)} at stake`, `${fmtNum(claim.stake, lang)} د.ك معرّضة للخطر`)}</span>}
+            {known && <span className={cx("font-medium", claim.state === "pass" ? "text-muted" : claim.state === "fail" ? "text-bad" : "text-warn")}>{claim.state === "pass" ? tx(`${HOME.currency.code} ${fmtNum(claim.stake, lang)} waived`, `${fmtNum(claim.stake, lang)} ${HOME.currency.ar} معفاة`) : tx(`${HOME.currency.code} ${fmtNum(claim.stake, lang)} at stake`, `${fmtNum(claim.stake, lang)} ${HOME.currency.ar} معرّضة للخطر`)}</span>}
           </div>
           <Cites cs={claim.rule} />
           <ul className="mt-2 space-y-1.5">
@@ -354,7 +354,7 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
                 <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
                 <span className={cx(under && "font-medium text-bad")}>{tx("Invoice", "الفاتورة")}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
-                {under && x.stake > 0 && <span className="font-medium text-warn">{tx(`about KWD ${fmtNum(Math.round(x.stake), lang)} of duty at stake`, `نحو ${fmtNum(Math.round(x.stake), lang)} د.ك من الرسوم معرّضة للخطر`)}</span>}
+                {under && x.stake > 0 && <span className="font-medium text-warn">{tx(`about ${HOME.currency.code} ${fmtNum(Math.round(x.stake), lang)} of duty at stake`, `نحو ${fmtNum(Math.round(x.stake), lang)} ${HOME.currency.ar} من الرسوم معرّضة للخطر`)}</span>}
               </span>
             </li>
           );

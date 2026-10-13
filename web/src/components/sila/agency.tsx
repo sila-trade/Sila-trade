@@ -19,6 +19,7 @@ import { authority, type Cite, govName } from "@/lib/sila/law";
 import { PERIODS } from "@/lib/sila/periods";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
+import { finalOutcome } from "@/lib/sila/types";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
@@ -48,7 +49,7 @@ const isolate = (t: string, lang: string) => (lang === "ar" ? t.replace(/[A-Za-z
  * A file as a row in the agency's lists, in three lines: the goods and when they land; who sends them and where they
  * arrive; and the one thing that matters now (a document problem, still to plan, or the plan).
  */
-export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
+export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: boolean }) {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
@@ -61,8 +62,9 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const marks: React.ReactNode[] = [
     open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
-      : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org, side.plan.path)).split(";")[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
-      : open && suggestPath(st, s, me.org)?.path ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
+      : side?.plan ? <span key="p" className="text-fg">{L(pathName(me.org, side.plan.path)).split(/[;؛،]/)[0]}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
+      // (not on the list of files to check and plan: the list says it)
+      : open && !inTodo && suggestPath(st, s, me.org)?.path ? <span key="t" className="font-medium text-warn">{tx("To plan", "للتخطيط")}</span> : null,
     open && !c.fail && c.pending > 0 && !side?.plan && <span key="c" className="text-muted">{tx("Documents to come", "مستندات قادمة")}</span>,
   ].filter(Boolean);
   return (
@@ -202,7 +204,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const day = (iso: string) => fmtDate(iso, lang);
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
-  const final = o && o.kind !== "retest" ? o : undefined;
+  const final = o && finalOutcome(o.kind) ? o : undefined;
   const relDoc = released?.doc ? st.docs[released.doc] : undefined;
   // what the agency asked for and is still owed, and the problems it hasn't asked about yet
   const owed = s.checklist.filter((i) => i.question && isOpen(i) && s.customs.questions.some((q) => q.id === i.question && q.org === me.org.id));
@@ -219,6 +221,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
+    : s.eta && hasArrived(s, now) ? tx(`Arrived on ${fmtDate(s.eta, "en")}${side?.booked ? ` · expected ${fmtDate(side.booked.on, "en")}` : ""}`, `وصلت في ${fmtDate(s.eta, "ar")}${side?.booked ? ` · المتوقع ${fmtDate(side.booked.on, "ar")}` : ""}`)
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
   const ahead = before && !hasArrived(s, now);
@@ -245,9 +248,13 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
         <span className="block">{side.booked && <>{tx("expected", "المتوقع")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
         {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّر الخطة")}</button>}
       </>,
-    } : before ? {
+    } : before && (side?.checked || editingPlan || !ahead) ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
       body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
+    } : before ? {
+      // one step at a time: the plan follows the documents, unless the agency plans ahead of them
+      name: tx("Plan on arrival", "الخطة عند الوصول"), state: "later" as const,
+      hint: <>{tx("Once the documents are checked.", "بعد مراجعة المستندات.")} <button onClick={() => setEditingPlan(true)} className="font-medium text-accent-text hover:underline">{tx("Plan now", "خطّط الآن")}</button></>,
     } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped" as const, meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") }] as Step[]),
     final ? {
       name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org, final.kind)), state: "done",
@@ -329,14 +336,14 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           <div>{call.set ? <span className="text-[12px] text-muted">{tx("Required by", "تقتضيه")} </span> : null}<Cites cs={call.cite} /></div>
           {!call.set && call.alt && call.altWhen && (
             <div className="mt-2 border-t border-line pt-2 text-muted">
-              <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
+              <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
             </div>
           )}
           {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(homeAt(day, "09:00"), lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(";")[0]}</button>
-          {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(";")[0]}</button>}
+          <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(/[;؛،]/)[0]}</button>
+          {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0]}</button>}
           {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Record a different plan", "سجّل خطة أخرى")}</button>}
         </div>
         {how}
@@ -347,7 +354,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
     <div className="space-y-3">
       {missing}
       {call?.path && <p className="text-muted">{call.set ? tx("The rules' plan", "خطة القواعد") : tx("The rules' plan, unless the condition below applies", "خطة القواعد، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(pathName(me.org, call.path))}</span> <Cites cs={call.cite} /></p>}
-      {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
+      {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
       {why}
       <fieldset className="space-y-1.5">
         <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>
@@ -532,7 +539,7 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
     <>
       {sides.map(({ o, side }) => (
         <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>
-          {[side.plan && `${L(o.short)}: ${L(pathName(o, side.plan.path)).split(";")[0]}`,
+          {[side.plan && `${L(o.short)}: ${L(pathName(o, side.plan.path)).split(/[;؛،]/)[0]}`,
             side.booked && tx(`${BOOKING[side.booked.kind].en} expected ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} متوقعة ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`),
             side.checked && tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`)]
             .filter(Boolean).join(" · ")}

@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
-import { type Cite, cite, citeText, INSTRUMENT } from "./law";
+import { authority, type Cite, cite, citeText, INSTRUMENT } from "./law";
 import { GMARK_LIST2, HALAL_HS, onList } from "./catalog";
 import { docOf } from "./engine";
 import { clock } from "./env";
@@ -286,7 +286,7 @@ const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setU
 export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const arrival = s.eta ?? new Date(clock()).toISOString();
   const tir = docOf(st, s, "KTIR");
-  const all = groupsOn(o.id, agencyLines(st, s, o));
+  const all = groupsOn(authority(o), agencyLines(st, s, o));
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),

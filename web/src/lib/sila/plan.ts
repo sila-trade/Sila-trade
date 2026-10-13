@@ -5,7 +5,7 @@ import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, DOC, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
-import { agencyOf, isApproval } from "./process";
+import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
@@ -72,7 +72,7 @@ export type Action =
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
-const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~");
+const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~") || stepRank(a) - stepRank(b);
 
 export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
 
@@ -155,7 +155,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const bankPlan = (): Plan | undefined => {
     // done once the bank released the documents, or (with an eBL) once title came on from the bank to the importer
     const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
-    if (!isImporter || !atBank || lastAct?.kind === "released" || lastAct?.kind === "accepted" || fromBank) return undefined;
+    // (and once the bank's last act is in: the documents released or accepted against, paid at maturity, dishonoured, or
+    // sent back; URC 522 Art. 26, UCP 600 Art. 16(c)(iii)(c))
+    if (!isImporter || !atBank || (lastAct && ["released", "accepted", "paid", "dishonoured", "returned"].includes(lastAct.kind)) || fromBank) return undefined;
     const ref = lastAct ? ` (${lastAct.ref})` : "";
     if (!lastAct) return s.payment === "lc"
       ? (() => { const by = examineBy(atBank); return { tone: "wait" as const, title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here${by ? `, by ${day(by, "en")}` : ""}.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا${by ? ` بحلول ${day(by, "ar")}` : ""}.`), primary: message(s.bank) }; })()
@@ -440,7 +442,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // a supplier (or a forwarder) holding the file's eBL passes it on: to its bank with the documents under a credit or a
   // collection, else to the importer once paid
   const title = s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
-  if (!isBroker && !isImporter && title) {
+  // (a bank passes the title on from its own space: TitlePass)
+  if (!isBroker && !isImporter && me.org.kind !== "bank" && title) {
     const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"),
       body: s.payment === "lc" || s.payment === "cad"

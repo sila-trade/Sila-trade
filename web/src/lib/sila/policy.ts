@@ -113,9 +113,13 @@ export const isLive = (s: Shipment) => !s.cancelled && !isClosed(s);
  * separate from the clearance, UCP 600 Art. 4), until the importer's bank releases the documents.
  */
 export const bankingLive = (s: Shipment) => !s.cancelled && !s.bankSettled;
+/** The sale's parties and their banks on a file paid through the banks, while its credit or collection runs: they go on
+ *  exchanging its documents past the declaration. */
+export const onBanksSide = (s: Shipment, org: string) =>
+  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && [s.importer, s.exporter, s.bank, s.sellerBank].includes(org);
 
 /** Adding a document from the library: anyone on the file. */
-export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
+export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until it is declared. */
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
@@ -175,12 +179,12 @@ export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: strin
   !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencySees(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
 export const canNameBank = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a)
+  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a)
   // a bank that issued the file's credit is bound by it from issue (UCP 600, Art. 7(b)): another bank only once it is cancelled
   && !(s.payment === "lc" && !!s.bank && st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank);
 /** Naming the seller's own bank on a file paid through the banks: the seller, from the banks verified on Sila. */
 export const canNameSellerBank = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!person(st, a);
+  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!person(st, a);
 /** Passing an eBL's title on: its holder, by its own people, while it is active on Sila. */
 export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: string }) =>
   !!e && e.state === "active" && e.holder === a.org && !!person(st, a);
@@ -194,8 +198,10 @@ export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string)
   bankingLive(s) && a.org === s.exporter && !!person(st, a) && st.docs[docId]?.type === "LC" && st.docs[docId]?.amendment?.state === "pending" && docsOn(s).includes(docId);
 /** The bank refused the presentation: the applicant tells it whether it waives the discrepancies (UCP 600, Art. 16 (b));
  * whether to take the documents remains the bank's decision. */
-export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string }[] }) =>
-  bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant";
+export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; disposal?: string }[]; waiver?: unknown }) =>
+  bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant"
+  // once per refusal, and only while the bank holds the documents for the applicant's word (UCP 600 Art. 16(c)(iii)(a)-(b))
+  && !set.waiver && ["holding", "waiver"].includes(set.acts[set.acts.length - 1].disposal ?? "");
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);
@@ -204,7 +210,9 @@ export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");
 /** The bank the goods are consigned to releases them apart only without an eBL: with one, endorsing it to the importer releases them. */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a) && !eblActive(st, s);
+  bankingLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
+  // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
+  && (!eblActive(st, s) || s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.form === "straight" && e.holder === a.org && st.docs[id]?.consignee === a.org; }));
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** ...and removes someone it added there (Sila's own staff are managed apart). */

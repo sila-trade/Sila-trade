@@ -133,7 +133,7 @@ beforeEach(() => { resetEnv(); now = AT; setEnv({ fabricate: false, now: () => n
 
 describe("every kind of import, walked through", () => {
   for (const sc of SCENARIOS) it(sc.name, () => {
-    const id = COMMANDS.createShipment(st, imp, { share: true, broker: "mirqab", exporter: "ningbo", currency: "USD", post: "shuwaikh", ...sc.d,
+    const id = COMMANDS.createShipment(st, imp, { share: true, broker: "mirqab", exporter: "ningbo", currency: "USD", post: sc.d.mode === "air" ? "airport" : "shuwaikh", ...sc.d,
       etd: iso(AT + 10 * DAY), eta: iso(AT + (sc.d.mode === "sea" ? 30 : sc.d.mode === "air" ? 12 : 14) * DAY) } as NewShipment) as string;
     const problems: string[] = [...invariants(id, "opened")];
     let n = 1;

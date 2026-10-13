@@ -22,7 +22,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const e = doc.ebl!;
-  const next = titleNext(me.st, s, e);
+  const next = titleNext(me.st, s, e, doc.consignee);
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");

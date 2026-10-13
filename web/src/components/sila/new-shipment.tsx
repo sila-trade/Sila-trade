@@ -137,7 +137,8 @@ function Wizard() {
   // what the company already has on Sila
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed);
   const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
-  const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
+  // only the suppliers this company has shipped with: there is no public directory, anyone new is named by its e-mail
+  const suppliers = exporters.filter((o) => usual.has(o.id) || o.id === f.exporter);
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
@@ -218,7 +219,8 @@ function Wizard() {
     { key: "terms", title: tx(`${incoterm} terms`, `شرط التسليم ${incoterm}`) },
     { key: "payment", title: tx("Paid by letter of credit", "الدفع باعتماد مستندي") },
   ];
-  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
+  // everything the supplier's request asks for, the transport document too when the seller ships it
+  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
   const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")

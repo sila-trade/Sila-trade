@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, PAYMENT_KINDS, RULE_OWNERS, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -91,17 +91,17 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
     // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
-    goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
+    goods: bi.optional(), category: z.enum(GOODS_KINDS).optional(), mode: z.enum(MODES),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), collection: z.enum(["dp", "da"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
     return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])] };
   }, { ws: ["trade", "broker"] }),
-  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
+  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
     terms: z.object({ rule: z.string().min(3).max(3), place: text(80).optional(), code: locode.optional() }).strict().optional() }).strict()),
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
@@ -138,8 +138,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
-  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured"]), text(80), text(1000).optional(), z.array(id).max(40).optional(),
-    z.object({ disposal: z.enum(["holding", "waiver", "returning", "instructions"]).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
+    z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
@@ -154,7 +154,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
-    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(), eta: text(40).optional(),
+    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: z.union([z.literal(""), iso]).optional(), eta: z.union([z.literal(""), iso]).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
     goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), originals: z.number().int().min(1).max(9).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
@@ -189,8 +189,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- agencies
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
-  planAgency: spec(t(id, z.enum(["documents", "inspection", "sample"]), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
-  recordOutcome: spec(t(id, z.enum(["released", "reexport", "destroy", "retest"]), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
+  planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
+  recordOutcome: spec(t(id, z.enum(OUTCOMES), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
   addMeasure: spec(t(z.object({ ref: text(80), hs: z.string().regex(/^\d{4,6}$/), product: bi, country: z.string().length(2).optional(), exporter: id.optional(), action: z.enum(["ban", "test"]), hazard: bi }).strict()),
     (_a, actor) => ({ filesWhere: [{ where: "$1 = any(agency_orgs) and not cancelled", params: [actor.org] }] }), { ws: ["agency"] }),
   liftMeasure: spec(t(id), () => ({}), { ws: ["agency"] }),
@@ -235,7 +235,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org } }
     : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }], messagesTo: { to: a[0] as string, from: actor.org } }, { link: true }),
   readMessages: spec(t(id, id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
-  markRead: spec(t(z.enum(["trade", "broker", "customs", "agency", "admin"])), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
+  markRead: spec(t(z.enum(WORKSPACES)), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
   decideVerification: spec(t(id, z.boolean(), text(1000).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
@@ -309,7 +309,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // the enums are the core's own lists, so a rule Sila's catalog holds is always one the command takes
     layer: z.enum(LAYERS), type: docType, label: bi.optional(), owner: z.enum(RULE_OWNERS), due: z.enum(MILESTONES),
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
-    when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional() }).strict(),
+    when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
   }).strict()), () => ({}), { ws: ["admin"] }),
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),

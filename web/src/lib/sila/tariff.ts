@@ -1,4 +1,5 @@
 import { type Bi, lowerFirst, arN } from "../i18n";
+import { HOME } from "./home";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
@@ -432,10 +433,11 @@ export function agencyName(id: number): Bi {
 /** The source the server's rate feed names (server/src/reference/fx.ts). */
 export const FX_CBK = "Central Bank of Kuwait";
 const DEMO_RATES: Record<string, number> = { USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
-let KWD: Record<string, number> = { KWD: 1 };
+// units of the home currency per unit of each other (HOME.currency): itself at 1
+let KWD: Record<string, number> = { [HOME.currency.code]: 1 };
 let fxAsOf: { date: string; source: string } | undefined;
 export function setRates(kwd: Record<string, number>, asOf?: { date: string; source: string }) {
-  KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)), KWD: 1 };
+  KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)), [HOME.currency.code]: 1 };
   fxAsOf = asOf;
 }
 const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });
@@ -445,9 +447,10 @@ export const ratesAsOf = () => fxAsOf;
 export const hasRate = (currency?: string) => !!currency && table()[currency.trim().toUpperCase()] !== undefined;
 /** An amount in dinars; NaN in a currency without a rate. */
 export const toKwd = (amount: number, currency: string) => amount * (table()[currency?.trim().toUpperCase()] ?? NaN);
-const USUAL = ["USD", "EUR", "KWD", "CNY", "AED", "SAR", "GBP", "INR", "JPY", "TRY"];
-/** The currencies a file or an invoice can be in: those with a rate, the usual ones first. */
-export const currencies = () => { const all = Object.keys(table()); return [...USUAL.filter((c) => all.includes(c)), ...all.filter((c) => !USUAL.includes(c)).sort()]; };
+const USUAL = ["USD", "EUR", HOME.currency.code, "CNY", "AED", "SAR", "GBP", "INR", "JPY", "TRY"];
+/** The currencies a file or an invoice can be in: the usual ones first, then any other the rate table has. An invoice
+ * is in its own currency whether or not a rate is loaded yet; only the estimates wait for one. */
+export const currencies = () => { const all = Object.keys(table()); return [...new Set([...USUAL, ...all.filter((c) => !USUAL.includes(c)).sort()])]; };
 
 /** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {

@@ -33,14 +33,14 @@ import { TitlePass } from "@/components/sila/title-pass";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, creditConfirmed, creditOf } from "@/lib/sila/bank";
+import { actName, creditConfirmed, creditOf, examineBy, nextActs } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { inSandbox } from "@/lib/sila/env";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { tidy, arDocsOf, lowerFirst } from "@/lib/i18n";
+import { tidy, arDocs, lowerFirst } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 import { isHome } from "@/lib/sila/home";
 
@@ -95,6 +95,18 @@ function Inner() {
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
+  // a bank's page leads with where it stands: a set presented to it to decide on (by when, under a credit), the sets
+  // that go through it, or its part on the file
+  const due = bank ? (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org.id && nextActs(s, x, st.bankSets).length > 0) : undefined;
+  const dueBy = due && s.payment === "lc" ? examineBy(due) : undefined;
+  const ref = bank ? creditOf(st, s)?.ref : undefined;
+  const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  const bankLead = !bank ? "" : due
+    ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
+    : org.id === s.sellerBank && org.id !== s.bank
+    ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
+    : s.payment === "lc" ? tx(`${buyer}'s letter of credit${ref ? ` ${ref}` : ""}.`, `الاعتماد المستندي لـ${buyer}${ref ? ` ${ref}` : ""}.`)
+    : s.payment === "cad" ? tx(`${buyer}'s documentary collection.`, `التحصيل المستندي لـ${buyer}.`) : "";
   // a bank the goods are consigned to still releases them after its space closed
   // and a bank holding the file's eBL still passes it on
   const holdsEbl = docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === org.id);
@@ -158,7 +170,7 @@ function Inner() {
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {bank ? <>{space?.until && !bankRole(s, org.id) ? tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`) : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
+          {bank ? <>{bankLead}{space?.until && !bankRole(s, org.id) ? ` ${tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}` : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
             // all in: where things stand, and under the banks what comes next
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
@@ -170,9 +182,8 @@ function Inner() {
               : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the ${lowerFirst(transportName.en)} is issued, you present the documents to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار ${transportName.ar} تقدّمون المستندات إلى البنك.`)
               : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))
-            : items.length === 1
-              ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً.`)
-              : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${arDocsOf(items.length, true)}.`)}
+            // what is asked, and how many, is the card below
+            : ""}
         </p>
       </div>
 
@@ -287,7 +298,7 @@ function Inner() {
       {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
-      <PartyMessages s={s} me={me} />
+      <PartyMessages s={s} me={me} asker={req.from} />
       {org.member && <OwnChecks me={me} onLink />}
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
@@ -334,7 +345,7 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><span className="font-medium">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</span>
-          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place.", "كل ملف سُمّيتم فيه في مكان واحد.") : tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
+          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place.", "كل ملف سُمّيتم فيه في مكان واحد.") : tx("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل منها.")}</span></span>
         {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "أنشئ حسابي")}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -414,8 +425,8 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
-  // a document set presented to this bank lists its own documents
-  const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id).flatMap((x) => x.docs));
+  // a document set presented to this bank, or through it, lists its own documents
+  const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).flatMap((x) => x.docs));
   // an eBL this party is on has its own card (EblHeld): it isn't something the importer sent
   const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id) && !d.ebl);
   // each document at its latest version released to this party: one replaced since isn't listed
@@ -481,18 +492,20 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
 }
 
 /** Messages about this shipment with the buyer, its broker, and anyone else on the file who wrote. */
-function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
+function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }) {
   const { L } = useT();
   const tx = useTx();
   const mine = me.st.messages.filter((m) => m.shipment === s.id && (m.to === me.org.id || m.from === me.org.id));
   const wrote = [...mine].reverse().map((m) => (m.from === me.org.id ? m.to : m.from));
-  // a bank talks with the importer that shared the file with it; the others with the buyer and its broker, and the
-  // seller with the forwarder it booked the carriage through (C and D terms), which settle the booking between them
+  // first whoever asked it here (the seller that named its bank, line or forwarder; the importer, else); a bank talks
+  // with that customer alone, the others also with the buyer and its broker, and the seller with the forwarder it
+  // booked the carriage through (C and D terms), which settle the booking between them
   const bank = me.org.kind === "bank";
   const sellers = s.forwarder && sellerCarries(s.incoterm) ? [s.exporter, s.forwarder].filter((x) => x !== me.org.id && [s.exporter, s.forwarder].includes(me.org.id)) : [];
-  const parties = [...new Set([s.importer, ...(s.broker && !bank ? [s.broker] : []), ...sellers, ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
+  const first = asker && me.st.orgs[asker] ? asker : s.importer;
+  const parties = [...new Set([first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers]), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
-  const [with_, setWith] = useState(latest ?? s.importer);
+  const [with_, setWith] = useState(latest ?? first);
   const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
   return (
     <Card className="mt-6">

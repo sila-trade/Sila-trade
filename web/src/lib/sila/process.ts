@@ -79,6 +79,9 @@ export function whenOf(r: Rule): Bi {
   return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
 }
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
+/** Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. */
+export const stepRank = (i: Pick<ChecklistItem, "type">): number =>
+  PAPERS.includes(i.type) ? 0 : CREDIT.includes(i.type) ? 1 : APPROVALS.includes(i.type) ? 3 : TRANSPORT.includes(i.type) ? 4 : ARRIVAL.includes(i.type) ? 5 : 2;
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
@@ -116,7 +119,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
-  const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
+  // a step with no date yet keeps its place after the one before it
+  let at = "";
+  const steps = docs.map((x, i) => { at = x.when ?? at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
   steps.push(
     { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );

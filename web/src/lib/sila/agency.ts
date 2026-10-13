@@ -5,7 +5,7 @@ import { type Bi, arN, enDays } from "../i18n";
 import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
 import { agencyOwn } from "./gov";
-import { authoritiesOf, authority, BODY, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
+import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { PERIODS } from "./periods";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
@@ -60,7 +60,7 @@ const REGIMES: Record<string, Regime> = {
     scheme: "food", certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], bookOnDocuments: true, measures: true, decreeLines: false,
     paths: { documents: b("Visual inspection, no samples", "معاينة ظاهرية دون عينات"), sample: b("Samples for the lab; goods held until the results", "عينات للمختبر، وتُحجز البضاعة حتى ظهور النتائج") },
     onDocuments: b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات."),
-    outcomes: { released: b("Released", "أُفرج عنها"), retest: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), reexport: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") },
+    outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), retest: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), reexport: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف") },
     desk: b("Food release", "إفراج الأغذية"),
     // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
     decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
@@ -69,7 +69,7 @@ const REGIMES: Record<string, Regime> = {
     scheme: "conformity", certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
     paths: { documents: b("Clearance on the inspection report", "إفراج على تقرير الفحص"), inspection: b("Technical inspection at the port", "فحص فني في المنفذ"), sample: b("Inspection and samples for the lab", "فحص وعينات للمختبر") },
     onDocuments: b("Released on the inspection report, unless picked for a check.", "يُفرج عنها على تقرير الفحص ما لم تُختر للفحص."),
-    outcomes: { released: b("Released", "أُفرج عنها"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين") },
+    outcomes: { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking, pending the tests", "إفراج مؤقت بتعهد حتى انتهاء الاختبارات"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين") },
     desk: b("Kuwait Conformity Assessment Scheme (KUCAS)", "نظام الكويت لتقييم المطابقة (KUCAS)"),
     // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
     decides: (o) => ({ en: `${o.short.en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${o.short.ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
@@ -245,7 +245,7 @@ export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)
 
 /** The outcomes an agency decides in its own system (PAFN Art. 40–42, 47, 50; KUCAS), recorded on the file. */
 export const outcomesOf = (o?: Pick<Org, "id" | "agencies">) => Object.keys(regimeOf(o)?.outcomes ?? {}) as Outcome[];
-const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة") };
+const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking", "إفراج مؤقت بتعهد"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة") };
 export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k] ?? OUTCOME_WORDS[k];
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
@@ -429,9 +429,8 @@ export function checkSummary(checks: AgencyCheck[]) {
  */
 export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
-  const food = BODY.pafn.kgac ?? [];
-  const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).some((n) => food.includes(n));
-  if (!agenciesOf(st, s).some((n) => food.includes(n))) return [];
+  const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);
+  if (!isFoodBy(agenciesOf(st, s))) return [];
   const out: { key: string; why: Bi }[] = [];
   if (type === "PL") {
     // each food item: by the file's code for its line, or the list's own, or else by the file's goods

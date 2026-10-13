@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, rel, StageBadge, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
@@ -155,7 +155,8 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
           {shown.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
               <span className="min-w-0 truncate text-[13px] text-fg">{L(s.goods)}</span>
-              <StageBadge s={s} className="shrink-0" />
+              {/* (its status is on the desk's lists: the card names the file) */}
+              <span className="ltr shrink-0 font-mono text-[12px] text-muted">{s.id}</span>
             </li>
           ))}
           {c.open.length > shown.length && <li className="px-5 py-2 text-[12px] text-muted">{tx(`and ${c.open.length - shown.length} more`, `و${c.open.length - shown.length} غيرها`)}</li>}

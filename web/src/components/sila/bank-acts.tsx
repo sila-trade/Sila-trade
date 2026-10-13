@@ -25,7 +25,8 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   if (set.replacedBy) return lang === "en" ? `Replaced by ${set.replacedBy}` : `حلّت محلها ${set.replacedBy}`;
   const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
   const last = set.acts?.[set.acts.length - 1];
-  if (!last) return lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
+  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}`)
+    : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
   return `${bank}: ${L(actName(s, last.kind))} · ${last.ref}`;
 }
 
@@ -271,7 +272,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                   <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {setStanding(me, s, x, lang)}</span>
                 </span>
-                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Your decision to record", "قرارك للتسجيل")}</span>}
+                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{s.payment === "lc" && examineBy(x) ? tx(`Decide by ${fmtDate(examineBy(x), "en")}`, `قرّروا بحلول ${fmtDate(examineBy(x), "ar")}`) : tx("Record your decision", "سجّلوا قراركم")}</span>}
               </Link>
             </li>
           );

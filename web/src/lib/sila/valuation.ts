@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
 import { dutyLine, hasRate, toKwd } from "./tariff";
@@ -66,6 +67,6 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const c = COUNTRY[l.origin] ?? b(l.origin, l.origin);
-  return b(`${l.desc.en}: KWD ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the KWD ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about KWD ${n(v.stake, 0)}`,
-    `${l.desc.ar}: ${n(v.declared)} د.ك ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} د.ك في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} د.ك`);
+  return b(`${l.desc.en}: ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`,
+    `${l.desc.ar}: ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`);
 }

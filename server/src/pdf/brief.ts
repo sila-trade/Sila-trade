@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
 import { COUNTRY, POSTS } from "@core/catalog";
+import { HOME } from "@core/home";
 import type { State } from "@core/types";
 import { A4, day, fontsOf, M, MUTED, stamp, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -29,7 +30,7 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
     ["Reviewed by customs before arrival", `${g.reviewed}${pct(g.reviewed, g.files)}`],
     ["Shared before arrival, on average", `${g.noticeDays} day${g.noticeDays === 1 ? "" : "s"}`],
     ["Problems the checks found", String(g.caught)],
-    ["Duty at stake", g.stake ? `KWD ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}` : "None found"],
+    ["Duty at stake", g.stake ? `${HOME.currency.code} ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}` : "None found"],
     ["Invoices signed by a verified exporter", g.invoices ? `${g.signedByVerified} of ${g.invoices}` : "No invoices"],
     ...(g.onHold.length ? [["Exporters whose verification is on hold", g.onHold.map((x) => st.orgs[x]?.short.en ?? x).join(", ")]] as [string, string][] : []),
   ];

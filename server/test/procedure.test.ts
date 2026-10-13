@@ -121,6 +121,9 @@ describe("a food import by land, step by step", () => {
   });
 
   it("PAFN notes the outcome it gave in its own system, on its desk, with its reference", async () => {
+    // it decides on the declaration MicroClear has: approved in Sila, it isn't filed yet
+    expect(open(outcomeBlockers(await dbState(pool), await file(), "pafn", "PAFN-LAB-26-1"))).toEqual(["not_declared"]);
+    await run(CLERK, "recordFiled", [FILE, "TD-26-418-77"]);
     expect(open(outcomeBlockers(await dbState(pool), await file(), "pafn", "PAFN-LAB-26-1"))).toEqual([]);
     await run(PAFN, "recordOutcome", [FILE, "retest", "PAFN-LAB-26-1", "Aflatoxin M1 near the limit"]);
     // a re-test isn't an outcome: PAFN still decides

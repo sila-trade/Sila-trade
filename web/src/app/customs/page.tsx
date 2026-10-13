@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { QrCode, Search } from "lucide-react";
@@ -9,7 +10,7 @@ import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLoca
 import { attentionOf, signalsOf } from "@/lib/sila/signals";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { DAY, cmpDate } from "@/lib/sila/engine";
+import { cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -32,10 +33,7 @@ function QuickLookup() {
 }
 
 /** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
-const dayOffset = (iso: string, now: number) => {
-  const kw = (t: number) => Math.floor((t + 3 * 3_600_000) / DAY);
-  return kw(new Date(iso).getTime()) - kw(now);
-};
+const dayOffset = (iso: string, now: number) => kwDays(iso, now);
 
 type Tab = "all" | "close" | "check" | "none" | "reviewed";
 type Window = "all" | "3" | "7";

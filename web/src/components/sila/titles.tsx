@@ -138,7 +138,7 @@ export function TitlesDesk({ me }: { me: Me }) {
         {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
           <ul className="divide-y divide-line">
             {held.map(({ s, d }) => {
-              const e = d.ebl!, last = e.steps.at(-1), next = titleNext(st, s, e), key = d.id;
+              const e = d.ebl!, last = e.steps.at(-1), next = titleNext(st, s, e, d.consignee), key = d.id;
               return (
                 <li key={key} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

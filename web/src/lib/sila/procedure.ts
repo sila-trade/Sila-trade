@@ -2,9 +2,10 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForCredit } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isDeclared, isOpen, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
+import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
@@ -157,7 +158,8 @@ function beforeGoods(s: Shipment): Blocker[] {
 export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
-  if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
+  // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
+  // keyed in doesn't undo the approval
   out.push(...beforeGoods(s));
   if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
@@ -176,17 +178,18 @@ export { flags, refusals };
  */
 export function agencyDecides(s: Shipment, org?: string) {
   const o = org ? s.agencies?.[org]?.outcome : undefined;
-  return !s.cancelled && !(o && o.kind !== "retest");
+  return !s.cancelled && !(o && finalOutcome(o.kind));
 }
 
 /** An agency recording, on its own desk, the outcome it gave in its own system: once the goods are here. */
 export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: string, ref: string): Blocker[] {
   const out = cancelled(s);
   if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
-  // an agency decides on the broker's declaration, in its own system: not before the declaration is made
-  if (!isDeclared(s)) out.push(flag("not_declared", "The broker hasn't declared the goods yet: the agency decides on the declaration", "لم يقدّم المخلّص البيان بعد: تبتّ الجهة في البيان"));
+  // an agency decides on the broker's declaration, in its own system: not before MicroClear has it (the broker's approval
+  // in Sila comes first, its filing after)
+  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "The broker hasn't filed the declaration in MicroClear yet: the agency decides on the declaration", "لم يقدّم المخلّص البيان في مايكروكلير بعد: تبتّ الجهة في البيان"));
   const o = s.agencies?.[org]?.outcome;
-  if (o && o.kind !== "retest") out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
+  if (o && finalOutcome(o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة"));
   return out;
 }

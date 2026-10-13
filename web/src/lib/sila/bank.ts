@@ -45,8 +45,12 @@ export function addBankingDays(iso: string, n: number): string {
   while (left > 0) { t += DAY; if (!HOME.weekend.includes(dow(t))) left--; }
   return new Date(t).toISOString();
 }
-/** The last day the bank a set was presented to has to examine it: five banking days after (UCP 600 Art. 14 b). */
-export const examineBy = (set: Pick<BankSet, "presentedAt">) => (set.presentedAt ? addBankingDays(set.presentedAt, PERIODS.examinationBankingDays) : undefined);
+/**
+ * The last day the bank a set was presented to has to examine it: five banking days after the presentation to it (UCP
+ * 600 Art. 14 b). Sent through the seller's own bank, the documents reach it on a day Sila doesn't see: no date is
+ * given, rather than one counted from the seller's step.
+ */
+export const examineBy = (set: Pick<BankSet, "presentedAt" | "through">) => (set.presentedAt && !set.through ? addBankingDays(set.presentedAt, PERIODS.examinationBankingDays) : undefined);
 
 /**
  * Whether the credit counts: it came from a bank Sila confirmed (its own domain, or verified), or it is the importer's
@@ -88,9 +92,9 @@ export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL",
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
 const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
-/** Transport documents, any of which answers a credit's call for one; and the insurance papers, either of which answers its call for insurance. */
-const COVER: DocType[] = ["INSCERT", "INSPOL"];
-const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (COVER.includes(t) && COVER.includes(have));
+/** Transport documents, any of which answers a credit's call for one; and an insurance policy, which answers a call for
+ * a certificate, though a certificate never answers a call for the policy (UCP 600, Art. 28(d)). */
+const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (t === "INSCERT" && have === "INSPOL");
 
 /**
  * What the credit calls for that the file's checklist doesn't hold: the seller presents it to the bank to be paid, so
@@ -229,7 +233,9 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<
   if (!set.to || set.replacedBy || later) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
   if (done.some((k) => k === "released" || k === "returned" || k === "paid" || k === "dishonoured")) return [];
-  if (s.payment === "lc") return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? ["released", "returned"] : ["released"];
+  // refused with notice that the documents are being returned, they go back: no release after it (UCP 600 Art. 16(c)(iii)(c))
+  const returning = (set.acts ?? []).some((x) => x.kind === "discrepant" && x.disposal === "returning");
+  if (s.payment === "lc") return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
   if (s.payment === "cad") {
     if (!done.length) return ["presented"];
     // against acceptance: the accepted draft is paid, or not, at its maturity

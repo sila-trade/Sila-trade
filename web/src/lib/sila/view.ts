@@ -82,6 +82,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // the credit, to its beneficiary, once it counts (from a bank Sila confirmed): a copy for reference, the operative
   // credit being the one its own bank advised (UCP 600, Art. 9)
   if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
+  // and to the seller's bank on the file, which advises it and presents under it (UCP 600, Art. 9, 12)
+  if (d.type === "LC" && s.payment === "lc" && !!s.sellerBank && org === s.sellerBank && creditConfirmed(st, s)) return true;
   // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself
   if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
@@ -287,10 +289,10 @@ export function viewFor(st: State, org: string): State {
  * agencies, the forwarder and the line never do (the agent reads a bank's release of the goods, which it delivers on).
  */
 const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEvent) =>
-  e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || e.actor.en === st.orgs[org]?.short.en))
+  e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
-const BANK_STEPS = ["telex", "bank:lc", "credit:early"];
+const BANK_STEPS = ["telex", "consigned", "bank:lc", "credit:early", "bank:present", "bank:examined"];
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
 const CREDIT_STEPS = ["submit:LC", "submit:PROFORMA", "submit:BOE"];
 /** A document a bank refused in a presented set (marked, or, before the mark, sent back by a bank's person). */
@@ -359,8 +361,9 @@ function releasedTo(st: State, org: string): State {
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))
       .map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i));
     // a step written by another body than the viewer
-    const otherBody = (x: LedgerEvent) => Object.values(st.orgs).some((o) => o.id !== org && (o.kind === "customs" || o.kind === "agency") && o.short.en === x.actor.en)
-      || (x.actor.en === "Customs" && st.orgs[org]?.kind !== "customs");
+    // (a step written before the company was kept on it: by the name it was written under)
+    const otherBody = (x: LedgerEvent) => x.by ? x.by !== org && isGov(st, x.by)
+      : Object.values(st.orgs).some((o) => o.id !== org && (o.kind === "customs" || o.kind === "agency") && o.short.en === x.actor.en) || (x.actor.en === "Customs" && st.orgs[org]?.kind !== "customs");
     // steps taken past a flag that are the sale's and its banks': a telex release under the banks, a credit asked for
     // early, and (to customs, the agencies and the broker) anything sent for the credit or its proforma
     const bankWent = (w: { step: string; open: { code: string }[] }, o: string) => (BANK_STEPS.includes(w.step) && (outside || (w.step === "bank:lc" && st.orgs[o]?.kind !== "bank")))

@@ -1,5 +1,6 @@
 "use client";
 import { PERIODS, periodText } from "@/lib/sila/periods";
+import { isGov } from "@/lib/sila/gov";
 import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
 import { HasOwnBack } from "../shell";
@@ -52,7 +53,7 @@ import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
-export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
+export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   return (
@@ -63,7 +64,8 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goods)}</bdi></h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /></div>
+          {/* the trader's stage is the trader's: to an officer it would read as an instruction */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{!(me && isGov(me.st, me.org.id)) && <StageBadge s={s} />}<RouteLine s={s} compact /></div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -291,11 +293,13 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(me.st, s, me.actor);
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
+  // the approvals and the duty are the customs side's: the importer's, its broker's and the officers'
+  const govSide = seesGovSide(me.st, s, me.org.id);
   const rows: [React.ReactNode, React.ReactNode][] = ([
-    [tx("Ships", "الشحن"), s.etd ? fmtDate(s.etd, lang) : tx("With the booking", "مع الحجز")],
+    // (when it ships is on the tracker above; where it arrives is said here)
     [tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
-    [tx("Approvals", "الموافقات"), approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name)],
+    [tx("Approvals", "الموافقات"), govSide && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
     [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
@@ -311,7 +315,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">

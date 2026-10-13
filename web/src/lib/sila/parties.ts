@@ -146,8 +146,7 @@ export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUp
  */
 export type TitleStep = { to: string; kind: "endorse" | "return"; why: Bi; cite: Cite[]; ref: boolean; expected?: true };
 
-export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }): TitleStep[] {
-  if (e.form === "straight") return [];
+export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }, consignee?: string): TitleStep[] {
   const holder = e.holder;
   const bank = s.bank, seller = s.sellerBank;
   const isBank = st.orgs[holder]?.kind === "bank";
@@ -168,7 +167,10 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
   const held = s.bankHold?.bank;
   if (held && !path.some((p) => p.org === held))
     path.splice(path.length - 1, 0, { org: held, why: b("The bank the goods are consigned to, which releases them to the buyer", "البنك المرسلة إليه البضاعة، الذي يفرج عنها للمشتري"), cite: [...urc("10"), ...mar("178")] });
-  const steps = path.filter((p) => !!p.org);
+  let steps = path.filter((p) => !!p.org);
+  // a straight bill passes by hand along the same path, from the shipper it is issued to, and stops at the consignee it
+  // names: that one surrenders it, or (a bank) releases the goods (Maritime Commercial Law, Art. 177, 178(1), 185)
+  if (e.form === "straight" && consignee) { const end = steps.findIndex((p) => p.org === consignee); if (end >= 0) steps = steps.slice(0, end + 1); }
   const at = steps.findIndex((p) => p.org === holder);
   // the next one on the path is the step expected; the holder may pass a later one (its title, its risk), never the
   // buyer ahead of a bank the goods are consigned to
