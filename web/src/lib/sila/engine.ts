@@ -944,8 +944,8 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
 function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
   if (c.key === "hs" || c.key === "math" || c.key === "terms") return ["INV"];
-  // each paper used on another file, back to whoever sent it
-  if (c.key === "duplicate") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // each paper used on another file, back to whoever sent it: by the row it is on (a sea waybill on the transport row)
+  if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
@@ -970,7 +970,7 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   if (isDeclared(s)) return; // the file's history stays as it was
   const reasons = new Map<DocType, Bi>();
   // a check that sends several documents back gives each its own reason where it has one
-  const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => st.docs[d]?.type === t); return (id && c.why?.[id]) || c.detail; };
+  const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => s.checklist.some((i) => i.doc === d && i.type === t)); return (id && c.why?.[id]) || c.detail; };
   for (const c of s.checks) for (const t of blame(st, s, c)) if (!reasons.has(t)) reasons.set(t, whyOf(c, t));
   for (const it of s.checklist) {
     if (!it.doc) continue;

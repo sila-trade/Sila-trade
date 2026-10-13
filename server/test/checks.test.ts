@@ -196,6 +196,15 @@ describe("the checks on a file's documents", () => {
     expect(row("PL")).toMatchObject({ state: "needs_correction", reason: { en: `Packing list NB-PL-26-0091 is also on file ${FILE}` } });
     expect(row("COO").reason?.en).toBe(`Certificate of origin CCPIT-NB-26-44120 is also on file ${FILE}`);
     expect(row("INV").reason?.en).toBe(`Invoice NB-INV-26-0091 is also on file ${FILE}`);
+    // a sea waybill on the transport row goes back on that row
+    const tr = later.checklist.find((i) => i.type === "BL")!;
+    const swb = { ...copy(docOf("INV")), id: "DOC-SWB-REUSED", type: "SWB", number: "GRL26DMM0533", lines: undefined, consignee: "gulf" };
+    st.docs[swb.id] = swb; tr.doc = swb.id; tr.state = "checked";
+    const earlier = file().checklist.find((i) => i.type === "BL")!;
+    st.docs["DOC-SWB-FIRST"] = { ...swb, id: "DOC-SWB-FIRST" }; earlier.doc = "DOC-SWB-FIRST";
+    later.checks = [dup()]; recheck(st, later);
+    expect(tr.state).toBe("needs_correction");
+    expect(tr.reason?.en).toMatch(new RegExp(`GRL26DMM0533 is also on file ${FILE}$`));
     // another supplier's file: its own invoice and packing list may carry the same numbers, but a certificate from the same
     // chamber with the same number is the same certificate
     later.exporter = "mumbai";
