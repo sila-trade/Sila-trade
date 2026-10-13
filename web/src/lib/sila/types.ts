@@ -620,6 +620,8 @@ export type Shipment = {
    * consignment note), which the bank records here with its own reference.
    */
   bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
+  /** the importer's bank released the documents (or accepted the draft was accepted): the banks' part on the file is done */
+  bankSettled?: string;
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */
@@ -640,7 +642,8 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
  * `until`: a release into a bank's exchange space lasts while the space is open. `set`: the seller's presentation of a
  * document set to the buyer's bank. `auto`: sent as it came in, the importer having set the file to send automatically.
  */
-export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string; auto?: true };
+/** `closed`: the space it was sent into was closed (by the importer, or the bank leaving): its `until` holds whatever the bank's role. */
+export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string; auto?: true; closed?: true };
 
 /** Where a file stands; "declared" once the licensed broker approved the declaration, Sila's last step: archived. */
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "cancelled";

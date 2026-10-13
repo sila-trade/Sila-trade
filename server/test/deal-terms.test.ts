@@ -161,7 +161,7 @@ describe("the importer's release", () => {
 });
 
 describe("an agency's question", () => {
-  it("its answer reaches the agency that asked; once the file is declared, it asks in its own system", () => {
+  it("its answer reaches the agency that asked; it may still ask once the file is declared, until it is cancelled", () => {
     const id = open("FOB Mundra", "INMUN", { share: true });
     // the file reaches PAFN with the supplier's invoice, sent on
     invoice(id, "FOB Mundra");
@@ -177,7 +177,11 @@ describe("an agency's question", () => {
     const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
     expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);
     file(id).declaration.state = "approved";
-    expect(() => COMMANDS.askQuestion(st, officer, id, { en: "Send the halal certificate", ar: "أرسلوا شهادة الحلال" }, "HALAL")).toThrow(/closed/);
+    // the agency decides on the declaration, and may ask for what it needs to (PAFN Res. 6/2023 Art. 18 item 10)
+    COMMANDS.askQuestion(st, officer, id, { en: "Send the halal certificate", ar: "أرسلوا شهادة الحلال" }, "HALAL");
+    expect(file(id).checklist.filter((i) => i.question).length).toBe(2);
+    file(id).cancelled = { at: new Date().toISOString(), by: imp.person, reason: { en: "Order cancelled", ar: "أُلغي الطلب" } };
+    expect(() => COMMANDS.askQuestion(st, officer, id, { en: "Send the analysis", ar: "أرسلوا التحليل" }, "COA")).toThrow();
   });
 });
 

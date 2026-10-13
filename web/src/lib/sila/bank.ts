@@ -9,7 +9,8 @@ import { PERIODS } from "./periods";
 import { HOME } from "./home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
+/** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
+const TRANSPORT: DocType[] = ["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"];
 
 export { bankDocsFor, creditBank };
 
@@ -69,11 +70,10 @@ export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL",
   "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
-const fits = (t: DocType, d: Pick<Doc, "type">) => d.type === t || (t === "BL" && d.type === "EBL");
+const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
 /** Transport documents, any of which answers a credit's call for one; and the insurance papers, either of which answers its call for insurance. */
-const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 const COVER: DocType[] = ["INSCERT", "INSPOL"];
-const answers = (t: DocType, have: DocType) => have === t || (CARRIAGE.includes(t) && CARRIAGE.includes(have)) || (COVER.includes(t) && COVER.includes(have));
+const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (COVER.includes(t) && COVER.includes(have));
 
 /**
  * What the credit calls for that the file's checklist doesn't hold: the seller presents it to the bank to be paid, so
@@ -82,7 +82,7 @@ const answers = (t: DocType, have: DocType) => have === t || (CARRIAGE.includes(
  */
 export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
   const calls = creditOf(st, s)?.calls ?? [];
-  return [...new Set(calls)].filter((t) => !CARRIAGE.includes(t) && !s.checklist.some((i) => i.addedBy !== "credit" && answers(t, i.type)));
+  return [...new Set(calls)].filter((t) => !TRANSPORT.includes(t) && !s.checklist.some((i) => i.addedBy !== "credit" && answers(t, i.type)));
 }
 
 /**

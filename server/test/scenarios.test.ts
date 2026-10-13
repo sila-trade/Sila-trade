@@ -153,10 +153,13 @@ describe("every kind of import, walked through", () => {
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
+        if (s.bankHold && !s.bankHold.released) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
         break;
       }
       // customs reviews the file once it has reached the post
       if (s.customs.reachedAt && !s.customs.reviewed) { COMMANDS.markReviewed(st, actor("kgac"), id); problems.push(...invariants(id, "reviewed")); }
+      // goods consigned to a bank: the importer settles, and the bank gives its release under its own reference
+      if (s.bankHold && !s.bankHold.released && now >= Date.parse(s.eta ?? iso(now))) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
       const it = next[0];
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));

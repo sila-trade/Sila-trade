@@ -25,7 +25,6 @@ import { askedAgain, DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
-import { CUSTOMS } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
@@ -37,7 +36,7 @@ import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/c
 import { actName, creditConfirmed, creditOf } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
-import { bankSpace, docsOn, viewFor } from "@/lib/sila/view";
+import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { inSandbox } from "@/lib/sila/env";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
@@ -173,7 +172,7 @@ function Inner() {
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {bank ? <>{tx(`The documents sent to you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المرسلة إليكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
+          {bank ? <>{space?.until && !bankRole(s, org.id) ? tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`) : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
             // all in: where things stand, and under the banks what comes next
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)

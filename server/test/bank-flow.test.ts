@@ -106,7 +106,7 @@ describe("a refusal", () => {
     expect(itemOf("INV").reason?.en).toMatch(/Invoice exceeds the credit amount/);
     // the seller works from its link: it hears by e-mail, with the bank's words
     const told = [...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))];
-    expect(told.some((m) => m.to === "siam" && /returned for correction by Qibla Bank/.test(m.subject.en))).toBe(true);
+    expect(told.some((m) => m.to === "siam" && /Qibla Bank refused the documents/.test(m.subject.en))).toBe(true);
     // the seller corrects it and presents again
     COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2" });
     expect(itemOf("INV").state).not.toBe("needs_correction");

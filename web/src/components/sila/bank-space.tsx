@@ -14,7 +14,7 @@ import { closeBankSpace, nameBank, nameSellerBank, shareWithBank } from "@/lib/s
 import { banksHere } from "@/lib/sila/banks";
 import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
-import { bankSpace, currentDocs, released } from "@/lib/sila/view";
+import { bankAtWork, bankRole, bankSpace, currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
@@ -61,7 +61,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
               <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
-                  <span className="shrink-0 text-muted">{space?.until ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Closed", "مغلقة")}</span>
+                  <span className="shrink-0 text-muted">{!space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
                 </div>
                 <div className="text-muted">
                   {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
@@ -69,7 +69,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسل المزيد")}</button>}
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرض ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
-                  {(space || owed.length > 0) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
+                  {(space || owed.length > 0) && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks */}
                 {space && last && (() => {

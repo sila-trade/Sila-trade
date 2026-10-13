@@ -6,7 +6,7 @@ import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineN
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
-import { type Cite, cite, citeText } from "./law";
+import { BODY_BY_KGAC, type Cite, cite, citeText } from "./law";
 import { eblReady } from "./kyb";
 import { bankConfirmed } from "./banks";
 import { PERIODS } from "./periods";
@@ -116,10 +116,12 @@ export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[
 }
 
 /**
- * A rule a customs post's head may turn off or sign: not the baseline the law requires everywhere, and not the
- * payment's documents, which are the parties' contract rather than customs'.
+ * A rule a customs post's head may turn off or sign: not the baseline the law requires everywhere, not the payment's
+ * documents, which are the parties' contract rather than customs', and not another body's requirement (a health
+ * certificate is PAFN's, a permit PAAF's, a conformity report PAI's): customs has no authority over those.
  */
-export const postRule = (r: Pick<Rule, "layer">) => r.layer !== "baseline" && r.layer !== "payment";
+export const postRule = (r: Pick<Rule, "layer" | "when">) => r.layer !== "baseline" && r.layer !== "payment"
+  && !(r.when.agencies ?? []).some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
@@ -259,7 +261,7 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"]; bankHold?: Shipment["bankHold"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
@@ -267,8 +269,9 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (waitsFor(it, s)) return false;
   // the delivery order comes with the goods: not before their arrival is known
   if (it.type === "DO" && !s.eta) return false;
-  // and it's issued once they've arrived
+  // and it's issued once they've arrived, and on the bank's release where they are consigned to a bank
   if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
+  if (it.type === "DO" && s.bankHold && !s.bankHold.released) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => [...TRANSPORT, "EBL", "SWB"].includes(i.type) && isOpen(i))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
@@ -1026,8 +1029,8 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
  * carrying the demo flaws until the sender corrects them.
  */
 /** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
-export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin">): DocType[] {
-  const transport: DocType = s.mode === "sea" ? "BL" : s.mode === "air" ? "AWB" : "CMR";
+export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind">): DocType[] {
+  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : "CMR";
   return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
 }
 

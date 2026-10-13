@@ -105,14 +105,15 @@ describe("the importer's exchange space with its bank", () => {
     const bank = bankOrg(), key = credit().key;
     const later = Date.now() + 31 * 864e5;
     setEnv({ now: () => later });
-    // what was shared with it, for its days only
-    expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
+    // what was shared with it stays its own while its role on the credit runs, past the space's days
+    expect(seesDoc(st, file(), bank.id, cr)).toBe(true);
     // the credit is its to issue and amend while the credit runs (UCP 600 Art. 10)
     expect(file().bank).toBe(bank.id);
     expect(bankSpace(st, file(), bank.id)).toBeDefined();
     // the importer closing it ends it
     COMMANDS.closeBankSpace(st, imp, FILE, bank.id);
     expect(bankSpace(st, file(), bank.id)).toBeUndefined();
+    expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
     expect(() => COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link")).toThrow();
   });
 });

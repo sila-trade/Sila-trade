@@ -10,6 +10,7 @@ import { agencyOf } from "./process";
 import { agencyDecides, agencyFiles, bodyOf, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
+import { isGov } from "./gov";
 import { reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
@@ -20,7 +21,7 @@ import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlocker
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { byLink, agencySees, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
-import { bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
+import { bankAtWork, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
@@ -187,7 +188,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string) {
  */
 export function releaseGoods(st: State, a: Actor, shipId: string, ref: string) {
   const s = ship(st, shipId);
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(canReleaseGoods(st, s, a), "not_the_bank", "Only the bank the goods are consigned to releases them, once", "لا يفرج عن البضاعة إلا البنك المرسلة إليه، مرة واحدة");
   need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص بها");
   bankReleased(st, s, a, ref.trim());
@@ -610,7 +611,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
-  stillOpen(s);
+  // a declared file still takes what customs or an agency asks for on the declaration (an answer to its question)
+  if (!it.question) stillOpen(s); else need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   // the delivery order is the line's or its agent's once the goods have arrived
   need(fabricating() || it.type !== "DO" || (!!s.eta && kwDay(now()) >= kwDay(s.eta)), "do_before_arrival",
     s.eta ? `The delivery order is issued once the goods have arrived (${fmtDate(s.eta, "en")})` : "The delivery order is issued once the goods have arrived: their arrival date comes first",
@@ -1309,6 +1311,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   if (to === s.importer) {
     bankReleased(st, s, a, ref.trim() || doc.number);
     // a bank endorsing the eBL to the importer releases the documents presented to it: one act, its one reference
+    if (a.org === s.bank) s.bankSettled = t;
     if (st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("released"))) {
       set.acts = [...(set.acts ?? []), { kind: "released", ref: ref.trim() || doc.number, at: t, by: a.person }];
       addEvent(s, t, b(`${orgName(st, a.org).en}: documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`), orgName(st, a.org), "banks");
@@ -1320,8 +1323,13 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} البوليصة الإلكترونية إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
   notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم البوليصة الإلكترونية · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم البوليصة الإلكترونية · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
-  // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act
-  tellParties(st, s, a.org, b(`eBL ${step.kind === "return" ? "returned" : "endorsed"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "ظُهّرت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
+  // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
+  // the delivery order on it)
+  const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
+  if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
+    b(`eBL ${step.kind === "return" ? "returned" : "endorsed"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "ظُهّرت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  else tellParties(st, s, a.org, b(`eBL ${step.kind === "return" ? "returned" : "endorsed"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "ظُهّرت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
   audit(st, a, wsOf(st, a.org), b(`${step.kind === "return" ? "Returned" : "Endorsed"} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : "ظهّر"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
 }
 
@@ -1511,7 +1519,7 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "update");
-  if (atCustoms(s)) notify(st, "customs", "kgac", b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
   // and each agency the file reached
   if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "/agency/", { mail: "agency_file" });
   audit(st, a, wsOf(st, a.org), b(`Cancelled ${s.id}`, `ألغى ${s.id}`));
@@ -1730,7 +1738,9 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   const targets = releaseTargets(st, a, s);
   const tags = [...new Set(to)], ids = [...new Set(docs)];
   const on = docsOn(s);
-  stillOpen(s);
+  // a declared file sends only answers to what customs or an agency asked on the declaration, to the body that asked
+  const answers = (d: string) => s.checklist.some((i) => i.doc === d && !!i.question);
+  if (!isClosed(s) || !ids.every(answers) || !tags.every((o) => isGov(st, o))) stillOpen(s);
   need(targets.length, "not_releaser", "Only the importer sends documents on (its broker, to customs and the agencies, where the appointment consents)", "لا يرسل المستندات إلا المستورد (ومخلّصه إلى الجمارك والجهات إن أجاز التفويض ذلك)");
   need(tags.length && ids.length, "nothing_to_release", "Pick the documents and whom to send them to", "اختر المستندات ومن ترسلها إليه");
   const early = tags.find((o) => waitsForInvoice(st, s, o));
@@ -1755,10 +1765,21 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   // what went out: only the documents someone received
   const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];
   const n = out.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
-  const each = [...groups.values()].map((g) => ({ en: `${g.to.map((o) => partyName(st, s, o).en).join(", ")}: ${names(g.docs).en}`, ar: `${g.to.map((o) => partyName(st, s, o).ar).join("، ")}: ${names(g.docs).ar}` }));
   const verb = auto ? b("Sent automatically", "أُرسل تلقائياً") : b("Sent", "أرسل");
-  addEvent(s, now(), groups.size === 1 ? b(`${verb.en} ${count.en} to ${parties.en}: ${names(out).en}`, `${verb.ar} ${count.ar} إلى ${parties.ar}: ${names(out).ar}`)
-    : b(`${verb.en} ${count.en}. ${each.map((x) => x.en).join(". ")}`, `${verb.ar} ${count.ar}. ${each.map((x) => x.ar).join(". ")}`), auto ? orgName(st, a.org) : nameOf(st, a));
+  // one step for what went to the trade's parties, and one for what went to customs and the agencies, which is the
+  // importer's side's and theirs to read (view.ts seesGovSide)
+  const step = (who: string[], audience?: "gov") => {
+    const gs = [...groups.values()].map((g) => ({ to: g.to.filter((o) => who.includes(o)), docs: g.docs })).filter((g) => g.to.length && g.docs.length);
+    if (!gs.length) return;
+    const docs = [...new Set(gs.flatMap((g) => g.docs))], k = docs.length;
+    const cnt = b(`${k} document${k > 1 ? "s" : ""}`, k === 1 ? "مستنداً واحداً" : k === 2 ? "مستندين" : k < 11 ? `${k} مستندات` : `${k} مستنداً`);
+    const to = (xs: string[]) => ({ en: xs.map((o) => partyName(st, s, o).en).join(", "), ar: xs.map((o) => partyName(st, s, o).ar).join("، ") });
+    addEvent(s, now(), gs.length === 1 ? b(`${verb.en} ${cnt.en} to ${to(gs[0].to).en}: ${names(docs).en}`, `${verb.ar} ${cnt.ar} إلى ${to(gs[0].to).ar}: ${names(docs).ar}`)
+      : b(`${verb.en} ${cnt.en}. ${gs.map((g) => `${to(g.to).en}: ${names(g.docs).en}`).join(". ")}`, `${verb.ar} ${cnt.ar}. ${gs.map((g) => `${to(g.to).ar}: ${names(g.docs).ar}`).join(". ")}`),
+      auto ? orgName(st, a.org) : nameOf(st, a), audience);
+  };
+  step(tags.filter((o) => !isGov(st, o)));
+  step(tags.filter((o) => isGov(st, o)), "gov");
   // sending to customs or an agency is the importer's consent to their seeing the file before arrival
   if (tags.some((o) => o === CUSTOMS || st.orgs[o]?.kind === "agency") && !s.customs.shared) s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
   for (const [o, xs] of fresh) {
@@ -1893,10 +1914,12 @@ function licensedBank(st: State, _a: Actor, bank: string | NewParty) {
   need(atBank(licensed!, email) || reservedEmail(email) || licensed!.id === TEST_BANK.id, "not_the_banks_email", `Use an e-mail address at the bank (${licensed!.domains[0]})`, `استخدم بريداً إلكترونياً لدى البنك (${licensed!.domains[0]})`);
 }
 
-/** The bank's exchange space on the file: the open one, or a new one open for SPACE_DAYS. */
+/** The bank's exchange space on the file: the open one, the one it had (reopened: one link per bank per file), or a new one. */
 function spaceFor(st: State, s: Shipment, from: string, bank: string) {
   const open = bankSpace(st, s, bank);
   if (open) return open;
+  const had = st.requests.filter((r) => r.shipment === s.id && r.to === bank && !!r.until).pop();
+  if (had) { had.state = "open"; had.until = addDays(now(), SPACE_DAYS); return had; }
   const space = { id: uid("REQ"), shipment: s.id, from, to: bank, keys: [] as string[], at: now(), token: newToken(), via: "link" as const, state: "open" as const, until: addDays(now(), SPACE_DAYS) };
   st.requests.push(space);
   return space;
@@ -1993,15 +2016,21 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(returned.length ? { docs: returned.map((i) => i.doc!) } : {}) }];
   const what = actName(s, kind), bank = orgName(st, a.org);
   addEvent(s, t, b(`${bank.en}: ${lowerFirst(what.en)} (${ref.trim()})${note.trim() ? `. ${note.trim()}` : ""}`, `${bank.ar}: ${what.ar} (${ref.trim()})${note.trim() ? `. ${note.trim()}` : ""}`), bank, "banks");
-  // the refused documents go back to whoever sent them, with the bank's words: each shows as returned for correction
-  for (const it of returned) {
-    it.state = "needs_correction"; it.reason = b(`${bank.en}: ${note.trim()}`, `${bank.ar}: ${note.trim()}`); it.returnedBy = a.person; it.bankReturn = a.org;
-    notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} returned for correction by ${bank.en} · ${s.id}`, `أعاد ${bank.ar} ${DOC[it.type].short.ar} للتصحيح · ${s.id}`), it.reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
+  // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
+  // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
+  // amended copy is asked for (view.ts)
+  for (const it of returned) { it.state = "needs_correction"; it.reason = b(`${bank.en}: ${note.trim()}`, `${bank.ar}: ${note.trim()}`); it.returnedBy = a.person; it.bankReturn = a.org; }
+  if (returned.length && st.orgs[s.exporter]) {
+    const others = returned.filter((i) => i.owner !== s.exporter);
+    const ask = others.length ? b(` Ask ${[...new Set(others.map((i) => orgName(st, i.owner).en))].join(", ")} to amend the ${others.map((i) => lowerFirst(i.label.en)).join(", ")}.`, ` اطلبوا من ${[...new Set(others.map((i) => orgName(st, i.owner).ar))].join("، ")} تعديل ${others.map((i) => i.label.ar).join("، ")}.`) : b("", "");
+    notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
+      b(`${note.trim()}.${ask.en}`, `${note.trim()}.${ask.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
   }
   if (returned.length) addEvent(s, t, b(`Returned for correction by ${bank.en}: ${returned.map((i) => lowerFirst(i.label.en)).join(", ")}`, `أعاد ${bank.ar} للتصحيح: ${returned.map((i) => i.label.ar).join("، ")}`), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank
   // are released with them
   if (kind === "released" || kind === "accepted") {
+    if (set.to === s.bank) s.bankSettled = t;
     for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.bankReturn; }
     bankReleased(st, s, a, ref.trim());
   }
@@ -2061,7 +2090,7 @@ export function declineCredit(st: State, a: Actor, shipId: string, ref: string, 
   // names the bank it applies to next (P4.3)
   const t = now();
   for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.from === s.importer && r.state === "open") { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
-  for (const r of s.releases ?? []) if (r.to.includes(a.org) && (!r.until || r.until > t)) r.until = t;
+  for (const r of s.releases ?? []) if (r.to.includes(a.org)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
   if (s.bank === a.org) s.bank = undefined;
   const bank = orgName(st, a.org);
   addEvent(s, t, b(`${bank.en} declined to issue the letter of credit (${ref.trim()}): ${reason.trim()}`, `اعتذر ${bank.ar} عن إصدار الاعتماد المستندي (${ref.trim()}): ${reason.trim()}`), bank, "applicant");
@@ -2078,12 +2107,16 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
   need(a.org === s.importer && !!st.people[a.person], "not_importer", "Only the importer closes its bank's space", "لا يغلق مساحة البنك إلا المستورد");
   need(st.orgs[bank]?.kind === "bank", "not_a_bank", "That isn't a bank on the file", "هذا ليس بنكاً في الملف");
   // only a space the importer opened: the seller's bank keeps the link the seller gave it
+  // a bank whose credit or collection runs keeps its space: what is presented to it is its own to examine and decide
+  // (UCP 600, Art. 14–16); the importer instructs it, it doesn't withdraw the documents
+  need(!bankAtWork(st, s, bank), "bank_at_work",
+    "The bank is acting on the credit or the documents presented to it: its space stays open until it releases them", "البنك يعمل على الاعتماد أو المستندات المقدّمة إليه: تبقى مساحته مفتوحة حتى يفرج عنها");
   const spaces = st.requests.filter((r) => r.shipment === s.id && r.to === bank && r.from === s.importer && r.state === "open");
   const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i));
   if (!spaces.length && !owed.length) return;
   const t = now();
   for (const r of spaces) { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
-  for (const r of s.releases ?? []) if (r.to.includes(bank) && (!r.until || r.until > t)) r.until = t;
+  for (const r of s.releases ?? []) if (r.to.includes(bank)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
   for (const i of owed) i.owner = s.importer;
   addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة ${arFor(orgName(st, bank).ar)}`), nameOf(st, a), "applicant");
   audit(st, a, "trade", b(`Closed ${orgName(st, bank).en}'s space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
@@ -2219,7 +2252,7 @@ function handOver(st: State, s: Shipment, from: string, to: string) {
   for (const r of [...(s.releases ?? [])]) {
     if (!r.to.includes(from) || (r.until && r.until <= t)) continue;
     r.to = r.to.filter((o) => o !== from);
-    s.releases!.push({ ...r, id: uid("RL"), to: [from], until: t });
+    s.releases!.push({ ...r, id: uid("RL"), to: [from], until: t, closed: true });
   }
   s.releases = s.releases?.filter((r) => r.to.length);
 }
@@ -2861,7 +2894,7 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const broker = orgName(st, a.org);
   tellDeclarant(st, s, a.org, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`),
     b(`${broker.en} files it in MicroClear. ${agencyDecides(st, s).en} Nothing more is needed from you on Sila for this shipment.`.replace("  ", " "), `يقدّمه ${broker.ar} في مايكروكلير. ${agencyDecides(st, s).ar} لا يلزمك شيء آخر في صلة لهذه الشحنة.`.replace("  ", " ")), "update");
-  if (atCustoms(s)) notify(st, "customs", "kgac", b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in MicroClear`, `يقدّمه ${broker.ar} في مايكروكلير`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Declaration approved · ${s.id}`, `اعتُمد البيان · ${s.id}`), b(`${broker.en} files it in MicroClear`, `يقدّمه ${broker.ar} في مايكروكلير`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
   audit(st, a, "broker", b(`Approved the declaration for ${s.id}`, `اعتمد البيان للملف ${s.id}`));
 }
 
@@ -2887,7 +2920,10 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
   const broker = orgName(st, a.org);
   tellDeclarant(st, s, a.org, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`),
     b(`${broker.en} filed it in MicroClear, temporary declaration ${no}. The duty payment request comes to you on Customs eServices. ${agencyDecides(st, s).en}`.trim(), `قدّمه ${broker.ar} في مايكروكلير، البيان المؤقت ${no}. يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك. ${agencyDecides(st, s).ar}`.trim()), "update");
-  if (atCustoms(s)) notify(st, "customs", "kgac", b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
+  // MicroClear routes the declaration to each agency its lines name, which decides on it (S14–S15): the agencies the
+  // file reached hear its number, to find it there
+  for (const o of s.customs.agencies ?? []) if (st.orgs[o]) notify(st, "agency", o, b(`Filed in MicroClear · ${s.id}`, `قُدّم في مايكروكلير · ${s.id}`), b(`Temporary declaration ${no}`, `البيان المؤقت ${no}`), `/agency/file/?id=${s.id}`, { mail: "agency_file" });
   audit(st, a, "broker", b(`Recorded MicroClear temporary declaration ${no} for ${s.id}`, `سجّل البيان المؤقت ${no} في مايكروكلير للملف ${s.id}`));
 }
 
@@ -2946,7 +2982,7 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
  */
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(s.payment === "lc" || s.payment === "cad", "not_through_banks", "A document set is for a file paid through the banks", "مجموعة المستندات لملف يُدفع عبر البنوك");
   need(s.payment !== "lc" || creditConfirmed(st, s), "no_credit", "The letter of credit isn't in yet from a bank Sila confirmed: the set follows its terms", "لم يرد الاعتماد المستندي بعد من بنك أكّدته صلة: المجموعة تتبع شروطه");
   need(canMakeBankSet(st, s, a), "not_party", "Only the seller makes the document set it presents to the banks", "لا يُعدّ مجموعة المستندات التي تُقدَّم إلى البنوك إلا البائع");
@@ -3030,7 +3066,7 @@ function answerWith(st: State, s: Shipment, docId: string) {
 /** The officer who asked hears it was answered: customs at the file's post, or the agency. */
 function tellAsker(st: State, s: Shipment, org: string | undefined, body: Bi) {
   if (org) notify(st, "agency", org, b("Your question was answered", "أُجيب عن سؤالك"), body, `/agency/file/?id=${s.id}#questions`, { mail: "answered" });
-  else notify(st, "customs", "kgac", b("Your question was answered", "أُجيب عن سؤالك"), body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, mail: "answered" });
+  else notify(st, "customs", CUSTOMS, b("Your question was answered", "أُجيب عن سؤالك"), body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, mail: "answered" });
 }
 
 // ------------------------------------------------------------------ customs
@@ -3160,7 +3196,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   if (type) return askDocuments(st, a, shipId, [{ type, text }]);
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليك");
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
   need(text.en.trim(), "no_text", "Write the question", "اكتب السؤال");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? b("Customs", "الجمارك");
@@ -3180,12 +3216,12 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
 export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[]) {
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليك");
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
   need(asks.length && asks.every((x) => x.text.en.trim()), "no_text", "Say what is wrong with each document", "اذكر ما في كل مستند");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? b("Customs", "الجمارك");
   // named in full to the parties: a supplier abroad doesn't know the initials
-  const full = agency?.name ?? st.orgs.kgac?.name ?? b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك");
+  const full = agency?.name ?? st.orgs[CUSTOMS]?.name ?? b("Customs", "الجمارك");
   const by = agency ? agency.short : b("customs", "الجمارك");
   const items = asks.map(({ type, text }) => {
     const qid = uid("Q");
@@ -3228,7 +3264,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
  */
 export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
   const s = ship(st, shipId);
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
   const items = keys.map((k) => s.checklist.find((i) => i.key === k));
   need(items.length && items.every((i) => i && canPassOn(s, a, i)), "not_passable", "Only a request still with you is passed on, by the importer or its broker", "لا يحيل الطلب إلا المستورد أو مخلّصه، وما دام لديه");
   const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
@@ -3238,7 +3274,7 @@ export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
     askOwner(st, s, to, theirs.map((i) => i.key), a.org);
     // who asked, in full: a supplier abroad doesn't know the initials
     const askers = [...new Set(theirs.map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS))]
-      .map((x) => (x === CUSTOMS ? st.orgs.kgac?.name ?? b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك") : st.orgs[x]?.name ?? b("", "")));
+      .map((x) => (x === CUSTOMS ? st.orgs[CUSTOMS]?.name ?? b("Customs", "الجمارك") : st.orgs[x]?.name ?? b("", "")));
     const what = theirs.length === 1 ? b(`the ${lowerFirst(theirs[0].label.en)}`, theirs[0].label.ar) : b(`${theirs.length} documents`, arDocsOf(theirs.length, true));
     const due = theirs.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
     notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} asks for ${what.en}`, `${orgName(st, s.importer).ar} تطلب ${what.ar}`),

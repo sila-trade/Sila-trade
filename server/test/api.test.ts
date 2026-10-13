@@ -390,12 +390,13 @@ describe("request links", () => {
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
     expect((await imp.cmd("cancelShipment", [file, "The order fell through"])).json().changed).toBe(true);
     expect((await s.call("GET", "/api/state")).json().error).toBe("file_cancelled");
-    // a bank's exchange space: open until the importer closes it
+    // a bank's exchange space: the bank issuing the credit keeps it while the credit runs (UCP 600 Art. 14–16); the
+    // importer can't close it under it
     const bank = new Browser();
     bank.link = "t-0415-bank";
     expect((await bank.call("GET", "/api/state")).statusCode).toBe(200);
-    expect((await imp.cmd("closeBankSpace", ["SF-26-0415", "qibla"])).json().changed).toBe(true);
-    expect((await bank.call("GET", "/api/state")).json().error).toBe("link_closed");
+    expect((await imp.cmd("closeBankSpace", ["SF-26-0415", "qibla"])).json().refused).toBe("bank_at_work");
+    expect((await bank.call("GET", "/api/state")).statusCode).toBe(200);
   });
   it("an address guessing at links is held off; one working on real links is not", async () => {
     const s = new Browser();

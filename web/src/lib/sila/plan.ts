@@ -3,7 +3,7 @@ import { actName, bankSetDocs, creditConfirmed, creditOf, heldForCredit, notIn, 
 import { fmtDate, kwDay, relDays } from "../format";
 import { DOC, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
-import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
+import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
 import { agencyOf, isApproval } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -182,8 +182,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // for a correction waits for it
   if (isImporter) {
     // everything waiting, in one act: each document to the parties that use it (first: the broker and customs work
-    // from them, and the post counts its notice from them; the bank's settlement follows)
-    const group = releasePlan(st, s);
+    // from them, and the post counts its notice from them; the bank's settlement follows). A declared file sends nothing
+    const group = isClosed(s) ? undefined : releasePlan(st, s);
     if (group) {
       const docs = group.docs.map((id) => st.docs[id]);
       const same = group.plan.every((x) => x.to.length === group.to.length);
@@ -239,6 +239,23 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${name(bl.ebl.carrier)}, the line that issued it, or name its agent at the port first.`, `الملكية لديك. لا وكيل ملاحياً مسمّى في الملف: سلّمها إلى ${name(bl.ebl.carrier)}، الخط الذي أصدرها، أو سمِّ وكيله في الميناء أولاً.`),
     primary: { kind: "surrender", doc: bl.id, label: tx(`Surrender to ${name(bl.ebl.carrier)}`, `سلّمها إلى ${name(bl.ebl.carrier)}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمِّ الوكيل") },
   };
+  // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
+  // importer's bank once it is paid or the draft accepted, and the delivery order follows them (P3.7–P3.10, P4.15–P4.17)
+  const titleBank = bl?.ebl?.state === "active" && st.orgs[bl.ebl.holder]?.kind === "bank" ? bl.ebl.holder : undefined;
+  const released = lastAct?.kind === "released" || lastAct?.kind === "accepted" || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
+  // (the broker knows the bank only where the goods are consigned to it: the rest of the banking is the sale's)
+  const withBank = (s.payment === "lc" || s.payment === "cad") && !!dlv && isOpen(dlv) && !fix
+    && (heldByBank(s) || (isImporter && ((s.originals?.how === "bank" && !released) || !!titleBank)));
+  if (withBank && (isImporter || (isBroker && !mineNow.some((i) => i.type !== "DO")))) {
+    { const p = isImporter ? bankPlan() : undefined; if (p) return p; }
+    const bankId = s.bankHold?.bank ?? titleBank ?? s.bank;
+    const bank = bankId ? name(bankId) : tx("the importer's bank", "بنك المستورد");
+    const how = s.payment === "lc" ? tx("pay it under the credit (or sign its terms under a usance credit)", "سدّد له بموجب الاعتماد (أو وقّع شروطه في الاعتماد الآجل)")
+      : s.collection === "da" ? tx("accept the bill of exchange there", "اقبل الكمبيالة لديه") : tx("pay it against the documents", "ادفع له مقابل المستندات");
+    return isImporter
+      ? { tone: "do", title: tx(`Settle with ${bank}`, `سوِّ مع ${bank}`), body: tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank}: ${how}. The delivery order follows.`, `تصلك المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank}: ${how}. ويتبعها إذن التسليم.`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") } }
+      : { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`), body: tx(`${name(s.importer)} settles with ${bank} for the original documents; the delivery order follows.`, `تسوّي ${name(s.importer)} مع ${bank} للمستندات الأصلية، ويتبعها إذن التسليم.`), primary: message(s.importer) };
+  }
   // the agent issues the delivery order in Sila: as a member, or from its request link
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && isActionable(dlv, s, now);
   if (agentDo && !fix && !mineNow.length) {
