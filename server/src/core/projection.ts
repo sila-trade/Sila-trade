@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { nameGoods, partiesOf } from "@core/engine";
-import { seesDoc, viewFor } from "@core/view";
+import { seesDoc, seesGovSide, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
@@ -157,7 +157,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
   const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
+  // a government body's officers are known to those who work with it on a file: the importer's side and the bodies
+  const govSide = admin || shared(st.orgs[v.org]) || files.some((s) => seesGovSide(st, s, v.org));
   for (const p of people) {
+    if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 

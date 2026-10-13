@@ -14,7 +14,7 @@ import { hashPassword } from "../src/auth/passwords";
 import { seal } from "../src/auth/crypto";
 import { drainOutbox } from "../src/mail/outbox";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 import { codeAt, stepNow } from "./totp";
 
 // The API as a browser uses it: accounts (signing in at Keycloak, docs/adr/0015), sessions, the second factor,
@@ -24,7 +24,7 @@ const PW = "fixture-password-2026";
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
 const quiet = { info: () => {}, warn: () => {}, error: () => {} };
-const Browser = browsers(() => app, { password: PW });
+const Browser = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
 
 beforeAll(async () => {
   resetEnv();
@@ -178,7 +178,7 @@ describe("two-step sign-in", () => {
   it("is nobody's obligation: a customs officer signs in to production with the password alone", async () => {
     const prod = await buildApp({ ...config, NODE_ENV: "production" }, pool);
     try {
-      const P = browsers(() => prod, { password: PW });
+      const P = browsers(() => prod, { password: PW, code: () => lastSignCode(pool) });
       const b = new P();
       expect((await b.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
       expect((await b.me()).json().mfa).toEqual({ enabled: false, done: true });

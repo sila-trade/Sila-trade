@@ -1,6 +1,8 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
-import type { DocType } from "./types";
+import { DOC_GROUPS } from "./catalog";
+import { creditBank } from "./engine";
+import type { DocType, Shipment, State } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -50,7 +52,6 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   BL: {
     what: b("The shipping line's receipt for the goods and the document of title: whoever holds the original collects the goods.", "إيصال الخط الملاحي بالبضاعة وسند ملكيتها، فمن يحمل الأصل يستلم البضاعة."),
     shows: [
-      b("The Kuwaiti import-licence holder as consignee", "صاحب رخصة الاستيراد الكويتي مرسلاً إليه"),
       b("Ports, vessel and voyage, containers and seals", "الموانئ والسفينة والرحلة والحاويات والأختام"),
       b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
       b("The number of originals and the on-board date", "عدد النسخ الأصلية وتاريخ الشحن على متن السفينة"),
@@ -58,6 +59,16 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival issues the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
     tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فالبوليصة البحرية غير القابلة للتداول لا تحتاج أصولاً أصلاً."),
+  },
+  SWB: {
+    what: b("The shipping line's receipt and contract for the goods. It is not a document of title: the line delivers to the consignee it names, with no originals to present.", "إيصال الخط الملاحي وعقده للبضاعة، وليست سند ملكية: يسلّم الخط البضاعة إلى المرسل إليه المسمّى فيها دون أصول تُقدَّم."),
+    shows: [
+      b("Ports, vessel and voyage, containers and seals", "الموانئ والسفينة والرحلة والحاويات والأختام"),
+      b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
+      b("The on-board date", "تاريخ الشحن على متن السفينة"),
+    ],
+    who: b("The shipping line issues it, or the forwarder for its own house waybill.", "يصدرها الخط الملاحي، أو وكيل الشحن لبوليصته الفرعية."),
+    when: b("When the goods are loaded.", "عند تحميل البضاعة."),
   },
   EBL: {
     what: b("An electronic bill of lading: the document of title, issued and passed on in Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يصدر ويُنقل في صلة بدل البريد."),
@@ -231,4 +242,33 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
       : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري.");
+}
+
+const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+
+/**
+ * Whom the file's transport document is consigned to, as its payment terms make it (TRADE-FLOWS §5): under a credit, to
+ * the order of the issuing bank, or consigned to it by air and road (the credit says which); under a collection, a bill
+ * to the shipper's order endorsed in blank, and by air or road the importer, or the collecting bank only where it
+ * agreed (URC 522, Art. 10(a)); otherwise the importer, the licence holder (a bill may also be made out to order).
+ */
+export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
+  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
+  const bank = creditBank(st, s), bn = bank ? st.orgs[bank]?.short : undefined;
+  const bill = s.mode === "sea" && s.billKind !== "swb";
+  if (s.payment === "lc") return bill
+    ? b(`Consignee: to the order of ${bn?.en ?? "the issuing bank"}, as the letter of credit says`, `المرسل إليه: لأمر ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد`)
+    : b(`Consignee: ${bn?.en ?? "the issuing bank"}, as the letter of credit says, with ${imp.en} to be notified`, `المرسل إليه: ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد، مع إخطار ${imp.ar}`);
+  if (s.payment === "cad") return bill
+    ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر البوليصة عبر البنوك")
+    : b(`Consignee: ${imp.en}, or the collecting bank where it agreed to it`, `المرسل إليه: ${imp.ar}، أو البنك المحصّل إذا وافق على ذلك`);
+  return bill
+    ? b(`Consignee: ${imp.en}, the import-licence holder, or to order`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد، أو لأمر`)
+    : b(`Consignee: ${imp.en}, the import-licence holder`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد`);
+}
+
+/** The sheet for a document on this file: a sea waybill's own, and a transport document's consignee as the terms make it. */
+export function sheetOn(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType): Sheet | undefined {
+  const g = (type === "BL" && s.billKind === "swb" ? sheetFor("SWB", s.mode) : undefined) ?? sheetFor(type, s.mode);
+  return g && CARRIAGE.includes(type) ? { ...g, shows: [consigneeLine(st, s), ...(g.shows ?? [])] } : g;
 }

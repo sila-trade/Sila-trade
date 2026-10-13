@@ -255,3 +255,8 @@ export const ISO_COUNTRIES: Record<string, readonly [alpha3: string, numeric: st
   ZM: ["ZMB", "894", "Zambia", "زامبيا"],
   ZW: ["ZWE", "716", "Zimbabwe", "زيمبابوي"],
 };
+
+/** Where Arabic is an official language (the Arab League's members): Sila writes to a company there in Arabic. */
+const ARABIC_SPEAKING = new Set(["AE", "BH", "DJ", "DZ", "EG", "IQ", "JO", "KM", "KW", "LB", "LY", "MA", "MR", "OM", "PS", "QA", "SA", "SD", "SO", "SY", "TN", "YE"]);
+/** The language Sila writes to a company in, from its country, until one of its people chooses their own. */
+export const langOfCountry = (country?: string): "ar" | "en" => (country && ARABIC_SPEAKING.has(country) ? "ar" : "en");

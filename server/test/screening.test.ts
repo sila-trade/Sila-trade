@@ -18,7 +18,7 @@ import { refreshLists, screenDue, screeningFrom, type ScreeningCtx } from "../sr
 import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Sanctions screening (research/18 §6): the UN, EU and US lists as their bodies publish them (entries cut from the real
 // files), every company that trades on Sila and the people who sign for them screened against them, and a possible
@@ -59,7 +59,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser extends browsers(() => app, { password: PW }) {
+class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   async state() { return (await this.call("GET", "/api/state")).json().state as State; }
 }
 

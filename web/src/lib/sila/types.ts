@@ -492,11 +492,12 @@ export type AgencyPath = "documents" | "inspection" | "sample";
 
 /**
  * `audience`: a step between the parties to the sale and their banks ("banks"; "release" also the agent that delivers
- * on it; "applicant" only the importer and the bank it applies to for its credit), which nobody else sees; `docType`: the kind of document the step was on (whoever doesn't see that kind
+ * on it; "applicant" only the importer and the bank it applies to for its credit), which nobody else sees; "gov": a step on
+ * customs' or an agency's side (and the declaration), seen by the importer, its broker, customs and the agencies only; `docType`: the kind of document the step was on (whoever doesn't see that kind
  * doesn't see the step); `prev`: in a reader's view, the fingerprint of the step before when that step isn't shown to
  * it, so the history still checks; `withheld`: a step shown without its words (views made before steps were left out).
  */
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant"; withheld?: true; docType?: DocType; prev?: string };
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant" | "gov"; withheld?: true; docType?: DocType; prev?: string };
 
 export type Request = {
   id: string;

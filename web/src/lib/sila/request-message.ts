@@ -1,25 +1,27 @@
 import { fmtDate } from "../format";
-import { availableFrom, isOpen } from "./engine";
-import { blPreference, sheetFor } from "./guide";
+import { langOfCountry } from "./countries";
+import { DOC_GROUPS } from "./catalog";
+import { isOpen } from "./engine";
+import { blPreference, sheetOn } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
-
-/** Where the reader writes Arabic: the request goes out in Arabic there, in English everywhere else. */
-const ARABIC = ["KW", "SA", "AE", "QA", "BH", "OM", "EG", "JO", "LB", "IQ", "SY", "YE", "MA", "TN", "DZ", "LY", "SD"];
 
 /**
  * The request as one message the importer can paste or e-mail: exactly the documents this shipment needs from that
  * party, what each must show and who stamps it, when it is due, and the link to upload them. The documents come back
  * only through the link.
  */
+const CARRIAGE: readonly string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+
 export function requestMessage(st: State, s: Shipment, r: Request, url: string) {
   const to = st.orgs[r.to], from = st.orgs[r.from];
-  const lang = ARABIC.includes(to?.country ?? "") ? "ar" : "en";
+  const lang = langOfCountry(to?.country);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const sender = Object.values(st.people).find((p) => p.org === r.from && !p.left && p.admin);
+  // signed by a person Sila knows by name, or by the company alone
+  const sender = Object.values(st.people).find((p) => p.org === r.from && !p.left && p.admin && !p.unnamed);
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const lines = items.map((it, n) => {
-    const g = sheetFor(it.type, s.mode), rule = st.rules.find((x) => x.id === it.rule);
-    const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : availableFrom(it, s) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : it.dueAt ? tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`) : tx("before the goods ship", "قبل شحن البضاعة");
+    const g = sheetOn(st, s, it.type), rule = st.rules.find((x) => x.id === it.rule);
+    const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : CARRIAGE.includes(it.type) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : it.dueAt ? tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`) : tx("before the goods ship", "قبل شحن البضاعة");
     const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx("; ", "؛ "))}.` : rule ? `${rule.note[lang]}.` : "";
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
@@ -27,17 +29,16 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const body = [
     tx(`Dear ${to?.short.en ?? ""},`, `السادة ${to?.short.ar ?? ""}،`),
     "",
-    tx(`For our order of ${s.goods.en.toLowerCase()} (file ${s.id}), customs in Kuwait need these documents from you:`, `لطلبيتنا من ${s.goods.ar} (الملف ${s.id})، تحتاج الجمارك في الكويت منكم المستندات التالية:`),
+    tx(`${from?.short.en ?? ""} needs these documents from you for ${s.goods.en.toLowerCase()} (file ${s.id}):`, `تحتاج ${from?.short.ar ?? ""} منكم المستندات التالية لشحنة ${s.goods.ar} (الملف ${s.id}):`),
     "",
     ...lines,
     "",
     ...(items.some((i) => i.type === "BL") && blPreference(s) ? [blPreference(s)![lang], ""] : []),
     tx("Please upload each one at this secure link; no account is needed:", "يرجى رفع كل مستند عبر هذا الرابط الآمن، دون الحاجة إلى حساب:"),
     url,
-    tx("Each document is checked as it arrives, and you are told straight away if anything needs fixing.", "يُفحص كل مستند فور وصوله، ونخبركم فوراً إن احتاج شيء إلى تصحيح."),
     "",
     tx("Kind regards,", "مع التحية،"),
-    sender ? sender.name[lang] : "",
+    ...(sender ? [sender.name[lang]] : []),
     from?.name[lang] ?? "",
   ].join("\n");
   return { subject, body, email: to?.email ?? "" };
@@ -49,7 +50,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
  */
 export function requestChat(st: State, s: Shipment, r: Request, url: string) {
   const to = st.orgs[r.to], from = st.orgs[r.from];
-  const lang = ARABIC.includes(to?.country ?? "") ? "ar" : "en";
+  const lang = langOfCountry(to?.country);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const due = items.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
@@ -74,7 +75,7 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
  */
 export function inviteChat(st: State, from: string, to: string, url: string) {
   const o = st.orgs[to], by = st.orgs[from];
-  const lang = ARABIC.includes(o?.country ?? "") ? "ar" : "en";
+  const lang = langOfCountry(o?.country);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   return [
     o?.kind === "broker"

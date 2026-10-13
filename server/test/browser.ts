@@ -18,7 +18,11 @@ const formsOf = (html: string): Form[] => [...html.matchAll(/<form\b[^>]*>/g)].m
 
 export type SignedIn = { ok: boolean; location?: string; error?: string; page?: string };
 
-export function browsers(app: () => FastifyInstance, defaults: { password: string }) {
+/**
+ * `code`: the latest code Sila e-mailed for a signature (a party on a link signs with it), read from the outbox the
+ * test's database holds.
+ */
+export function browsers(app: () => FastifyInstance, defaults: { password: string; code?: () => Promise<string | undefined> }) {
   return class Browser {
     jar = new Map<string, string>();
     kc = new Map<string, string>();
@@ -140,8 +144,9 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
       if (isSigned(name)) {
         const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }], act: { name, ...(typeof args[0] === "string" ? { subject: args[0] } : {}) } });
         if (begun.statusCode === 200) {
-          const { id, confirmed } = begun.json() as { id: string; confirmed?: unknown };
-          if (this.link) signature = (await this.finish(id, { method: "name", name: "Chen Wei" })).json().signature;
+          const { id, confirmed, methods } = begun.json() as { id: string; confirmed?: unknown; methods?: string[] };
+          const code = this.link && methods?.includes("code") ? await defaults.code?.() : undefined;
+          if (this.link) signature = (await this.finish(id, code ? { method: "code", name: "Chen Wei", code } : { method: "name", name: "Chen Wei" })).json().signature;
           // signed in again a little while ago in this session: the statement signs on that
           else if (confirmed || (await this.signIdp(id)).ok) signature = (await this.finish(id, { method: "idp" })).json().signature;
         }

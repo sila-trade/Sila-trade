@@ -24,6 +24,7 @@ type Scenario = { name: string; d: Omit<NewShipment, "share" | "exporter" | "cur
 const RICE = "100630000000", SALMON = "030312000000", LAMPS = "940542000000", TYRES = "401110100000";
 const SCENARIOS: Scenario[] = [
   { name: "sea, letter of credit, paper bill, CIF, food", d: { mode: "sea", country: "IN", incoterm: "CIF Shuwaikh", codes: [RICE], payment: "lc", billKind: "paper" } },
+  { name: "sea, letter of credit, paper bill, FOB, importer's forwarder", d: { mode: "sea", country: "CN", incoterm: "FOB Ningbo", codes: [LAMPS], payment: "lc", billKind: "paper", forwarder: "wafra" } },
   { name: "sea, letter of credit, sea waybill, CFR", d: { mode: "sea", country: "CN", incoterm: "CFR Shuwaikh", codes: [LAMPS], payment: "lc", billKind: "swb" } },
   { name: "sea, documents against payment, paper bill, FOB, importer's forwarder", d: { mode: "sea", country: "IN", incoterm: "FOB Mundra", codes: [TYRES], payment: "cad", collection: "dp", billKind: "paper", forwarder: "wafra" } },
   { name: "sea, documents against acceptance, sea waybill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "cad", collection: "da", billKind: "swb" } },
@@ -97,7 +98,20 @@ function invariants(id: string, where: string) {
     if (x.events.some((e) => e.audience === "banks" || e.audience === "applicant")) problems.push(`${org} sees a banks' step`);
     if (v.requests.some((r) => r.shipment === id && st.orgs[r.to]?.kind === "bank" && r.to !== org)) problems.push(`${org} sees a bank's link`);
   }
-  // 3. every party on the file has a next step; one with something due now is told to act on it
+  // 3. one request per party on the file (its one link, or its desk), besides a bank's exchange space
+  const per = new Map<string, number>();
+  for (const r of st.requests.filter((x) => x.shipment === id && !x.until)) per.set(r.to, (per.get(r.to) ?? 0) + 1);
+  for (const [to, n] of per) if (n > 1) problems.push(`${to} has ${n} requests on the file`);
+  // 4. customs' and the agencies' side reaches only the importer's side and the bodies
+  for (const org of [s.exporter, s.forwarder, s.agent, s.line, s.bank].filter((x): x is string => !!x && !!st.orgs[x])) {
+    const x = viewFor(st, org).shipments.find((y) => y.id === id);
+    if (!x) continue;
+    if (x.customs.reviewed || x.customs.views.length || x.customs.notes.length || x.agencies) problems.push(`${org} sees customs' or an agency's side`);
+    if (x.customs.questions.some((q) => !x.checklist.some((i) => i.question === q.id && i.owner === org))) problems.push(`${org} sees a question asked of someone else`);
+    if (x.events.some((e) => e.audience === "gov")) problems.push(`${org} sees a customs step`);
+    if (x.declaration.preparedBy || x.declaration.approvedBy) problems.push(`${org} sees the declaration`);
+  }
+  // 5. every party on the file has a next step; one with something due now is told to act on it
   const parties = [s.importer, s.exporter, s.broker, s.forwarder].filter((x): x is string => !!x && !!st.orgs[x]);
   for (const org of parties) {
     const p = planOf(org, id);
@@ -141,6 +155,8 @@ describe("every kind of import, walked through", () => {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
         break;
       }
+      // customs reviews the file once it has reached the post
+      if (s.customs.reachedAt && !s.customs.reviewed) { COMMANDS.markReviewed(st, actor("kgac"), id); problems.push(...invariants(id, "reviewed")); }
       const it = next[0];
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));

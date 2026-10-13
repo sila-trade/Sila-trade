@@ -12,7 +12,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, kcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Sila removes a company registered by mistake, twice, or for a test: it goes from every list, its people's access and
 // links end, its own files are cancelled with everyone on them told, and its address can start afresh. Only a trader,
@@ -83,7 +83,7 @@ describe("removing a company, on the server", () => {
   const PW = "fixture-password-2026";
   let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
   const config = loadConfig();
-  const Browser = browsers(() => app, { password: PW });
+  const Browser = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
   const YOUSEF = "yousef@gulfhorizon.com.kw";
 
   beforeAll(async () => {

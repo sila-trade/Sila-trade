@@ -24,7 +24,8 @@ import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, DOC_GROUPS, MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
+import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
+import { CUSTOMS } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
@@ -156,7 +157,6 @@ function Inner() {
       </Card>
       <AccountCard org={org} token={token} required />
       <PartyMessages s={s} me={me} />
-      <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")}</p>
     </fieldset>,
   );
 
@@ -170,10 +170,10 @@ function Inner() {
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {bank ? <>{tx(`The documents sent to you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المرسلة إليكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
-            : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}. It goes straight into the shipment file.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}. يدخل مباشرة في ملف الشحنة.`)
+            : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
             // all in: where things stand, and under the banks what comes next
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
@@ -185,8 +185,8 @@ function Inner() {
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the bill of lading is issued, you present the documents to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار بوليصة الشحن تقدّمون المستندات إلى البنك.`)
               : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))
             : items.length === 1
-              ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document. Upload it here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً. ارفعوه هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبركم فوراً إن احتاج إلى تصحيح.`)
-              : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${arDocsOf(items.length, true)}. ارفعوا كل مستند هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبركم فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
+              ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً.`)
+              : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${arDocsOf(items.length, true)}.`)}
         </p>
       </div>
 
@@ -226,14 +226,14 @@ function Inner() {
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
       {presentFirst && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : items.some((i) => i.addedBy === "credit" || i.type === "PROFORMA") ? tx("What this shipment needs from you", "ما تحتاجه هذه الشحنة منكم") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منكم")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل مستند ملف الشحنة فور توقيعكم.") : oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={tx("Asked of you", "المطلوب منكم")} sub={left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
             // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
             const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
             // who asked, named in full: a supplier abroad doesn't know the initials
-            const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? "kgac"]; return o ? govName(o) : undefined; };
+            const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
@@ -248,15 +248,15 @@ function Inner() {
                     : oneDue && it.dueAt === oneDue ? null
                     : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
-                  {isOpen(it) && (rule || SHEET[it.type]) && (
+                  {isOpen(it) && (rule || sheetOn(st, s, it.type)) && (
                     <>
                       <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
                         {tx("What it needs", "ما يحتاجه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
                       </button>
                       {how === it.key && <>
-                        {rule && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
+                        {rule && !sheetOn(st, s, it.type)?.shows && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
-                        {SHEET[it.type] && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
+                        {sheetOn(st, s, it.type) && <HowTo sheet={sheetOn(st, s, it.type)!} />}
                       </>}
                     </>
                   )}
@@ -269,7 +269,7 @@ function Inner() {
                 {/* an amended or replacement copy asked for: its own row carries the status */}
                 {correcting(it)
                   ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
-                  : <ItemBadge it={it} quiet />}
+                  : isOpen(it) && <ItemBadge it={it} quiet />}
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
@@ -303,7 +303,6 @@ function Inner() {
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
       {!org.member && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
-      <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحققوا من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
   );
@@ -474,7 +473,7 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
           <h2 className="text-[13.5px] font-semibold">{title}</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : now ? tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`) : tx("Every deadline on the file counts from the dates, and everyone on it is told.", "تُحسب كل مواعيد الملف من هذه التواريخ ويُبلَّغ كل أطرافه.")}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now}`, `حُفظ. ${now}`) : now}</p>
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{tx("Arrives", "الوصول")}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
@@ -504,7 +503,7 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
   const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Messages", "الرسائل")} sub={bank ? tx("About this shipment, with the importer. Documents go in through the list above.", "حول هذه الشحنة، مع المستورد. تُرسل المستندات عبر القائمة أعلاه.") : tx("About this shipment, with the buyer and its broker. Documents go in through the list above.", "حول هذه الشحنة، مع المشتري ومخلّصه. تُرسل المستندات عبر القائمة أعلاه.")} />
+      <CardHeader title={tx("Messages", "الرسائل")} />
       {parties.length > 1 && (
         <div className="scroll-row flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
           {parties.map((id) => (
@@ -619,9 +618,9 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const had = e.steps.some((x) => x.to === org);
   const banks = s.payment === "lc" || s.payment === "cad";
   const sub = held
-    ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference: title passes the moment you sign.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم: تنتقل الملكية لحظة توقيعكم.")
-      : banks ? tx("Pass it to the bank for the documents: title passes the moment you sign.", "انقلوها إلى البنك مع المستندات: تنتقل الملكية لحظة توقيعكم.")
-      : tx(`Endorse it to ${name(s.importer)} once you've been paid: title passes the moment you sign.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`)
+    ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
+      : banks ? tx("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
+      : tx(`Endorse it to ${name(s.importer)} once you've been paid.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع.`)
     : e.state === "surrendered" ? (e.holder === org
       ? tx(`Surrendered to you for delivery by ${name(e.steps.at(-1)?.by ?? "")}, ${fmtDate(e.steps.at(-1)?.at, lang)}.`, `سلّمها إليكم ${name(e.steps.at(-1)?.by ?? "")} لاستلام البضاعة، ${fmtDate(e.steps.at(-1)?.at, lang)}.`)
       : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))

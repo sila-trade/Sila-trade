@@ -13,3 +13,7 @@ export async function freshDb() {
   await migrate(conn.db, "pg");
   return conn;
 }
+
+/** The latest code Sila e-mailed for a signature on a link (the outbox's account e-mail). */
+export const lastSignCode = async (pool: import("pg").Pool) =>
+  (await pool.query<{ payload: { data: { code: string } } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0]?.payload.data.code;

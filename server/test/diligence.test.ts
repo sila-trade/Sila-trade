@@ -21,7 +21,7 @@ import { score, words } from "../src/screening/match";
 import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Due diligence on every party, by one method (docs/adr/0021): a company that comes into play is checked automatically
 // against the public sources (Wikidata's public office holders, the Global LEI register and its parents,
@@ -98,7 +98,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser extends browsers(() => app, { password: PW }) {
+class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   async state() { return (await this.call("GET", "/api/state")).json().state as State; }
 }
 

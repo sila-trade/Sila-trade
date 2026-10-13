@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -95,6 +95,10 @@ describe("e-mails for people working in Sila", () => {
   });
 
   it("a party on a link gets its own kind, with its link", () => {
+    // a supplier with no account on Sila works from its link
+    const member = st.orgs.ningbo.member;
+    st.orgs.ningbo.member = false;
+    onTestFinished(() => { st.orgs.ningbo.member = member; });
     const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
     const owed = s.checklist.find((i) => i.owner === "ningbo" && (i.state === "to_submit" || i.state === "needs_correction"));
     if (!owed) return;

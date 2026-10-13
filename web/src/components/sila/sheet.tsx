@@ -7,7 +7,7 @@ import { availableFrom, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waits
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { passOn, trackApproval } from "@/lib/sila/store";
 import { canPassOn } from "@/lib/sila/policy";
-import { sheetFor } from "@/lib/sila/guide";
+import { sheetOn } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -36,7 +36,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const [about, setAbout] = useState(false);
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
-  const g = sheetFor(it.type, s.mode);
+  const g = sheetOn(me.st, s, it.type);
   const rule = me.st.rules.find((r) => r.id === it.rule);
   const mine = it.owner === me.org.id;
   const owner = me.st.orgs[it.owner];

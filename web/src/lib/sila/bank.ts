@@ -43,11 +43,12 @@ export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): 
 
 /**
  * Under a credit that doesn't count yet, what the supplier ships and presents under it isn't asked of it: only its
- * proforma, which the importer applies for the credit with (P4.1, P4.6). (A file opened before the proforma came
- * first, with no proforma on it, was asked for everything at once.)
+ * proforma, which the importer applies for the credit with (P4.1, P4.6); nor is the importer's forwarder asked for the
+ * transport document, whose consignee, ports and latest shipment date the credit sets (S5, P4.2). (A file opened before
+ * the proforma came first, with no proforma on it, was asked for everything at once.)
  */
 export const heldForCredit = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) =>
-  i.owner === s.exporter && i.type !== "PROFORMA" && creditPending(st, s);
+  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && i.owner === s.forwarder)) && creditPending(st, s);
 /** Whether the file waits for its credit to count (in a view without the credit, as worked out where it is seen). */
 export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => s.creditPending
   ?? (s.payment === "lc" && !isDeclared(s) && s.checklist.some((x) => x.type === "PROFORMA" || x.rule === "P-PROFORMA") && !creditConfirmed(st, s));

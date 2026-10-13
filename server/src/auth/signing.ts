@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
+import { langOfCountry } from "@core/countries";
 import { signatoriesOf } from "@core/parties";
 import type { Org } from "@core/types";
 import { canonical } from "@ledger/index";
@@ -14,9 +15,9 @@ import { hit, LIMITS } from "./ratelimit";
 // Signatures on consequential acts (docs/adr/0011, 0015). The signer signs the statement the screen showed (its title
 // and fields), hashed with who signs and when. A person in a seat signs by signing in again at Keycloak, for that
 // statement (routes/oidc.ts: the nonce is made from its digest, and the ID token Keycloak returns is the evidence);
-// someone on a request link types their name. A bank on its link also types the code Sila e-mails to the bank's own
-// address, so that holding the link (as the importer who sent it does) is not enough to sign for the bank; so does any
-// party acting on an eBL's title from its link. Signing in again covers the person's next statements in the same
+// someone on a request link types their name and the code Sila e-mails to the company's own mailbox (a bank's address
+// on record; any other company's, or its contact's), so that holding the link (as whoever sent it does) is not enough
+// to sign for the company. Signing in again covers the person's next statements in the same
 // session for SIGNING_WINDOW minutes, but for acts on an eBL's title, which always take their own. A signature is for
 // one act (the command, and the file or subject it is on, for the company signing): it is used once, by that command
 // from the same signer, inside that command's transaction, and the ledger event of the command names it.
@@ -34,7 +35,7 @@ export type Method = "idp" | "name" | "code";
 export const subjectOf = (args: unknown[]) => (typeof args[0] === "string" ? args[0] : undefined);
 /** The act bound to a signature: the command, its subject, and the company signing; one act's signature is no other's. */
 export const actDigest = (act: Act, org: string) => createHash("sha256").update(`sila/act/v1\n${canonical({ name: act.name, subject: act.subject ?? null, org })}`).digest("hex");
-/** Acts on an eBL's title: on a request link they take the code Sila e-mails to the party's own address, as a bank's do. */
+/** Acts on an eBL's title: each takes its own signature, never one a recent sign-in covers. */
 const TITLE = new Set(["issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "sendEblAway", "surrenderElsewhere", "askSurrender"]);
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 const TAG = "sila/sign/v1\n";
@@ -62,7 +63,7 @@ async function signersOf(pool: Pool, org: string) {
   return signatoriesOf(o);
 }
 const same = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
-/** Where a link party's code goes for an act on title: the company's address on record, or its contact's. */
+/** Where a link party's code goes: the company's address on record, or its contact's. */
 async function mailboxOf(pool: Pool, org: string) {
   const o = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [org])).rows[0]?.data;
   if (!o) return null;
@@ -79,17 +80,17 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   const signer = signerOf(w);
   const id = randomUUID(), nonce = b64u(randomBytes(16)), at = new Date().toISOString();
   const digest = statementDigest(s, signer, at, act);
-  // on a link: a bank always signs with a code from its mailbox, and any party does for an act on an eBL's title
-  const bank = signer.userId ? null : await bankOn(pool, signer.org) ?? (TITLE.has(act.name) ? await mailboxOf(pool, signer.org) : null);
-  // a code to the bank's mailbox, at most a few an hour for each link
+  // on a link: every party signs with a code from its own mailbox (a bank's on record)
+  const bank = signer.userId ? null : await bankOn(pool, signer.org) ?? await mailboxOf(pool, signer.org);
+  // a code to the company's mailbox, at most a few an hour for each link
   if (bank && !(await hit(pool, LIMITS.signCode(signer.request!)))) throw new HttpError(429, "too_many_attempts");
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
   await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at, act, act_digest) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15, $16)",
     [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
       bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at, act.name, actDigest(act, signer.org)]);
   if (bank && code) {
-    // an account e-mail, not one of the bank's workflow e-mails: those show on the link, and so would the code
-    await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, bank.country === "KW" ? "ar" : "en");
+    // an account e-mail, not one of the company's workflow e-mails: those show on the link, and so would the code
+    await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, langOfCountry(bank.country));
     const signatories = await signersOf(pool, signer.org);
     return { id, digest, methods: ["code"] as Method[], to: masked(bank.email), ...(signatories.length ? { signatories } : {}) };
   }
@@ -137,7 +138,7 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   const signatories = await signersOf(pool, signer.org);
   const name = signatories.length ? signatories.find((n) => same(n, typed)) : typed;
   if (!name) throw new HttpError(422, "not_a_signatory", "choose one of the company's authorised signatories");
-  // a bank signs with the code from its mailbox, never with a name alone
+  // a company signs on its link with the code from its mailbox, never with a name alone
   const pending = row.evidence ?? {};
   if (proof.method === "name") {
     if (pending.code || (await bankOn(pool, signer.org))) throw new HttpError(422, "code_needed", "type the code Sila e-mailed");

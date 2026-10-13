@@ -9,6 +9,18 @@ import { isLicensed } from "./roles";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
 
+/** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
+export const inChain = (st: Pick<State, "orgs">, org: string) => {
+  const o = st.orgs[org];
+  return !!o && !(o.kind === "broker" || o.kind === "customs" || o.kind === "agency" || o.kind === "operator" || (o.kind === "trading" && o.profile === "importer"));
+};
+/**
+ * Works from request links: a party in the chain with no account on Sila. Once it claims one, what it is asked goes to
+ * its desk, with an e-mail saying what is asked, and no more links. A bank acts on a file through its exchange space,
+ * account or not.
+ */
+export const byLink = (st: Pick<State, "orgs">, org: string) => inChain(st, org) && (!st.orgs[org].member || st.orgs[org].kind === "bank");
+
 /**
  * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
  * use the same rules to offer an action, and the backend enforces the same table on every request. An actor is a

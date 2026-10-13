@@ -43,7 +43,7 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { CUSTOMS, govShare } from "@/lib/sila/view";
+import { CUSTOMS, govShare, seesGovSide } from "@/lib/sila/view";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ReleaseCard } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
@@ -643,8 +643,10 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { id: "overview", label: tx("Overview", "نظرة عامة") },
     { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: fails ? "bad" : mine ? "warn" : undefined },
-    { id: "customs", label: tx("Customs", "الجمارك"), count: badLines + openQs || undefined, tone: badLines ? "bad" : openQs ? "mark" : undefined },
+    // customs' and the agencies' side is the importer's, its broker's and theirs
+    ...(seesGovSide(me.st, s, me.org.id) ? [{ id: "customs" as const, label: tx("Customs", "الجمارك"), count: badLines + openQs || undefined, tone: badLines ? "bad" as const : openQs ? "mark" as const : undefined }] : []),
   ];
+  const at = tabs.some((t) => t.id === tab) ? tab : "overview";
   const go = (t: TabId, reveal = false) => {
     setTab(t);
     history.replaceState(null, "", `#${t}`);
@@ -664,11 +666,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />
-      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
+      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={at} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">
-        {tab === "overview" && (
+        {at === "overview" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />
@@ -677,7 +679,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <Facts s={s} me={me} />
           </div>
         )}
-        {tab === "documents" && (
+        {at === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
@@ -686,7 +688,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
-        {tab === "customs" && (
+        {at === "customs" && (
           <div className="space-y-6">
             <GoodsCard s={s} me={me} />
             <div className="grid gap-6 lg:grid-cols-2">

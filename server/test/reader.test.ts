@@ -11,7 +11,7 @@ import { compare, prefill, toolFor, type Reading } from "../src/reader/fields";
 import { drainReads, stats, type ReaderCtx } from "../src/reader/reader";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // The reader (research/21): it reads each document a sender states from an uploaded file in the background and is
 // measured against what the sender signed; a type is read onto the form only after it clears the bar; the sender
@@ -43,11 +43,11 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser extends browsers(() => app, { password: PW }) {
+class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   async upload(bytes: Buffer) { return (await this.call("POST", "/api/blobs", bytes, { "content-type": "application/pdf" })).json() as { sha256: string; size: number }; }
   async signed(name: string, args: unknown[]) {
     const { id } = await this.begin(name, [], { name, ...(typeof args[0] === "string" ? { subject: args[0] } : {}) });
-    if (this.link) await this.finish(id, { method: "name", name: "Chen Wei" });
+    if (this.link) await this.finish(id, { method: "code", name: "Chen Wei", code: (await lastSignCode(pool))! });
     else { await this.signIdp(id); await this.finish(id, { method: "idp" }); }
     return this.call("POST", `/api/commands/${name}`, { args, key: `k-${randomBytes(6).toString("hex")}`, signature: id });
   }

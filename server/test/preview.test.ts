@@ -8,7 +8,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Sila's admin views a customs or agency desk as one of its officers: the files that officer sees, nothing more,
 // nothing changed from it, and each viewing on the audit. No one else can.
@@ -16,7 +16,7 @@ import { freshDb } from "./db";
 const PW = "fixture-password-2026";
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
-const B = browsers(() => app, { password: PW });
+const B = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
 const AS = { "x-sila-preview": "p-fahad" };
 const ids = (r: { json(): { state: { shipments: { id: string }[] } } }) => r.json().state.shipments.map((s) => s.id).sort();
 

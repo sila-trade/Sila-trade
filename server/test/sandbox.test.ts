@@ -9,7 +9,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // A sandbox (a test deployment, SANDBOX=on): one tester signed in can act through another party's link, recorded as
 // who was at the keys. Nowhere else: outside a sandbox, someone signed in at another company only looks.
@@ -17,8 +17,8 @@ import { freshDb } from "./db";
 const PW = "fixture-password-2026";
 let off: FastifyInstance, on: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
-const Off = browsers(() => off, { password: PW });
-const On = browsers(() => on, { password: PW });
+const Off = browsers(() => off, { password: PW, code: () => lastSignCode(pool) });
+const On = browsers(() => on, { password: PW, code: () => lastSignCode(pool) });
 
 beforeAll(async () => {
   resetEnv();

@@ -12,7 +12,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { pdfExpands } from "../src/lib/scan";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // What one caller can make the server hold: no file that takes the memory to read, nothing read before its sender is
 // known, and limits well above any real day's work.
@@ -20,7 +20,7 @@ import { freshDb } from "./db";
 const PW = "fixture-password-2026";
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
-const Browser = browsers(() => app, { password: PW });
+const Browser = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
 
 beforeAll(async () => {
   resetEnv();

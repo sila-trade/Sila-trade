@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { byLink, COMMANDS } from "@core/actions";
 import { nextActs } from "@core/bank";
 import { isOpen, itemFor, runChecks } from "@core/engine";
@@ -211,6 +211,10 @@ describe("the file's goods are named by the tariff", () => {
 describe("a party on a link with nothing left to send", () => {
   it("sees new dates on its link and isn't e-mailed for them; one still owing a document is", () => {
     const s = file();
+    // a supplier with no account on Sila works from its link
+    const member = st.orgs.jebel.member;
+    st.orgs.jebel.member = false;
+    onTestFinished(() => { st.orgs.jebel.member = member; });
     expect(byLink(st, "jebel")).toBe(true);
     // a party on a link hears by e-mail only
     const mailsTo = () => st.mails.filter((m) => m.to === "jebel" && /^New dates/.test(m.subject.en)).length;

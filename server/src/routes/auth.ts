@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
+import { langOfCountry } from "@core/countries";
 import { roleOf } from "@core/parties";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
@@ -30,7 +31,6 @@ const email = z.string().trim().toLowerCase().email().max(254);
 /** the kinds of company that work from request links, and so may ask for an account from one */
 const CLAIMABLE = new Set(["trading", "carrier", "bank"]);
 /** where the contact writes Arabic: Sila's e-mail to them leads with it */
-const ARABIC = new Set(["KW", "SA", "AE", "QA", "BH", "OM", "EG", "JO", "LB", "IQ", "SY", "YE", "MA", "TN", "DZ", "LY", "SD"]);
 const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
 
@@ -437,7 +437,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!contact?.data.email) throw new HttpError(409, "no_contact");
     if (contact.user_id) throw new HttpError(409, "already_claimed");
     const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name: b.name } });
-    await queueMail(pool, contact.data.email, "claim", { url: `${config.PUBLIC_URL}/accept/?token=${encodeURIComponent(token)}`, org: org.short }, ARABIC.has(org.country) ? "ar" : "en");
+    await queueMail(pool, contact.data.email, "claim", { url: `${config.PUBLIC_URL}/accept/?token=${encodeURIComponent(token)}`, org: org.short }, langOfCountry(org.country));
     bus?.wakeMailer();
     return { sent: true };
   });

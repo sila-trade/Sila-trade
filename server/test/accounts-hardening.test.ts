@@ -11,7 +11,7 @@ import { seal } from "../src/auth/crypto";
 import { idpCheck } from "../src/auth/kc-session";
 import { createSession, endSessionsWith, readSession } from "../src/auth/sessions";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Accounts and sessions, past the happy path: the address changes only after its person signs in again; an account
 // nobody confirmed is nobody's; a session that runs out ends at Keycloak too; sign-in tokens never reach the log.
@@ -19,7 +19,7 @@ import { freshDb } from "./db";
 const PW = "fixture-password-2026";
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
-const Browser = browsers(() => app, { password: PW });
+const Browser = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
 
 beforeAll(async () => {
   resetEnv();

@@ -11,7 +11,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, setKcPassword } from "../src/auth/kc-admin";
 import { signingNonce } from "../src/routes/oidc";
 import { browsers } from "./browser";
-import { freshDb } from "./db";
+import { freshDb, lastSignCode } from "./db";
 
 // Signatures on consequential acts (docs/adr/0011, 0015): a statement fixed and hashed when signing starts; a person in
 // a seat signs it by signing in again at Keycloak, for that statement (the ID token is the evidence); someone on a link
@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser extends browsers(() => app, { password: PW }) {
+class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   override begin(title = "Submit the certificate of origin", fields = [{ label: "Number", value: "CCPIT-NB-26-77" }], act: { name: string; subject?: string } = { name: "addDocument", subject: "SF-26-0412" }) { return super.begin(title, fields, act); }
   send(name: string, args: unknown[], signature?: string) { return this.call("POST", `/api/commands/${name}`, { args, key: `k-${randomBytes(6).toString("hex")}`, ...(signature ? { signature } : {}) }); }
 }
@@ -149,7 +149,7 @@ describe("signing a consequential act", () => {
     expect((await fatima.send("addDocument", ADD("N-ACT-3"), await signed({ name: "addDocument", subject: "SF-26-0412" }))).json().changed).toBe(true);
   });
 
-  it("on a request link, the party signs by typing its name, which names a contact Sila knew only by e-mail", async () => {
+  it("on a request link, the party signs with its name and the code Sila e-mails to its mailbox; the name names a contact Sila knew only by e-mail", async () => {
     // the importer adds a supplier that isn't on Sila, by its e-mail, and opens a file with it
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     const supplier = (await fatima.cmd("inviteOrg", ["Shenzhen Brightway Lighting Co., Ltd.", "CN", "docs@brightway-lighting.example"])).json().result as string;
@@ -164,16 +164,16 @@ describe("signing a consequential act", () => {
     const mail = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1 and data->>'shipment' = $2", [supplier, file])).rows.find((r) => r.data.token)!;
     const sup = new Browser(); sup.link = mail.data.token!;
     const coo = (await pool.query<{ data: { checklist: { key: string; type: string }[] } }>("select data from shipments where id = $1", [file])).rows[0].data.checklist.find((i) => i.type === "COO")!.key;
+    // holding the link is not enough: the importer that sent it holds it too
     const begun = await sup.begin(undefined, undefined, { name: "submitDocument", subject: file });
-    expect(begun.methods).toEqual(["name"]);
-    // an act on an eBL's title from a link takes the code Sila e-mails to the company's own address
-    const title = await sup.begin("Endorse the eBL", [], { name: "endorseEbl", subject: file });
-    expect(title.methods).toEqual(["code"]);
-    expect((await sup.finish(title.id, { method: "name", name: "Chen Wei" })).json().error).toBe("code_needed");
+    expect(begun).toMatchObject({ methods: ["code"], to: "do•••@brightway-lighting.example" });
+    const code = (await pool.query<{ payload: { to: string; data: { code: string } } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0].payload;
+    expect(code.to).toBe("docs@brightway-lighting.example");
+    expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json().error).toBe("code_needed");
     expect((await sup.finish(begun.id, { method: "idp" })).statusCode).toBe(422);
-    expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json()).toEqual({ signature: begun.id, method: "name" });
+    expect((await sup.finish(begun.id, { method: "code", name: "Chen Wei", code: code.data.code })).json()).toEqual({ signature: begun.id, method: "code" });
     expect((await sup.send("submitDocument", [file, coo, null, null, null, { number: "CCPIT-SZ-26-SIGN", issuedIn: "CN", form: "general" }], begun.id)).json().changed).toBe(true);
-    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Chen Wei" });
+    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Chen Wei", mailbox: "docs@brightway-lighting.example" });
     const named = (await pool.query<{ data: { name: { en: string }; unnamed?: boolean } }>("select data from people where id = $1", [contact.id])).rows[0].data;
     expect(named.name.en).toBe("Chen Wei");
     expect(named.unnamed).toBeUndefined();
@@ -187,11 +187,12 @@ describe("signing a consequential act", () => {
     await pool.query("update orgs set data = jsonb_set(data, '{signatories}', '[\"Li Na\", \"Zhang Wei\"]') where id = $1", [supplier]);
     const sup = new Browser(); sup.link = token;
     const begun = await sup.begin(undefined, undefined, { name: "submitDocument", subject: file });
-    expect(begun).toMatchObject({ methods: ["name"], signatories: ["Li Na", "Zhang Wei"] });
-    expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json().error).toBe("not_a_signatory");
-    expect((await sup.finish(begun.id, { method: "name", name: " li  na " })).json()).toEqual({ signature: begun.id, method: "name" });
-    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Li Na" });
-    // none on file: whoever holds the link types its name, as before
+    expect(begun).toMatchObject({ methods: ["code"], signatories: ["Li Na", "Zhang Wei"] });
+    const code = (await pool.query<{ payload: { data: { code: string } } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0].payload.data.code;
+    expect((await sup.finish(begun.id, { method: "code", name: "Chen Wei", code })).json().error).toBe("not_a_signatory");
+    expect((await sup.finish(begun.id, { method: "code", name: " li  na ", code })).json()).toEqual({ signature: begun.id, method: "code" });
+    expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Li Na", mailbox: "docs@brightway-lighting.example" });
+    // none on file: any name, with the code
     await pool.query("update orgs set data = data - 'signatories' where id = $1", [supplier]);
     expect((await sup.begin(undefined, undefined, { name: "submitDocument", subject: file })).signatories).toBeUndefined();
   });

@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { outcomeName } from "./agency";
 import { heldForCredit } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isDeclared, isOpen, waitsFor } from "./engine";
-import { isLicensedOn, type Actor } from "./policy";
+import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
@@ -49,11 +49,6 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 
 // ------------------------------------------------------------------ documents
 
-/** A party that acts on the file from its link (a supplier, forwarder, line, shipping agent or bank), not a workspace. */
-const onLink = (st: Pick<State, "orgs">, org: string) => {
-  const o = st.orgs[org];
-  return !!o && !(o.kind === "broker" || o.kind === "customs" || o.kind === "agency" || o.kind === "operator" || (o.kind === "trading" && o.profile === "importer"));
-};
 
 /**
  * A party in the chain that won't use its link (or register): the importer, or its broker, adds that party's document
@@ -62,7 +57,7 @@ const onLink = (st: Pick<State, "orgs">, org: string) => {
  */
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  && onLink(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL";
+  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL";
 
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
@@ -74,7 +69,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
-  if (a.org === s.exporter && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه"));
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه"));
   const pre = waitsFor(it, s);
   if (pre) out.push(flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   // the delivery order is the shipping agent's to give, against its charges and the bill as it decides; Sila holds it

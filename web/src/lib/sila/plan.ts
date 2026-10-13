@@ -6,13 +6,12 @@ import { sheetFor } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
 import type { Me } from "./me";
 import { agencyOf, isApproval } from "./process";
-import { byLink } from "./actions";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { CUSTOMS, hadEarlier, releasePlan, usersOf } from "./view";
 import { isLicensed, teamOf } from "./roles";
-import { canMakeBankSet, canNameBank, canShare } from "./policy";
+import { byLink, canMakeBankSet, canNameBank, canShare } from "./policy";
 import { type Bi, lowerFirst, owns, arDocs, arDocsOf, arFor } from "../i18n";
 import type { ChecklistItem, Org, Shipment, State } from "./types";
 import type { Term } from "./terms";
@@ -120,6 +119,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // for the credit with it)
   const underCredit = (i: { owner: string; type: string }) => heldForCredit(st, s, i);
   const creditWait = me.org.id === s.exporter && s.checklist.some(underCredit);
+  const forwarderWait = !!s.forwarder && me.org.id === s.forwarder && me.org.id !== s.exporter && s.checklist.some((i) => i.owner === me.org.id && underCredit(i));
   const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now) && !i.progress
     && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker) && !underCredit(i)).sort(byDue);
   // what the supplier ships under a credit isn't asked of it until the credit is in: no one waits on it for that yet
@@ -332,6 +332,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   };
   if (creditWait && !mineNow.length && !fix) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
     body: tx(`${name(s.importer)} applies to its bank for the credit with your proforma invoice. Once the credit is in, you are asked for your documents under it, and it reaches you through your bank.`, `تتقدّم ${name(s.importer)} إلى بنكها لفتح الاعتماد بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب مستنداتكم بموجبه، ويصلكم عبر بنككم.`),
+    primary: message(s.importer) };
+  if (forwarderWait && !fix) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
+    body: tx(`${name(s.importer)} applies to its bank for the credit. Once it is in, you are asked for the transport document, made out as the credit says.`, `تتقدّم ${name(s.importer)} إلى بنكها لفتح الاعتماد. بعد وروده يُطلب منكم مستند النقل كما ينص الاعتماد.`),
     primary: message(s.importer) };
   if (mineNow.length) {
     if (bankToName && mineNow[0].type === "LC") return nameBankPlan();

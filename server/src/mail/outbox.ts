@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
 import type { Mail, Org, Person, Shipment } from "@core/types";
 import { reservedEmail } from "@core/banks";
+import { langOfCountry } from "@core/countries";
 import { POSTS } from "@core/catalog";
 import { mailKind } from "@core/mail";
 import type { Config } from "../config";
@@ -66,7 +67,7 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     // the person it is for, and the language they use Sila in; a party without an account by its company
     const person = m.person ? (await pool.query<{ data: Person; lang: string | null }>("select p.data, u.lang from people p left join users u on u.id = p.user_id where p.id = $1", [m.person])).rows[0] : undefined;
     const ship = m.shipment ? (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [m.shipment])).rows[0]?.data : undefined;
-    const lang: "en" | "ar" = person?.lang === "ar" || person?.lang === "en" ? person.lang : org?.country === "KW" ? "ar" : "en";
+    const lang: "en" | "ar" = person?.lang === "ar" || person?.lang === "en" ? person.lang : langOfCountry(org?.country);
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
     const to = person && !person.data.unnamed ? person.data.name : org?.short ?? { en: "there", ar: "" };
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,

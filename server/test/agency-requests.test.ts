@@ -71,8 +71,11 @@ describe("documents an agency asks for again", () => {
     const mails = st.mails.length;
     COMMANDS.passOn(st, imp, id, keys);
     expect(file(id).checklist.filter((i) => i.question).map((i) => [i.owner, i.from])).toEqual([["ningbo", undefined], ["ningbo", undefined]]);
+    // the supplier works in Sila: one e-mail to each of its people, saying what is asked, with no link
     const toSupplier = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo");
-    expect(toSupplier).toHaveLength(1);
+    expect(toSupplier.length).toBeGreaterThan(0);
+    expect(new Set(toSupplier.map((m) => m.person)).size).toBe(toSupplier.length);
+    expect(toSupplier.every((m) => !m.token && !!m.person)).toBe(true);
     expect(toSupplier[0].body?.en).toMatch(/^Asked by the Public Authority for Food and Nutrition, before /);
     expect(toSupplier[0].lines?.map((l) => l.en)).toEqual([expect.stringMatching(/^Amended packing list: No batch number/), expect.stringMatching(/^Replacement health certificate: /)]);
     expect(st.requests.find((r) => r.shipment === id && r.to === "ningbo" && r.state === "open")?.keys).toEqual(expect.arrayContaining(keys));
@@ -152,7 +155,9 @@ describe("a document good to add, not required", () => {
     COMMANDS.askOptional(st, imp, id, "G-KTIR");
     expect(file(id).checklist.find((i) => i.type === "KTIR")?.owner).toBe("ningbo");
     expect(goodToAdd(st, file(id))).toEqual([]);
-    expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo")).toHaveLength(1);
+    const sent = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo");
+    expect(sent.length).toBeGreaterThan(0);
+    expect(new Set(sent.map((m) => m.person)).size).toBe(sent.length);
     expect(() => COMMANDS.askOptional(st, imp, id, "G-KTIR")).toThrow();
   });
 
