@@ -8,6 +8,7 @@ import { kwDay, kwDays } from "../format";
 import { type Cite, cite, citeText } from "./law";
 import { eblReady } from "./kyb";
 import { bankConfirmed } from "./banks";
+import { PERIODS } from "./periods";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -28,10 +29,10 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): 
   // counting from the arrival, which isn't known yet
   if (!s.eta) return undefined;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
-  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
+  if (m === "before_arrival") { const t = addDays(s.eta, -PERIODS.beforeArrivalDays[s.mode]); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
   // an agency's release follows its check of the goods, after they arrive
-  if (m === "before_release") return addDays(s.eta, 3);
-  return addDays(s.eta, 1);
+  if (m === "before_release") return addDays(s.eta, PERIODS.releaseAfterArrivalDays);
+  return addDays(s.eta, PERIODS.declarationAfterArrivalDays);
 }
 
 /**
@@ -242,8 +243,8 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
   // from the start of that day in Kuwait, so nothing is due on a day it can't yet be sent
   const day = (iso: string) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso))}T00:00:00+03:00`).toISOString();
   // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
-  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -1)) : undefined;
-  if (it.type === "DO") return s.eta ? day(addDays(s.eta, s.mode === "air" ? -1 : -3)) : undefined;
+  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -PERIODS.transportDocBeforeDepartureDays)) : undefined;
+  if (it.type === "DO") return s.eta ? day(addDays(s.eta, -PERIODS.deliveryOrderBeforeArrivalDays[s.mode])) : undefined;
   return undefined;
 }
 /**
@@ -998,7 +999,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
 }
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */
-export const justAsked = (s: Shipment, now = clock()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
+export const justAsked = (s: Shipment, now = clock()) => now - new Date(s.createdAt).getTime() < PERIODS.freshFileHours * 3_600_000;
 /** Someone on the buyer's side (or Sila, as things fell due) reminded this party in the last day: a request Sila made as
  * the file moved on (the credit came in, the agent was named) is no reminder. */
 export const remindedToday = (requests: Request[], s: Shipment, org: string, now = clock()) =>

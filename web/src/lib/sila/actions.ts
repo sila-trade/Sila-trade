@@ -10,6 +10,7 @@ import { agencyDecides, agencyFiles, bodyOf, bookingKind, forAgency, isRefusal, 
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { reviewOf, reviewSummary } from "./review";
+import { PERIODS } from "./periods";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
@@ -258,7 +259,7 @@ const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${
 function reachCustoms(st: State, s: Shipment, docs: Bi) {
   if (s.customs.reachedAt) return;
   s.customs.reachedAt = now();
-  const soon = !!s.eta && kwDays(s.eta, clock()) <= (st.posts[s.post]?.notice ?? 3);
+  const soon = !!s.eta && kwDays(s.eta, clock()) <= (st.posts[s.post]?.notice ?? PERIODS.postNoticeDays);
   notify(st, "customs", CUSTOMS, b("New file sent in", "ملف جديد مرسل"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}: ${docs.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}: ${docs.ar}`),
     `/customs/pack/?id=${s.id}`, { post: s.post, ...(soon ? { mail: "customs_file" as MailKind } : {}) });
 }
@@ -1794,7 +1795,7 @@ function shareOwn(st: State, a: Actor, s: Shipment, id: string) {
 }
 
 /** How long a bank's exchange space stays open, unless the importer closes it first. */
-export const SPACE_DAYS = 30;
+export const SPACE_DAYS = PERIODS.bankSpaceDays;
 
 /**
  * The importer's exchange space with its bank, by link: the documents it shares from the file (released to the bank
@@ -2072,7 +2073,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   // one appointment per importer and broker; its reference made from the two companies in the demo, a new identifier in the real product
   const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : uid("MDT"));
   const docId = `DOC-${id}`;
-  st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: 1, fingerprint: digest(docId + now()), source: "papers", date: now(), holder: broker, validUntil: new Date(clock() + 365 * 864e5).toISOString() };
+  st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: 1, fingerprint: digest(docId + now()), source: "papers", date: now(), holder: broker, validUntil: addDays(now(), PERIODS.appointmentDays) };
   const inForce = m?.state === "active" || (m?.state === "pending" && m.invitedBy === broker);
   const state = inForce ? "active" as const : "requested" as const;
   if (m) { Object.assign(m, { state, from: now(), until: st.docs[docId].validUntil, shareWithCustoms, doc: docId }); delete m.declined; }
@@ -2301,7 +2302,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   paperSigners(st, a, type, details?.signatories ? details : { signatories: st.orgs[a.org].signatories });
   const old = st.docs[p.doc];
   const id = uid("DOC");
-  const valid = !fabricating() ? undefined : old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
+  const valid = !fabricating() ? undefined : old?.validUntil ? addDays(now(), PERIODS.renewedPaperDays) : undefined;
   st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, person: a.person, ...(file ? { file } : {}) };
   applyEntered(st.docs[id], entered);
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
@@ -2432,7 +2433,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
     need(wsOf(st, a.org) === "broker", "not_broker", "Only a customs brokerage invites clients", "لا يدعو العملاء إلا مكتب تخليص");
     const n = { en: name.trim(), ar: name.trim() };
     st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
-    st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
+    st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), until: addDays(now(), PERIODS.appointmentDays), shareWithCustoms: false });
     st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`), href: `/register/?invite=${id}`, kind: "invite_client" });
     audit(st, a, "broker", b(`Invited ${n.en} (${email.trim()}) as a client`, `دعا ${n.ar} (${email.trim()}) عميلاً`));
   }
@@ -2458,7 +2459,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     need(!known.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
     need(!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state === "active"), "already_your_broker", "This brokerage is already your broker", "مكتب التخليص هذا مخلّصك بالفعل");
     if (!st.mandates.some((m) => m.importer === a.org && m.broker === known.id && m.state !== "ended"))
-      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
+      st.mandates.push({ id: uid("MDT"), importer: a.org, broker: known.id, state: "pending", from: now(), until: addDays(now(), PERIODS.appointmentDays), shareWithCustoms: false });
     audit(st, a, "trade", b(`Added ${known.name.en}, on Sila, as customs broker to appoint`, `أضاف ${known.name.ar}، المسجّل في صلة، مخلّصاً جمركياً للتفويض`));
     if (s) {
       s.awaitingBroker = known.id;
@@ -2470,7 +2471,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   const n = { en: name.trim(), ar: name.trim() };
   if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
-    st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
+    st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), until: addDays(now(), PERIODS.appointmentDays), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, a.org).ar} إلى صلة مخلّصاً جمركياً لها`), href: `/register/?invite=${id}`, kind: "invite_broker" });
   audit(st, a, "trade", b(`Invited ${n.en} (${email.trim()}) as customs broker`, `دعا ${n.ar} (${email.trim()}) مخلّصاً جمركياً`));
   if (s) {
@@ -3001,7 +3002,7 @@ export function viewPack(st: State, a: Actor, shipId: string) {
  */
 export function remindDue(st: State, _a: Actor) {
   kybRound(st);
-  const at = clock(), soon = 2 * DAY, again = 20 * 3_600_000;
+  const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
   for (const s of st.shipments) {
     if (isClosed(s)) continue;
     const owed = new Map<string, ChecklistItem[]>();
@@ -3052,7 +3053,7 @@ export function sendDigests(st: State, _a: Actor) {
     const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
     if (ws === "customs" && p.digest && p.post) {
-      const notice = (st.posts[p.post]?.notice ?? 3) * DAY;
+      const notice = (st.posts[p.post]?.notice ?? PERIODS.postNoticeDays) * DAY;
       const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice / DAY).length;
       if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${enDays(notice / DAY)}`, `يصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${arDaysOf(notice / DAY)} القادمة: ${arFiles(coming)}`));
     }
@@ -3149,7 +3150,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
       : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
     const item: ChecklistItem = {
       key: `Q-${qid}`, type, label,
-      owner, due: "before_arrival", dueAt: new Date(clock() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
+      owner, due: "before_arrival", dueAt: addDays(now(), PERIODS.questionAnswerDays), state: "to_submit", addedBy: "customs", reason: text, question: qid,
       ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}),
     };
     s.checklist.push(item);

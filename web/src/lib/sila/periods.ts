@@ -1,0 +1,37 @@
+/**
+ * Every period Sila works to, in one place: those a rule sets (cited) and those that are Sila's own choice. A deployment
+ * changes them here, and nothing else in the code counts days itself.
+ */
+export const PERIODS = {
+  /** a carrier's transport document can be sent from this many days before departure */
+  transportDocBeforeDepartureDays: 1,
+  /** a delivery order can be sent from this many days before arrival (an air cargo agent's, a day before) */
+  deliveryOrderBeforeArrivalDays: { sea: 3, air: 1, land: 3 } as Record<"sea" | "air" | "land", number>,
+  /** documents due before arrival, this many days before it (by road, the goods are a day out of the border post) */
+  beforeArrivalDays: { sea: 2, air: 2, land: 1 } as Record<"sea" | "air" | "land", number>,
+  /** an agency's release follows its check of the goods, this many days after they arrive */
+  releaseAfterArrivalDays: 3,
+  /** the declaration is due this many days after the goods arrive */
+  declarationAfterArrivalDays: 1,
+  /** documents presented under a credit that sets no period of its own: within 21 days of shipment, and before it expires (UCP 600, Art. 14(c)) */
+  presentationDays: 21,
+  /** a bank's exchange space on a file, unless the bank issues the file's credit (it then runs as long as the credit) */
+  bankSpaceDays: 30,
+  /** documents due within this many days are reminded, at most once in this many hours */
+  reminderWindowDays: 2,
+  reminderGapHours: 20,
+  /** a file opened within this many hours: its first requests went out today */
+  freshFileHours: 12,
+  /** what customs or an agency asks for is due this many days after it asks */
+  questionAnswerDays: 2,
+  /** a broker's appointment runs this many days unless the importer sets otherwise */
+  appointmentDays: 365,
+  /** a paper renewed in the demo is valid this many days */
+  renewedPaperDays: 365,
+  /** a supplier's refused consignments counted in its record over this many days (PAFN Resolution 6/2023, Art. 6.2) */
+  refusalLookbackDays: 365,
+  /** a foreign supplier has this many days to give what verifies it, once Sila asks */
+  kybDays: 14,
+  /** a customs post's heads-up before arrival, unless the post sets its own */
+  postNoticeDays: 3,
+};

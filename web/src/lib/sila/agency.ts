@@ -6,6 +6,7 @@ import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { BODY_BY_KGAC, type Cite, cite, citeText } from "./law";
 import { dotted, lineOf } from "./tariff";
+import { PERIODS } from "./periods";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -215,7 +216,7 @@ export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Ship
 
 /** A supplier's consignments the agency refused, newest first: the last 12 months, or (`all`) everything on record. */
 export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock(), all = false) =>
-  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && (all || now - new Date(r.at).getTime() < 365 * DAY)).sort((x, y) => y.at.localeCompare(x.at));
+  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && (all || now - new Date(r.at).getTime() < PERIODS.refusalLookbackDays * DAY)).sort((x, y) => y.at.localeCompare(x.at));
 
 /** Whether an agency's rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
 export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)?.measures;

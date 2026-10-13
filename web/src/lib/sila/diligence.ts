@@ -2,6 +2,7 @@ import { type Bi, arDaysOf, enDays } from "../i18n";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
 import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
+import { PERIODS } from "./periods";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -244,7 +245,7 @@ const domainFail = (o: Org, c: DdCheck): Bi => {
 };
 
 /** Days a foreign supplier has to give what verifies it, once Sila asks. */
-export const KYB_DAYS = 14;
+export const KYB_DAYS = PERIODS.kybDays;
 
 /**
  * The fixed rules, as Sila's admin reads them: what weighs high on an application (it can't be right as given), what

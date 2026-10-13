@@ -5,6 +5,7 @@ import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./type
 import { kwDay, kwDays } from "../format";
 import { bankConfirmed } from "./banks";
 import { fabricating } from "./env";
+import { PERIODS } from "./periods";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
@@ -92,7 +93,7 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   if (!k) return undefined;
   const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
   const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
-  const by = shipped ? addDays(shipped, 21) : undefined;
+  const by = shipped ? addDays(shipped, PERIODS.presentationDays) : undefined;
   return by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
 }
 
