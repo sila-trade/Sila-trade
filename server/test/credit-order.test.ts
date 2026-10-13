@@ -6,6 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
+import { prepareBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Under a letter of credit the order is the trade's: the supplier's proforma first, the importer applies to its bank
@@ -39,10 +40,26 @@ describe("under a letter of credit", () => {
   it("the supplier is asked for its proforma first, and for nothing else until the credit is in", () => {
     const id = open();
     expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
-    expect(() => COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" }))
-      .toThrow(expect.objectContaining({ code: "wait_for_credit" }));
     COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     expect(item(id, "PROFORMA").doc).toBeDefined();
+    // nobody asks it for the rest meanwhile: not the importer's reminder, not Sila's
+    expect(() => COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key])).toThrow(expect.objectContaining({ code: "wait_for_credit" }));
+    for (const i of file(id).checklist) if (i.owner === "ningbo") i.dueAt = "2026-10-02T09:00:00.000Z";
+    COMMANDS.remindDue(st, { org: "sila", person: "system" });
+    expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
+    // sending before the credit is the seller's call: a flag, kept with the banks' steps
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
+    expect(file(id).wentAhead?.some((w) => w.step === "credit:early")).toBe(true);
+    const broker = viewFor(st, "mirqab").shipments.find((x) => x.id === id)!;
+    expect(broker.wentAhead?.some((w) => w.step === "credit:early")).toBeFalsy();
+  });
+
+  it("once the credit counts the proforma is no longer asked for, and the supplier is asked for the rest", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-9", currency: "USD", total: 30000 });
+    expect(file(id).checklist.some((i) => i.type === "PROFORMA")).toBe(false);
+    expect(file(id).creditAskedAt).toBeDefined();
+    expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
   });
 
   it("a credit from a bank Sila hasn't confirmed counts for nothing yet", () => {
@@ -101,6 +118,63 @@ describe("under a letter of credit", () => {
     COMMANDS.declineCredit(st, desk, id, "STB-DEC-1", "Limit not available");
     expect(item(id, "LC").owner).toBe("gulf");
     expect(st.notices.some((n) => n.org === "gulf" && /declined the letter of credit/.test(n.title.en))).toBe(true);
+  });
+
+  it("a bank that declines is no longer the file's bank: its space closes and the importer names another", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { bank, desk } = bankOn(id);
+    COMMANDS.declineCredit(st, desk, id, "STB-DEC-2", "Limit not available");
+    expect(file(id).bank).toBeUndefined();
+    expect(st.requests.some((r) => r.shipment === id && r.to === bank && r.state === "open")).toBe(false);
+    // the decline is between the importer and that bank: not the supplier's to read
+    const sup = viewFor(st, "ningbo").shipments.find((x) => x.id === id)!;
+    expect(JSON.stringify(sup.events)).not.toContain("STB-DEC-2");
+  });
+
+  it("an amendment asked of the bank leaves the credit standing: one at a time, from the credit in force", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 });
+    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
+    expect(item(id, "LC").state).toBe("checked");
+    expect(item(id, "LC").amendAsked).toBeDefined();
+    // an issued credit isn't declined
+    expect(() => COMMANDS.declineCredit(st, desk, id, "X", "Y")).toThrow();
+    // what the importer asked its bank stays between them
+    expect(viewFor(st, "ningbo").shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === "LC")?.amendAsked).toBeUndefined();
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 36000, amendment: "1" });
+    expect(item(id, "LC").amendAsked).toBeUndefined();
+    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000, amendment: "2" }))
+      .toThrow(expect.objectContaining({ code: "amendment_open" }));
+    COMMANDS.answerAmendment(st, supplier, id, item(id, "LC").doc!, false);
+    expect(creditOf(st, file(id))?.amount).toBe(30000);
+  });
+
+  it("the credit's terms never reach the declaration, nor the broker's or customs' view", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-5", currency: "USD", total: 30000 });
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-5", currency: "USD", total: 31000 });
+    expect(file(id).checks.find((c) => c.key === "credit")?.state).toBe("fail");
+    for (const org of ["mirqab", "kgac"]) {
+      const v = viewFor(st, org);
+      const x = v.shipments.find((y) => y.id === id)!;
+      expect(JSON.stringify(x)).not.toMatch(/ILC-26-5|30,000/);
+      expect(x.bank).toBeUndefined();
+      expect(v.requests.some((r) => r.shipment === id && st.orgs[r.to]?.kind === "bank")).toBe(false);
+    }
+    const broker = { org: "mirqab", person: Object.values(st.people).find((p) => p.org === "mirqab")!.id };
+    expect(JSON.stringify(prepareBlockers(st, file(id), broker))).not.toMatch(/credit/i);
+  });
+
+  it("a credit sent to the broker before stays out of its view", () => {
+    const s = file("SF-26-0415");
+    const lc = s.checklist.find((i) => i.type === "LC")!.doc!;
+    s.releases = [...(s.releases ?? []), { id: "RL-old", at: AT, org: s.importer, by: "p-kap", to: [s.broker!], docs: [lc] }];
+    expect(seesDoc(st, s, s.broker!, lc)).toBe(false);
+    expect(viewFor(st, s.broker!).shipments.find((x) => x.id === s.id)!.checklist.some((i) => i.type === "LC")).toBe(false);
   });
 
   it("the delivery order waits for the goods to arrive", () => {

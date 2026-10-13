@@ -299,6 +299,13 @@ export function stage(s: Shipment): Stage {
 const TRANSPORT: DocType[] = ["BL", "AWB", "CMR"];
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
+/**
+ * A bill of lading made out to order: the one transport document that passes by endorsement and carries title. A sea
+ * waybill (or a bill the parties chose as one), an air waybill and a road or rail consignment note don't.
+ */
+export const orderBill = (tr: Pick<Doc, "type" | "ebl">, s: Pick<Shipment, "billKind">) =>
+  (tr.type === "BL" || tr.type === "EBL") && s.billKind !== "swb" && (!tr.ebl || tr.ebl.form === "to_order");
+
 /** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
 /**
  * The importer's bank on a file paid through the banks: the one it named, or under a credit the bank that uploaded the
@@ -335,6 +342,10 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
  * sea waybill's named consignee (no original), the origin office's telex release, or an original paper bill handed in.
  */
 export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
+  // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
+  // bank it names (Montreal Convention, Art. 13); a road consignment note likewise
+  if (s.mode === "air") return b("release to the consignee the air waybill names, or on the bank's release where it names a bank", "التسليم إلى المرسل إليه المذكور في بوليصة الشحن الجوي، أو بإفراج البنك إن كان هو المذكور");
+  if (s.mode === "land") return b("delivery to the consignee the consignment note names, or on the bank's release where it names a bank", "التسليم إلى المرسل إليه المذكور في إشعار الشحن، أو بإفراج البنك إن كان هو المذكور");
   const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
   if (bl?.ebl || s.billKind === "ebl") return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
   if (bl?.type === "SWB" || s.billKind === "swb") return b("release to the consignee the waybill names, with no original", "التسليم إلى المرسل إليه المذكور في البوليصة، دون أصل");
@@ -453,7 +464,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // a bill to the shipper's own order reaches the importer by endorsement, under any terms: through the banks under
       // a credit or a collection (their path ends with the importer), else endorsed to it and the original couriered
       // (an order bill endorsed to the buyer is a bill of title: Maritime Law, Art. 178)
-      const toShipper = tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
+      // only a bill of lading to order passes by endorsement: a sea waybill, an air waybill or a road consignment note
+      // delivers to the consignee it names (UCP 600, Art. 21, 23, 24; Montreal Convention, Art. 13)
+      const negotiable = orderBill(tr, s);
+      const toShipper = negotiable && tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
       const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
       const viaBanks = toShipper && (s.payment === "lc" || s.payment === "cad");
       const named = (tr.consignee === s.importer || toBank || toShipper) && il.holder === s.importer;
@@ -464,6 +478,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `${DOC[tr.type].short.ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
+          : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
             : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
           : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في ${DOC[tr.type].short.ar}؛ الرخصة ${il.number} سارية`),

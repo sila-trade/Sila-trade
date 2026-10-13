@@ -37,10 +37,10 @@ export function useAutofill() {
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
     },
     /** the sender pressed Autofill: what Sila read, laid over the form */
-    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType) {
+    async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string) {
       setFill("reading");
       const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
-      const read = withReading(entered, r, parties);
+      const read = withReading(entered, r, parties, shipper);
       if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
       // the transport document a credit calls for is the one the file holds (its sea waybill, its bill of lading)
       if (transport && read.entered.calls) read.entered.calls = [...new Set(read.entered.calls.map((t) => CARRIAGE.includes(t) ? transport : t))];
@@ -74,7 +74,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
         <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
           <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفِ المستند") : tx("Show the document", "اعرض المستند")}</button>}
-        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, parties, onChange, s && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
+        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, parties, onChange, s && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
       </div>

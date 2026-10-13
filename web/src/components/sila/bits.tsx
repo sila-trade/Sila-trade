@@ -172,6 +172,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
       : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
+  // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
+  if (it.amendAsked) return <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge>;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
   // amended, never corrected)
   if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge> : <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;

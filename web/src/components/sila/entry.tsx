@@ -293,8 +293,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{tx("Consignee named on it", "المرسل إليه المذكور فيه")}</label>
             <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
               <option value="">—</option>
-              {parties.map((p) => <option key={p} value={p}>{tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
-              <option value="__other">{tx("Someone else, or to order", "طرف آخر، أو لأمر")}</option>
+              {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
+              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && (type === "BL" || type === "EBL") ? tx(`To order of the shipper, ${st.orgs[p]?.name.en ?? p}`, `لأمر الشاحن، ${st.orgs[p]?.name.ar ?? p}`) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+              <option value="__other">{tx("Someone else", "طرف آخر")}</option>
             </select><Check k="consignee" /></div>
         </>}
         {type === "COO" && <>

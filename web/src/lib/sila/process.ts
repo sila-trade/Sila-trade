@@ -86,7 +86,7 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
  * customs' check, the release and the port follow in the systems that own them). Several steps can be under way at
  * once (the supplier's documents and an approval, say).
  */
-export function stepsOf(s: Shipment, now: number): Step[] {
+export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   const d = s.declaration;
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
@@ -110,8 +110,8 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
     ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit), when: firstDue(credit) }] : []),
-    // under a credit the supplier is asked for the rest once the credit is in
-    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && credit.some(isOpen) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
+    // under a credit the supplier is asked for the rest once the credit is in and counts (from a bank Sila confirmed)
+    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && (credit.some(isOpen) || !creditIn) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
@@ -124,7 +124,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
     detail: b("Your broker's appointment, signed once and used for every file it covers. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك، يُوقَّع مرة ويُستخدم لكل ملف يشمله. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
@@ -156,6 +156,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
     swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في البوليصة بعد دفع رسومه، دون أصل يُسلَّم."),
+    telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
   },
   declaration: {
     title: b("The customs declaration", "البيان الجمركي"),
@@ -170,4 +171,4 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
 /** A step's name on a file, by its mode (a sea waybill named as one). */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind">, k: StepKey) => (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
 /** What happens in a step on a file, by its mode (a sea waybill has no original to hand over). */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind">, k: StepKey) => (s.billKind === "swb" && k === "arrival" && STEP[k].swb) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals">, k: StepKey) => (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

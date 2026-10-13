@@ -5,6 +5,7 @@ import { FileStack, Landmark, PackageCheck, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { actName, nextActs } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
+import { docOf, orderBill } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
 import { answerAmendment, answerWaiver, declineCredit, presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
@@ -142,7 +143,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           <button onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
         </>}>
         <div className="space-y-3 text-[13px]">
-          <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
+          <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : s.collection === "da" ? tx(`${bank} presents the documents to the buyer and releases them against its acceptance of the bill of exchange, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل قبوله الكمبيالة، ويسجّل كل خطوة هنا بمرجعها.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
           {/* the bank it gave when it made the set isn't asked again */}
           {s.sellerBank ? <p>{tx(`Through ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`, `عبر ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`)}</p>
             : set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
@@ -274,6 +275,9 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   if (!hold || hold.bank !== me.org.id || (!hold.released && eblActive(me.st, s))) return null;
   const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   const can = canReleaseGoods(me.st, s, me.actor);
+  // a bill of lading to order is endorsed; a waybill or a road or air consignment note takes the bank's release
+  const tr = docOf(me.st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const endorse = s.mode === "sea" && (!tr || orderBill(tr, s));
   return (
     <Card className="mt-6">
       <CardHeader title={tx("Goods consigned to you", "بضاعة مرسلة إليكم")}
@@ -283,11 +287,11 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />{tx(`Released to ${imp}`, `أُفرج عنها إلى ${imp}`)} · <span className="ltr font-mono">{hold.released.ref}</span> · {fmtDate(hold.released.at, lang)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
-          <p className="text-muted">{tx(`Release them to ${imp} once it has paid or accepted. ${s.mode === "sea" ? "You endorse the bill of lading to it" : "You give the carrier your release"}; its shipping agent issues the delivery order on it.`, `أفرجوا عنها إلى ${imp} بعد السداد أو القبول. ${s.mode === "sea" ? "تظهّرون بوليصة الشحن إليه" : "تعطون الناقل إفراجكم"}، ويصدر وكيله الملاحي إذن التسليم بناءً عليه.`)}</p>
+          <p className="text-muted">{tx(`Once ${imp} has paid or accepted, ${endorse ? "endorse the bill of lading to it" : "give the carrier your release for it"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `بعد سداد ${imp} أو قبولها، ${endorse ? "ظهّروا بوليصة الشحن إليها" : "أعطوا الناقل إفراجكم لصالحها"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference", "مرجعكم")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={!ref.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{tx(`Release the goods to ${imp}`, `أفرجوا عن البضاعة إلى ${imp}`)}</button>
+          <button disabled={!ref.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا البوليصة إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
-            title={tx(`Release the goods on ${s.id} to ${imp}`, `الإفراج عن البضاعة في ${s.id} إلى ${imp}`)}
+            title={endorse ? tx(`Endorse the bill of lading on ${s.id} to ${imp}`, `تظهير بوليصة الشحن في ${s.id} إلى ${imp}`) : tx(`Your release on ${s.id} for ${imp}`, `إفراجكم في ${s.id} لصالح ${imp}`)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
               { label: tx("Released to", "أُفرج عنها إلى"), value: imp },
@@ -341,6 +345,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
   const [open, setOpen] = useState(false);
   const [ref, setRef] = useState("");
   const [why, setWhy] = useState("");
+  const [sign, setSign] = useState(false);
   if (!canDeclineCredit(me.st, s, me.actor)) return null;
   return (
     <>
@@ -348,13 +353,22 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
       <Modal open={open} onClose={() => setOpen(false)} title={tx("Decline the letter of credit", "الاعتذار عن الاعتماد المستندي")}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => { declineCredit(me.actor, s.id, ref, why); setOpen(false); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
+          <button disabled={!ref.trim() || !why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
         </>}>
         <div className="space-y-3">
           <div><label className={label} htmlFor="dc-ref">{tx("Your reference", "مرجعكم")}</label><input id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="dc-why">{tx("Reason", "السبب")}</label><textarea id="dc-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
+      {/* the bank's decision on the application, under its own reference: signed like each of its acts */}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineCredit", subject: s.id }}
+        title={tx("Decline the letter of credit", "الاعتذار عن الاعتماد المستندي")}
+        fields={[
+          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          { label: tx("Reason", "السبب"), value: why.trim() },
+        ]}
+        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        onSigned={() => { declineCredit(me.actor, s.id, ref, why); setSign(false); }} />
     </>
   );
 }

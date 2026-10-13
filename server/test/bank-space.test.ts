@@ -99,14 +99,20 @@ describe("the importer's exchange space with its bank", () => {
     expect(() => COMMANDS.closeBankSpace(st, broker, FILE, bank.id)).toThrow(expect.objectContaining({ code: "not_importer" }));
   });
 
-  it("runs out after its days: nothing to see, nothing to send", () => {
+  it("runs out after its days, but the bank issuing the credit keeps its link while the credit runs", () => {
     const cr = onFile(0);
     COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
     const bank = bankOrg(), key = credit().key;
     const later = Date.now() + 31 * 864e5;
     setEnv({ now: () => later });
+    // what was shared with it, for its days only
     expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
-    expect(() => COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link"))
-      .toThrow(expect.objectContaining({ code: "space_closed" }));
+    // the credit is its to issue and amend while the credit runs (UCP 600 Art. 10)
+    expect(file().bank).toBe(bank.id);
+    expect(bankSpace(st, file(), bank.id)).toBeDefined();
+    // the importer closing it ends it
+    COMMANDS.closeBankSpace(st, imp, FILE, bank.id);
+    expect(bankSpace(st, file(), bank.id)).toBeUndefined();
+    expect(() => COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link")).toThrow();
   });
 });

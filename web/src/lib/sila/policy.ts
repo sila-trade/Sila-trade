@@ -172,9 +172,9 @@ export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string)
  * whether to take the documents remains the bank's decision. */
 export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string }[] }) =>
   isLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant";
-/** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason. */
+/** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i));
+  isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");

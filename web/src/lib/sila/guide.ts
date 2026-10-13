@@ -94,7 +94,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   DO: {
     what: b("The shipping agent's release to collect the goods from the port. The declaration is made against it.", "إذن الوكيل الملاحي لاستلام البضاعة من الميناء، ويُقدَّم البيان مقابله."),
-    who: b("The shipping agent, once the freight and local charges are paid and it receives the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية واستلامه أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية في صلة."),
+    who: b("The shipping agent, once the freight and local charges are paid: against the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading surrendered in Sila; with a sea waybill or a telex release, to the consignee named, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية المسلّمة في صلة؛ ومع البوليصة البحرية غير القابلة للتداول أو الإفراج البرقي، إلى المرسل إليه المذكور دون أصل."),
     when: b("When the goods arrive.", "عند وصول البضاعة."),
   },
   INSCERT: {

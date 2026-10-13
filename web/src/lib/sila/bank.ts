@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
 import { DOC, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, creditBank, creditDoc, docOf } from "./engine";
+import { addDays, bankDocsFor, creditBank, creditDoc, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
 import { bankConfirmed } from "./banks";
@@ -39,6 +39,17 @@ export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): 
   const by = st.orgs[st.docs[k.doc]?.submittedBy ?? ""];
   return by?.kind !== "bank" || bankConfirmed(by);
 }
+
+/**
+ * Under a credit that doesn't count yet, what the supplier ships and presents under it isn't asked of it: only its
+ * proforma, which the importer applies for the credit with (P4.1, P4.6). (A file opened before the proforma came
+ * first, with no proforma on it, was asked for everything at once.)
+ */
+export const heldForCredit = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) =>
+  i.owner === s.exporter && i.type !== "PROFORMA" && creditPending(st, s);
+/** Whether the file waits for its credit to count (in a view without the credit, as worked out where it is seen). */
+export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => s.creditPending
+  ?? (s.payment === "lc" && !isDeclared(s) && s.checklist.some((x) => x.type === "PROFORMA" || x.rule === "P-PROFORMA") && !creditConfirmed(st, s));
 
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
 export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
@@ -170,7 +181,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
 export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: Bi }> = {
   complying: { name: b("Complying presentation, honoured", "تقديم مطابق، يُسدَّد") },
   discrepant: { name: b("Discrepant, refused", "غير مطابق، مرفوض") },
-  presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد") },
+  presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد"), da: b("Presented to the importer for acceptance", "قُدّمت إلى المستورد للقبول") },
   released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
   accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
   unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },

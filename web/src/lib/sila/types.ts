@@ -401,6 +401,8 @@ export type ChecklistItem = {
   returnedBy?: string; // person who sent it back for correction by hand
   /** the bank that refused it in a presented set: the refusal is between the sale's parties and their banks */
   bankReturn?: string;
+  /** a credit its bank issued: the amendment its applicant asked the bank for, until the bank sends one */
+  amendAsked?: { reason: Bi; at: string; by: string };
   /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
   held?: true;
   fromPapers?: boolean;
@@ -490,11 +492,11 @@ export type AgencyPath = "documents" | "inspection" | "sample";
 
 /**
  * `audience`: a step between the parties to the sale and their banks ("banks"; "release" also the agent that delivers
- * on it), which nobody else sees; `docType`: the kind of document the step was on (whoever doesn't see that kind
+ * on it; "applicant" only the importer and the bank it applies to for its credit), which nobody else sees; `docType`: the kind of document the step was on (whoever doesn't see that kind
  * doesn't see the step); `prev`: in a reader's view, the fingerprint of the step before when that step isn't shown to
  * it, so the history still checks; `withheld`: a step shown without its words (views made before steps were left out).
  */
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release"; withheld?: true; docType?: DocType; prev?: string };
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant"; withheld?: true; docType?: DocType; prev?: string };
 
 export type Request = {
   id: string;
@@ -617,6 +619,8 @@ export type Shipment = {
   bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
+  /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */
+  creditPending?: boolean;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };

@@ -14,7 +14,7 @@ import { submitOpen, useTx } from "./bits";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
-import { docOf, isOpen, partiesOf } from "@/lib/sila/engine";
+import { creditDoc, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
@@ -132,7 +132,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 try {
                   // a correction starts from the version it replaces; so does a document asked for again in a question
                   // (a credit's bank sending an amendment starts from the credit as it stands, and says which amendment it is)
-                  const was = (it.state === "needs_correction" || (it.type === "LC" && !isOpen(it))) && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
+                  // (an amendment starts from the credit in force, never from an amendment not accepted)
+                  const was = it.type === "LC" && !isOpen(it) && it.doc ? creditDoc(me.st, s) ?? me.st.docs[it.doc] : it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
                   const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id, it.rule), was) : startEntry(it.type, s, me.st, me.org.id, it.rule);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");

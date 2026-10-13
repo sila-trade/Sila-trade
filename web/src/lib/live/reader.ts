@@ -19,7 +19,7 @@ export const readForForm = (sha256: string, type: DocType) =>
  * lines in place of the file's, and the consignee and producer it named matched to a party on the file by name (or marked
  * to check).
  */
-export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[]): { entered: Entered; doubt: string[] } | null {
+export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; doubt: string[] } | null {
   if (r.mode !== "prefill" || !r.entered) return null;
   const { consigneeName, producerName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
@@ -33,7 +33,9 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     const n = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     return parties.find((p) => { const m = p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return m && n && (m === n || n.includes(m) || m.includes(n)); });
   };
-  if (consigneeName) {
+  // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
+  if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;
+  else if (consigneeName) {
     const hit = party(consigneeName);
     entered.consignee = hit?.id;
     if (!hit) doubt.push("consignee");

@@ -83,7 +83,10 @@ describe("the freight invoice", () => {
   it("is the importer's forwarder's to send with the bill of lading; without a forwarder, the importer's", () => {
     const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
     expect(item(id, "FREIGHT")!.owner).toBe("wafra");
-    expect(st.requests.find((r) => r.shipment === id && r.to === "wafra")!.keys).toEqual(expect.arrayContaining([item(id, "FREIGHT")!.key, item(id, "BL")!.key]));
+    // its freight invoice follows the loading: the day-one request is for the bill of lading
+    const keys = st.requests.find((r) => r.shipment === id && r.to === "wafra")!.keys;
+    expect(keys).toEqual(expect.arrayContaining([item(id, "BL")!.key]));
+    expect(keys).not.toContain(item(id, "FREIGHT")!.key);
     COMMANDS.correctDetails(st, imp, id, { forwarder: null });
     expect(item(id, "FREIGHT")!.owner).toBe("gulf");
     expect(item(id, "BL")!.owner).toBe("ningbo");

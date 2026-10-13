@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
+import { creditPending } from "@/lib/sila/bank";
 import { askedAgain } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
@@ -23,7 +24,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const steps = stepsOf(s, now);
+  const steps = stepsOf(s, now, !creditPending(me.st, s));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");

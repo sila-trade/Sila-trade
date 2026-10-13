@@ -349,6 +349,10 @@ export function seed(nowIso = new Date().toISOString()): State {
   // the commercial documents the importer shared, until the space closes
   const f15 = st.shipments.find((x) => x.id === "SF-26-0415")!;
   f15.bank = "qibla";
+  // its credit is in and counts: the proforma it was applied for with is no longer asked for, and the supplier was
+  // asked for its documents under it when it came
+  f15.checklist = f15.checklist.filter((i) => !(i.type === "PROFORMA" && !i.doc));
+  f15.creditAskedAt = at(-14, 10);
   // the supplier's invoice under the credit states the credit's number
   { const lc = f15.checklist.find((i) => i.type === "LC")?.doc, inv = f15.checklist.find((i) => i.type === "INV")?.doc; if (lc && inv) { st.docs[inv].creditRef = st.docs[lc].number; recheck(st, f15); } }
   st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: f15.checklist.filter((i) => i.type === "LC").map((i) => i.key), at: at(-16, 12), token: "t-0415-bank", via: "link", state: "open", sent: at(-16, 12), opened: at(-15, 9), until: at(14, 12) });

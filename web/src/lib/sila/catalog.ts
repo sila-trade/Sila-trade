@@ -263,7 +263,7 @@ export const RULES: Rule[] = [
     note: b("Goods of Arab origin, for duty-free entry", "بضائع ذات منشأ عربي، للإعفاء من الرسوم") },
   // transport mode
   { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
-    note: b("Shows the number of originals and the on-board note; the Kuwaiti licence holder named as consignee", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن؛ صاحب الرخصة الكويتي مرسلاً إليه") },
+    note: b("Shows the number of originals and the on-board note. The consignee is the Kuwaiti licence holder or, paid through the banks, as the credit or the collection says: to the bank's order, or to order and endorsed", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن. المرسل إليه صاحب الرخصة الكويتي، أو في الدفع عبر البنوك كما يذكر الاعتماد أو التحصيل: لأمر البنك، أو لأمر تُظهَّر") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),

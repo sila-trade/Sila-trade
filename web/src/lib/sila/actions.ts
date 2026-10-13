@@ -1,7 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
 import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -10,7 +10,7 @@ import { agencyDecides, agencyFiles, bookingKind, forAgency, isRefusal, measures
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { reviewOf, reviewSummary } from "./review";
-import { actName, againstTerms, BANK_DOCS, bankSetDocs, notForBank, creditAsks, creditConfirmed, creditOf, nextActs, presentBy } from "./bank";
+import { actName, againstTerms, BANK_DOCS, bankSetDocs, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
@@ -20,7 +20,7 @@ import { agencySees, amends, atCustoms, eblReady, isLive, canNameForwarder, canA
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -82,9 +82,17 @@ export function applyCredit(st: State, s: Shipment) {
   for (const it of dropped) addEvent(s, now(), b(`No longer called for by the letter of credit ${ref}: ${it.label.en}`, `لم يعد الاعتماد ${ref} يطلب ${it.label.ar}`), sila, "banks");
   const names = { en: added.map((i) => i.label.en).join(", "), ar: added.map((i) => i.label.ar).join("، ") };
   if (added.length) addEvent(s, now(), b(`Called for by the letter of credit ${ref}: ${names.en}, from ${orgName(st, s.exporter).en}${when ? `, by ${when.en}` : ""}`, `يطلبه الاعتماد ${ref}: ${names.ar}، من ${orgName(st, s.exporter).ar}${when ? `، بحلول ${when.ar}` : ""}`), sila, "banks");
+  const first = !creditAskedOf(st, s);
+  // the proforma was what the credit was applied for with: once the credit counts it is no longer asked for
+  const pf = s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i) && !i.doc);
+  if (pf.length) {
+    s.checklist = s.checklist.filter((i) => !pf.includes(i));
+    for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !pf.some((i) => i.key === k));
+    addEvent(s, now(), b(`Letter of credit ${ref} in: the proforma invoice is no longer asked for`, `ورد الاعتماد ${ref}: لم تعد الفاتورة المبدئية مطلوبة`), sila, "banks");
+  }
   // the supplier, held until the credit counted, is asked now for all it owes under it (once)
   // (a file opened before the proforma came first was asked for everything when its credit came in)
-  if (!creditAskedOf(st, s)) { s.creditAskedAt = now(); askUnderCredit(st, s); return; }
+  if (first) { s.creditAskedAt = now(); askUnderCredit(st, s); return; }
   if (!added.length) return;
   askOwner(st, s, s.exporter, added.map((i) => i.key), s.importer);
   notify(st, wsOf(st, s.exporter), s.exporter, b(`Also asked under the letter of credit: ${names.en} · ${s.id}`, `مطلوب أيضاً بموجب الاعتماد: ${names.ar} · ${s.id}`),
@@ -93,7 +101,7 @@ export function applyCredit(st: State, s: Shipment) {
 
 /** The supplier was asked for its documents under the credit (marked, or on a file from before the mark). */
 const creditAskedOf = (st: State, s: Shipment) => !!s.creditAskedAt
-  || st.requests.some((r) => r.shipment === s.id && r.to === s.exporter && r.keys.some((k) => s.checklist.find((i) => i.key === k)?.type !== "PROFORMA"));
+  || (!s.checklist.some((i) => i.type === "PROFORMA") && st.requests.some((r) => r.shipment === s.id && r.to === s.exporter && r.keys.length > 0));
 
 /**
  * The credit is in: the supplier gets one request for everything it owes (the credit's own documents with the rest),
@@ -132,11 +140,13 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string) {
   s.bankHold.released = { at: now(), ref, by: a.person };
   // by sea it endorses the bill of lading to the importer; by air and road it gives its release to the carrier's agent
   const bank = orgName(st, a.org), imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
-  const how = s.mode === "sea" ? b(`endorsed the bill of lading to ${imp.en}`, `ظهّر بوليصة الشحن إلى ${imp.ar}`)
-    : agent ? b(`gave its release to ${agent.en} for ${imp.en}`, `أعطى إفراجه إلى ${agent.ar} لصالح ${imp.ar}`) : b(`released the goods to ${imp.en}`, `أفرج عن البضاعة إلى ${imp.ar}`);
+  // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
+  const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const how = s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${imp.en}`, `ظهّر بوليصة الشحن إلى ${imp.ar}`)
+    : agent ? b(`gave its release to ${agent.en} for ${imp.en}`, `أعطى إفراجه إلى ${agent.ar} لصالح ${imp.ar}`) : b(`gave the carrier its release for ${imp.en}`, `أعطى الناقل إفراجه لصالح ${imp.ar}`);
   addEvent(s, now(), b(`${bank.en} ${how.en} (${ref})`, `${bank.ar} ${how.ar} (${ref})`), bank, "release");
   for (const p of [s.importer, s.agent].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, b(`${bank.en} released the goods · ${s.id}`, `أفرج ${bank.ar} عن البضاعة · ${s.id}`), b(`${bank.en} ${how.en}, reference ${ref}`, `${bank.ar} ${how.ar}، المرجع ${ref}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, b(`${bank.en} gave its release · ${s.id}`, `أعطى ${bank.ar} إفراجه · ${s.id}`), b(`${bank.en} ${how.en}, reference ${ref}`, `${bank.ar} ${how.ar}، المرجع ${ref}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
 }
 
 /**
@@ -169,7 +179,7 @@ const nameOf = (st: State, a: Actor) => (st.people[a.person] && !st.people[a.per
  * A step taken past what the procedure still had open (its flags), at the discretion of whoever took it: kept on the
  * file and in its history, so everyone who sees the file sees what was open when it went ahead (docs/adr/0018).
  */
-function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[], audience?: "banks") {
+function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[], audience?: LedgerEvent["audience"]) {
   if (!open.length) return;
   (s.wentAhead ??= []).push({ step, at: now(), org: a.org, by: a.person, open: open.map(({ code, reason }) => ({ code, reason })) });
   addEvent(s, now(), b(`Went ahead with this still open: ${open.map((x) => x.reason.en).join("; ")}`, `مضى قدماً مع بقاء ما يلي مفتوحاً: ${open.map((x) => x.reason.ar).join("؛ ")}`), nameOf(st, a), audience);
@@ -461,7 +471,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   }
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order)
   if (d.forwarder) {
-    const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i)).map((i) => i.key);
+    // (its freight invoice follows the loading, and is asked then: not on day one)
+    const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i) && i.type !== "FREIGHT").map((i) => i.key);
     if (fw.length) {
       st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.forwarder, keys: fw, at: now(), token: newToken(), via: st.orgs[d.forwarder]?.member ? "sila" : "link", state: "open" });
       notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(fw.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
@@ -571,10 +582,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
   stillOpen(s);
-  // under a letter of credit the supplier's documents follow the credit: none before it is in (and it is asked then),
-  // the proforma excepted, as the importer applies for the credit with it
-  need(fabricating() || s.payment !== "lc" || a.org !== s.exporter || it.type === "PROFORMA" || creditConfirmed(st, s),
-    "wait_for_credit", "The letter of credit isn't in yet: your documents follow its terms", "لم يرد الاعتماد المستندي بعد: مستنداتكم تتبع شروطه");
   // the delivery order is the line's or its agent's once the goods have arrived
   need(fabricating() || it.type !== "DO" || !s.eta || kwDay(now()) >= kwDay(s.eta), "do_before_arrival",
     `The delivery order is issued once the goods have arrived (${s.eta ? fmtDate(s.eta, "en") : ""})`, `يصدر إذن التسليم بعد وصول البضاعة (${s.eta ? fmtDate(s.eta, "ar") : ""})`);
@@ -624,7 +631,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
-  if (amends) doc.amendment = { no: entered!.amendment!.trim(), state: "pending" };
+  // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
+  need(!amends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send the next once it has answered`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التالي بعد أن يرد`);
+  if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
   it.doc = doc.id;
@@ -668,7 +677,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
   if (forOwner) addEvent(s, doc.at, b(`${DOC[type].name.en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${DOC[type].name.ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
   else addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${DOC[type].name.ar}`), nameOf(st, a), banks, type);
-  goneAhead(st, s, a, `submit:${type}`, open);
+  // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
+  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit"));
+  goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), "banks");
   recheck(st, s);
   // the credit's documents go on the seller's list, due by the last day to present
   applyCredit(st, s);
@@ -1407,6 +1418,9 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   // a party is asked only for what it owes on this file: no request, and no link, for anyone else
   need(to !== s.importer && keys.every((k) => s.checklist.some((i) => i.key === k && i.owner === to && isOpen(i))), "not_theirs",
     "Ask each party only for the documents it still owes on this file", "اطلب من كل طرف المستندات التي لا تزال عليه في هذا الملف فقط");
+  // under a credit still to count, the supplier is asked for its proforma only (the rest once the credit is in)
+  need(!keys.some((k) => heldForCredit(st, s, s.checklist.find((i) => i.key === k)!)), "wait_for_credit",
+    "The supplier is asked for these once the letter of credit is in", "يُطلب من المورد هذه المستندات بعد ورود الاعتماد المستندي");
   const o = st.orgs[to];
   // one open request per party: a reminder adds to it (and the e-mail carries the same link)
   const open = st.requests.find((r) => r.shipment === s.id && r.to === to && r.state === "open");
@@ -1823,8 +1837,8 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   // one sentence: "Shared the invoice with X; asked it for the letter of credit", or "Asked X for the letter of credit"
   const lower = (x: Bi) => ({ en: x.en.split(", ").map((n) => `the ${lowerFirst(n)}`).join(", "), ar: x.ar });
   addEvent(s, now(), b([ids.length && `Sent ${lower(shared).en} to ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
-    [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "banks");
-  if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "banks");
+    [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
+  if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${items.map((i) => `the ${lowerFirst(i!.label.en)}`).join(", ")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : b(`${orgName(st, a.org).en} sent you documents`, `أرسلت إليكم ${orgName(st, a.org).ar} مستندات`),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
@@ -1873,7 +1887,9 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   s.bank = id;
   spaceFor(st, s, a.org, id);
   const what = s.payment === "lc" ? b("the letter of credit", "الاعتماد المستندي") : b("the collection", "التحصيل المستندي");
-  addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً ${arFor(what.ar)}`), nameOf(st, a), "banks");
+  // (the bank applied to for a credit is the applicant's business until it issues; a collecting bank is the seller's to
+  // send the documents to)
+  addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً ${arFor(what.ar)}`), nameOf(st, a), s.payment === "lc" ? "applicant" : "banks");
   // no e-mail for being named: the bank is e-mailed once, when it is asked for something or sent something (shareWithBank,
   // presentBankSet), which is what naming it goes on to; a bank on its link hears nothing until then
   if (!byLink(st, id)) notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
@@ -1994,7 +2010,7 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   set.waiver = { waive, at: now(), by: a.person };
   const bank = orgName(st, set.to!);
   addEvent(s, now(), b(waive ? `${orgName(st, a.org).en} waives the discrepancies on set ${set.id}; ${bank.en} decides whether to take up the documents` : `${orgName(st, a.org).en} doesn't waive the discrepancies on set ${set.id}`,
-    waive ? `تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}، ويقرّر ${bank.ar} قبول المستندات` : `لا تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}`), nameOf(st, a), "banks");
+    waive ? `تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}، ويقرّر ${bank.ar} قبول المستندات` : `لا تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}`), nameOf(st, a), "applicant");
   notify(st, wsOf(st, set.to!), set.to!, b(waive ? `${orgName(st, a.org).en} waives the discrepancies · ${s.id}` : `${orgName(st, a.org).en} doesn't waive the discrepancies · ${s.id}`, waive ? `تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة · ${s.id}` : `لا تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة · ${s.id}`),
     b(`Set ${set.id}`, `المجموعة ${set.id}`), fileHref(wsOf(st, set.to!), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Answered the refusal of ${set.id}: ${waive ? "waived" : "not waived"}`, `أجاب على رفض ${set.id}: ${waive ? "تنازل" : "لم يتنازل"}`));
@@ -2010,9 +2026,14 @@ export function declineCredit(st: State, a: Actor, shipId: string, ref: string, 
   need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص به");
   need(reason.trim(), "no_reason", "Say why", "اذكر السبب");
   for (const i of s.checklist) if (i.type === "LC" && i.owner === a.org && isOpen(i)) i.owner = s.importer;
-  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org) r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.type !== "LC");
+  // it is no longer the file's bank: its space closes, what was sent to it is no longer its to see, and the importer
+  // names the bank it applies to next (P4.3)
+  const t = now();
+  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.from === s.importer && r.state === "open") { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
+  for (const r of s.releases ?? []) if (r.to.includes(a.org) && (!r.until || r.until > t)) r.until = t;
+  if (s.bank === a.org) s.bank = undefined;
   const bank = orgName(st, a.org);
-  addEvent(s, now(), b(`${bank.en} declined to issue the letter of credit (${ref.trim()}): ${reason.trim()}`, `اعتذر ${bank.ar} عن إصدار الاعتماد المستندي (${ref.trim()}): ${reason.trim()}`), bank, "banks");
+  addEvent(s, t, b(`${bank.en} declined to issue the letter of credit (${ref.trim()}): ${reason.trim()}`, `اعتذر ${bank.ar} عن إصدار الاعتماد المستندي (${ref.trim()}): ${reason.trim()}`), bank, "applicant");
   notify(st, "trade", s.importer, b(`${bank.en} declined the letter of credit · ${s.id}`, `اعتذر ${bank.ar} عن الاعتماد المستندي · ${s.id}`), b(`Reference ${ref.trim()}: ${reason.trim()}`, `المرجع ${ref.trim()}: ${reason.trim()}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
   audit(st, a, "trade", b(`Declined the letter of credit on ${s.id} (${ref.trim()})`, `اعتذر عن الاعتماد في ${s.id} (${ref.trim()})`));
 }
@@ -2033,7 +2054,7 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
   for (const r of spaces) { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
   for (const r of s.releases ?? []) if (r.to.includes(bank) && (!r.until || r.until > t)) r.until = t;
   for (const i of owed) i.owner = s.importer;
-  addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة ${arFor(orgName(st, bank).ar)}`), nameOf(st, a), "banks");
+  addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة ${arFor(orgName(st, bank).ar)}`), nameOf(st, a), "applicant");
   audit(st, a, "trade", b(`Closed ${orgName(st, bank).en}'s space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
 }
 
@@ -2757,13 +2778,16 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(it.owner !== a.org, "own_document", "A document isn't sent back by its own sender: send the corrected one", "لا يعيد المرسل مستنده: أرسل النسخة المصححة");
   need(canReturn(st, a, s, it), "not_released", "The document hasn't been sent to you", "لم يُرسل إليك هذا المستند");
   need(reason.en.trim(), "no_reason", "Say what to correct", "اذكر ما يجب تصحيحه");
-  it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
-  // a credit its bank issued is amended, never corrected: the applicant asks its bank for an amendment (UCP 600, Art. 10)
+  // a credit its bank issued is amended, never corrected: the applicant asks its bank for an amendment, and the credit
+  // stands and binds as issued until the beneficiary accepts one (UCP 600, Art. 7(b), 10)
   if (it.type === "LC" && st.orgs[st.docs[it.doc]?.submittedBy ?? ""]?.kind === "bank") {
-    addEvent(s, now(), b(`Amendment to the letter of credit asked of ${orgName(st, it.owner).en}`, `طُلب من ${orgName(st, it.owner).ar} تعديل الاعتماد المستندي`), nameOf(st, a), "banks");
+    need(a.org === s.importer, "not_importer", "Only the applicant asks its bank for an amendment", "لا يطلب تعديل الاعتماد إلا طالب فتحه");
+    it.amendAsked = { reason, at: now(), by: a.person };
+    addEvent(s, now(), b(`Amendment to the letter of credit asked of ${orgName(st, it.owner).en}`, `طُلب من ${orgName(st, it.owner).ar} تعديل الاعتماد المستندي`), nameOf(st, a), "applicant");
     notify(st, wsOf(st, it.owner), it.owner, b(`${orgName(st, a.org).en} asks for an amendment to the letter of credit · ${s.id}`, `${orgName(st, a.org).ar} تطلب تعديل الاعتماد المستندي · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
     return;
   }
+  it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
   notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
 }
@@ -2986,10 +3010,15 @@ export function remindDue(st: State, _a: Actor) {
       if (it.remindedAt && at - Date.parse(it.remindedAt) < again) continue;
       // the delivery order is issued once the goods have arrived: no reminder before
       if (it.type === "DO" && (!s.eta || kwDay(now()) < kwDay(s.eta))) continue;
+      // under a credit still to count, the supplier owes only its proforma
+      if (heldForCredit(st, s, it)) continue;
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
     }
     for (const [org, items] of owed) {
       const names = items.map((i) => DOC[i.type]?.short ?? i.label);
+      // the deal's and the banks' papers are the sale's: the reminder for them is kept with the banks' steps
+      const sale = items.filter((i) => BANK_DOCS.includes(i.type) || i.type === "PROFORMA" || i.addedBy === "credit");
+      const rest = items.filter((i) => !sale.includes(i));
       const late = items.filter((i) => !!i.dueAt && kwDay(i.dueAt) < kwDay(at)).length;
       if (byLink(st, org)) {
         // the open request carries them, so the link shows what is due
@@ -3000,7 +3029,10 @@ export function remindDue(st: State, _a: Actor) {
       const title = late ? b(`${late} overdue on ${s.id}`, `${late} متأخر في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
       notify(st, wsOf(st, org), org, title, b(`${names.map((n) => n.en).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
-      addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${names.map((n) => n.en).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${names.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"));
+      for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
+        const ns = its.map((i) => DOC[i.type]?.short ?? i.label);
+        if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n) => n.en).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
+      }
     }
   }
 }

@@ -4,6 +4,29 @@ Written 13 October 2026, from `TRADE-FLOWS.md` (the real practice), two audits o
 
 **Status, 13 October 2026: all 38 items are implemented.** Where the build went past the item: the credit's other checks keep it from the broker and the government too (the credit is among the check's documents); a party's history leaves out the steps it doesn't see, and the next step it sees carries the hidden step's fingerprint so the history still checks; a file opened before the proforma came first, whose supplier was already asked for everything, isn't asked again. Files opened under the old order (SF-26-01029 among them) keep the requests they already have.
 
+**Second review, 13 October 2026.** A second critical review of the finished build found 21 more defects (1 blocker, 14 major, 6 minor); all are fixed:
+1. A credit check that failed went into the broker's declaration flags and on into customs' history. Credit checks are now never declaration flags, and the broker is flagged only on documents it sees.
+2. A credit sent to the broker before still showed. The banks' papers (credit, draft, payment records) are now seen only by the parties to the sale and the banks, whatever was sent before.
+3. The importer's bank, the seller's bank, the collection terms and the bank's link were in the broker's, customs' and the agencies' state. They are now stripped. The carrier's side keeps the importer's bank, since the transport document may be made out to it.
+4. Before the credit counted, reminders asked the supplier for documents it couldn't yet owe, and the "credit is in" request then never went out. Reminders and the importer's requests now skip what waits for the credit, and only files from before the proforma came first count as already asked.
+5. A bank that declined stayed the file's bank. Its space now closes and the importer names the next one.
+6. An amendment request turned the issued credit into a "correction". It is now a flag on the credit, which stands as issued, and an issued credit can't be declined.
+7. Amendments could stack. Now one waits for the beneficiary's answer before the next, and each starts from the credit in force.
+8. The issuing bank's link closed after a month. It now runs while the credit does.
+9. The bank's decline was unsigned. It is now signed like its other acts.
+10. Sea waybills, air waybills and road notes were treated as order bills. Only a bill of lading to order passes by endorsement. Goods consigned to a bank on a waybill wait for the bank's release.
+11. A plain "to order" bill was sent back. The form and the reader now take "to order" as the shipper's order.
+12. The supplier read the importer's exchanges with its bank: the application, a decline, an amendment request and the waiver answer. These are now the applicant's and its bank's alone.
+13. The proforma never closed. Once the credit counts it is no longer asked for, and the supplier's step waits for a credit Sila has confirmed.
+14. The delivery-order wording said "endorsed original" for air, telex and waybill files. Each now says what the carrier delivers against.
+15. The importer was asked to name its bank before the proforma came (fixed in the working tree, now shipped).
+16. Collections against acceptance were worded as payment.
+17. The "Filed in MicroClear" card told every party the duty request comes to them. It now tells only the importer, and PAI's line names the application on its portal.
+18. Banks "released the goods". A bank endorses the bill or gives its release; the carrier delivers and customs releases.
+19. The forwarder's first request asked for the freight invoice. It is now asked after loading.
+20. The supplier's documents were refused until the credit counted. Sending them is the seller's call: it gets a flag, kept with the banks' steps.
+21. The bill of lading note named the licence holder as consignee on bank-paid files. It now follows the credit or the collection.
+
 ## Corrections to the practice page
 
 - P4.4 and the §7 LC row say the credit never goes to the beneficiary direct. That is overstated. UCP 600 Art. 9(a) says a credit 'may be advised' through an advising bank, so an issuing bank may send it direct (rare), and applicants often send the beneficiary a copy for information. The correct rule is that the operative credit reaches the beneficiary from the issuing bank, normally advised through the advising bank, and an applicant's or Sila's copy is information only. What must never happen is the applicant passing the credit to the seller's bank, or Sila presenting itself as advising it.

@@ -91,7 +91,10 @@ export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
 export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
   const lines = Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o): Bi => o.id === "pafn"
     ? { en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health and halal certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية وشهادات الحلال.` }
-    : { en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` });
+    : o.id === "pai"
+      // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
+      ? { en: `${o.short.en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${o.short.ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }
+      : { en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` });
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
 
