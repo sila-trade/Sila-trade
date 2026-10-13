@@ -2,7 +2,7 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import type { Bi, Lang } from "../i18n";
 import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS, agentRole } from "./catalog";
-import { docOf, hash } from "./engine";
+import { docOf, hash, originClaim } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
 import type { Doc, Line, Org, Shipment, State } from "./types";
@@ -66,6 +66,13 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
   const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
     .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"].includes(d.type));
+  // duty-free as GCC goods only as far as the certificate bears the claim out: as the file shows it, the duty otherwise
+  const freeOn = () => {
+    const claim = originClaim(st, s), owed = claim && claim.state !== "pass" && claim.state !== "warn" ? claim.stake : 0;
+    if (!owed) return tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`);
+    return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
+      : tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(owed, "ar")} دونها`);
+  };
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
@@ -110,12 +117,12 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
-      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== "${HOME.currency.code}" ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
+      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
       { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
       { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
-      { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: !est.each.length || !est.rated ? "—" : gcc ? tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`) : fmtFils(est.kwd, lang), from: gcc ? coo : undefined },
+      { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: !est.each.length || !est.rated ? "—" : gcc ? freeOn() : fmtFils(est.kwd, lang), from: gcc ? coo : undefined },
     ],
     papers.map((d) => ({ k: L(DOC[d.type].short), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
   ];

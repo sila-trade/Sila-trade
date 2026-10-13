@@ -22,7 +22,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -171,7 +171,9 @@ function Inner() {
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {bank ? <>{bankLead}{space?.until && !bankRole(s, org.id) ? ` ${tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}` : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
-            : issuing ? tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
+            : issuing ? (!left ? tx(`The delivery order is in the file. ${L(st.orgs[s.importer].short)} and its broker take it from here.`, `إذن التسليم في الملف. وتتابع ${L(st.orgs[s.importer].short)} ومخلّصها من هنا.`)
+              : s.eta && hasArrived(s) ? tx(`The goods arrived on ${fmtDate(s.eta, "en")}. Upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `وصلت البضاعة في ${fmtDate(s.eta, "ar")}. ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
+              : tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`))
             // all in: where things stand, and under the banks what comes next
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)

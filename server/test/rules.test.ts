@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
 import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
+import { sheetRows } from "@core/filing";
 import { blComplete, originClaim, recheck, ruleApplies, itemFor } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
@@ -147,6 +148,13 @@ describe("a duty-free origin through a free zone", () => {
     // the duty at stake is each line's duty at the tariff's rate
     const claim = originClaim(st, s)!;
     expect(claim.stake).toBe(Math.round(claim.goods.reduce((a, g) => a + g.kwd, 0)));
+  });
+  it("the declaration sheet shows the duty a failing claim leaves, as the file does, not none", () => {
+    const { st, s } = desks();
+    const claim = originClaim(st, s)!;
+    const row = sheetRows(st, s, st.orgs[s.broker ?? "mirqab"], { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" }).find((r) => r.k === "Duty, Sila's estimate");
+    expect(row?.v).toMatch(/^About KWD\s.+: the duty-free claim isn't met$/);
+    expect(claim.stake).toBeGreaterThan(0);
   });
   it("a producer whose registration isn't on Sila yet is worth a check, not a correction", () => {
     const { st, s } = desks();
