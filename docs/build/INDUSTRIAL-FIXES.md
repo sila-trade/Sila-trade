@@ -278,6 +278,19 @@ Found and fixed on the way (deployed and checked on hosted):
   credit or a collection the steps now show the payment: the supplier presents the documents to the importer's bank
   once they are in and the goods have shipped (by the credit's last day to present), then the bank's decision as it
   records it, with its reference. Seen by the importer, the supplier and the banks; the broker and customs don't see it.
+- The owner's run, round 3 (SF-26-01032). The supplier presents under the credit as soon as the documents are ready:
+  the steps and its plan say "now", with the credit's last day as the limit, not as the date to aim for. A pro-forma
+  invoice states the seller's bank (the bank, its SWIFT code, the account), asked on its form and read by Autofill, and
+  the credit request carries it as the beneficiary's (advising) bank: a credit applied for without it had nowhere to
+  be advised. The delivery order's line, with no shipping agent on the file, offers "Name the shipping agent" (one on
+  Sila, or a company by its e-mail): the agent gets its own link and is told to issue the order there on arrival;
+  uploading it as received stays the fallback. A document opens as its sender uploaded it, stamps and signatures and
+  all, for every party (customs and the agencies included) and in the bank set; what Sila read from it opens on
+  demand. The agency's plan card leads with the plan, when and where, and one button; the reasons and the legal
+  references open under "Why this plan". Shipment rows name their file number. A duty-free GCC or Arab origin rests
+  on its certificate of origin, which the issuing chamber vouches for and customs checks with it: the producer is no
+  longer asked to verify its company for it, and the origin check uses only what Sila already knows of the producer
+  (a producer registered to trade, not make, still fails it). Only an eBL asks a supplier to verify.
 
 ## Rejected or deferred
 

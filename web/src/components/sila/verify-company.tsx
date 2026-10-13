@@ -45,7 +45,6 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
   if (!k || !asksVerify(me.st, o)) return null;
-  const why = kybNeed(me.st, o.id);
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;
@@ -61,7 +60,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتك. صحّح ما يلي وقدّمه مجدداً.")
     : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(given.at, "ar")}. تراجعه صلة.`)
-      : tx(`${why === "producer" ? "Duty-free entry for the goods rests on your company being their producer" : "An electronic bill of lading passes only between verified companies"}: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `${why === "producer" ? "يقوم الإعفاء الجمركي للبضاعة على كون شركتكم منتِجتها" : "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة"}: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
+      : tx(`An electronic bill of lading passes only between verified companies: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
   return (
     <>
       <Card className={cx(className, k.refused && !again && "border-bad/40")}>

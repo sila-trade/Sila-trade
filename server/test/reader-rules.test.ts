@@ -193,6 +193,19 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.total?.value).toBe(108.9);
   });
 
+  it("a pro-forma's bank details: the seller's bank, its SWIFT code and the account, for the credit to be advised through", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Proforma invoice no: PI-2026-0418"], [60, 40, "Date: 02/10/2026"],
+      [100, 80, "Description"], [100, 240, "Qty"], [100, 320, "Unit price"], [100, 380, "Amount"],
+      [120, 80, "Basmati rice, 25 kg bags"], [120, 240, "800"], [120, 320, "31.50"], [120, 380, "25200.00"],
+      [160, 300, "Total amount:"], [160, 380, "25200.00"],
+      [200, 40, "Beneficiary bank:"], [200, 160, "HDFC Bank Ltd, Connaught Place, New Delhi"],
+      [215, 40, "SWIFT:"], [215, 160, "HDFCINBBDEL"],
+      [230, 40, "Account No.:"], [230, 160, "50200012345678"],
+    ]));
+    expect(r).toMatchObject({ payBank: { value: "HDFC Bank Ltd, Connaught Place, New Delhi" }, payBic: { value: "HDFCINBBDEL" }, payAccount: { value: "50200012345678" } });
+  });
+
   it("a GCC certificate of origin: the producer its box names, read for the sender to confirm", () => {
     const r = readRows("origin", ocr([
       [30, 60, "Riyadh Chamber of Commerce"], [60, 60, "Certificate no."], [72, 60, "RCC-GCC-26-0098412"],

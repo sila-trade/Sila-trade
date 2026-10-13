@@ -58,7 +58,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     const last = presented.at(-1);
     if (!last) {
       const by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
-      return s.payment === "lc" ? tx(`${seller} presents the documents to ${bank}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `تقدّم ${seller} المستندات إلى ${bank}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`)
+      return s.payment === "lc" ? tx(`${seller} presents the documents to ${bank} now${by ? `; the last day is ${fmtDate(by, "en")}` : ""}`, `تقدّم ${seller} المستندات إلى ${bank} الآن${by ? `، وآخر يوم ${fmtDate(by, "ar")}` : ""}`)
         : tx(`${seller} sends the documents through the banks to ${bank}`, `ترسل ${seller} المستندات عبر البنوك إلى ${bank}`);
     }
     const act = last.acts?.at(-1);

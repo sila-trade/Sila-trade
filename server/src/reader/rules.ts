@@ -86,6 +86,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   latestShipment: /^(latest shipment|latest date of shipment|latest shipment date)$/,
   eta: /^(eta|expected arrival|expected arrival date|expected date of arrival|estimated arrival|estimated time of arrival|estimated date of arrival|arrival date|date of arrival|due to arrive|الوصول المتوقع|تاريخ الوصول المتوقع)$/,
   bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
+  payBank: /^(bank|bank name|name of bank|beneficiary bank|beneficiary's bank|beneficiary bank name|seller's bank|our bank|banker|bankers|advising bank|بنك المستفيد|اسم البنك|البنك)$/,
+  payAccount: /^(iban|iban no\.?|account|account no\.?|account number|a\/c|a\/c no\.?|beneficiary account|beneficiary account no\.?|bank account|bank account no\.?|رقم الحساب|الآيبان|الحساب)$/,
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
   produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
@@ -532,10 +534,19 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));
   }
   // a bank's BIC: four letters for the bank, two for its country, two for its place, three more for a branch
-  if (asked("bic")) {
+  for (const k of ["bic", "payBic"] as const) if (asked(k)) {
     const BIC = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
     const f = labeled(rows, LABEL.bic!, false, (x) => BIC.test(x.trim().toUpperCase()));
-    if (f) put("bic", f.s.trim().toUpperCase(), f.conf);
+    if (f) put(k, f.s.trim().toUpperCase(), f.conf);
+  }
+  // the seller's bank its bank details name, and the account there: an IBAN, or an account number of digits
+  if (asked("payBank")) {
+    const f = labeled(rows, LABEL.payBank!, false, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim()));
+    if (f) put("payBank", f.s.trim(), Math.min(0.85, f.conf));
+  }
+  if (asked("payAccount")) {
+    const f = labeled(rows, LABEL.payAccount!, false, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
+    if (f) put("payAccount", f.s.trim(), f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
     const f = labeled(rows, LABEL[k]!);
@@ -789,7 +800,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
 const FIELDS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "payBank", "payBic", "payAccount"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],

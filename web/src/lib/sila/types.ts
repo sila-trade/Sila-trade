@@ -271,6 +271,11 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** a pro-forma or an invoice: the seller's bank as it states it (the bank, its BIC, the account): where a credit is
+   * advised to the seller, and where it is paid */
+  payBank?: string;
+  payBic?: string;
+  payAccount?: string;
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
   /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */

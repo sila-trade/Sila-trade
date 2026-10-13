@@ -156,20 +156,14 @@ describe("a duty-free origin through a free zone", () => {
     expect(row?.v).toMatch(/^About KWD\s.+: the duty-free claim isn't met$/);
     expect(claim.stake).toBeGreaterThan(0);
   });
-  it("a producer whose registration isn't on Sila yet is worth a check, not a correction", () => {
+  it("a producer Sila knows nothing of rests on its certificate: the issuing chamber vouches for it, nothing is asked", () => {
     const { st, s } = desks();
-    st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified: "pending" };
-    const c = originClaim(st, s)!;
-    expect(c.problems).toEqual([]);
-    expect(c.state).toBe("warn");
-    expect(proof(c, "maker")).toMatchObject({ state: "missing", detail: { en: "Jebel Ali Distribution's registry extract isn't on Sila" } });
-  });
-  it("a verified producer whose registry extract doesn't state its activity: worth a check, and said so", () => {
-    const { st, s } = desks();
-    st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified: "verified" };
-    const c = originClaim(st, s)!;
-    expect(c.state).toBe("warn");
-    expect(proof(c, "maker")).toMatchObject({ state: "open", detail: { en: "Jebel Ali Distribution's registry extract doesn't state its activity" } });
+    for (const verified of ["pending", "verified"] as const) {
+      st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined, verified };
+      const c = originClaim(st, s)!;
+      expect(c.problems).toEqual([]);
+      expect(c.proofs.find((p) => p.key === "maker")).toBeUndefined();
+    }
   });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();

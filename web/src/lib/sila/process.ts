@@ -172,8 +172,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   payment: {
     title: b("Payment under the letter of credit", "السداد بموجب الاعتماد المستندي"),
-    detail: b("The supplier presents the documents the credit calls for to the importer's bank, usually through its own bank, before the credit's last day. The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
-      "يقدّم المورد المستندات التي يطلبها الاعتماد إلى بنك المستورد، عادةً عبر بنكه، قبل آخر يوم في الاعتماد. ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
+    detail: b("Once the goods have shipped, the supplier presents the documents the credit calls for to the importer's bank, usually through its own bank: as soon as they are ready, and at the latest by the last day the credit allows. The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
+      "بعد شحن البضاعة يقدّم المورد المستندات التي يطلبها الاعتماد إلى بنك المستورد، عادةً عبر بنكه: فور جاهزيتها، وفي موعد أقصاه آخر يوم يسمح به الاعتماد. ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),

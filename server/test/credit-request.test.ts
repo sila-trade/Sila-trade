@@ -61,6 +61,15 @@ describe("the request for a credit", () => {
     expect(row("Insurance")).toBe("By Gulf Horizon Trading, outside the credit");
     // what the credit usually calls for is the beneficiary's, presented after shipment: not the import papers
     expect(row("Documents to call for")).toMatch(/ presents them after shipment: Commercial invoice; packing list; certificate of origin; bill of lading to the order of Sila Test Bank$/);
+    // no bank on the pro-forma: no row made up
+    expect(row("Beneficiary's bank (advising bank)")).toBe("");
+  });
+
+  it("names the beneficiary's bank as its pro-forma states it: where the credit is advised and paid", () => {
+    const { id } = asked();
+    Object.assign(st.docs[item(id, "PROFORMA")!.doc!], { payBank: "Ningbo Commercial Bank", payBic: "nbcbcnbn", payAccount: "CN-0012-3456-7890" });
+    const rows = creditDetails(st, file(id));
+    expect(rows.find((r) => r.k.en === "Beneficiary's bank (advising bank)")?.v.en).toBe("Ningbo Commercial Bank · SWIFT NBCBCNBN · account CN-0012-3456-7890");
   });
 });
 

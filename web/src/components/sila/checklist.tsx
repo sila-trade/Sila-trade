@@ -6,8 +6,11 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, GOODS, readField } from "@/lib/sila/catalog";
 import { goodToAdd, isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { askOptional, passOn, resolveReview } from "@/lib/sila/store";
-import { canPassOn, onImporterSide } from "@/lib/sila/policy";
+import { askOptional, correctDetails, passOn, resolveReview } from "@/lib/sila/store";
+import { canAmend, canPassOn, onImporterSide } from "@/lib/sila/policy";
+import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
+import type { NewParty } from "@/lib/sila/actions";
+import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
@@ -218,6 +221,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   // an amended or replacement copy asked for by customs or an agency: the request's own row carries the status
   const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
   const [signing, setSigning] = useState<string | null>(null);
+  // the delivery order with no agent named yet: the importer's side names the line's agent at arrival, who gets its own
+  // link and issues it there; uploading it themselves stays the fallback
+  const askAgent = !readOnly && it.type === "DO" && isOpen(it) && !it.doc && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
       <div className="flex items-start gap-3">
@@ -285,6 +291,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>
         </div>
       )}
+      {askAgent && <NameAgent s={s} me={me} />}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
@@ -341,6 +348,29 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
 }
 
 export function docName(t: keyof typeof DOC) { return DOC[t].name; }
+
+/** Name the agent at arrival from the delivery order's line: one on Sila, or a company by its e-mail, sent its own link. */
+function NameAgent({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
+  const as = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+  if (!open) return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx(`Name ${as.en}`, `سمِّ ${as.ar}`)}</button>
+      <span className="text-[12.5px] text-muted">{tx("It issues the delivery order here, from its own link.", "يصدر إذن التسليم هنا، من رابطه الخاص.")}</span>
+    </div>
+  );
+  return (
+    <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
+      <AgentPicker id={`agent-${s.id}`} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ")} />
+      <div className="flex gap-2">
+        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسل رابطه")}</button>
+        <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+      </div>
+    </div>
+  );
+}
 
 /** The broker's appointment, waiting on the broker: to register on Sila, or to accept the appointment signed for this file. */
 export const brokerTurn = (st: Me["st"], s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && ["invited", "asked"].includes(appointStage(st, s));

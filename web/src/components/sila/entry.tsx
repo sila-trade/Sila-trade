@@ -70,7 +70,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "presentationDays", "tolerance", "marks"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -108,6 +108,9 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختر المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
+  // a pro-forma states the seller's bank: the credit is advised to the seller, and paid, through it
+  if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return tx("Enter your bank and its SWIFT code, as the pro-forma states them.", "أدخل بنكك ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
+  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
   if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخل تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
@@ -146,6 +149,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = []): s
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
   if (type === "KTIR" && !e.body?.trim()) out.push("body");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  if (type === "PROFORMA") { if (!e.payBank?.trim()) out.push("payBank"); if (!e.payBic?.trim()) out.push("payBic"); }
   return out;
 }
 
@@ -278,6 +282,12 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}
         {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
+        {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
+        {(type === "PROFORMA" || (type === "INV" && !!(value.payBank || value.payBic || value.payAccount))) && <>
+          <div className="sm:col-span-2">{text("payBank", tx("Seller's bank", "بنك البائع"), { required: type === "PROFORMA" })}</div>
+          {text("payBic", tx("SWIFT code (BIC)", "رمز السويفت (BIC)"), { ltr: true, required: type === "PROFORMA", placeholder: "HDFCINBBDEL" })}
+          {text("payAccount", tx("Account or IBAN", "رقم الحساب أو الآيبان"), { ltr: true })}
+        </>}
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}

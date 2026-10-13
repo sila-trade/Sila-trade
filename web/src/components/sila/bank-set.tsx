@@ -21,6 +21,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useTx } from "./bits";
 import { HashGlyph, Paper } from "./paper";
+import { Original } from "../live/original";
 import { SetAtBank, setStanding } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
@@ -297,7 +298,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               <span>{tx(`Document ${i + 1} of ${docs.length}`, `المستند ${i + 1} من ${docs.length}`)} · {L(DOC[d.type].name)}</span>
               <span className="tabular-nums">{tx(`Page ${i + 2}`, `الصفحة ${i + 2}`)}</span>
             </div>
-            <Paper doc={d} st={st} />
+            {LIVE && d.file?.sha256 ? <Original sha256={d.file.sha256} fallback={<Paper doc={d} st={st} />} /> : <Paper doc={d} st={st} />}
           </section>
         ))}
       </div>

@@ -564,11 +564,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 10. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
-    // a sender this file needs verified: the importer's side, a company its eBL passes through, the producer a duty-free
-    // origin rests on (kybNeed). Any other sender signs its documents in Sila and isn't asked to verify.
+    // a sender this file needs verified: the importer's side, a company its eBL passes through (kybNeed). Any other
+    // sender signs its documents in Sila and isn't asked to verify: a duty-free origin rests on the certificate of origin,
+    // which the chamber that issued it vouches for, not on the producer's papers.
     const chain = s.billKind === "ebl" ? [s.exporter, s.line, s.bl?.issuer, s.agent, ...(s.payment === "lc" || s.payment === "cad" ? [s.bank, s.sellerBank, s.bankHold?.bank] : [])] : [];
-    const producer = docOf(st, s, "COO")?.producer, claim = !!producer && !!originClaim(st, s);
-    const needsVerified = (o: string) => o === s.importer || o === s.broker || chain.includes(o) || (claim && o === producer);
+    const needsVerified = (o: string) => o === s.importer || o === s.broker || chain.includes(o);
     const unverified = ds.filter((d) => !d.addedFor && st.orgs[d.submittedBy]?.verified !== "verified" && needsVerified(d.submittedBy));
     // a sender Sila's checks couldn't verify: its documents fail the check, with why
     const refused = [...new Set(ds.map((d) => d.submittedBy))].map((o) => st.orgs[o]).filter((o) => !!o?.kyb?.refused);
@@ -773,14 +773,13 @@ export type OriginProof = { key: string; need: Bi; state: "ok" | "missing" | "op
  */
 /**
  * Why a foreign supplier must verify its company, when something requires it: it ships under an electronic bill of
- * lading (title passes only between verified companies), or it is the producer a duty-free GCC or Arab origin rests on
- * (it must be registered to make the goods). Nothing else does, a letter of credit included (the banks deal in
- * documents and know their own customers): Sila then asks nothing of it, and screens its name each day.
+ * lading (title passes only between verified companies). Nothing else does: a duty-free origin rests on the certificate
+ * of origin, which its issuing chamber vouches for and customs checks with it; under a letter of credit the banks deal
+ * in documents and know their own customers. Sila then asks nothing of it, and screens its name each day.
  */
-export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: string): "ebl" | "producer" | undefined {
+export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: string): "ebl" | undefined {
   const files = st.shipments.filter((s) => s.exporter === org && !s.cancelled);
   if (files.some((s) => s.billKind === "ebl")) return "ebl";
-  if (files.some((s) => docOf(st, s, "COO")?.producer === org && !!originClaim(st, s))) return "producer";
 }
 
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
@@ -818,13 +817,12 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
     ...(!producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
       : producer.country && producer.country !== country ? { state: "fails" as const, detail: b(`${producer.short.en} is a company in ${landIn(producer.country).en}`, `${producer.short.ar} شركة في ${land(producer.country).ar}`) }
         : { state: "ok" as const, detail: producer.short }) });
-  // that the producer makes goods: its registration says so
-  if (coo && producer && (!producer.country || producer.country === country)) proofs.push({ key: "maker", cite: group === "gcc" ? uea("3.1") : roo,
+  // that the producer makes goods: the chamber that issued the certificate vouches for it, and customs checks with the
+  // chamber; Sila adds only what it already knows of the producer's registration, and asks the producer for nothing
+  if (coo && producer && producer.activity && (!producer.country || producer.country === country)) proofs.push({ key: "maker", cite: group === "gcc" ? uea("3.1") : roo,
     need: b("The producer is registered to manufacture, not only to trade", "المنتِج مسجّل للتصنيع، لا للتجارة فقط"),
     ...(producer.activity === "maker" ? { state: "ok" as const, detail: b(`${producer.short.en}: registered to make goods`, `${producer.short.ar}: مسجّلة للتصنيع`) }
-      : producer.activity === "trader" ? { state: "fails" as const, detail: b(`${producer.short.en} is registered to trade goods`, `${producer.short.ar} مسجّلة للتجارة`) }
-        : producer.verified === "verified" ? { state: "open" as const, detail: b(`${producer.short.en}'s registry extract doesn't state its activity`, `مستخرج سجل ${producer.short.ar} لا يذكر نشاطها`) }
-          : { state: "missing" as const, detail: b(`${producer.short.en}'s registry extract isn't on Sila`, `مستخرج سجل ${producer.short.ar} ليس في صلة`) }) });
+      : { state: "fails" as const, detail: b(`${producer.short.en} is registered to trade goods`, `${producer.short.ar} مسجّلة للتجارة`) }) });
   // not out of a free zone
   if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
     need: b("Not out of a free zone (goods from one count as foreign goods)", "لم تخرج من منطقة حرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),

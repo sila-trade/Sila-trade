@@ -319,7 +319,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
     </More>
   );
   // what's missing comes first: the plan is what it therefore takes
-  const missing = !!call?.seizure?.length && <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("What's missing: grounds to seize the consignment until put right", "الناقص: أسباب للحجز على الإرسالية حتى تُصحَّح")}</div>{reasons(call!.seizure!, "bad")}</div>;
+  const missing = !!call?.seizure?.length && <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{tx("Missing: the consignment may be held until it is put right", "ناقص: قد تُحجز الإرسالية حتى يُصحَّح")}</div>{reasons(call!.seizure!, "bad")}</div>;
   const why = !!call?.triggers?.length && <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div>{reasons(call!.triggers!)}</div>;
   // the goods can't come in: nothing to plan
   if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{missing}{why}{how}</div>;
@@ -327,26 +327,28 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
     const book = needsBooking(me.org, call.path) || (!!call.alt && needsBooking(me.org, call.alt));
     return (
       <div className="space-y-3">
-        {missing}
-        {/* the rule that applies leads: why, on this file, then what it sets */}
+        {/* the plan first: what happens to the goods, when and where; why, and the rules, on demand */}
         <div className="rounded-xl bg-accent-soft px-3 py-2.5">
-          {!!call.triggers?.length && <div className="mb-2">{reasons(call.triggers)}</div>}
           <div className="font-medium text-fg">{L(pathName(me.org, call.path))}</div>
           {call.required && <div className="text-fg">{L(call.required)}</div>}
-          <div>{call.set ? <span className="text-[12px] text-muted">{tx("Required by", "تقتضيه")} </span> : null}<Cites cs={call.cite} /></div>
-          {!call.set && call.alt && call.altWhen && (
-            <div className="mt-2 border-t border-line pt-2 text-muted">
-              <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
-            </div>
-          )}
-          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(homeAt(day, "09:00"), lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
+          {book && <div className="mt-0.5 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(homeAt(day, "09:00"), lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
+        {missing}
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(/[;؛،]/)[0]}</button>
           {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0]}</button>}
           {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Record a different plan", "سجّل خطة أخرى")}</button>}
         </div>
-        {how}
+        <More show={tx("Why this plan", "لماذا هذه الخطة")} hide={tx("Hide", "إخفاء")}>
+          <div className="my-2 space-y-3">
+            {!!call.triggers?.length && reasons(call.triggers)}
+            <div className="text-[12.5px]">{call.set ? <span className="text-muted">{tx("Required by", "تقتضيه")} </span> : null}<Cites cs={call.cite} /></div>
+            {!call.set && call.alt && call.altWhen && (
+              <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>
+            )}
+            {how}
+          </div>
+        </More>
       </div>
     );
   }

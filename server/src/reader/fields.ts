@@ -13,7 +13,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith" | "eta" | "bic";
+  | "creditRef" | "calls" | "cover" | "availableWith" | "eta" | "bic" | "payBank" | "payBic" | "payAccount";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -49,9 +49,12 @@ const F: Record<Scalar, Spec> = {
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
   bic: { type: "string", about: "the bank's BIC (SWIFT code) a banking licence states, as printed" },
   availableWith: { type: "string", about: "the bank the credit is available with, as it names it (\"Any bank\" when it is freely available), without the manner (\"by negotiation\")" },
+  payBank: { type: "string", about: "the seller's bank its bank details name (the beneficiary's bank), as printed" },
+  payBic: { type: "string", about: "the SWIFT code (BIC) of the seller's bank, as printed" },
+  payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "payBank", "payBic", "payAccount"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],

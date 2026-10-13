@@ -1,7 +1,7 @@
 // Stage 4, food from a GCC country by road: PAFN first puts a precautionary measure on processed cheese from the UAE
 // (sample every consignment). Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
-// The producer gives its checklist and Sila verifies it as the producer, so the GCC certificate of origin makes the goods duty-free. The
+// The GCC certificate of origin, issued by the producer's chamber, makes the goods duty-free; the producer is asked for nothing. The
 // supplier sends its documents (the health certificate covering both batches), the carrier its CMR; PAFN sees the
 // measure on the file, checks and plans its samples; the border post's head sees the file; the licensed broker approves
 // the declaration without duty, Sila's last step; the truck reaches the border and PAFN notes its lab result on its
@@ -54,14 +54,6 @@ stage("dairy", async (k) => {
   // the forwarder hasn't sent its CMR yet; the coordinator would remind it a day on (asked today, so not yet)
   await go(col, `/trade/shipment/?id=${id}#documents`, 2000);
   ok(/Asked today/.test(await main(col)) || !(await col.getByRole("button", { name: "Remind" }).count()), "a party asked today isn't reminded the same day");
-
-  // ---------------------------------------------------------------- the producer verifies its company, for the GCC origin
-  const sp0 = await k.page("rawdah-checklist"); sp0.link = o.supTok;
-  ok(await k.giveChecklist(sp0, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Abu Dhabi Department of Economic Development", issued: day(-20),
-    signatory: f.supplier.contact, title: f.supplier.role, iban: "AE07 0331 2345 6789 0123 456", bank: "Mashreq Bank, BOMLAEAD" }), `${f.supplier.name} gives its licence, signatory and account from its link, signed`);
-  await k.verifyApp(adm, f.supplier.name, `Abu Dhabi Department of Economic Development, licence ${f.supplier.reg}: dairy manufacturing, active`, "maker");
-  const producer = await until(col, (st) => st.orgs[o.sup?.id]?.activity === "maker");
-  ok(producer.orgs[o.sup?.id]?.activity === "maker" && producer.orgs[o.sup?.id]?.verified === "verified", "Sila's reviewer verifies the supplier, on record as the producer");
 
   // ---------------------------------------------------------------- the producer's documents and the carrier's CMR
   const sp = await k.page("rawdah"); sp.link = o.supTok;

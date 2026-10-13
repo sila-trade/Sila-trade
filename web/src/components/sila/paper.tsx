@@ -18,6 +18,8 @@ import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
 import { Qr, verifyHost, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
+import { Original } from "../live/original";
+import { download } from "@/lib/live/api";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
 import { TermHelp } from "./explain";
 import { TitlePass } from "./title-pass";
@@ -336,11 +338,17 @@ export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State
   );
 }
 
-/** Document viewer: the paper plus where it came from. */
+/**
+ * Document viewer: the document as its sender uploaded it (its stamps and signatures), and where it came from; what
+ * Sila read from it opens on demand. A document made in Sila, with no file, shows as Sila lays it out.
+ */
 export function DocModal({ docId, st, onClose, me }: { docId: string | null; st: State; onClose: () => void; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState(false);
+  // what Sila read from the upload, in place of the upload (for the document it was asked on)
+  const [readOf, setReadOf] = useState<string | null>(null);
+  const read = !!docId && readOf === docId;
   // a counter, so every tap prints again even where the browser never says the last print finished
   const [printing, setPrinting] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
@@ -356,6 +364,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const from = st.orgs[doc.submittedBy];
   const person = st.people[doc.person];
   const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined;
+  const original = LIVE && !!doc.file?.sha256;
   const rows: [string, React.ReactNode][] = [
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
@@ -374,7 +383,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
         </div>
         <button onClick={onClose} className="absolute end-4 top-4 z-10 hidden rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg lg:block" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
-        <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10"><Paper doc={doc} st={st} /></div>
+        <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</div>
         <aside className="w-full shrink-0 border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:overflow-y-auto lg:border-s lg:border-t-0">
           <h3 className="text-[15px] font-semibold">{L(DOC[doc.type].name)}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{tx("Where this document came from", "مصدر هذا المستند")}</p>
@@ -392,7 +401,10 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <div className="mt-4 flex flex-wrap gap-2">
             {doc.file?.sha256 && <OpenFile sha256={doc.file.sha256} label={tx("Open the file", "افتح الملف")} />}
             <Link href={`/verify/?fp=${doc.fingerprint}`} className={btn.secondary}><ShieldCheck className="size-4" />{tx("Verify publicly", "تحقق عبر الصفحة العامة")}</Link>
-            <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
+            {/* the upload as it came, or Sila's layout of a document made in Sila */}
+            {original ? <button onClick={() => void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(() => {})} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
+              : <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>}
+            {original && <button onClick={() => setReadOf(read ? null : docId)} className={btn.ghost}>{read ? tx("Show the original", "اعرض الأصل") : tx("What Sila read from it", "ما قرأته صلة منه")}</button>}
           </div>
           {doc.lowConfidence && (
             <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار أن تؤكد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ «${doc.lowConfidence.read}» بثقة ${doc.lowConfidence.confidence}%).`)}</p>

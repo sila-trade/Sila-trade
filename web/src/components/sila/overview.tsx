@@ -117,7 +117,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                   <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg"><bdi>{L(s.goods)}</bdi></span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
-                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate"><span className="ltr font-mono text-[12px]">{s.id}</span> · {whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
                     {/* a step that is yours is listed under "Needs you" above; here, who else the file waits on */}
                     {!yours(p) && <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>}
                   </span>

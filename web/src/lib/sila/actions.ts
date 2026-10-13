@@ -555,7 +555,8 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "presentationDays" | "tolerance" | "marks">> & {
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "presentationDays" | "tolerance" | "marks"
+  | "payBank" | "payBic" | "payAccount">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -1781,7 +1782,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
         if (!r.keys.length) r.state = "done";
       }
       s.agent = next;
-      ask(next);
+      // its own link, told what it issues and when: the delivery order, once the goods arrive
+      fresh.add(next);
+      askAgent(st, s, a.org);
       changed.push(lowerAgent(s.mode));
     }
   }
@@ -4067,8 +4070,7 @@ function applicationOf(st: State, o: Org) {
 }
 
 /**
- * Sila asks a foreign supplier for what verifies it, once, when a file requires it (kybNeed: an eBL, or a duty-free
- * origin it is the producer for) and its registry isn't confirmed by a register Sila reads: due in KYB_DAYS; Sila's
+ * Sila asks a foreign supplier for what verifies it, once, when a file requires it (kybNeed: an eBL passing through it) and its registry isn't confirmed by a register Sila reads: due in KYB_DAYS; Sila's
  * reviewers hear if nothing came by then (kybRound). Any other supplier is asked nothing.
  */
 function askKyb(st: State, o: Org, mail = true) {
@@ -4077,8 +4079,7 @@ function askKyb(st: State, o: Org, mail = true) {
   if (!why) return;
   o.kyb.asked = { at: now(), due: addDays(now(), KYB_DAYS) };
   const file = lastFileOf(st, o.id);
-  const reason = why === "ebl" ? b("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة")
-    : b("Duty-free entry for the goods rests on your company being their producer", "يقوم الإعفاء الجمركي للبضاعة على كون شركتكم منتِجتها");
+  const reason = b("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة");
   if (mail && file) notify(st, wsOf(st, o.id), o.id, b("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
     b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, by ${fmtDate(o.kyb.asked.due, "en")}, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، قبل ${fmtDate(o.kyb.asked.due, "ar")}، من رابطكم.`),
     fileHref("trade", file), { mail: "verification" });

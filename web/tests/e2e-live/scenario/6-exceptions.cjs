@@ -57,6 +57,8 @@ stage("exceptions", async (k) => {
     const input = dlg.locator("input[type=file]");
     if (await input.count()) { await input.first().setInputFiles(file); await sp.locator("#e-number").waitFor({ timeout: 20000 }).catch(() => {}); }
     if (await sp.locator("#e-number").count()) await F.invoiceFields(pf, "EGE-PI-2026-0388", day(-6), "USD")(sp);
+    // the bank details the pro-forma prints: the seller's bank, its SWIFT code and the account
+    if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", "Türkiye İş Bankası, Izmir Alsancak branch"); await sp.fill("#e-payBic", "ISBKTRIS"); await sp.fill("#e-payAccount", "TR33 0006 4000 0011 2345 6789 01"); }
     await shot(sp, "fabric-supplier-adds-proforma");
     const signAdd = dlg.getByRole("button", { name: "Sign and add to the file" });
     if (await signAdd.count() && await signAdd.isEnabled()) {
