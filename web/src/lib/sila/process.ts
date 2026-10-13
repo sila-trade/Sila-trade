@@ -81,8 +81,8 @@ export function whenOf(r: Rule): Bi {
 }
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 /** Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. */
-export const stepRank = (i: Pick<ChecklistItem, "type">): number =>
-  PAPERS.includes(i.type) ? 0 : CREDIT.includes(i.type) ? 1 : APPROVALS.includes(i.type) ? 3 : TRANSPORT.includes(i.type) ? 4 : ARRIVAL.includes(i.type) ? 5 : 2;
+export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy">>): number =>
+  PAPERS.includes(i.type) ? 0 : CREDIT.includes(i.type) || i.addedBy === "bank" ? 1 : APPROVALS.includes(i.type) ? 3 : TRANSPORT.includes(i.type) ? 4 : ARRIVAL.includes(i.type) ? 5 : 2;
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
@@ -101,8 +101,10 @@ export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   const firstDue = (its: ChecklistItem[]) => its.map((i) => i.dueAt).sort()[0];
 
   const papers = items(PAPERS);
-  const credit = items(CREDIT);
-  const supplier = items((i) => !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
+  // the credit: the pro-forma it is applied for with, the credit itself, and what its bank asked the importer for
+  const bankAsk = (i: ChecklistItem) => i.addedBy === "bank";
+  const credit = items((i) => CREDIT.includes(i.type) || bankAsk(i));
+  const supplier = items((i) => !bankAsk(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   const approvals = items(APPROVALS);
   const shipping = items(TRANSPORT);
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
@@ -114,8 +116,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true): Step[] {
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
     ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit), when: firstDue(credit) }] : []),
-    // under a credit the supplier is asked for the rest once the credit is in and counts (from a bank Sila confirmed)
-    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && (credit.some(isOpen) || !creditIn) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
+    // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
+    // doesn't hold the supplier back)
+    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });

@@ -6,6 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
+import { stepsOf } from "@core/process";
 import { govShare, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -74,6 +75,20 @@ describe("the bank asks the importer for documents", () => {
     expect(viewFor(st, bank).shipments.find((s) => s.id === id)!.checklist.some((i) => i.askedBy === bank)).toBe(true);
     COMMANDS.submitDocument(st, imp, id, ask.key, pdf("ins"), "member", undefined, { number: "POL-77" });
     expect(seesDoc(st, file(id), bank, file(id).checklist.find((i) => i.key === ask.key)!.doc!)).toBe(true);
+  });
+
+  it("sits with the credit in the importer's steps, not among the supplier's documents, and doesn't hold the supplier back", () => {
+    const { id, desk } = asked();
+    COMMANDS.askImporter(st, desk, id, ["CONTRACT", "PO"]);
+    const lc = item(id, "LC")!;
+    COMMANDS.submitDocument(st, desk, id, lc.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
+    const steps = stepsOf(file(id), Date.parse(AT));
+    const of = (k: string) => steps.find((x) => x.key === k)!.items.map((i) => i.type);
+    expect(of("credit")).toEqual(expect.arrayContaining(["PROFORMA", "LC", "CONTRACT", "PO"]));
+    expect(of("supplier")).not.toContain("CONTRACT");
+    expect(of("supplier")).not.toContain("PO");
+    // the credit is in: the supplier's step is under way, whatever the bank still waits for from the importer
+    expect(steps.find((x) => x.key === "supplier")!.state).not.toBe("upcoming");
   });
 
   it("offers only what fits the file: insurance where the buyer insures, and the deal's papers", () => {
