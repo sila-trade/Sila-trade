@@ -51,7 +51,7 @@ export default function Partners() {
           {tx("Carry on with the new shipment you started", "تابع الشحنة الجديدة التي بدأتها")}<ArrowRight className="size-4 shrink-0 text-sea-600 rtl:-scale-x-100" />
         </Link>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <div className="space-y-6">
           {importer && (
             <Card>
@@ -128,15 +128,6 @@ export default function Partners() {
             </ul>
           </Card>
         </div>
-        <Card className="h-fit p-5">
-          <h2 className="text-[15px] font-semibold">{tx("How it works", "كيف يعمل")}</h2>
-          <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
-            <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
-            <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file.", "يرى مخلّصك أوراق شركتك في كل ملف.")}</li>
-            <li><b className="text-fg">3.</b> {tx("Files for ports on the pre-arrival lane are sent to customs before arrival.", "تُرسل ملفات المنافذ في مسار ما قبل الوصول إلى الجمارك قبل الوصول.")}</li>
-            <li><b className="text-fg">4.</b> {tx("The broker still files the declaration in MicroClear.", "يبقى المخلّص من يقدّم البيان في مايكروكلير.")}</li>
-          </ol>
-        </Card>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}

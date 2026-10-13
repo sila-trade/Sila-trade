@@ -14,7 +14,7 @@ import { useMe } from "@/lib/sila/me";
 import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
-import { arDaysOf, arFilesOf, arN, arProblems } from "@/lib/i18n";
+import { arDaysOf, arFilesOf, arN, arProblems, enDays } from "@/lib/i18n";
 
 /**
  * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
@@ -70,7 +70,7 @@ export default function Brief() {
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {tx(`Files were sent ${avg} days before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
+              <li>· {tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيد للتصحيح قبل البيان ${arProblems(totalCaught)} في المستندات.`)}</li>
               {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}

@@ -5,7 +5,10 @@ import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
 import { Arriving, DueSoon, liveFiles, NeedsYou } from "@/components/sila/overview";
 import { AppointRow, toAppointAlone } from "@/components/sila/appoint";
-import { TitlesDesk } from "@/components/sila/titles";
+import { BankDesk, TitlesDesk } from "@/components/sila/titles";
+import { papersMissing, papersWhy } from "@/lib/sila/policy";
+import { docsOn } from "@/lib/sila/view";
+import type { Me } from "@/lib/sila/me";
 import { btn, cx, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -23,14 +26,28 @@ export default function TradeHome() {
   const tx = useTx();
   const now = useNow();
   if (!me) return null;
-  // a carrier, a ship agent or a bank: the eBLs it holds and passes on come first
-  if (me.org.kind === "bank" || me.org.kind === "carrier") {
+  // a bank: the files it is named on, with its credits, what was presented and its decisions; any eBL it holds after
+  if (me.org.kind === "bank") {
+    const holdsEbl = me.st.shipments.some((s) => docsOn(s).some((id) => { const e = me.st.docs[id]?.ebl; return !!e && (e.holder === me.org.id || e.steps.some((x) => x.by === me.org.id || x.to === me.org.id)); }));
+    return (
+      <>
+        <PageHeader title={tx("Your files", "ملفاتكم")} />
+        <div className="space-y-6">
+          <PapersNeeded me={me} />
+          <BankDesk me={me} />
+          {holdsEbl && <TitlesDesk me={me} />}
+        </div>
+      </>
+    );
+  }
+  // a carrier or a ship agent: the eBLs it holds and passes on come first
+  if (me.org.kind === "carrier") {
     const files = liveFiles(me);
     return (
       <>
         <PageHeader title={tx("Bills of lading", "بوالص الشحن")} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <TitlesDesk me={me} />
+          <div className="space-y-6"><PapersNeeded me={me} /><TitlesDesk me={me} /></div>
           {files.length > 0 && <div className="space-y-6"><NeedsYou me={me} files={files} /><DueSoon me={me} files={files} /></div>}
         </div>
       </>
@@ -67,5 +84,25 @@ export default function TradeHome() {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * A carrier's or a bank's papers, only when something needs them: an eBL passing through it, or a credit it issues that
+ * counts once Sila has confirmed the bank. Once given, one line while Sila checks them.
+ */
+function PapersNeeded({ me }: { me: Me }) {
+  const tx = useTx();
+  const why = papersWhy(me.st, me.org.id);
+  if (!why) return null;
+  const missing = papersMissing(me.st, me.org.id).length > 0;
+  const reason = why === "ebl"
+    ? tx("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة")
+    : tx("Your letter of credit counts once Sila has confirmed your bank", "يُعتدّ باعتمادكم المستندي بعد أن تؤكّد صلة بنككم");
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">
+      <p className="min-w-0 flex-1 basis-60 text-[13px]">{missing ? tx(`${reason}: add your company's papers.`, `${reason}: أضيفوا أوراق شركتكم.`) : tx(`${reason}. Sila is checking your papers.`, `${reason}. تراجع صلة أوراقكم.`)}</p>
+      {missing && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add papers", "أضف الأوراق")}</Link>}
+    </div>
   );
 }

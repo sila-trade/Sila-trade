@@ -1,4 +1,5 @@
 "use client";
+import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -120,7 +121,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {othersNow.length > 0 && (
         <section>
-          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
+          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party && !mineNow.length && !(me.org.id === s.importer && releasePlan(me.st, s)) ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => ownerOf(i) === o);
             // the appointment isn't chased: the broker answers it in its requests

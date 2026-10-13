@@ -1,4 +1,5 @@
 "use client";
+import { creditConfirmed } from "@/lib/sila/bank";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
@@ -245,9 +246,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
   // for a correction waits for it
   if (isImporter) {
-    // the bank asking to be paid (or settled under the credit) comes first: title and the goods wait on it
-    { const p = bankPlan(); if (p?.tone === "do") return p; }
-    // everything waiting, in one act: each document to the parties that use it
+    // everything waiting, in one act: each document to the parties that use it (first: the broker and customs work
+    // from them, and the post counts its notice from them; the bank's settlement follows)
     const group = releasePlan(st, s);
     if (group) {
       const docs = group.docs.map((id) => st.docs[id]);
@@ -274,6 +274,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         primary: { kind: "send", label: tx("Send", "أرسل") }, secondary: { kind: "release", label: tx("Choose documents", "اختر المستندات") }, help: "release", auto: true,
       };
     }
+    // then the bank asking to be paid (or settled under the credit): title and the goods wait on it
+    { const p = bankPlan(); if (p?.tone === "do") return p; }
   }
 
   // ---- declared: the licensed broker approved the declaration, Sila's last step. The broker files it in MicroClear;
@@ -322,7 +324,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (holder === s.exporter) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to transfer the eBL`, `بانتظار نقل ${name(holder)} للبوليصة الإلكترونية`), body: tx(`They hold title until paid, then transfer it ${isImporter ? "to you" : `to ${name(s.importer)}`}; it is then surrendered to ${agentName} for the delivery order.`, `يحتفظون بالملكية حتى الدفع ثم ينقلونها ${isImporter ? "إليك" : `إلى ${name(s.importer)}`}، وتُسلَّم بعدها إلى ${agentName} لإذن التسليم.`), primary: message(holder) };
     if (holder) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to surrender the eBL`, `بانتظار تسليم ${name(holder)} للبوليصة الإلكترونية`), body: tx(`${agentName} issues the delivery order once it is surrendered.`, `تصدر ${agentName} إذن التسليم بعد تسليمها.`), primary: message(holder) };
     // a sea waybill, like a telex release, needs no original
-    const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.originals?.how !== "telex";
+    const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
     return { tone: "wait", title: tx(`Waiting on ${agentName} for the delivery order`, `بانتظار ${agentName} لإذن التسليم`),
       body: paper ? tx(`They issue it into this file once their charges are settled and an endorsed original bill of lading is handed in.`, `تصدره في هذا الملف بعد تسوية رسومها وتسليم أصل بوليصة الشحن مظهّراً.`)
         : tx("They issue it into this file once their charges are settled.", "تصدره في هذا الملف بعد تسوية رسومها."),
@@ -479,6 +481,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: ${{ ebl: "an eBL the supplier transfers to the buyer once paid", swb: "a sea waybill, so no originals", paper: "on paper, the originals following" }[blf.kind ?? "ebl"]}.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ${{ ebl: "بوليصة إلكترونية ينقلها المورد إلى المشتري بعد الدفع", swb: "بوليصة بحرية غير قابلة للتداول، فلا أصول", paper: "ورقية تتبعها الأصول" }[blf.kind ?? "ebl"]}.`),
       primary: message(blf.issuer),
     };
+  }
+  // under a credit the supplier is asked once the credit is in, from a bank Sila confirmed: until then, that is the wait
+  const lcItem = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC") : undefined;
+  if (lcItem && (isImporter || isBroker) && !st.requests.some((r) => r.shipment === s.id && r.to === s.exporter)) {
+    const issuer = lcItem.doc ? st.docs[lcItem.doc]?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
+    const then = tx(`Then ${name(s.exporter)} is asked for its documents, the credit with them.`, `ثم يُطلب من ${name(s.exporter)} مستنداته، ومعها الاعتماد.`);
+    if (lcItem.doc && !creditConfirmed(st, s)) return { tone: "wait", title: tx(`Sila is confirming ${name(issuer ?? "")}`, `تؤكّد صلة ${name(issuer ?? "")}`),
+      body: `${tx(`Its letter of credit ${st.docs[lcItem.doc]?.number ?? ""} is in; it counts once Sila confirms the bank.`, `ورد اعتماده ${st.docs[lcItem.doc]?.number ?? ""}، ويُعتدّ به بعد أن تؤكّد صلة البنك.`)} ${then}`, primary: issuer ? message(issuer) : undefined };
+    if (!lcItem.doc && issuer && issuer !== s.importer) return { tone: "wait", title: tx(`Waiting on ${name(issuer)} for the letter of credit`, `بانتظار ${name(issuer)} للاعتماد المستندي`), body: then, primary: message(issuer) };
   }
   if (othersNow.length) {
     const owner = othersNow[0].owner;

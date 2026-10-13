@@ -10,6 +10,7 @@ import { OnChain } from "@/components/sila/on-chain";
 import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
+import { govChecks } from "@/lib/sila/filing";
 import { ExportCard, InvoiceCompare, OriginCard } from "@/components/sila/customs";
 import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
@@ -54,7 +55,7 @@ function Inner() {
     if (reveal && bar.current) window.scrollTo({ top: bar.current.getBoundingClientRect().top + window.scrollY - 61, behavior: "smooth" });
   };
   const open = s.checklist.filter(isOpen).length;
-  const fails = s.checks.filter((c) => c.state === "fail").length;
+  const fails = govChecks(s).filter((c) => c.state === "fail").length;
   const openQs = s.customs.questions.filter((q) => q.state === "open" && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },
@@ -172,7 +173,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const { L } = useT();
   const tx = useTx();
   const sig = signalsOf(me.st, s);
-  const waiting = s.checks.filter((c) => c.state === "pending").length;
+  const waiting = govChecks(s).filter((c) => c.state === "pending").length;
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
     key === "check-origin" || key === "check-export" || key.startsWith("value-") || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
@@ -196,8 +197,8 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
           })}
         </ul>
       ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
-        ? tx(`No signals so far. ${waiting} of the ${s.checks.length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(s.checks.length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
-        : tx("No signals. The checks pass and the senders are verified.", "لا مؤشرات. الفحوصات سليمة والمرسلون موثّقون.")}</p>}
+        ? tx(`No signals so far. ${waiting} of the ${govChecks(s).length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(govChecks(s).length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
+        : tx("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.")}</p>}
     </Card>
   );
 }

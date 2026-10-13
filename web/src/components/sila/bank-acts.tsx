@@ -107,7 +107,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           {/* the bank it gave when it made the set isn't asked again */}
           {s.sellerBank ? <p>{tx(`Through ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`, `عبر ${L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" })}.`)}</p>
             : set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
-            : <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
+            : <div><label className={label} htmlFor="ps-through">{tx("Through your bank (optional)", "عبر بنكك (اختياري)")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", subject: s.id }}
@@ -207,7 +207,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                   <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {setStanding(me, s, x, lang)}</span>
                 </span>
-                {todo && <span className={cx(btn.primary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Record", "سجّل")}</span>}
+                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Your decision to record", "قرارك للتسجيل")}</span>}
               </Link>
             </li>
           );

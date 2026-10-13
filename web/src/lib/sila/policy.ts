@@ -1,4 +1,6 @@
 import { forAgency } from "./agency";
+import { creditConfirmed } from "./bank";
+import { bankConfirmed } from "./banks";
 import { DOC_GROUPS, papersFor } from "./catalog";
 import { isClosed, isOpen, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -137,7 +139,7 @@ export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
 
 /** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
+  isLive(s) && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
 /**
  * A question from customs or an agency is a conversation on the file: the importer and its broker answer it, and the
  * officer who asked (customs at the file's post, or that agency) replies.
@@ -245,6 +247,20 @@ export function eblParties(s: Shipment): string[] {
  */
 export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) =>
   !!st.orgs[org] && !st.orgs[org].member && eblFile(st, s) && eblParties(s).includes(org);
+
+/**
+ * Why a carrier or a bank with an account gives its papers, when it must: an eBL on one of its files passes through it
+ * (only between verified companies), or it is a bank Sila can't confirm from its own address (the sandbox's test bank)
+ * issuing a credit, which counts once Sila has confirmed it. Otherwise it works from its account without them.
+ */
+export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: string): "ebl" | "credit" | undefined {
+  const o = st.orgs[org];
+  if (!o?.member || (o.kind !== "carrier" && o.kind !== "bank") || o.verified === "verified") return undefined;
+  const live = st.shipments.filter((s) => !s.cancelled);
+  if (live.some((s) => eblFile(st, s) && eblParties(s).includes(org))) return "ebl";
+  if (o.kind === "bank" && !bankConfirmed(o) && live.some((s) => s.payment === "lc" && s.bank === org)) return "credit";
+  return undefined;
+}
 
 /** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {

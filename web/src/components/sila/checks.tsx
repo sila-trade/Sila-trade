@@ -1,4 +1,5 @@
 "use client";
+import { govChecks } from "@/lib/sila/filing";
 import { atCustoms } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
@@ -29,9 +30,11 @@ const RULE: Record<string, Bi> = {
 };
 
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
-export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
+export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
   const { L } = useT();
   const tx = useTx();
+  // customs and the agencies don't see Sila's comparison with the credit: that is the parties' and the banks' business
+  const s = me && (me.ws === "customs" || me.ws === "agency") ? { ...file, checks: govChecks(file) } : file;
   const fails = s.checks.filter((c) => c.state === "fail").length;
   const warns = s.checks.filter((c) => c.state === "warn").length;
   const waiting = s.checks.filter((c) => c.state === "pending").length;

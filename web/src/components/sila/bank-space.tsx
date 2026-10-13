@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
-import { BANK_DOCS, creditNames, creditOf } from "@/lib/sila/bank";
+import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, shareWithBank } from "@/lib/sila/store";
@@ -98,7 +98,8 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [email, setEmail] = useState("");
   // a bank named a moment ago is this screen's own record of it until the server's arrives: then it is the file's bank
   const target = bank !== "__new" && !st.orgs[bank] && given && st.orgs[given] ? given : bank;
-  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !(target !== "__new" && released(s, target, d.id))).sort((a, b) => b.at.localeCompare(a.at));
+  // only what a bank works with: never the broker's appointment or the company's own papers
+  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !notForBank(d) && !(target !== "__new" && released(s, target, d.id))).sort((a, b) => b.at.localeCompare(a.at));
   // only what a bank issues: the credit, a guarantee, its advices
   const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
   const [picked, setPicked] = useState<string[]>([]);
@@ -184,15 +185,19 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const ok = bank !== "__new" || (!!name && isEmail(email));
-  // under a credit still to come, naming the bank goes on to asking it for the credit (pre-ticked, one act)
-  const credit = s.checklist.some((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  const [askNext, setAskNext] = useState(false);
+  // under a credit still to come, naming the bank asks it for the credit in the same act: nothing else goes to it
+  const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
+  const name_ = () => {
+    const target = bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank;
+    nameBank(me.actor, s.id, target);
+    if (credit) shareWithBank(me.actor, s.id, target, [], [credit.key]);
+    onClose();
+  };
   return (<>
-    {askNext && s.bank && <ShareWithBank s={s} me={me} bank={s.bank} onClose={() => setAskNext(false)} />}
     <Modal open={open} onClose={onClose} title={tx("Name your bank", "سمِّ بنكك")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => { nameBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank); if (credit) setAskNext(true); onClose(); }} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمِّه واطلب الاعتماد") : tx("Name the bank", "سمِّ البنك")}</button>
+        <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمِّه واطلب الاعتماد") : tx("Name the bank", "سمِّ البنك")}</button>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{s.payment === "lc" ? tx("The bank that issues your letter of credit. The supplier presents the documents to it here, and it records its decision with its reference.", "البنك الذي يصدر اعتمادك المستندي. يقدّم المورد المستندات إليه هنا، ويسجّل قراره بمرجعه.")

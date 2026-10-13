@@ -1,8 +1,10 @@
-import { type Bi, arDaysOf } from "../i18n";
-import { DOC } from "./catalog";
+import { type Bi, arDaysOf, enDays } from "../i18n";
+import { DOC, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, creditBank, docOf } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
+import { bankConfirmed } from "./banks";
+import { fabricating } from "./env";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
@@ -26,6 +28,18 @@ export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefin
     calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith };
 }
 
+/**
+ * Whether the credit counts: it came from a bank Sila confirmed (its own domain, or verified), or it is the importer's
+ * own signed copy. Until then the supplier isn't asked, and nothing is checked against it.
+ */
+export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): boolean {
+  const k = creditOf(st, s);
+  if (!k) return false;
+  if (fabricating()) return true;
+  const by = st.orgs[st.docs[k.doc]?.submittedBy ?? ""];
+  return by?.kind !== "bank" || bankConfirmed(by);
+}
+
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
 export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
 
@@ -39,6 +53,8 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
  */
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
   "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
+/** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
+export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
 const fits = (t: DocType, d: Pick<Doc, "type">) => d.type === t || (t === "BL" && d.type === "EBL");
 /** Transport documents, any of which answers a credit's call for one; and the insurance papers, either of which answers its call for insurance. */
 const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
@@ -133,7 +149,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (lc && k && tr && presented) {
     const days = kwDays(presented, tr.date);
     rows.push({ label: b("Within 21 days of shipment", "خلال 21 يوماً من الشحن"), ok: days <= 21,
-      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${days} days later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
+      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${enDays(days)} later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");

@@ -11,7 +11,7 @@ import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
-import { filingDocs, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
@@ -218,7 +218,7 @@ function Inner() {
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="shrink-0 text-center"><HashGlyph value={reportId} className="size-24" /><div className="ltr mt-1 font-mono text-[11px] text-muted">{reportId}</div></div>
               <ul className="space-y-1.5 text-[12px]">
-                {s.checks.map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
+                {govChecks(s).map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>
             </div>
             <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
@@ -238,7 +238,7 @@ function Inner() {
         </div>
       </div>
       <Card className="mt-6">
-        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the exporter's invoice, checked against Kuwait's tariff.", "رموز النظام المنسّق من فاتورة المصدّر، مطابَقة مع التعرفة الكويتية.")} />
+        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the goods on the file, checked against Kuwait's tariff.", "رموز النظام المنسّق من بضاعة الملف، مطابَقة مع التعرفة الكويتية.")} />
         {lines.length > 0 && (
           // on a phone, each line as a short block with the values to copy; the full table from md
           <ul className="divide-y divide-line text-[12.5px] md:hidden">

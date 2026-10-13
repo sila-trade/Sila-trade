@@ -60,10 +60,13 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
   // a transport document's date is the day it left (shipped on board, the flight's, taken over): the sailing follows it,
   // read or typed, until the sender sets a day of their own
-  const onEntered = (e: Entered) => {
+  const onEntered = (read: Entered) => {
+    // the arrival the document prints (read by Autofill) goes to the sailing, not the document's own fields
+    const { eta, ...e } = read as Entered & { eta?: string };
     const d = e.date?.slice(0, 10);
     if (transport && d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d !== entered?.date?.slice(0, 10))
       setSail((v) => (!v.etd || v.etd === kwDayOf(s.etd) || v.etd === entered?.date?.slice(0, 10) ? { ...v, etd: d } : v));
+    if (transport && eta && /^\d{4}-\d{2}-\d{2}$/.test(eta)) setSail((v) => (!v.eta || v.eta === kwDayOf(s.eta) ? { ...v, eta } : v));
     setEntered(e);
   };
   // the departure the document states (its own date until the sender gives another); the arrival when the sender knows it

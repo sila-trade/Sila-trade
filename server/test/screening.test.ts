@@ -126,6 +126,8 @@ describe("matching a name", () => {
     expect(index.screen({ kind: "company", name: "Gulf Horizon Trading Co. W.L.L." })).toEqual([]);
     expect(index.screen({ kind: "company", name: "Melli Logistics" })).toEqual([]);
     expect(index.screen({ kind: "person", name: "Usama" })).toEqual([]);
+    // one letter apart in a short name is another name: Khalid isn't Khalil
+    expect(score("person", words("Khalid Al-Qahtani"), words("Qahtan KHALIL"))).toBeNull();
     // a listed person's name isn't a company's
     expect(index.screen({ kind: "company", name: "Usama bin Ladin" })).toEqual([]);
   });

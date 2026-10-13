@@ -204,6 +204,8 @@ export const arOpenFiles = (n: number) => arN(n, ["ملف مفتوح واحد", 
 export const arDays = (n: number) => arN(n, ["يوم واحد", "يومان", "أيام", "يوماً"]);
 /** "n days" after a preposition or a word it belongs to ("بعد يومين", "إشعار يومين"). */
 export const arDaysOf = (n: number) => arN(n, ["يوم واحد", "يومين", "أيام", "يوماً"]);
+/** "1 day", "3 days". */
+export const enDays = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 /** "n problems", as a subject or a label. */
 export const arProblems = (n: number) => arN(n, ["مشكلة واحدة", "مشكلتان", "مشكلات", "مشكلة"]);
 /** "n steps", as a subject or a label. */

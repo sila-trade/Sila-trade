@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { gateOf, hasArrived, isDeclared, isOverdue, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
+import { gateOf, hasArrived, isDeclared, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
-import type { Actor } from "@/lib/sila/policy";
+import { awaitsVerification, papersWhy, type Actor } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, kwDays } from "@/lib/format";
@@ -150,8 +150,9 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
       <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
       <span className="truncate">{L(leavesFrom(s))}</span>
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
-      <span className="truncate">{L(POSTS[s.post].name)}</span>
-      {!compact && <span className="text-faint">· {L(MODE[s.mode])} · {lang === "ar" ? "الوصول" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
+      {/* the arrival runs on after a comma, so a line that wraps never starts with a separator (the icon says the mode) */}
+      <span className="truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
+      {!compact && s.eta && <span className="text-faint">{lang === "ar" ? "الوصول" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
     </div>
   );
 }
@@ -191,6 +192,8 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
   const status = kybStatus(org);
   // how far Sila's own verification of a company has got is for the companies dealing with it, not customs or an agency
   if (!org || status === "verified" || me?.ws === "customs" || me?.ws === "agency") return null;
+  // a company no file asks to verify isn't marked for it: only a hold or a refusal shows then
+  if (status !== "hold" && status !== "refused" && !(me && (kybNeed(me.st, org.id) || awaitsVerification(me.st, org.id) || papersWhy(me.st, org.id)))) return null;
   return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" || status === "refused" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 
@@ -274,8 +277,10 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
   const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
     [both ? tx("Forwarder and shipping agent", "وكيل الشحن والوكيل الملاحي") : tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
+    // the importer's bank, under a credit or a collection
+    [s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل"), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
   ];
-  const shown = others.filter(([, id]) => id);
+  const shown = others.filter(([, id]) => id && st.orgs[id]);
   return (
     <div>
       <FromTo s={s} st={st} self={self} onParty={onParty} />

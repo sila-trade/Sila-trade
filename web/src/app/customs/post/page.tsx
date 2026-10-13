@@ -12,7 +12,7 @@ import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { approvePostRules, setPostConfig } from "@/lib/sila/store";
 import type { Layer, Rule } from "@/lib/sila/types";
-import { arDays, arN } from "@/lib/i18n";
+import { arDays, arN, enDays } from "@/lib/i18n";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 
@@ -118,7 +118,7 @@ export default function PostSettings() {
         );
       })}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" act={{ name: "approvePostRules", subject: post }} title={tx(`Document rules for ${L(POSTS[post].name)}`, `قواعد المستندات لـ${L(POSTS[post].name)}`)}
-        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(`${c.notice} days`, `${arDays(c.notice)}`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
+        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(enDays(c.notice), `${arDays(c.notice)}`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
         confirmLabel={tx("Sign the rules", "وقّع القواعد")} onSigned={() => approvePostRules(me.actor, post)} />
     </>
   );

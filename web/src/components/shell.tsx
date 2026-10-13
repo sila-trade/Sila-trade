@@ -33,7 +33,7 @@ import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { atCustoms, awaitsVerification, papersMissing } from "@/lib/sila/policy";
+import { atCustoms, awaitsVerification, papersMissing, registersPapers } from "@/lib/sila/policy";
 import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
 
@@ -302,7 +302,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     : b("Platform operator", "مشغّل المنصة");
 
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
-  const registering = (me.ws === "trade" || me.ws === "broker") && papersMissing(me.st, me.org.id).length > 0;
+  const registering = (me.ws === "trade" || me.ws === "broker") && registersPapers(me.org) && papersMissing(me.st, me.org.id).length > 0;
   // then Sila verifies it: until it has, the company keeps to its papers, its team and its settings
   const viewing = usePreview();
   const verifying = !registering && (me.ws === "trade" || me.ws === "broker") && awaitsVerification(me.st, me.org.id);

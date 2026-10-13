@@ -102,7 +102,7 @@ export const LIBRARY: LibraryEntry[] = [
 
   // commercial
   E("INV", "commercial", "checked", b("Commercial invoice", "الفاتورة التجارية"), b("Invoice", "الفاتورة"),
-    b("The seller's invoice: goods, 12-digit HS codes, quantities, values and terms.", "فاتورة البائع: البضائع والرموز من 12 رقماً والكميات والقيم والشروط."),
+    b("The seller's invoice: goods, quantities, values and terms.", "فاتورة البائع: البضائع والكميات والقيم والشروط."),
     b("Required for every import; legalised by a chamber of commerce.", "مطلوبة لكل استيراد ومصدّقة من غرفة تجارة.")),
   E("PROFORMA", "commercial", "signed", b("Pro-forma invoice", "الفاتورة المبدئية"), b("Pro-forma", "المبدئية"),
     b("The seller's quotation in invoice form, before shipping.", "عرض البائع بصيغة فاتورة قبل الشحن."),

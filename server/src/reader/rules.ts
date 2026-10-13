@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r9";
+export const RULES_VERSION = "r10";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -84,6 +84,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date)$/,
   issuedIn: /^(issued in|country of issue|place of issue)$/,
   latestShipment: /^(latest shipment|latest date of shipment|latest shipment date)$/,
+  eta: /^(eta|expected arrival|expected arrival date|expected date of arrival|estimated arrival|estimated time of arrival|estimated date of arrival|arrival date|date of arrival|due to arrive|الوصول المتوقع|تاريخ الوصول المتوقع)$/,
+  bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
   produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
@@ -449,8 +451,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
 /** Read what a PDF's text states, as the form of its type asks; throws Unreadable for a file with no text to read. */
 export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfig, fetcher?: typeof fetch): Promise<{ reading: Reading; ms: number }> {
   const started = Date.now();
-  const kind = entryKind(type);
-  if (!kind) throw new Unreadable(`nothing to read on a ${type}`);
+  // a type with no form of its own (a delivery order, a release note): its number and date, as any paper prints them
+  const kind = entryKind(type) ?? "paper", generic = !entryKind(type);
   const t = await pdfText(bytes);
   let lines = t?.lines ?? [];
   // a scan, a photo, or the pages of a PDF that carry no text of their own (a scanned invoice with a printed annex):
@@ -461,11 +463,15 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     if (o) lines = [...lines, ...o.lines].sort((a, b) => a.page - b.page || b.y - a.y);
   }
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
-  return { reading: readRows(kind, lines), ms: Date.now() - started };
+  const reading = readRows(kind, lines, generic ? GENERIC_NO : undefined);
+  return { reading: generic ? Object.fromEntries(Object.entries(reading).filter(([k]) => k === "number" || k === "date")) as Reading : reading, ms: Date.now() - started };
 }
 
+/** The labels any document prints its own number under: "D/O no.", "Reference no.", "Order number". */
+const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference)$/;
+
 /** The rules on a document's lines. */
-export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
+export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind]): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
@@ -473,7 +479,7 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
 
   // a reference (or its first word, when the value runs on: "562044387 du 02 Juillet 2015")
   const refOrFirst = (x: string) => reference(x) || (/\d/.test(x.split(/\s+/)[0]) && reference(x.split(/\s+/)[0]));
-  let no = labeled(rows, NUMBER[kind], false, refOrFirst);
+  let no = labeled(rows, numberLabel, false, refOrFirst);
   if (no && !reference(no.s)) no = { ...no, s: no.s.split(/\s+/)[0] };
   // "Invoice INV/2023/03/0008": the document's own title with its reference, the whole of one cell
   if (!no && kind === "invoice") {
@@ -482,7 +488,7 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   }
   // a reference the line wrapped at a hyphen or a slash runs on to the line under it
   if (no && /[-/]$/.test(no.s.trim())) {
-    const on = labeled(rows, NUMBER[kind], true, refOrFirst);
+    const on = labeled(rows, numberLabel, true, refOrFirst);
     if (on?.s.startsWith(no.s)) no = { ...no, s: no.s + on.s.slice(no.s.length).split(/\s+/)[0] };
   }
   // "# BLR-0982590", "No. 30136": the reference without the sign printed before it
@@ -521,9 +527,15 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
     if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, Math.min(0.95, lab!.conf));
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, 0.75); }
   }
-  for (const k of ["validUntil", "latestShipment", "produced"] as const) if (asked(k)) {
-    const f = labeled(rows, LABEL[k]!), v = f && dateIn(f.s);
+  for (const k of ["validUntil", "latestShipment", "produced", "eta"] as const) if (asked(k)) {
+    const f = k === "eta" ? labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)) : labeled(rows, LABEL[k]!), v = f && dateIn(f.s);
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));
+  }
+  // a bank's BIC: four letters for the bank, two for its country, two for its place, three more for a branch
+  if (asked("bic")) {
+    const BIC = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
+    const f = labeled(rows, LABEL.bic!, false, (x) => BIC.test(x.trim().toUpperCase()));
+    if (f) put("bic", f.s.trim().toUpperCase(), f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
     const f = labeled(rows, LABEL[k]!);
@@ -576,7 +588,7 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   // a government office or chamber in the letterhead ("Ministry of Commerce and Industry", "Kuwait Chamber of Commerce
   // and" over "Industry"): the issuer of a licence or a certificate, its name run on where the line broke it
   if (asked("issuingBody") && !r.issuingBody) {
-    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
+    const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
     // a name, not a line saying what it was issued under: most of its words start with a capital ("Kuwait Chamber of
     // Commerce and"), where "Issued under the international convention on customs formalities" doesn't
     const nameLike = (s: string) => {
@@ -592,7 +604,8 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
       // (a chamber's own initials, "IHK", "CCI", are its name)
       const name = AUTHORITY.test(c.s.split(/\s+/)[0]) ? c.s : c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
-      put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(0.85, c.c));
+      // the letterhead's own first line naming an authority is its issuer: sure; lower down, for the sender to check
+      put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(at === 0 ? 0.95 : 0.85, c.c));
     }
   }
   const PARTY = /^(applicant|beneficiary|consignee|buyer|buyer \/ consignee|notify|notify party|sold to|bill to|ship to|importer|for account of)$/;
@@ -779,9 +792,9 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
-  paper: ["number", "date", "issuingBody", "validUntil"],
+  paper: ["number", "date", "issuingBody", "validUntil", "bic"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };

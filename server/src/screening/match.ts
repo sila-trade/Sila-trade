@@ -71,8 +71,10 @@ export function jaroWinkler(a: string, b: string): number {
   return jaro + p * 0.1 * (1 - jaro);
 }
 
+// a near spelling (a typo, a dropped letter) only between long words: in a short name one letter is another name
+// (Khalid, Khalil), which only the transliteration skeleton may bridge
 const sameWord = (a: string, b: string) => a === b
-  || (a.length >= 4 && b.length >= 4 && ((skeleton(a).length >= 3 && skeleton(a) === skeleton(b)) || (a.length >= 5 && b.length >= 5 && jaroWinkler(a, b) >= 0.93)));
+  || (a.length >= 4 && b.length >= 4 && ((skeleton(a).length >= 3 && skeleton(a) === skeleton(b)) || (a.length >= 7 && b.length >= 7 && jaroWinkler(a, b) >= 0.93)));
 const weight = (w: string) => (COMMON.has(w) ? 0.3 : 1);
 
 export type Subject = { kind: "company" | "person"; name: string };

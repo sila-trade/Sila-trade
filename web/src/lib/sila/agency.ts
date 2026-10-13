@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
-import { type Bi, arN } from "../i18n";
+import { type Bi, arN, enDays } from "../i18n";
 import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { type Cite, cite, citeText } from "./law";
@@ -266,7 +266,7 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
     out.push({ key: "shelf", doc: "PL", fixed: false, ...by(art6("17", "31")), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : "pass",
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
-        : b(`${short.l.desc.en} has ${short.left} days of shelf life left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} من الصلاحية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
+        : b(`${short.l.desc.en} has ${enDays(short.left)} of shelf life left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} من الصلاحية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, "pafn");

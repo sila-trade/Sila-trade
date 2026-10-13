@@ -67,11 +67,14 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const t = measureText(st, m);
     out.push({ key: `measure-${m.id}`, level: "high", text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
   }
-  // the supplier: only what outside sources found on it and nobody has cleared yet (a possible sanctions match, a change
-  // in its registry); how far Sila's own verification of it has got is not customs' concern
+  // the supplier: only what outside sources found on it, a change in its registry nobody has cleared yet, or a sanctions
+  // match Sila's reviewer confirmed (a possible match it hasn't looked at is name likeness, not a finding); how far Sila's
+  // own verification of it has got is not customs' concern
   const exp = st.orgs[s.exporter];
-  for (const a of exp ? openAlerts(exp).filter((x) => x.kind === "sanctions" || x.kind === "registry") : []) {
-    out.push({ key: `supplier-${a.id}`, level: "high", text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}`, `${exp!.short.ar}، المورد: ${a.text.ar}`) });
+  const confirmed = [...(exp?.kyb?.alerts ?? []), ...(exp?.alerts ?? [])].filter((x) => x.kind === "sanctions" && x.state === "confirmed");
+  for (const a of exp ? [...openAlerts(exp).filter((x) => x.kind === "registry"), ...confirmed] : []) {
+    const sure = a.state === "confirmed" ? b(". Sila's reviewer confirmed it", ". أكّده مراجع صلة") : b("", "");
+    out.push({ key: `supplier-${a.id}`, level: "high", text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
   // (not for a product the export declaration already prices: that is the stronger evidence)

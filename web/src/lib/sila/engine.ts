@@ -7,6 +7,7 @@ import { lowerFirst, arDocs } from "../i18n";
 import { kwDay, kwDays } from "../format";
 import { type Cite, cite, citeText } from "./law";
 import { eblReady } from "./kyb";
+import { bankConfirmed } from "./banks";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -162,32 +163,18 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  * (never one already applied for or submitted). Returns what changed, for the file's history. Filed files stay as
  * they were.
  */
-/** The goods as the invoice names them: its first line's description, and how many more lines follow. */
-export function invoiceGoods(lines: Line[]): Bi {
-  const names = [...new Set(lines.map((l) => l.desc.en.trim()).filter(Boolean))];
-  // a long description by its first clause ("Glazed porcelain floor tiles", not their size and water absorption)
-  const cut = (x: string) => {
-    const head = x.split(/[,;،؛]\s?/)[0].trim();
-    const t = x.length > 40 && head.length >= 8 ? head : x;
-    return t.length > 64 ? `${t.slice(0, 64).replace(/[\s,،]+\S*$/, "")}…` : t;
-  };
-  if (!names.length) return { en: "", ar: "" };
-  const more = names.length - 1, first = cut(names[0]);
-  if (!more) return { en: first, ar: first };
-  return { en: `${first} and ${more} more`, ar: `${first} ${more === 1 ? "وصنف آخر" : more === 2 ? "وصنفان آخران" : more < 11 ? `و${more} أصناف أخرى` : `و${more} صنفاً آخر`}` };
-}
 
 /**
- * What the file carries, named from its goods as they stand: the lines chosen, then, once the supplier's invoice
- * replaced them, the invoice's own words, with the tariff's name kept underneath. Derived, never typed: the server
- * names every file again as it sends it, so a file opened before a change to the naming reads as Sila names it now.
+ * What the file carries, named by the tariff from its goods as they stand: the lines chosen, then the supplier's
+ * invoice's lines once it is in (its own words stay on the invoice). Derived, never typed: the server names every file
+ * again as it sends it, so a file opened before a change to the naming reads as Sila names it now.
  */
 export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
   const inv = docOf(st, s, "INV");
   const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
   if (!kw) return;
-  if (inv?.lines?.length && s.opened) { s.openedGoods = goodsName(kw); s.goods = invoiceGoods(inv.lines); }
-  else s.goods = goodsName(kw);
+  s.goods = goodsName(kw);
+  delete s.openedGoods;
 }
 
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
@@ -277,6 +264,8 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (waitsFor(it, s)) return false;
   // the delivery order comes with the goods: until the arrival date is known, once they're loaded
   if (it.type === "DO" && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
+  // and it's issued once they've arrived
+  if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
   if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);
@@ -517,11 +506,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 10. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
-    const unverified = ds.filter((d) => !d.addedFor && st.orgs[d.submittedBy]?.verified !== "verified");
+    // a sender this file needs verified: the importer's side, a company its eBL passes through, the producer a duty-free
+    // origin rests on (kybNeed). Any other sender signs its documents in Sila and isn't asked to verify.
+    const chain = s.billKind === "ebl" ? [s.exporter, s.line, s.bl?.issuer, s.agent, ...(s.payment === "lc" || s.payment === "cad" ? [s.bank, s.sellerBank, s.bankHold?.bank] : [])] : [];
+    const producer = docOf(st, s, "COO")?.producer, claim = !!producer && !!originClaim(st, s);
+    const needsVerified = (o: string) => o === s.importer || o === s.broker || chain.includes(o) || (claim && o === producer);
+    const unverified = ds.filter((d) => !d.addedFor && st.orgs[d.submittedBy]?.verified !== "verified" && needsVerified(d.submittedBy));
     // a sender Sila's checks couldn't verify: its documents fail the check, with why
     const refused = [...new Set(ds.map((d) => d.submittedBy))].map((o) => st.orgs[o]).filter((o) => !!o?.kyb?.refused);
     if (refused.length) {
-      checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: "fail",
+      checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: "fail",
         detail: b(refused.map((o) => `Sila couldn't verify ${o!.short.en}: ${o!.kyb!.refused!.reasons.map((r) => r.en).join("; ")}`).join(". "), refused.map((o) => `تعذّر على صلة توثيق ${o!.short.ar}: ${o!.kyb!.refused!.reasons.map((r) => r.ar).join("؛ ")}`).join(". ")),
         docs: ds.filter((d) => refused.some((o) => o!.id === d.submittedBy)).map((d) => d.id) });
       return checks;
@@ -536,10 +530,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const outside = b(`${added.map((d) => DOC[d.type].short.en).join(", ")} received outside Sila and added by ${byWhom.map((x) => `${x.by.en} for ${x.of.en}`).join("; ")}, not signed by ${added.length > 1 ? "their issuers" : "its issuer"}`,
       `${added.map((d) => DOC[d.type].short.ar).join("، ")} استُلم خارج صلة وأضافه ${byWhom.map((x) => `${x.by.ar} عن ${x.of.ar}`).join("؛ ")}، دون توقيع جهة الإصدار`);
     const notes = [...(unverified.length ? [b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)] : []), ...(added.length ? [outside] : [])];
-    checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
+    checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
         : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
-          : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
+          : b(`${ds.length} documents, each signed in Sila by its sender and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع في صلة من مرسله ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;
 }
@@ -582,8 +576,13 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
 function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
   if (s.payment !== "lc") return undefined;
   const lc = docOf(st, s, "LC");
-  const label = b("Documents meet the credit's terms", "المستندات تستوفي شروط الاعتماد");
+  // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
+  const label = b("Sila's check against the credit", "فحص صلة مقابل الاعتماد");
   if (!lc) return undefined;
+  // a credit from a bank Sila hasn't confirmed doesn't count yet: nothing is checked against it
+  const issuer = st.orgs[lc.submittedBy];
+  if (!fabricating() && issuer?.kind === "bank" && !bankConfirmed(issuer)) return { key: "credit", label, state: "pending", docs: [],
+    detail: b(`${issuer.short.en} isn't confirmed by Sila yet: its credit counts once it is`, `لم تؤكّد صلة ${issuer.short.ar} بعد: يُعتدّ باعتماده بعد تأكيده`) };
   if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [] };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" });
   const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", timeZone: "Asia/Kuwait", numberingSystem: "latn" });

@@ -28,11 +28,16 @@ const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === FILE);
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
-const paidBy = (payment: "lc" | "cad") => {
+const paidBy = (payment: "lc" | "cad", credit = true) => {
   const s = file();
   s.payment = payment;
-  if (payment === "lc") s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
+  if (payment === "lc") {
+    s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
+    // the credit in, the importer's own signed copy: the set follows its terms
+    if (credit) COMMANDS.submitDocument(st, imp, FILE, "LC", pdfOf("lc"), "member", undefined, { number: "ILC-26-0418", currency: "USD", total: 30000 });
+  }
 };
+const pdfOf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
 const makeSet = () => COMMANDS.makeBankSet(st, seller, FILE, [docOfType("INV"), docOfType("PL"), docOfType("BL")], { bank: "Emirates NBD, Dubai", ref: "" })!;
 
 describe("the importer's bank, named from the banks licensed in Kuwait", () => {
@@ -107,7 +112,7 @@ describe("a set presented to the importer's bank, and the bank's own record of i
 
 describe("the documents against the credit's terms, as they arrive", () => {
   it("compares the invoice's amount, currency and credit number, and the shipment date, with the credit", () => {
-    paidBy("lc");
+    paidBy("lc", false);
     const s = file();
     const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
     const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
@@ -130,7 +135,7 @@ describe("the documents against the credit's terms, as they arrive", () => {
   });
 
   it("checks the insurance is in the credit's currency, for at least 110 % of the invoice (UCP 600, art. 28 (f))", () => {
-    paidBy("lc");
+    paidBy("lc", false);
     const s = file();
     const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
     const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
@@ -187,17 +192,17 @@ describe("a question from customs is a conversation on the file", () => {
   });
 });
 
-describe("the file takes the goods' name from the invoice", () => {
-  it("the invoice's own words, the tariff's name kept underneath; those who don't see the invoice keep the tariff's", () => {
+describe("the file's goods are named by the tariff", () => {
+  it("the invoice's own words stay on the invoice: the file keeps the tariff's name, for every party", () => {
     setEnv({ fabricate: false });
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Mundra", codes: ["100630000000"], share: false, broker: "mirqab", forwarder: "wafra", payment: "open" }) as string;
     const tariffName = file(id).goods;
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     const line = { desc: { en: "1121 Basmati rice, golden sella", ar: "1121 Basmati rice, golden sella" }, hs: "100630000000", qty: 1000, unit: "bag", unitPrice: 30, value: 30000, netKg: 25000, grossKg: 25200, packages: 1000, origin: "IN" };
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "INV-77", currency: "USD", total: 30000, lines: [line] });
-    expect(file(id).goods.en).toBe("1121 Basmati rice, golden sella");
-    expect(file(id).openedGoods).toEqual(tariffName);
-    // the forwarder hasn't been given the invoice: it sees the tariff's name
+    expect(file(id).goods).toEqual(tariffName);
+    expect(file(id).openedGoods).toBeUndefined();
+    // the forwarder hasn't been given the invoice: the same name
     expect(viewFor(st, "wafra").shipments.find((s) => s.id === id)!.goods).toEqual(tariffName);
   });
 });

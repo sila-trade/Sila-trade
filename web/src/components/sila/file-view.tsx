@@ -55,14 +55,12 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
   const tx = useTx();
   return (
     <div className="rise mb-5">
-      {back && <><HasOwnBack /><Link href={back.href} className="-mt-2 mb-1 inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link></>}
+      {/* on a phone the tab bar carries the way back: one arrow, not two */}
+      {back && <><HasOwnBack /><Link href={back.href} className="-mt-2 mb-1 hidden items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg lg:inline-flex"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link></>}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goods)}</bdi></h1>
-          {s.openedGoods && L(s.openedGoods) !== L(s.goods) && (
-            <div className="mt-1 text-[13px] text-muted">{L(s.openedGoods)} · <span className="ltr font-mono text-[12px]">{[...new Set(s.lines.map((l) => l.hs))].slice(0, 3).join(", ")}{new Set(s.lines.map((l) => l.hs)).size > 3 ? " …" : ""}</span></div>
-          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /></div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -645,7 +643,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { id: "overview", label: tx("Overview", "نظرة عامة") },
     { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: fails ? "bad" : mine ? "warn" : undefined },
-    { id: "customs", label: tx("Customs and duty", "الجمارك والرسوم"), count: badLines + openQs || undefined, tone: badLines ? "bad" : openQs ? "mark" : undefined },
+    { id: "customs", label: tx("Customs", "الجمارك"), count: badLines + openQs || undefined, tone: badLines ? "bad" : openQs ? "mark" : undefined },
   ];
   const go = (t: TabId, reveal = false) => {
     setTab(t);

@@ -33,7 +33,7 @@ import { TitlePass } from "@/components/sila/title-pass";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, creditOf } from "@/lib/sila/bank";
+import { actName, creditConfirmed, creditOf } from "@/lib/sila/bank";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, docsOn, viewFor } from "@/lib/sila/view";
@@ -104,7 +104,7 @@ function Inner() {
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
   const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
-  const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" || s.payment === "cad") && !billOut;
+  const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
   const mySet = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
   const presented = !!mySet;
   // what the bank last recorded on it (honoured, refused, paid): the seller hears the outcome in the same line
@@ -337,7 +337,7 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><span className="font-medium">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</span>
-          <span className="block text-[12.5px] text-muted">{tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
+          <span className="block text-[12.5px] text-muted">{org.kind === "bank" ? tx("Every file you're named on, in one place, instead of a link for each.", "كل ملف سُمّيتم فيه في مكان واحد، بدل رابط لكل ملف.") : tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</span></span>
         {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "أنشئ حسابي")}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">

@@ -62,7 +62,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const initials = L(issuer?.short ?? { en: "S", ar: "ص" }).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const lines = doc.lines ?? [];
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
-  const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "AWB" || doc.type === "CMR";
+  const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "SWB" || doc.type === "AWB" || doc.type === "CMR";
   /** an eBL that came from another platform: its issuer signed there, not in Sila */
   const elsewhere = !!doc.ebl?.dcsa?.td && ship?.bl?.doc !== doc.id;
   const n = (x: number) => fmtNum(x, lang);
@@ -98,7 +98,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         {isTransport && <>
           <Box label={tx("Shipper", "الشاحن")}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? (doc.ebl?.form === "to_order" ? { en: "To order", ar: "لأمر" } : { en: "—", ar: "—" }))}</Box>
-          <Box label={doc.type === "BL" || doc.type === "EBL" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
+          <Box label={doc.type === "BL" || doc.type === "EBL" || doc.type === "SWB" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={tx("Containers", "الحاويات")} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           <Box label={tx("Packages", "الطرود")}>{n(doc.packages ?? 0)}</Box>
@@ -110,7 +110,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={tx("Number", "الرقم")}><span className="ltr font-mono">{doc.number}</span></Box>
           {doc.type === "INSCERT" || doc.type === "INSPOL"
             ? <Box label={tx("Sum insured", "مبلغ التأمين")}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
-            : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
+            : <Box label={doc.type === "MANDATE" ? tx("Appointed until", "التفويض حتى") : tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
         </>}
       </div>
 

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
-import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditNames, creditOf, notIn } from "@/lib/sila/bank";
+import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -80,7 +80,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   const st = me.st;
   const [picked, setPicked] = useState<string[]>(() => bankSetDefault(st, s));
   // the seller's: the bank the credit is available with, where it names one
-  const [bank, setBank] = useState(() => (me.org.id === s.exporter ? creditNames(creditOf(st, s)) ?? "" : ""));
+  const [bank, setBank] = useState("");
   const [ref, setRef] = useState("");
   const docs = bankSetDocs(st, s);
   const k = creditOf(st, s);
@@ -90,7 +90,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   // the seller's own bank, when it named one on the file: the set goes through it
   const own = me.org.id === s.exporter && s.sellerBank ? st.orgs[s.sellerBank] : undefined;
   const make = async () => {
-    const id = await makeBankSet(me.actor, s.id, picked, { bank: own?.name.en ?? bank, ref: k?.ref ?? ref });
+    const id = await makeBankSet(me.actor, s.id, picked, { bank: own?.name.en ?? bank.trim(), ref: k?.ref ?? ref });
     if (id) router.replace(bankSetHref(me, s, id, token));
   };
   return (
@@ -120,7 +120,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                       <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                       <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
                     </span>
-                    {called && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually called for", "يُطلب عادة")}</span>}
+                    {called && (k?.calls || !lc) && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually listed", "يُذكر عادة")}</span>}
                   </label>
                 </li>
               );
@@ -150,8 +150,9 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
               </dl>
             )}
             {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
+            {/* the seller's own bank, if it presents through one, is asked once, when it presents the set */}
             {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنكك")}</span><span className="text-end">{L(own.short)}</span></div>
-              : <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("The bank you present the documents through (optional)", "البنك الذي تقدّمون المستندات عبره (اختياري)") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
+              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
             <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
@@ -288,6 +289,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
             {lc ? tx("Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation. ", "يقارن فحص صلة المستندات بشروط الاعتماد المسجلة في الملف، ويفحص البنك المستندات المقدّمة. ")
               : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاسترشاد. ")}
             {transport?.ebl ? tx("The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة.")
+              : transport && s.billKind === "swb" ? tx("A sea waybill: the goods are delivered to the consignee it names, with no original to present.", "بوليصة بحرية غير قابلة للتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيها، دون أصل يُقدَّم.")
               : transport && s.originals?.how !== "telex" ? tx("The bill of lading here is a copy: present the originals on paper where the credit calls for them.", "البوليصة هنا نسخة: قدّم الأصول الورقية حيث يطلبها الاعتماد.") : ""}
           </p>
         </Page>

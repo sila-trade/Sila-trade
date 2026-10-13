@@ -13,7 +13,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith";
+  | "creditRef" | "calls" | "cover" | "availableWith" | "eta" | "bic";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -46,15 +46,17 @@ const F: Record<Scalar, Spec> = {
   creditRef: { type: "string", about: "the number of the documentary credit (letter of credit) the invoice is drawn under, as printed" },
   calls: { type: "string", about: "each document the credit calls for, as its documents-required clause lists them, separated by semicolons" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
+  eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
+  bic: { type: "string", about: "the bank's BIC (SWIFT code) a banking licence states, as printed" },
   availableWith: { type: "string", about: "the bank the credit is available with, as it names it (\"Any bank\" when it is freely available), without the manner (\"by negotiation\")" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
-  paper: ["number", "date", "issuingBody", "validUntil"],
+  paper: ["number", "date", "issuingBody", "validUntil", "bic"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
@@ -117,7 +119,7 @@ function same(k: string, a: unknown, b: unknown): boolean {
     return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.005;
   }
   if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
-  if (["date", "validUntil", "produced", "latestShipment"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
+  if (["date", "validUntil", "produced", "latestShipment", "eta"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
   if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
   return norm(a) === norm(b);
 }

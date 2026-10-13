@@ -1,4 +1,5 @@
 "use client";
+import { papersWhy, registersPapers } from "@/lib/sila/policy";
 import { useState } from "react";
 import { BadgeCheck, CircleAlert, Eye, FileUp, RefreshCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -34,14 +35,17 @@ export default function Papers() {
   const missing = papersFor(me.org).filter((t) => !papers.some((p) => p.type === t));
   // a carrier, a ship agent or a bank: its papers verify it for the eBLs it issues, holds or delivers against
   const titles = me.org.kind === "carrier" || me.org.kind === "bank";
+  const why = papersWhy(st, me.org.id);
   const used = (org: string) => st.shipments.filter((s) => s.importer === org && !s.cancelled).length;
   return (
     <>
       <PageHeader title={me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}
-        sub={titles ? tx("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.") : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلك. تتحقق منها صلة لتوثيق مكتبك، وتنبّهك قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلك. تستخدمها كل شحنة ومخلّصك والجمارك من هنا، وتُنبَّه قبل انتهاء أي منها.")} />
+        sub={titles ? (why === "credit" ? tx("Sila confirms your bank from them: your letters of credit count once it has.", "تؤكّد صلة بنككم منها: يُعتدّ باعتماداتكم المستندية بعد تأكيده.")
+          : why === "ebl" ? tx("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.")
+          : tx("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلك. تتحقق منها صلة لتوثيق مكتبك، وتنبّهك قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here; you're told before anything expires.", "قُدّمت عند تسجيلك. تستخدمها كل شحنة ومخلّصك والجمارك من هنا، وتُنبَّه قبل انتهاء أي منها.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
-          <CardHeader title={tx("Company papers", "أوراق الشركة")} count={papers.length} />
+          <CardHeader title={tx("On your account", "في حسابك")} count={papers.length} />
           {papers.length === 0 && !missing.length ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} /> : (
             <ul className="divide-y divide-line">
               {papers.map((p) => {
@@ -75,10 +79,10 @@ export default function Papers() {
           )}
         </Card>
         <div className="space-y-6">
-          <Card>
+          {(me.org.verified === "verified" || registersPapers(me.org) || !!why) && <Card>
             <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
             <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.kind === "bank" ? tx("Checked against its regulator's register of licensed banks and its signatory list.", "مُتحقق منها مقابل سجل البنوك المرخصة لدى جهة الرقابة وقائمة المفوضين بالتوقيع.") : me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
-          </Card>
+          </Card>}
           {mandates.length > 0 && (
             <Card>
               <CardHeader title={tx("Your broker sees these", "يراها مخلّصك")} />

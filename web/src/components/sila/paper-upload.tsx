@@ -73,11 +73,16 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
-        footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
+        footer={<>{(entryWrong || (file && (idsWrong || namesWrong))) && <span className="me-auto self-center text-[12px] text-muted">{entryWrong ?? (namesWrong ? tx("Name who it authorises to sign", "اذكر من تفوّضهم بالتوقيع") : type === "BANKLIC" ? tx("Give the bank's BIC, as on the licence", "أدخل رمز BIC للبنك كما في الترخيص") : tx("Give the carrier code", "أدخل رمز الناقل"))}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
         {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[type]!} /></p>}
         <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتك وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker; the old one stays on the record.", "تحل محل الحالية لشحناتك المفتوحة ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered ? (
-          <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={setEntered} st={st} parties={[]} /></div>
+          <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={(read) => {
+            // a banking licence's BIC, read by Autofill, goes to the bank's code below
+            const { bic, ...e } = read as Entered & { bic?: string };
+            if (type === "BANKLIC" && bic && !ids.bic.trim()) setIds((x) => ({ ...x, bic }));
+            setEntered(e);
+          }} st={st} parties={[]} /></div>
         ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
         ) : (
@@ -118,7 +123,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         {file && type === "BANKLIC" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="p-bic" className={labelCls}>{tx("BIC (SWIFT code)", "رمز BIC (سويفت)")}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
-              {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{tx("8 or 11 letters and digits", "8 أو 11 حرفاً ورقماً")}</span>}</div>
+              {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{tx("As on the licence: 4 letters for the bank, KW, 2 for its city, and 3 more for a branch (SILAKWKW)", "كما في الترخيص: 4 أحرف للبنك ثم KW ثم حرفان للمدينة، و3 أخرى للفرع (SILAKWKW)")}</span>}</div>
             <div><label htmlFor="p-lei" className={labelCls}>{tx("LEI, if it has one", "معرّف LEI إن وُجد")}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
               {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{tx("Not a valid LEI", "ليس معرّف LEI صحيحاً")}</span>}</div>
           </div>

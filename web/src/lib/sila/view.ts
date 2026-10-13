@@ -3,6 +3,8 @@ import { fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
+import { creditConfirmed } from "./bank";
+import { goodsName, tariffLines } from "./tariff";
 import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
@@ -56,6 +58,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
   // an eBL: its carrier, and everyone who has held its title on Sila
   if (d.ebl && (d.ebl.carrier === org || d.ebl.holder === org || d.ebl.steps.some((x) => x.by === org || x.to === org))) return true;
+  // the credit, to its beneficiary, once it counts (from a bank Sila confirmed): the seller ships and presents under it
+  if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
@@ -280,8 +284,8 @@ function releasedTo(st: State, org: string): State {
       events: kept ? s.events.map((e) => (bankStep(st, s, e) && !banking(st, s, org, e) ? { ...e, action: WITHHELD, actor: { en: "Bank", ar: "بنك" }, withheld: true as const } : e)) : s.events,
       checks: s.checks.filter((c) => c.docs.every(ok)),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
-      // the invoice's name for the goods, only where the invoice is seen
-      goods: s.openedGoods && invoice && hide.has(invoice) ? s.openedGoods : s.goods,
+      // named from the lines the file opened with where the invoice isn't seen
+      goods: s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
       bl: draft,
       releases: mine,
     };
@@ -301,3 +305,6 @@ function releasedTo(st: State, org: string): State {
     bankSets: (st.bankSets ?? []).filter((x) => x.org === org || (!isGov(st, org) && !x.docs.some((d) => hiddenOn.get(x.shipment)?.has(d)))),
   };
 }
+
+/** The tariff's name for the lines a file opened with. */
+const openedName = (lines: { hs: string }[]) => { const kw = tariffLines(lines); return kw ? goodsName(kw) : undefined; };

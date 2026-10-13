@@ -100,7 +100,8 @@ export async function setMode(pool: Pool, r: ReaderCtx | null, type: DocType, mo
 
 /** For the sender's form: the file read as this type when the type is read onto the form; nothing otherwise. */
 export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType) {
-  if (!r || !entryKind(type)) return { mode: "off" as const };
+  // Sila's own rules read any type (one with no form of its own for its number and date); a model only the forms' types
+  if (!r || (!entryKind(type) && r.engine !== "rules")) return { mode: "off" as const };
   const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? byDefault(r);
   if (mode !== "prefill") return { mode: "shadow" as const };
   const row = await readFile(pool, r, sha256, type);

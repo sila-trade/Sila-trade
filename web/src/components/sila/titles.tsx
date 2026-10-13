@@ -7,11 +7,14 @@ import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useTx } from "./bits";
 import { TitlePass } from "./title-pass";
 import { fmtDate } from "@/lib/format";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, lowerFirst } from "@/lib/i18n";
 import { titleNext } from "@/lib/sila/parties";
-import { eblReady } from "@/lib/sila/policy";
 import { creditOf } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
+import { setStanding } from "./bank-acts";
+import { isOpen } from "@/lib/sila/engine";
+import { nextActs } from "@/lib/sila/bank";
+import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -28,7 +31,7 @@ function bankRole(s: Shipment, org: string): Bi | undefined {
 
 /** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
 function BankFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { lang } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const org = me.org.id;
   const k = creditOf(me.st, s);
@@ -39,9 +42,49 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-1 space-y-0.5 text-[12px] text-muted">
       {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{k.expiry ? tx(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : ""}</div>}
       {sets.map((x) => (
-        <div key={x.id}>{x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link></div>
+        <div key={x.id}>{x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStanding(me, s, x, lang)}` : ""}</div>
       ))}
+      {s.bankHold?.bank === org && s.bankHold.released && <div>{tx(`Goods released to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · ${s.bankHold.released.ref}`, `أُفرج عن البضاعة إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · ${s.bankHold.released.ref}`)}</div>}
     </div>
+  );
+}
+
+/**
+ * A bank's desk: each file it is named on, with what is its to do now (the credit to issue, documents presented to
+ * examine), the credit's terms, what was presented and its own decisions. Each opens in its space on the file.
+ */
+export function BankDesk({ me }: { me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const st = me.st, org = me.org.id;
+  const todo = (s: Shipment): string | undefined => {
+    const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
+    if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && nextActs(s, x, st.bankSets).length > 0);
+    if (set) return set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`) : tx(`Examine the documents presented in ${set.id}`, `افحصوا المستندات المقدّمة في ${set.id}`);
+  };
+  const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
+    .map((s) => ({ s, now: todo(s), token: bankSpace(st, s, org)?.token }))
+    .sort((a, b) => Number(!!b.now) - Number(!!a.now));
+  return (
+    <Card>
+      <CardHeader title={tx("Your files", "ملفاتكم")} count={files.length || undefined} />
+      {!files.length ? <Empty icon="archive" title={tx("No file names you yet", "لم يُسمّكم أي ملف بعد")} /> : (
+        <ul className="divide-y divide-line">
+          {files.map(({ s, now, token }) => (
+            <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
+              <div className="min-w-0 flex-1 basis-60">
+                <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
+                <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)} · {L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}</div>
+                {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
+                <BankFacts s={s} me={me} />
+              </div>
+              {token && <Link href={`/request/?t=${token}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -60,26 +103,13 @@ export function TitlesDesk({ me }: { me: Me }) {
     .filter(({ d }) => { const e = d.ebl!; return e.holder === org || e.carrier === org || e.steps.some((x) => x.by === org || x.to === org); });
   const held = rows.filter(({ d }) => d.ebl!.state === "active" && d.ebl!.holder === org);
   const rest = rows.filter((r) => !held.includes(r));
-  // a bank named on a file whose eBL hasn't come to it
-  const expected = me.org.kind === "bank"
-    ? st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org) && !rows.some((r) => r.s.id === s.id && r.d.ebl!.steps.some((x) => x.to === org)))
-    : [];
   // a carrier asked to issue a file's bill of lading: from its own link to the file, where the bill is drafted
   const toIssue = me.org.kind === "carrier"
     ? st.shipments.filter((s) => !s.cancelled && (s.line === org || s.bl?.issuer === org) && !(s.bl?.state === "issued" && s.bl.doc))
       .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open")?.token }))
     : [];
-  const ready = eblReady(st, org);
   return (
     <div className="space-y-6">
-      {!ready && (
-        <Card>
-          <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-            <p className="min-w-0 flex-1 basis-60 text-[13px]">{tx("Sila verifies your company before an eBL can pass to or from you.", "توثّق صلة شركتكم قبل أن تنتقل إليكم أو منكم أي بوليصة إلكترونية.")}</p>
-            <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Company papers", "أوراق الشركة")}</Link>
-          </div>
-        </Card>
-      )}
       {toIssue.length > 0 && (
         <Card>
           <CardHeader title={tx("Bills to issue", "بوالص للإصدار")} count={toIssue.length} />
@@ -121,23 +151,6 @@ export function TitlesDesk({ me }: { me: Me }) {
           </ul>
         )}
       </Card>
-      {expected.length > 0 && (
-        <Card>
-          <CardHeader title={tx("Named on these files", "مسمّاة في هذه الملفات")} count={expected.length} />
-          <ul className="divide-y divide-line">
-            {expected.map((s) => {
-              const e = docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.state === "active");
-              return (
-                <li key={s.id} className="px-5 py-3.5">
-                  <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)} · {e ? tx(`eBL with ${name(e.holder)}`, `البوليصة لدى ${name(e.holder)}`) : tx("No eBL issued yet", "لم تصدر بوليصة بعد")}</div>
-                  <BankFacts s={s} me={me} />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
       {rest.length > 0 && (
         <Card>
           <button onClick={() => setPast(!past)} className="flex w-full items-center justify-between px-5 py-4 text-start">

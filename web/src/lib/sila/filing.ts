@@ -2,7 +2,8 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
 import { COUNTRY, DOC, MODE, packagesIn, PAYMENTS, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
-import { CUSTOMS, govNeeds } from "./gov";
+import { CUSTOMS, govNeeds, govUses } from "./gov";
+import { currentDocs } from "./view";
 import type { Doc, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, hasRate, lineOf, toKwd } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
@@ -60,7 +61,10 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const kinds = [...new Set((pl?.lines ?? []).map((l) => l.kind))];
   const kind = kinds.length === 1 ? kinds[0] : undefined;
   // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
-  const papers = filingDocs(st, s).filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS"].includes(d.type));
+  // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
+  const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
+  const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
+    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS", "LC", "MANDATE", "DECL", "CHECKREP"].includes(d.type));
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
@@ -159,7 +163,11 @@ export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | u
 }
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
-export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
+export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
+/** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */
+export const BANK_CHECKS = ["credit"];
+/** The checks a customs post or an agency sees on a file. */
+export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key));
 
 /**
  * The signed documents attached to the declaration, in checklist order: the ones customs uses (gov.ts), never the

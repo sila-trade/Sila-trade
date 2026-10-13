@@ -43,7 +43,7 @@ const ORGS: Org[] = [
   { id: "pafn", kind: "agency", name: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), short: b("PAFN", "هيئة الغذاء"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ports@pafn.gov.kw", ids: {}, agencies: [2] },
   { id: "pai", kind: "agency", name: b("Public Authority for Industry", "الهيئة العامة للصناعة"), short: b("PAI", "هيئة الصناعة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "kucas@pai.gov.kw", ids: {}, agencies: [5, 51, 52, 53] },
   // a bank works through the link the importer sends it, like a supplier: it has no workspace
-  { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "unverified", member: false, email: "d.alajmi@qiblabank.com.kw", ids: {} },
+  { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: false, email: "d.alajmi@qiblabank.com.kw", ids: {} },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
 ];
 

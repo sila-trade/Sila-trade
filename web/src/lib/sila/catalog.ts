@@ -248,7 +248,7 @@ export const GMARK_LIST2 = [
 export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
-    note: b("Detailed, with 12-digit HS codes, quantities and weights; legalised by a chamber", "مفصّلة برموز النظام المنسق (12 رقماً) والكميات والأوزان؛ مصدّقة من غرفة تجارة") },
+    note: b("Detailed, with quantities, values and weights; legalised by a chamber", "مفصّلة بالكميات والقيم والأوزان؛ مصدّقة من غرفة تجارة") },
   { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered

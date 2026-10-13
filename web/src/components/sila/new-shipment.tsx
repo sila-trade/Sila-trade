@@ -161,9 +161,11 @@ function Wizard() {
   const codesOk = !!kw && !kw.some((l) => l.prohibited.length);
   const category: Goods = kw ? goodsOf(kw) : "general";
   const goods: Bi = kw ? goodsName(kw) : { en: "", ar: "" };
-  // where the goods are made: the supplier's country unless the importer says otherwise (a trader re-exporting)
+  // where the goods are made: the supplier's country unless the importer says otherwise (a trader re-exporting). A GCC
+  // or Arab supplier's country isn't assumed: that origin is a duty-free claim, so the importer states it
   const supplierCountry = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "";
-  const country = f.origin || supplierCountry;
+  const claims = !!supplierCountry && originGroup(supplierCountry) !== "other";
+  const country = f.origin || (claims ? "" : supplierCountry);
   const group = country ? originGroup(country) : undefined;
   const mode = f.mode || undefined;
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
@@ -381,10 +383,11 @@ function Wizard() {
                 {f.exporter && (
                   <div className="mt-4 grid gap-1.5 sm:max-w-sm">
                     <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
-                    <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry ? "" : e.target.value })} className={field}>
+                    <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry && !claims ? "" : e.target.value })} className={field}>
                       {!country && <option value="" disabled>{tx("Choose", "اختر")}</option>}
                       {countriesBy(L, ["KW"]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
                     </select>
+                    {!country && claims && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
                     {group && <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>}
                   </div>
                 )}
