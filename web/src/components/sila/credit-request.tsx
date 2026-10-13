@@ -78,7 +78,7 @@ export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
         <div className="mb-4 space-y-1.5 text-[13px] text-muted">
           {sent.length > 0 && <p>{tx(`Already with you: ${sent.map((t, i) => (i ? lowerFirst(DOC[t].name.en) : DOC[t].name.en)).join(", ")}.`, `لديكم بالفعل: ${sent.map((t) => DOC[t].name.ar).join("، ")}.`)}</p>}
           {note && <p>{L(note)}</p>}
-          <p>{tx("Each document comes to you here as it is uploaded.", "يصلكم كل مستند هنا فور رفعه.")}</p>
+          <p>{tx("None of these is required by law: ask only for what your bank's rules need. Each comes to you here as it is uploaded.", "لا يشترط القانون أياً منها: اطلبوا ما تحتاجه قواعد بنككم فقط. ويصلكم كل مستند هنا فور رفعه.")}</p>
         </div>
         <div className="space-y-3">
           {left.map((x) => (

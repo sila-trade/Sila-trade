@@ -6,6 +6,8 @@ import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+/** The transport documents a credit calls for, one per mode. */
+const TRANSPORT: DocType[] = ["BL", "SWB", "AWB", "CMR"];
 
 /** A document the importer's bank may ask the importer for on this file, and why it fits the file. */
 export type BankAsk = { type: DocType; why: Bi };
@@ -68,22 +70,28 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   rows.push({ k: b("Shipment", "الشحن"), v: b(`${MODE[s.mode].en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}`, `${MODE[s.mode].ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}`) });
-  // the transport document the credit calls for: made out to the issuing bank, which so holds the goods until paid
-  const bank = s.bank ? st.orgs[s.bank]?.short : undefined;
-  if (bank) rows.push({ k: b("Transport document", "مستند النقل"), v: s.mode === "sea" && s.billKind !== "swb"
-    ? b(`To the order of ${bank.en}`, `لأمر ${bank.ar}`)
-    : b(`Consigned to ${bank.en}, with ${imp?.short.en ?? "the applicant"} to be notified`, `المرسل إليه ${bank.ar}، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`) });
-  // the insurance: the seller's under C-and-insurance terms (a certificate in the credit's documents), the seller's risk
-  // to the destination under the D rules, else the buyer's
+  // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
+  // the destination under the D rules
   const t = termsOf(term);
-  rows.push({ k: b("Insurance", "التأمين"), v: t?.insures === "seller"
-    ? b("By the beneficiary: an insurance certificate among the documents, for at least 110% of the CIF or CIP value (UCP 600, Art. 28)", "على المستفيد: شهادة تأمين ضمن المستندات، بما لا يقل عن 110% من قيمة CIF أو CIP (المادة 28 من UCP 600)")
-    : t?.transitRisk === "seller" ? b("The beneficiary carries the risk to the destination; no insurance document", "يتحمّل المستفيد المخاطر حتى الوجهة؛ دون مستند تأمين")
-    : b("By the applicant, outside the credit", "على طالب الاعتماد، خارج الاعتماد") });
-  // what the credit usually calls for from the beneficiary, which it presents after shipment (the applicant ticks them
-  // on its bank's form): not what the bank needs from the applicant now
-  const calls = bankDocsFor(s);
-  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((t, i) => (i ? lowerFirst(DOC[t].name.en) : DOC[t].name.en)).join(", ")}`,
-    `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((t) => DOC[t].name.ar).join("، ")}`) });
+  if (t?.insures !== "seller") rows.push({ k: b("Insurance", "التأمين"), v: t?.transitRisk === "seller"
+    ? b("None in the credit: the beneficiary carries the risk to the destination", "لا تأمين في الاعتماد: يتحمّل المستفيد المخاطر حتى الوجهة")
+    : b(`By ${imp?.short.en ?? "the applicant"}, outside the credit`, `على ${imp?.short.ar ?? "طالب الاعتماد"}، خارج الاعتماد`) });
+  // what the credit usually calls for from the beneficiary, presented after shipment (the applicant ticks them on its
+  // bank's form), each with its term: the transport document made out to the issuing bank, which so holds the goods
+  // until paid; under CIF or CIP the insurance certificate for 110% (UCP 600, Art. 28). Not what the bank needs now.
+  const bank = s.bank ? st.orgs[s.bank]?.short : undefined;
+  const bill = s.mode === "sea" && s.billKind !== "swb";
+  const rule = incotermOf(term).rule;
+  const call = (d: DocType, i: number): Bi => {
+    const name = b(i ? lowerFirst(DOC[d].name.en) : DOC[d].name.en, DOC[d].name.ar);
+    if (TRANSPORT.includes(d) && bank) return bill
+      ? b(`${name.en} to the order of ${bank.en}`, `${name.ar} لأمر ${bank.ar}`)
+      : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
+    if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value (UCP 600, Art. 28)`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"} (المادة 28 من UCP 600)`);
+    return name;
+  };
+  const calls = bankDocsFor(s).map(call);
+  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
+    `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });
   return rows.filter((r): r is CreditRow => !!r);
 }

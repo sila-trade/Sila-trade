@@ -57,10 +57,9 @@ describe("the request for a credit", () => {
     expect(row("Amount")).toMatch(/^USD 30,000/);
     expect(row("Delivery terms")).toBe("CFR Shuwaikh (Incoterms 2020)");
     // the buyer insures under CFR
-    expect(row("Insurance")).toBe("By the applicant, outside the credit");
+    expect(row("Insurance")).toBe("By Gulf Horizon Trading, outside the credit");
     // what the credit usually calls for is the beneficiary's, presented after shipment: not the import papers
-    expect(row("Documents to call for")).toMatch(/ presents them after shipment: Commercial invoice, packing list, certificate of origin, bill of lading$/);
-    expect(row("Transport document")).toMatch(/^To the order of /);
+    expect(row("Documents to call for")).toMatch(/ presents them after shipment: Commercial invoice; packing list; certificate of origin; bill of lading to the order of Sila Test Bank$/);
   });
 });
 
@@ -85,6 +84,10 @@ describe("the bank asks the importer for documents", () => {
     const { id: cif, desk } = asked("CIF Shuwaikh");
     expect(bankAsks(st, file(cif)).map((x) => x.type)).toEqual(["CONTRACT", "PO"]);
     expect(sellerInsures(st, file(cif))?.en).toMatch(/insures the goods under CIF/);
+    // its certificate is among the documents the credit calls for, not a field of the applicant's
+    const rows = creditDetails(st, file(cif));
+    expect(rows.some((r) => r.k.en === "Insurance")).toBe(false);
+    expect(rows.find((r) => r.k.en === "Documents to call for")!.v.en).toMatch(/insurance certificate for at least 110% of the CIF value/);
     expect(() => COMMANDS.askImporter(st, desk, cif, ["INSPOL"])).toThrow(expect.objectContaining({ code: "not_askable" }));
     expect(() => COMMANDS.askImporter(st, desk, cif, ["PAAF"])).toThrow(expect.objectContaining({ code: "not_askable" }));
   });
