@@ -1,7 +1,6 @@
 "use client";
 import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
@@ -290,26 +289,4 @@ export function DocIcon({ className }: { className?: string }) {
 
 export function countryName(cc: string, L: (b: Bi) => string) {
   return COUNTRY[cc] ? L(COUNTRY[cc]) : cc;
-}
-
-/** A shipment card used on the homes and the desk. */
-export function ShipmentCard({ s, href, extra }: { s: Shipment; href: string; extra?: React.ReactNode }) {
-  const { L, lang } = useT();
-  return (
-    <Link href={href} className="glass group block min-w-0 rounded-xl p-4 shadow-[0_1px_2px_rgb(6_18_42/0.05)] transition hover:border-line-strong hover:bg-white">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div>
-          <div className="mt-0.5 line-clamp-2 text-[14px] font-semibold leading-snug text-fg">{L(s.goods)}</div>
-        </div>
-        <StageBadge s={s} />
-      </div>
-      <div className="mt-2"><RouteLine s={s} compact /></div>
-      <div className="mt-3 flex items-center gap-3">
-        <Progress s={s} className="flex-1" />
-        <span className="shrink-0 text-[12px] text-muted">{lang === "ar" ? "الوصول" : "ETA"} {rel(s.eta, lang)}</span>
-      </div>
-      {extra && <div className="mt-3 border-t border-line pt-3 text-[12px] text-muted">{extra}</div>}
-    </Link>
-  );
 }

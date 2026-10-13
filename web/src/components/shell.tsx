@@ -36,6 +36,7 @@ import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, awaitsVerification, papersMissing, registersPapers } from "@/lib/sila/policy";
 import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
+import { PERIODS } from "@/lib/sila/periods";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
 type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
@@ -44,7 +45,7 @@ type Group = { title?: Bi; items: Item[] };
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
 const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
-  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length + toAppointAlone(me).length : 0);
+  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < PERIODS.paperExpiryWarnDays * DAY).length + toAppointAlone(me).length : 0);
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {

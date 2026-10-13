@@ -2,18 +2,17 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "./law";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS } from "./catalog";
-import { lineOf } from "./tariff";
-import type { DocType, Line, Mode, Shipment, State } from "./types";
+import type { DocType, Mode } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 // What the law requires of an import, as data (docs/adr/0025): each requirement says what brings it in (the trigger, read
 // from the file's tariff lines, origin, mode and history), what it asks for (a document, an approval, an inspection, a
-// sample, a ban), who gives it and when, what follows when it isn't met, and the articles it rests on. A screen asks
-// `requirementsFor(file)` and gets the requirements that apply, each with the goods lines that bring it in; nothing here
-// decides for an agency: where the decision is the agency's (an approval, a release), the requirement says so and Sila
-// records the decision with the agency's reference.
+// sample, a ban), who gives it and when, what follows when it isn't met, and the articles it rests on. The law pages show
+// it, and the checklist's rules (catalog.ts RULES) and the agencies' plans cite it; nothing here decides for an agency:
+// where the decision is the agency's (an approval, a release), the requirement says so and Sila records the decision with
+// the agency's reference.
 //
 // `basis` says how firmly the corpus backs it: "text" (the article is in the corpus), "list" (an official list Sila holds:
 // the tariff's agency and prohibition marks, an agency's published document list), "service" (the agency's own service page,
@@ -163,41 +162,3 @@ export const REQUIREMENTS: Requirement[] = [
   release("other", [99], b("Another government agency's approval, as the tariff marks it", "موافقة جهة حكومية أخرى كما يحددها التعريف الجمركي"), [], "list"),
   R("exhausts", "moci", { hs: ["870892"] }, "prohibition", b("Modified sports exhaust systems may not be imported", "يحظر استيراد أنظمة العوادم الرياضية المعدلة"), "before-import", cite("moci-76-2022", "1"), "text"),
 ];
-
-export const REQUIREMENT: Record<string, Requirement> = Object.fromEntries(REQUIREMENTS.map((r) => [r.id, r]));
-
-// ------------------------------------------------------------------ reading a file against them
-
-const digits = (hs: string) => hs.replace(/\D/g, "");
-type Ctx = { lines: Line[]; s: Shipment; first: (l: Line) => boolean; group: (cc: string) => "gcc" | "arab" | "other" };
-
-/** The goods lines a trigger brings in (every line for a trigger about the file as a whole), or none. */
-function linesFor(t: Trigger, c: Ctx): Line[] {
-  if ("always" in t) return c.lines;
-  if ("kgac" in t) return c.lines.filter((l) => (lineOf(l.hs)?.agencies ?? []).some((a) => t.kgac.includes(a)));
-  if ("prohibited" in t) return c.lines.filter((l) => (lineOf(l.hs)?.prohibited ?? []).length > 0);
-  if ("hs" in t) return c.lines.filter((l) => t.hs.some((p) => digits(l.hs).startsWith(p)));
-  if ("origin" in t) return c.lines.filter((l) => c.group(l.origin) === t.origin);
-  if ("mode" in t) return t.mode.includes(c.s.mode) ? c.lines : [];
-  if ("firstImport" in t) return c.lines.filter(c.first);
-  if ("all" in t) return t.all.reduce<Line[]>((acc, x) => { const m = new Set(linesFor(x, c)); return acc.filter((l) => m.has(l)); }, c.lines);
-  if ("any" in t) { const m = new Set(t.any.flatMap((x) => linesFor(x, c))); return c.lines.filter((l) => m.has(l)); }
-  return [];
-}
-
-export type Applied = { r: Requirement; lines: Line[] };
-
-/**
- * The requirements that apply to a file, each with the goods lines that bring it in, in the order above (customs, then
- * each agency). `first`: whether a line is the importer's first import of that product (Resolution 6/2023, Art. 6.1).
- */
-export function requirementsFor(_st: Pick<State, "docs">, s: Shipment, lines: Line[], first: (l: Line) => boolean, group: (cc: string) => "gcc" | "arab" | "other", body?: BodyId): Applied[] {
-  const c: Ctx = { lines, s, first, group };
-  return REQUIREMENTS.filter((r) => !body || r.body === body).map((r) => ({ r, lines: linesFor(r.when, c) })).filter((x) => x.lines.length > 0);
-}
-
-/** The bodies a file's goods need a release from, by the tariff's marks on its lines (each once, in KGAC's order). */
-export function releasesFor(lines: Line[]): BodyId[] {
-  const codes = [...new Set(lines.flatMap((l) => lineOf(l.hs)?.agencies ?? []))].sort((x, y) => x - y);
-  return [...new Set(codes.map((n) => BODY_BY_KGAC[n]).filter(Boolean))];
-}

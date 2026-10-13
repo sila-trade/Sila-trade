@@ -2,19 +2,20 @@ import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import type { SanctionMatch, State } from "@core/types";
 import type { Config } from "../config";
-import { execute, type Caller } from "../core/execute";
+import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { EXT, LISTS, PARSE, type ListId, type Listed } from "./lists";
 import { Index, type Hit } from "./match";
+import { OPERATOR } from "@core/gov";
 
 // Sanctions screening (research/18 §6, docs/adr/0021): Sila fetches the UN, EU, US and UK lists every day, keeps who they name, and
 // screens every company that trades on Sila, and the people who sign for them, against them: a company when it
 // arrives or changes its name, everyone again whenever a list changes. A possible match goes to Sila's reviewer once,
 // through the rules (`screened`); the reviewer decides. Nothing about a match is decided here.
 
-const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+const SYSTEM = systemCaller();
 const ORDER: ListId[] = ["un", "eu", "ofac", "uk", "us"];
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 
@@ -194,7 +195,7 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
     if (fresh.length || (s.kind === "company" && needLine.has(s.org))) {
       const key = `screen:${s.subject}:${version}:${createHash("sha256").update(fresh.map((h) => `${h.list}:${h.ref}`).join(",")).digest("hex").slice(0, 16)}`;
       const out = await execute(pool, SYSTEM, "screened", [s.org, { ...(s.person ? { person: s.person } : {}), ...(s.signatory ? { signatory: true } : {}), name: s.names[0].slice(0, 300), matches: fresh.slice(0, 50).map(toMatch) }], key);
-      if (out.changed) publish?.({ orgs: [...out.orgs, "sila"], shipments: out.shipments });
+      if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
       for (const h of fresh) await pool.query("insert into sanction_hits (subject, list, ref, org, name, listed, score) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [s.subject, h.list, h.ref, s.org, s.names[0], h.listed, h.score]);
       if (fresh.length) { raised++; log.info({ subject: s.subject, matches: fresh.length, closest: `${fresh[0].list}:${fresh[0].ref}` }, "possible sanctions match"); }
     }
@@ -202,7 +203,7 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
       on conflict (subject) do update set org = $2, name = $3, lists = $4, matches = $5, at = now()`, [s.subject, s.org, s.names.join(" | "), version, hits.length]);
   }
   // the screens that show these companies (theirs, and Sila's) hear they were screened; nobody else refetches for it
-  publish?.({ orgs: ["sila", ...new Set(due.map((s) => s.org))], shipments: [] });
+  publish?.({ orgs: [OPERATOR, ...new Set(due.map((s) => s.org))], shipments: [] });
   return { screened: due.length, raised };
 }
 

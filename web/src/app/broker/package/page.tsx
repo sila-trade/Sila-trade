@@ -20,6 +20,7 @@ import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
+import { verifyHost } from "@/components/qr";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -149,8 +150,8 @@ function Inner() {
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {tx("Each document is signed by the company that sent it and can be verified at sila.kw/verify by its number or verification code. The cross-checks compare the documents with each other; they do not certify compliance.",
-              "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على sila.kw/verify برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.")}
+            {tx(`Each document is signed by the company that sent it and can be verified at ${verifyHost()} by its number or verification code. The cross-checks compare the documents with each other; they do not certify compliance.`,
+              `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${verifyHost()} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`)}
           </p>
         </Page>
 

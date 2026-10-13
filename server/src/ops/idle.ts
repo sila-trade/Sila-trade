@@ -1,3 +1,4 @@
+import { homeClock } from "../../../web/src/lib/format";
 // The database may sleep while nobody uses Sila (Neon's scale to zero suspends it after a few minutes without queries).
 // With IDLE_AFTER_MINUTES set, the background work runs only while someone has used the app in the last that many
 // minutes, and in a short window every six hours (01:00, 07:00, 13:00 and 19:00 in Kuwait) so the day's jobs still run:
@@ -17,8 +18,9 @@ export const wakeFor = (ms: number) => { until = Math.max(until, Date.now() + ms
 /** Whether the background work, and the health check's query, may touch the database now. */
 export const awake = () => !after || Date.now() - last < after || Date.now() < until;
 
-/** The six-hourly window opens at these hours in Kuwait (UTC+3 all year), in its first two minutes. */
+/** The six-hourly window opens at these hours of the home day, in its first two minutes. */
+const WINDOW_HOURS = [1, 7, 13, 19];
 export const windowOpens = (now = Date.now()) => {
-  const kw = new Date(now + 3 * 3_600_000);
-  return [1, 7, 13, 19].includes(kw.getUTCHours()) && kw.getUTCMinutes() < 2;
+  const at = homeClock(now);
+  return WINDOW_HOURS.includes(at.hour) && at.minute < 2;
 };

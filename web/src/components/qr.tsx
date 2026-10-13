@@ -24,3 +24,5 @@ export function Qr({ text, className, label }: { text: string; className?: strin
 
 /** Where a printed code leads: the public verify page for that fingerprint or reference. */
 export const verifyUrl = (value: string) => `${typeof window !== "undefined" ? window.location.origin : ""}/verify/?q=${encodeURIComponent(value)}`;
+/** Where this deployment verifies documents, as a reader types it: its own host. */
+export const verifyHost = () => `${typeof window !== "undefined" ? window.location.host : ""}/verify`;

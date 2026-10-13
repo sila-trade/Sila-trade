@@ -2,7 +2,7 @@
 import { PERIODS } from "@/lib/sila/periods";
 import { createContext, useContext, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { kwDay } from "@/lib/format";
+import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
@@ -17,6 +17,7 @@ import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
 import { TermHelp } from "./explain";
+import { isFoodBy } from "@/lib/sila/law";
 
 // Live mode: the sender states what the document says (docs/adr/0007). Each document's form starts empty: nothing is
 // taken from the file or from another document, so a check comparing two documents never compares one with a copy of
@@ -121,7 +122,6 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
   return null;
 }
-export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
 /** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
 const badCode = (k: Kind, hs: string, file?: string) => (hs ? !/^\d{6,12}$/.test(hs) : k !== "packing" && !file);
 /** The codes of the file's goods, line by line: a document's line at the same place is that line. */
@@ -152,7 +152,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = []): s
 /** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums. */
 export function entryOut(e: Entered): Entered {
   const out: Entered = {};
-  const iso = (v: string) => new Date(`${v.slice(0, 10)}T09:00:00+03:00`).toISOString();
+  const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
   for (const [k, v] of Object.entries(e)) {
     if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
     if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment") (out as Record<string, unknown>)[k] = iso(String(v));
@@ -374,7 +374,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => (lineOf(l.hs)?.agencies ?? []).includes(2))} />}
+        codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
     </div>
   );
 }
@@ -397,7 +397,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
       <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
   );
   // a food line asks its batch and dates: by the file's code for it, or the document's, or else by the shipment's goods
-  const food = (hs: string) => (hs ? (lineOf(hs)?.agencies ?? []).includes(2) : foodGoods);
+  const food = (hs: string) => (hs ? isFoodBy(lineOf(hs)?.agencies ?? []) : foodGoods);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
   return (
     <div>

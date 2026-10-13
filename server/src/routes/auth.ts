@@ -20,6 +20,7 @@ import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
 import { tx } from "../db/q";
 import { liveLink, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
+import { systemCaller } from "../core/execute";
 
 // Accounts (docs/adr/0015). People sign in at Keycloak (routes/oidc.ts); what stays here is Sila's side: registering a
 // company, confirming an address, a new password, invitations, sign-up from a request link, the session's seat, signing
@@ -72,7 +73,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (req.method !== "GET" && req.headers["x-sila-csrf"] !== csrfFor(config.APP_SECRET, s.id)) throw new HttpError(403, "csrf");
     return s;
   };
-  const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
+  const system: Caller = systemCaller("system");
 
   // ---------------------------------------------------------------- registration
 

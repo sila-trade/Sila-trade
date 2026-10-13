@@ -118,10 +118,30 @@ order is the build order: core (chronology, requests, views) first, then the scr
   delivery" by land.
 - a1-26: the seller who booked the carriage itself (C and D terms, no forwarder) moves the arrival from its link.
 - a1-27: the seller and the forwarder it booked through write to each other on the file.
+- a5-04: a collection named by its terms, documents against payment or against acceptance, on the sheet, the file
+  and the issue page.
+- a5-05: the round exchange rates are the demo's only; the product converts at the Central Bank's table from the feed,
+  names its source and day on the sheet, and says when no rate is loaded.
+- a5-06, a5-10: the bank set says nothing of a Sila check; its footer is one function for the page and the PDF, with
+  the deployment's own verify address everywhere (and on the filing package and paper bills).
+- a5-07, a5-24 (in part): the delivery order's "how to get it" from what the file's transport document calls for; the
+  approved inspection bodies from their list; legalisation where Kuwait's embassy requires it.
+- a5-08: the add-rule command's lists are the core's own; a test parses every catalog rule with it.
+- a5-09: a bank's link is said to run while the credit runs, else for the configured period.
+- a5-11, a5-12: no day counts written in the code: paper expiry warning, due-soon window and the daily round hour are
+  in `periods.ts`; the diligence text names no cycle.
+- a5-13: one home clock (`homeAt`, `homeClock`, from HOME.timeZone) for every local time, browser and server.
+- a5-14: customs and Sila by one constant each (CUSTOMS, OPERATOR); one system caller on the server.
+- a5-15, a5-22: the kind of goods an approval marks, and each agency's short name, are on the body in the law corpus;
+  goodsOf, the approvals row and agencies Sila's staff add read them (PAI's laboratories, 53, now count).
+- a5-16, a5-19: the unused requirements reader, dead components and dead exports removed.
+- a5-17: one list of documents of carriage and one of the checklist's transport documents.
+- a5-18: a bank on a file is pushed the file's changes (the server's list is the core's).
+- a5-20, a5-21, a5-23: the declaration's status once per screen; "اعتُمد البيان" for an approved declaration; a
+  closed document's sheet says when it came, the badge says it is checked.
 
 ### Next
-- a5-04..a5-25 (payment names by D/P and D/A, fallback FX table, DO sheet, rule schema, verify URL, the remaining
-  literals); text cuts.
+- Phase 4 verification and what it finds.
 
 ## Rejected or deferred
 
@@ -130,5 +150,9 @@ order is the build order: core (chronology, requests, views) first, then the scr
 - a2-17 (maturity tracking for usance credits): the credit records how it is available and its tenor, and the plans
   name the one path that applies; a collection against acceptance records the draft's maturity and its payment or
   dishonour. Recording a usance credit's maturity and reminding before it is deferred to the bank workstream.
+- a5-25 (the verify result written twice, the mail shell twice, the send plan in a component): no user-facing defect;
+  merged when those screens are next changed.
+- Public site: the banks page and the FAQ still say a bank's link is open "for 30 days or until the importer closes it";
+  the product now keeps it open while the credit runs. Public claims change only with the owner's approval.
 - a1-23 (CMR named only on a CMR route): needs a verified list of the convention's contracting states, kept as data;
   until then the land document keeps its present name.

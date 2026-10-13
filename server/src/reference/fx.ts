@@ -1,13 +1,13 @@
 import type { Pool } from "pg";
 import type { Q } from "../db/q";
-import { setRates } from "@core/tariff";
+import { FX_CBK, setRates } from "@core/tariff";
 import { get as httpGet, type Getter } from "../lib/get";
 
 // The Central Bank of Kuwait's exchange rates: its daily table (134 currencies against the dinar), read from
 // Frankfurter's mirror of it (frankfurter.dev, provider CBKKW, no key). Kept by day in ref_fx_rates; the latest day's is
 // what the rules convert with, on the server and, through each viewer's state, in the browser.
 
-export const FX_SOURCE = "Central Bank of Kuwait";
+export const FX_SOURCE = FX_CBK;
 export type FxFeed = { base: string; get: Getter };
 export const fxFrom = (base: string, get: Getter = httpGet): FxFeed => ({ base: base.replace(/\/$/, ""), get });
 

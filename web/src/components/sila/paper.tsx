@@ -16,7 +16,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
-import { Qr, verifyUrl } from "../qr";
+import { Qr, verifyHost, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
 import { TermHelp } from "./explain";
@@ -185,7 +185,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         )}
         <div className="flex items-end gap-3">
           <div className="text-end text-[10.5px] leading-relaxed text-muted">
-            <div className="subhead">{LIVE ? tx("Verify on Sila's verify page", "تحقق عبر صفحة التحقق في صلة") : tx("Verify at sila.kw/verify", "تحقق عبر sila.kw/verify")}</div>
+            <div className="subhead">{tx(`Verify at ${verifyHost()}`, `تحقق عبر ${verifyHost()}`)}</div>
             <div className="ltr font-mono">{short(doc.fingerprint)}</div>
           </div>
           <HashGlyph value={doc.fingerprint} className="size-[76px]" />

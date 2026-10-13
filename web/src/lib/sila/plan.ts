@@ -231,7 +231,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
-      : { tone: "done", title: tx("Declared", "قُدّم البيان"), body: `${tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`)} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منك بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
+      : { tone: "done", title: tx("Declared", "اعتُمد البيان"), body: `${tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`)} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منك بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
   // gives the delivery order outside Sila (the broker adds it), or names the agent first

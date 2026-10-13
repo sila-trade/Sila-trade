@@ -4,7 +4,7 @@ import { lowerFirst, arDays, arDocsOf, arN, arProblems, enDays } from "@/lib/i18
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
-import { fmtDate, kwDayOf } from "@/lib/format";
+import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
 import { agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
@@ -285,7 +285,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
-  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };
+  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place] } : undefined); onDone(); };
   const rules = PLAN_RULES[authority(me.org)] ?? [];
   const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => !!rs?.length && (
     <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
@@ -332,7 +332,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
               <span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(";")[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} />
             </div>
           )}
-          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(`${day}T09:00:00+03:00`, lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
+          {book && <div className="mt-1 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(homeAt(day, "09:00"), lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(";")[0]}</button>

@@ -18,6 +18,7 @@ import type { Config } from "../config";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
 import { HOME } from "@core/home";
+import { OPERATOR } from "@core/gov";
 
 // A command, end to end (docs/architecture/ARCHITECTURE.md §3).
 
@@ -28,6 +29,9 @@ export type Caller =
   | { kind: "link"; requestId: string; shipment: string; actor: Actor; sandbox?: { person: string; name: Bi; org: Bi }; userId?: string }
   /** the server itself, for what accounts do through the rules (a company registering) */
   | { kind: "system"; actor: Actor };
+
+/** The server acting by the clock or for an account, as Sila (the operator); `person` names the job where it helps. */
+export const systemCaller = (person = ""): Caller => ({ kind: "system", actor: { org: OPERATOR, person } });
 
 export class HttpError extends Error {
   /** `reason`: why the rules refused a command, in both languages (with `refused`, its code in the rules) */

@@ -5,7 +5,7 @@ import { type Bi, arN, enDays } from "../i18n";
 import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
 import { agencyOwn } from "./gov";
-import { authoritiesOf, authority, BODY, type BodyId, bodyName, bodyOf, type Cite, cite, citeText } from "./law";
+import { authoritiesOf, authority, BODY, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { PERIODS } from "./periods";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
@@ -293,7 +293,7 @@ const waiting = (d: Bi): Bi => b(`Waiting for the ${d.en.toLowerCase()}`, `با�
 function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const pl = docOf(st, s, "PL"), hc = docOf(st, s, "HEALTH");
   // food lines by their HS codes; a packing list that gives no code for a line counts it as food when the file's goods are
-  const isFood = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
+  const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);
   const fileFood = linesOf(st, s).some((l) => isFood(l.hs));
   const food = (pl?.lines ?? linesOf(st, s)).filter((l) => (l.hs ? isFood(l.hs) : fileFood));
   const out: AgencyCheck[] = [];

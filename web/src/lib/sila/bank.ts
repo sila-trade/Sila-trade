@@ -1,5 +1,5 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
-import { DOC, PAPER_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, DOC, DOC_GROUPS, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
@@ -10,7 +10,7 @@ import { HOME } from "./home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
-const TRANSPORT: DocType[] = ["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"];
+const TRANSPORT = CARRIAGE_TYPES;
 
 export { bankDocsFor, creditBank };
 
@@ -133,8 +133,6 @@ export const bankSetDefault = (st: Pick<State, "docs">, s: Shipment) => bankSetD
 /** What is called for and not among these documents. */
 export const notIn = (st: Pick<State, "docs">, s: Shipment, ids: string[]) => bankCalls(st, s).filter((t) => !ids.some((id) => st.docs[id] && fits(t, st.docs[id])));
 
-export const bankKind = (s: Pick<Shipment, "payment">) => (s.payment === "lc" ? b("Letter of credit", "اعتماد مستندي") : b("Documentary collection", "تحصيل مستندي"));
-
 /**
  * The documents against the credit's terms, as a bank examiner reads them: the amount, the shipment and presentation
  * dates (by the expiry, and within 21 days of shipment, UCP 600 Art. 14 c), the buyer named on the transport document,
@@ -240,4 +238,26 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<
     return done.includes("unpaid") ? [take, "returned"] : [take, "unpaid"];
   }
   return [];
+}
+
+/** A bank set's transport document: the bill of lading or sea waybill in it, if any. */
+export const setTransport = (docs: Doc[]) => docs.find((d) => (DOC_GROUPS.sea as DocType[]).includes(d.type));
+
+/**
+ * The footer every copy of a bank set carries, the page and the PDF alike: who signed each document, where the set is
+ * verified, who examines it (the bank, never Sila), and what the transport document in it is. `pdf` adds what only the
+ * PDF can say of itself.
+ */
+export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals">, transport: Doc | undefined, setId: string, verifyAt: string, pdf = false): Bi {
+  const lc = s.payment === "lc";
+  const parts: Bi[] = [
+    pdf ? { en: `Each document is signed in Sila by the company that sent it, and follows here as it was uploaded. Verify this set at ${verifyAt} with ${setId}, any document by its number or its file, or this PDF by its SHA-256.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته، ويرد هنا كما رُفع. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه، أو من ملف PDF هذا ببصمته SHA-256.` }
+      : { en: `Each document is signed in Sila by the company that sent it. Verify this set at ${verifyAt} with ${setId}, or any document by its number or its file.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه.` },
+    lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
+  ];
+  if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة." });
+  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "A sea waybill: the original issued is presented; the goods are delivered to the consignee it names without one.", ar: "بوليصة بحرية غير قابلة للتداول: يُقدَّم الأصل الصادر، وتُسلَّم البضاعة إلى المرسل إليه المسمّى فيها دون أصل." });
+  else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
+  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the credit calls for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث يطلبها الاعتماد.` });
+  return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }

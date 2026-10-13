@@ -9,7 +9,7 @@ import { useMe, type Me } from "@/lib/sila/me";
 import { changeAccount } from "@/lib/sila/store";
 import type { KybAlert, KybCheck, Org, SanctionMatch } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, More } from "../ui";
 import { useNow, useTx } from "./bits";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
@@ -90,34 +90,6 @@ export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[
         ))}
       </ul>
     </More>
-  );
-}
-
-/**
- * A file's exporter as Sila knows it: where it stands, what monitoring found, the three checks and when it was last
- * screened. For customs and the agencies.
- */
-export function ExporterCard({ o, title, children }: { o?: Org; title?: React.ReactNode; children?: React.ReactNode }) {
-  const { L } = useT();
-  const tx = useTx();
-  if (!o) return null;
-  const status = kybStatus(o);
-  // a verified exporter in one line, with the checks behind it on demand; anything less shows its checks straight away
-  const clear = status === "verified" && !openAlerts(o).length;
-  return (
-    <Card>
-      <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<><span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>{o.activity && <span className="mt-0.5 block text-[12px] text-faint">{o.activity === "maker" ? tx("Makes the goods it sells", "تصنّع ما تبيعه") : tx("Trades goods made by others", "تتاجر في بضائع يصنعها غيرها")}</span>}</>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
-      <OpenAlerts o={o} />
-      {!o.kyb ? <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>
-        : clear ? (
-          <div className="px-5 py-3 text-[12.5px]">
-            <p className="text-muted">{o.kyb.since ? tx(`Verified by Sila on ${fmtDate(o.kyb.since, "en")} · screened daily`, `وثّقتها صلة في ${fmtDate(o.kyb.since, "ar")} · تُفحص يومياً`) : tx("Verified by Sila · screened daily", "وثّقتها صلة · تُفحص يومياً")}</p>
-            <Changed o={o} />
-            <More show={tx("Show the checks", "اعرض عمليات التحقق")} hide={tx("Hide the checks", "أخفِ عمليات التحقق")} className="mt-1"><div className="-mx-5 mt-2 border-y border-line py-1"><KybChecks o={o} /></div><Monitoring o={o} className="my-2" /></More>
-          </div>
-        ) : <><div className="py-1.5"><KybChecks o={o} /></div><Monitoring o={o} className="border-t border-line px-5 py-3" /></>}
-      {children}
-    </Card>
   );
 }
 

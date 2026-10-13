@@ -1,7 +1,8 @@
 import { type Bi, lowerFirst, arN } from "../i18n";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
-import { BODY_BY_KGAC, bodyName } from "./law";
+import { fabricating } from "./env";
+import { authorityOf, BODY_BY_KGAC, bodyName, bodyShort } from "./law";
 import type { Line, Shipment } from "./types";
 
 /**
@@ -395,9 +396,10 @@ export function agencyRef(id: number): Bi {
 
 /** The short name an agency goes by on a file: PAI's departments are one approval, KUCAS; PAFN and PAAF by their initials. */
 function agencyShort(id: number): Bi {
-  if ([5, 51, 52, 53].includes(id)) return { en: "PAI (KUCAS)", ar: "الهيئة العامة للصناعة (KUCAS)" };
-  if (id === 2) return { en: "PAFN", ar: "هيئة الغذاء والتغذية" };
-  if (id === 1) return { en: "PAAF", ar: "هيئة الزراعة والثروة السمكية" };
+  // by the body the tariff's number stands for (law.ts): PAI's departments as the one KUCAS approval
+  const body = BODY_BY_KGAC[id];
+  if (body && authorityOf(body) === "pai") { const s = bodyShort("pai"); return { en: `${s.en} (KUCAS)`, ar: `${s.ar} (KUCAS)` }; }
+  if (body === "pafn" || body === "paaf") return bodyShort(body);
   const n = agencyName(id);
   return { en: n.en.replace(/^PAAF\b/, "PAAF"), ar: n.ar.split(/\s+[–-]\s+/)[0] };
 }
@@ -424,23 +426,28 @@ export function agencyName(id: number): Bi {
 
 /**
  * Dinars per unit of each invoice currency, for estimates: the Central Bank of Kuwait's latest table once the server has
- * it (`setRates`), these round figures until then (and in the demo).
+ * it (`setRates`). The demo, which has no feed, converts at these round figures; the product never does: without the
+ * bank's table it has no rate, and nothing is converted.
  */
-let KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
+/** The source the server's rate feed names (server/src/reference/fx.ts). */
+export const FX_CBK = "Central Bank of Kuwait";
+const DEMO_RATES: Record<string, number> = { USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
+let KWD: Record<string, number> = { KWD: 1 };
 let fxAsOf: { date: string; source: string } | undefined;
 export function setRates(kwd: Record<string, number>, asOf?: { date: string; source: string }) {
   KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)), KWD: 1 };
   fxAsOf = asOf;
 }
-/** The day and source of the rates in use; none while the round figures are. */
+const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });
+/** The day and source of the rates in use; none while there is no table (the demo's round figures aside). */
 export const ratesAsOf = () => fxAsOf;
 /** Whether there is a rate for a currency: nothing is estimated or compared at a guessed one. */
-export const hasRate = (currency?: string) => !!currency && KWD[currency.trim().toUpperCase()] !== undefined;
+export const hasRate = (currency?: string) => !!currency && table()[currency.trim().toUpperCase()] !== undefined;
 /** An amount in dinars; NaN in a currency without a rate. */
-export const toKwd = (amount: number, currency: string) => amount * (KWD[currency?.trim().toUpperCase()] ?? NaN);
+export const toKwd = (amount: number, currency: string) => amount * (table()[currency?.trim().toUpperCase()] ?? NaN);
 const USUAL = ["USD", "EUR", "KWD", "CNY", "AED", "SAR", "GBP", "INR", "JPY", "TRY"];
 /** The currencies a file or an invoice can be in: those with a rate, the usual ones first. */
-export const currencies = () => { const all = Object.keys(KWD); return [...USUAL.filter((c) => all.includes(c)), ...all.filter((c) => !USUAL.includes(c)).sort()]; };
+export const currencies = () => { const all = Object.keys(table()); return [...USUAL.filter((c) => all.includes(c)), ...all.filter((c) => !USUAL.includes(c)).sort()]; };
 
 /** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {

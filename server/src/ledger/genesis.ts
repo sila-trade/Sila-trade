@@ -3,6 +3,7 @@ import { tx } from "../db/q";
 import { COLLS } from "../core/rows";
 import type { Change } from "../core/persist";
 import { appendEvents } from "./events";
+import { OPERATOR } from "@core/gov";
 
 // A database that had rows before the ledger existed (reference data loaded earlier) gets one `import` event per
 // history recording what was there, so every later change links back to a known start.
@@ -16,6 +17,6 @@ export async function ensureGenesis(pool: Pool): Promise<number> {
     const changes: Change[] = [];
     for (const coll of COLLS) for (const r of (await q.query<{ id: string; data: unknown }>(`select id, data from ${coll.table} order by id`)).rows) changes.push({ table: coll.table, id: r.id, op: "insert", row: r.data });
     if (!changes.length) return 0;
-    return (await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: "sila", person: "", via: "system" }, changes })).length;
+    return (await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: OPERATOR, person: "", via: "system" }, changes })).length;
   });
 }

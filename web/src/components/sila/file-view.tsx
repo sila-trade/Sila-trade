@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, GOODS, hasAgent, INCOTERMS, incotermOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -267,7 +267,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
-  const pay = PAYMENTS.find((p) => p.k === s.payment);
+  const pay = paymentOf(s);
   const billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
   const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
@@ -370,7 +370,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
   const ok = !!etd && !!eta && eta >= etd;
-  const shipped = s.checklist.some((i) => ["BL", "EBL", "AWB", "CMR"].includes(i.type) && !!i.doc);
+  const shipped = s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   return (
     <Modal open onClose={onClose} title={tx("Change dates", "غيّر المواعيد")}
       footer={<>

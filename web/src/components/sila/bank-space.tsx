@@ -19,6 +19,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
 import { HOME } from "@/lib/sila/home";
+import { PERIODS, periodText } from "@/lib/sila/periods";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -47,7 +48,8 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
         sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنكك ${arFor(what)}: تقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
           : unnamed ? tx(`Name the bank your ${what} goes through. ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} presents the documents to it in Sila.`, `سمِّ البنك الذي يمر عبره ${what}، وتقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه في صلة.`)
-          : tx("Send documents to your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "أرسل المستندات إلى بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
+          : s.payment === "lc" ? tx("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسل المستندات إلى بنكك واطلب منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
+          : tx(`Send documents to your bank through a link, open for ${periodText(PERIODS.bankSpaceDays).en} or until you close it.`, `أرسل المستندات إلى بنكك عبر رابط مفتوح ${periodText(PERIODS.bankSpaceDays).ar} أو حتى تغلقه.`)}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمِّ بنكك")}</button>
           : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسل")}</button>} />
       {banks.length > 0 && (

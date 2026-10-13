@@ -24,12 +24,14 @@ import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regulation/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
-import { execute, type Caller } from "./core/execute";
+import { execute, systemCaller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
 import { movePapersToAccounts, recheckOpenFiles } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
+import { homeClock, kwDay } from "../../web/src/lib/format";
+import { PERIODS } from "@core/periods";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -196,14 +198,13 @@ if (config.ROLE !== "web") {
   // round of the month), the day's reminders on open files, then the day's e-mail to the people working in Sila (which
   // tells a head their brief is in). Each runs once a day (its command's key carries the date, a brief's its month), and
   // a server that was asleep through the morning runs it when it wakes.
-  const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
+  const SYSTEM = systemCaller("system");
   const seal = sealFrom(config);
   let rounding = false;
   const round = async () => {
-    const kw = new Date(Date.now() + 3 * 3_600_000); // Kuwait is UTC+3 all year
-    if (rounding || kw.getUTCHours() < 7) return;
+    if (rounding || homeClock().hour < PERIODS.dailyRoundHour) return;
     rounding = true;
-    const day = kw.toISOString().slice(0, 10);
+    const day = kwDay(Date.now());
     try {
       // a brief that fails to make is tried again at the next round, without holding up the reminders
       await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal }, (c) => bus.publish(c))

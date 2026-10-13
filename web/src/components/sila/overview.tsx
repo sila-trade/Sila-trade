@@ -14,6 +14,7 @@ import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
+import { PERIODS } from "@/lib/sila/periods";
 
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -140,7 +141,7 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < PERIODS.dueSoonDays * DAY).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {

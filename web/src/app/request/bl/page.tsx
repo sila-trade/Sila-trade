@@ -17,7 +17,7 @@ import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { PAYMENTS } from "@/lib/sila/catalog";
+import { paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
@@ -147,7 +147,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const editable = bl.state === "draft" || bl.state === "changes";
   const ok = blComplete(f);
   const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
-  const pay = PAYMENTS.find((p) => p.k === s.payment);
+  const pay = paymentOf(s);
   const lastNote = bl.notes[bl.notes.length - 1];
   const issuedDoc = bl.doc ? st.docs[bl.doc] : undefined;
 
@@ -168,7 +168,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
           {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid on a documentary collection", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع بتحصيل مستندي", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
                 {offered.map((k) => {
                   const off = k === "ebl" && !!eblBlocked;

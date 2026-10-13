@@ -8,6 +8,7 @@ import type { State } from "@core/types";
 import { customsValue, valueUplift } from "@core/value";
 import { CUSTOMS, govShare, releasePlan, seesDoc } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { setRates } from "@core/tariff";
 
 // The owner's calls of 7 October, second round: the Incoterm's named place is optional when the file opens and comes
 // from the supplier's invoice; an invoice off the deal's terms is flagged; the value customs charges duty on is the
@@ -23,7 +24,8 @@ const item = (id: string, t: string) => file(id).checklist.find((i) => i.type ==
 const RICE = { desc: { en: "1121 Basmati rice", ar: "1121 Basmati rice" }, hs: "100630000000", qty: 1000, unit: "bag", unitPrice: 30, value: 30000, netKg: 25000, grossKg: 25200, packages: 1000, origin: "IN" };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
+// the Central Bank's table, as the server installs it from its feed: the product converts at no other rate
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setRates({ USD: 0.3065, EUR: 0.335 }, { date: "2026-10-04", source: "Central Bank of Kuwait" }); });
 
 const open = (incoterm: string, termsCode?: string, more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm, ...(termsCode ? { termsCode } : {}),

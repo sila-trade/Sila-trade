@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { DOC_TYPES, type Ws } from "@core/types";
+import { DOC_TYPES, GOODS_KINDS, LAYERS, MILESTONES, MODES, ORIGIN_GROUPS, PAYMENT_KINDS, RULE_OWNERS, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
+import { OPERATOR } from "@core/gov";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -305,11 +306,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
-    layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent", "freight"]),
-    due: z.enum(["before_shipping", "before_arrival", "before_declaration", "before_release"]),
+    // the enums are the core's own lists, so a rule Sila's catalog holds is always one the command takes
+    layer: z.enum(LAYERS), type: docType, label: bi.optional(), owner: z.enum(RULE_OWNERS), due: z.enum(MILESTONES),
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
-    when: z.object({ modes: z.array(z.enum(["sea", "air", "land"])).min(1).max(3).optional(), origin: z.enum(["gcc", "non_gcc", "arab", "other"]).optional(), goods: z.array(z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"])).min(1).max(8).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional() }).strict(),
-    source: bi, note: bi,
+    when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional() }).strict(),
+    source: bi, note: bi, optional: bi.optional(),
   }).strict()), () => ({}), { ws: ["admin"] }),
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start
@@ -321,7 +322,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   regulationChanged: spec(t(z.object({
     source: id, publisher: bi, title: bi, url: z.string().url().max(500), rules: z.array(id).max(200),
     added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
-  }).strict()), () => ({ orgs: ["sila"] }), { system: true }),
+  }).strict()), () => ({ orgs: [OPERATOR] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
 };
 

@@ -1,5 +1,6 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
+import type { Goods } from "./types";
 
 // Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
 // under, and how a rule cites them. The texts themselves, article by article as their publishers print them, are in
@@ -27,6 +28,10 @@ export type Body = {
   name: Bi;
   /** the initials it goes by, where it has them */
   abbr?: string;
+  /** the name it goes by on a file and in a list of approvals, where shorter than its full name */
+  short?: Bi;
+  /** the kind of goods its approval marks a file's goods as (its departments take their authority's unless they set one) */
+  goods?: Goods;
   parent?: BodyId;
   /** KGAC's numbers for it in the customs system: the tariff names it on each line whose release it gives */
   kgac?: number[];
@@ -46,17 +51,17 @@ export const BODIES: Body[] = [
     { abbr: "MOCI", site: "https://www.moci.gov.kw" }),
   body("moci-metals", b("Ministry of Commerce and Industry, Precious Metals Department", "وزارة التجارة والصناعة – إدارة المعادن الثمينة"), b("Inspects and hallmarks imported gold, jewellery and precious stones.", "تفحص الذهب والمجوهرات والأحجار الكريمة المستوردة وتدمغها."), { parent: "moci", kgac: [27] }),
   body("pafn", b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), b("Approves imported food: the importer's prior approval and product registration, the documents, the inspection at the border, samples to its laboratories, and the food's release.", "تعتمد الأغذية المستوردة: الموافقة المسبقة وتسجيل المنتجات والوثائق والفحص في المنفذ وسحب العينات إلى مختبراتها والإفراج عن الغذاء."),
-    { abbr: "PAFN", kgac: [2], systems: [b("The automated system for imported food", "النظام الآلي للأغذية المستوردة"), b("Raqeb (product registration)", "منصة رقيب (تسجيل المنتجات)")], site: "https://www.pafn.gov.kw" }),
+    { abbr: "PAFN", short: b("PAFN", "هيئة الغذاء"), kgac: [2], systems: [b("The automated system for imported food", "النظام الآلي للأغذية المستوردة"), b("Raqeb (product registration)", "منصة رقيب (تسجيل المنتجات)")], site: "https://www.pafn.gov.kw", goods: "food" }),
   body("paaf", b("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشئون الزراعة والثروة السمكية"), b("Animal and plant health at the border: import permits for live animals, animal products, fish, plants, seeds, fertilisers and pesticides, and their quarantine.", "الصحة الحيوانية والنباتية في المنافذ: تصاريح استيراد الحيوانات الحية ومنتجاتها والأسماك والنباتات والبذور والأسمدة والمبيدات، والحجر عليها."),
-    { abbr: "PAAF", kgac: [1], site: "https://www.paaf.gov.kw" }),
+    { abbr: "PAAF", short: b("PAAF", "هيئة الزراعة"), kgac: [1], site: "https://www.paaf.gov.kw", goods: "agri" }),
   body("paaf-animal", b("PAAF, Animal Health Department", "الهيئة العامة لشئون الزراعة والثروة السمكية – إدارة الصحة الحيوانية"), b("Veterinary quarantine of live animals and animal products.", "الحجر البيطري على الحيوانات الحية والمنتجات الحيوانية."), { parent: "paaf", kgac: [24] }),
   body("paaf-plant", b("PAAF, Plant Resources Sector", "الهيئة العامة لشئون الزراعة والثروة السمكية – قطاع الثروة النباتية"), b("Agricultural quarantine: plants, plant products, seeds, soil and fertilisers.", "الحجر الزراعي على النباتات ومنتجاتها والبذور والتربة والأسمدة."), { parent: "paaf", kgac: [26] }),
-  body("moh", b("Ministry of Health", "وزارة الصحة"), b("Approves medicines, medical products and cosmetics, public-health pesticides and radiation sources before they are released.", "تعتمد الأدوية والمنتجات الطبية ومستحضرات التجميل ومبيدات الصحة العامة والمصادر المشعة قبل الإفراج عنها."), { abbr: "MOH", kgac: [4], site: "https://www.moh.gov.kw" }),
+  body("moh", b("Ministry of Health", "وزارة الصحة"), b("Approves medicines, medical products and cosmetics, public-health pesticides and radiation sources before they are released.", "تعتمد الأدوية والمنتجات الطبية ومستحضرات التجميل ومبيدات الصحة العامة والمصادر المشعة قبل الإفراج عنها."), { goods: "medical", abbr: "MOH", kgac: [4], site: "https://www.moh.gov.kw" }),
   body("moh-drugs", b("MOH, Drug and Medical Products Registration and Control Administration", "وزارة الصحة – إدارة تسجيل ومراقبة الأدوية الطبية والنباتية"), b("Releases imported medical products and authorises their circulation.", "تفرج عن المنتجات الطبية المستوردة وتصرّح بتداولها."), { parent: "moh", kgac: [29] }),
   body("moh-rodent", b("MOH, Rodent Control Project", "وزارة الصحة – مشروع مكافحة القوارض"), b("Licenses the import of public-health pesticides.", "ترخّص استيراد مبيدات الصحة العامة."), { parent: "moh", kgac: [37] }),
   body("moh-radiation", b("MOH, Radiation Protection Department", "وزارة الصحة – إدارة الوقاية من الإشعاع"), b("Licenses the import of radioactive sources and radiation-emitting devices.", "ترخّص استيراد المصادر المشعة والأجهزة المصدرة للإشعاع."), { parent: "moh", kgac: [38] }),
   body("pai", b("Public Authority for Industry", "الهيئة العامة للصناعة"), b("Conformity of regulated products to Kuwaiti, Gulf and international standards (the Kuwait Conformity Assurance Scheme, KUCAS), industrial licences and the customs exemptions for industry.", "مطابقة المنتجات الخاضعة للرقابة للمواصفات الكويتية والخليجية والدولية (نظام ضمان المطابقة الكويتي KUCAS)، والتراخيص الصناعية والإعفاءات الجمركية للصناعة."),
-    { abbr: "PAI", kgac: [5], systems: [b("Tabeq, the conformity platform", "منصة طابق للمطابقة")], site: "https://www.pai.gov.kw" }),
+    { abbr: "PAI", short: b("PAI", "هيئة الصناعة"), kgac: [5], systems: [b("Tabeq, the conformity platform", "منصة طابق للمطابقة")], site: "https://www.pai.gov.kw", goods: "regulated" }),
   body("pai-cs", b("PAI, Customer Service Department", "الهيئة العامة للصناعة – إدارة خدمة العملاء"), b("Receives conformity requests for imported goods.", "تستقبل طلبات المطابقة للسلع المستوردة."), { parent: "pai", kgac: [51] }),
   body("pai-ksm", b("PAI, Standards and Metrology Department", "الهيئة العامة للصناعة – إدارة المواصفات والمقاييس"), b("Runs KUCAS: the inspection report and technical evaluation behind each consignment, and the certificate of conformity.", "تدير نظام KUCAS: تقرير الفحص والتقييم الفني لكل إرسالية، وشهادة المطابقة."), { parent: "pai", kgac: [52], site: "https://ksm.pai.gov.kw" }),
   body("pai-labs", b("PAI, Quality Laboratories Department", "الهيئة العامة للصناعة – إدارة مختبرات الجودة"), b("Tests samples of regulated products.", "تختبر عينات المنتجات الخاضعة للرقابة."), { parent: "pai", kgac: [53] }),
@@ -64,7 +69,7 @@ export const BODIES: Body[] = [
   body("moinfo-works", b("Ministry of Information, Artistic Works Department", "وزارة الإعلام – إدارة المصنفات الفنية"), b("Approves films, recordings and other artistic works.", "تجيز الأفلام والتسجيلات والمصنفات الفنية."), { parent: "moinfo", kgac: [71] }),
   body("moinfo-eng", b("Ministry of Information, Engineering Affairs Sector", "وزارة الإعلام – قطاع الشؤون الهندسية"), b("Approves broadcasting and transmission equipment.", "تعتمد أجهزة البث والإرسال."), { parent: "moinfo", kgac: [72] }),
   body("moi", b("Ministry of Interior", "وزارة الداخلية"), b("Approves weapons, ammunition, security systems and other goods that touch public security, and inspects imported vehicles.", "تعتمد الأسلحة والذخائر والأنظمة الأمنية وغيرها مما يمس الأمن العام، وتفحص المركبات المستوردة."), { abbr: "MOI", kgac: [8] }),
-  body("moi-forensic", b("MOI, Forensic Laboratories Department", "وزارة الداخلية – إدارة المختبرات الجنائية"), b("Examines controlled substances and chemicals.", "تفحص المواد والكيماويات الخاضعة للرقابة."), { parent: "moi", kgac: [81] }),
+  body("moi-forensic", b("MOI, Forensic Laboratories Department", "وزارة الداخلية – إدارة المختبرات الجنائية"), b("Examines controlled substances and chemicals.", "تفحص المواد والكيماويات الخاضعة للرقابة."), { goods: "chemicals", parent: "moi", kgac: [81] }),
   body("moi-counterfeit", b("MOI, Counterfeiting and Forgery Department", "وزارة الداخلية – إدارة مكافحة التزييف والتزوير"), b("Approves equipment and material that can be used to counterfeit currency or documents.", "تعتمد الأجهزة والمواد التي يمكن استخدامها في تزييف العملة أو المستندات."), { parent: "moi", kgac: [82] }),
   body("moi-security", b("MOI, General Department of Security Systems", "وزارة الداخلية – الإدارة العامة للأنظمة الأمنية"), b("Approves security and surveillance systems.", "تعتمد الأنظمة الأمنية وأنظمة المراقبة."), { parent: "moi", kgac: [83] }),
   body("moi-weapons", b("MOI, General Department of Weapons Investigations", "وزارة الداخلية – الإدارة العامة لمباحث السلاح"), b("Licenses weapons and ammunition.", "ترخّص الأسلحة والذخائر."), { parent: "moi", kgac: [85] }),
@@ -72,16 +77,16 @@ export const BODIES: Body[] = [
   body("cbk", b("Central Bank of Kuwait", "بنك الكويت المركزي"), b("Banking and payments regulator; approves the import of banknotes and coins.", "الجهة الرقابية على البنوك والمدفوعات، وتعتمد استيراد الأوراق النقدية والمسكوكات."), { abbr: "CBK", kgac: [10], site: "https://www.cbk.gov.kw" }),
   body("moc", b("Ministry of Communications", "وزارة المواصلات"), b("Approves the communications goods the tariff names it for.", "تعتمد سلع الاتصالات التي يحددها لها التعريف الجمركي."), { kgac: [11] }),
   body("mod", b("Ministry of Defence", "وزارة الدفاع"), b("Approves goods with military use.", "تعتمد السلع ذات الاستخدام العسكري."), { kgac: [12] }),
-  body("mod-cwc", b("Ministry of Defence, National Committee for the Chemical Weapons Convention", "وزارة الدفاع – اللجنة الوطنية لمتابعة اتفاقية حظر الأسلحة الكيميائية"), b("Approves chemicals scheduled under the Chemical Weapons Convention.", "تعتمد الكيماويات المدرجة في جداول اتفاقية حظر الأسلحة الكيميائية."), { parent: "mod", kgac: [88] }),
+  body("mod-cwc", b("Ministry of Defence, National Committee for the Chemical Weapons Convention", "وزارة الدفاع – اللجنة الوطنية لمتابعة اتفاقية حظر الأسلحة الكيميائية"), b("Approves chemicals scheduled under the Chemical Weapons Convention.", "تعتمد الكيماويات المدرجة في جداول اتفاقية حظر الأسلحة الكيميائية."), { goods: "chemicals", parent: "mod", kgac: [88] }),
   body("dgca", b("Directorate General of Civil Aviation", "الإدارة العامة للطيران المدني"), b("Approves aircraft, their parts and drones.", "تعتمد الطائرات وقطع غيارها والطائرات المسيّرة."), { abbr: "DGCA", kgac: [13] }),
-  body("kff", b("Kuwait Fire Force", "قوة الإطفاء العام"), b("Approves fire-fighting and fire-safety equipment and material.", "تعتمد معدات ومواد مكافحة الحريق والسلامة من الحريق."), { abbr: "KFF", kgac: [14] }),
+  body("kff", b("Kuwait Fire Force", "قوة الإطفاء العام"), b("Approves fire-fighting and fire-safety equipment and material.", "تعتمد معدات ومواد مكافحة الحريق والسلامة من الحريق."), { goods: "chemicals", abbr: "KFF", kgac: [14] }),
   body("kpc", b("Kuwait Petroleum Corporation", "مؤسسة البترول الكويتية"), b("Approves petroleum products the tariff names it for.", "تعتمد المنتجات البترولية التي يحددها لها التعريف الجمركي."), { abbr: "KPC", kgac: [15] }),
   body("nccal", b("National Council for Culture, Arts and Letters", "المجلس الوطني للثقافة والفنون والآداب"), b("Antiquities and works of art.", "الآثار والأعمال الفنية."), { abbr: "NCCAL", kgac: [19] }),
-  body("citra", b("Communication and Information Technology Regulatory Authority", "الهيئة العامة للاتصالات وتقنية المعلومات"), b("Type approval of telecommunications and radio equipment, released at its offices in the customs posts.", "اعتماد نوع أجهزة الاتصالات والأجهزة الراديوية، والإفراج عنها من مكاتبها في المنافذ الجمركية."), { abbr: "CITRA", kgac: [28], site: "https://www.citra.gov.kw" }),
+  body("citra", b("Communication and Information Technology Regulatory Authority", "الهيئة العامة للاتصالات وتقنية المعلومات"), b("Type approval of telecommunications and radio equipment, released at its offices in the customs posts.", "اعتماد نوع أجهزة الاتصالات والأجهزة الراديوية، والإفراج عنها من مكاتبها في المنافذ الجمركية."), { goods: "radio", abbr: "CITRA", kgac: [28], site: "https://www.citra.gov.kw" }),
   body("epa", b("Environment Public Authority", "الهيئة العامة للبيئة"), b("Chemicals, ozone-depleting substances, wastes and protected species.", "المواد الكيميائية والمواد المستنفدة للأوزون والنفايات والأنواع المحمية."), { abbr: "EPA", site: "https://epa.gov.kw" }),
-  body("epa-chem", b("EPA, Chemical Safety Department", "الهيئة العامة للبيئة – إدارة السلامة الكيميائية"), b("Approves imported chemicals: the documents (licence, safety data sheet), samples to accredited laboratories, then release.", "تعتمد المواد الكيميائية المستوردة: المستندات (الترخيص وصحيفة بيانات السلامة) ثم العينات إلى المختبرات المعتمدة ثم الإفراج."), { parent: "epa", kgac: [30] }),
+  body("epa-chem", b("EPA, Chemical Safety Department", "الهيئة العامة للبيئة – إدارة السلامة الكيميائية"), b("Approves imported chemicals: the documents (licence, safety data sheet), samples to accredited laboratories, then release.", "تعتمد المواد الكيميائية المستوردة: المستندات (الترخيص وصحيفة بيانات السلامة) ثم العينات إلى المختبرات المعتمدة ثم الإفراج."), { goods: "chemicals", parent: "epa", kgac: [30] }),
   body("epa-ozone", b("EPA, Air Quality Monitoring Department, Ozone Section", "الهيئة العامة للبيئة – إدارة رصد جودة الهواء – قسم الأوزون"), b("Ozone-depleting substances and the equipment that contains them.", "المواد المستنفدة لطبقة الأوزون والأجهزة المحتوية عليها."), { parent: "epa", kgac: [31] }),
-  body("epa-waste", b("EPA, Waste Management Department", "الهيئة العامة للبيئة – إدارة المخلفات"), b("Wastes, used goods and scrap.", "النفايات والسلع المستعملة والخردة."), { parent: "epa", kgac: [32] }),
+  body("epa-waste", b("EPA, Waste Management Department", "الهيئة العامة للبيئة – إدارة المخلفات"), b("Wastes, used goods and scrap.", "النفايات والسلع المستعملة والخردة."), { goods: "chemicals", parent: "epa", kgac: [32] }),
   body("other", b("Another government agency", "جهة حكومية أخرى"), b("Goods the tariff marks for another agency's release, or as prohibited.", "سلع يحدد التعريف الجمركي إفراجها من جهة أخرى، أو يحظرها."), { kgac: [99] }),
   // bodies the corpus cites that release nothing at the border
   body("gcc", b("Cooperation Council for the Arab States of the Gulf", "مجلس التعاون لدول الخليج العربية"), b("The customs union: the common customs law, the common tariff and the treatment of Gulf products.", "الاتحاد الجمركي: القانون الجمركي الموحد والتعرفة الموحدة ومعاملة المنتجات الخليجية."), { abbr: "GCC" }),
@@ -107,6 +112,10 @@ export const BODY_BY_KGAC: Record<number, BodyId> = Object.fromEntries(BODIES.fl
  * does here follows from that body's scheme, never from the record's own id.
  */
 export const bodyOf = (o?: { id: string; agencies?: number[] }): string => o?.agencies?.map((n) => BODY_BY_KGAC[n]).find((x) => !!x && x !== "other") ?? o?.id ?? "";
+/** The kind of goods a KGAC number's approval marks a file's goods as: its body's, else its authority's. */
+export const goodsOfNumber = (n: number): Goods | undefined => { const id = BODY_BY_KGAC[n]; return id ? BODY[id].goods ?? BODY[authorityOf(id) as BodyId]?.goods : undefined; };
+/** A tariff line's agencies make it food: the food authority's approval (goods "food" in the corpus). */
+export const isFoodBy = (agencies: number[]) => agencies.some((n) => goodsOfNumber(n) === "food");
 /** The authority a body belongs to: PAAF for its Animal Health Department, the body itself otherwise. */
 export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ?? id;
 /** The authority an agency on Sila is (bodyOf, then authorityOf). */
@@ -123,14 +132,14 @@ export const authoritiesOf = (numbers: number[]) => [...new Set(numbers.map((n) 
  * after its authority, so named in full too: "Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal
  * Health Department". Arabic names the body in full and needs no initials.
  */
+/** The name a body goes by on a file: its short name, else its initials with its Arabic name. */
+export const bodyShort = (id: BodyId): Bi => { const x = BODY[id]; return x.short ?? (x.abbr ? b(x.abbr, x.name.ar) : x.name); };
 export const bodyName = (id: BodyId): Bi => {
   const x = BODY[id];
   const p = x.parent ? BODY[x.parent] : undefined;
   if (p?.abbr && x.name.en.startsWith(`${p.abbr}, `)) return b(`${p.name.en} (${p.abbr}), ${x.name.en.slice(p.abbr.length + 2)}`, x.name.ar);
   return x.abbr ? b(`${x.name.en} (${x.abbr})`, x.name.ar) : x.name;
 };
-/** The top body a department belongs to. */
-export const rootBody = (id: BodyId): BodyId => (BODY[id].parent ? rootBody(BODY[id].parent!) : id);
 
 // ------------------------------------------------------------------ the instruments
 

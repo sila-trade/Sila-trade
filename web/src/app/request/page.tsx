@@ -21,7 +21,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries } from "@/lib/sila/catalog";
+import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
@@ -124,10 +124,10 @@ function Inner() {
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
-  const issuing = org.id === s.agent && !items.some((i) => ["BL", "EBL", "HBL", "AWB", "CMR"].includes(i.type) && isOpen(i));
+  const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
-  const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => ["BL", "AWB", "CMR"].includes(i.type) && !!i.doc);
+  const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
   const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila

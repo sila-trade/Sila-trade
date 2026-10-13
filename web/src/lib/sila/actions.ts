@@ -1,14 +1,14 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
-import { AGENT_NAME, againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries } from "./catalog";
+import { againName, AGENT_NAME, BILL_KINDS, CARRIAGE_TYPES, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf } from "./process";
 import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
-import { AGENCY_BODIES, authority, numbersOf } from "./law";
+import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { isGov } from "./gov";
@@ -611,7 +611,7 @@ function setAgent(st: State, s: Shipment, agent: string, from: string, by = from
 }
 
 /** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
-const TRANSPORT_DOCS: DocType[] = ["BL", "SWB", "AWB", "CMR"];
+const TRANSPORT_DOCS = TRANSPORT_ITEMS;
 
 /** The transport document's port of loading is where the goods leave from, where the file didn't know it yet. */
 function loadedAt(s: Shipment, pol?: Bi, code?: string) {
@@ -673,7 +673,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const f = s.lines[i]?.hs;
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
-  if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) loadedAt(s, doc.pol, doc.polCode);
+  if (TRANSPORT_ITEMS.includes(type)) loadedAt(s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
@@ -708,7 +708,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "CMR" || type === "CIM") ref("cmr", doc.number);
   if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
   // goods consigned to a bank wait for its release; the forwarder bills its freight once they are loaded
-  if (["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"].includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
+  if (CARRIAGE_TYPES.includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
   // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier
@@ -1521,7 +1521,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
-  // the credit's documents are due 21 days from the ship date
+  // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
   const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
   const what = b(
@@ -2858,7 +2858,7 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
     const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);
     if (known) return known.id;
     const id = newOrgId();
-    st.orgs[id] = { id, kind: "agency", name: body.name, short: body.abbr ? { en: body.abbr, ar: body.name.ar } : body.name, country: HOME.country, city: HOME.city,
+    st.orgs[id] = { id, kind: "agency", name: body.name, short: bodyShort(body.id), country: HOME.country, city: HOME.city,
       verified: "verified", member: true, email: d.email.trim(), ids: {}, agencies: numbersOf(body.id) };
     audit(st, a, "admin", b(`Put ${body.name.en} on Sila (${d.email.trim()})`, `أضاف ${body.name.ar} إلى صلة (${d.email.trim()})`));
     return id;

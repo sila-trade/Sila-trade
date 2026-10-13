@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { fromFiling, isActionable, isDeclared, isOpen } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
-import { GOODS, MODE } from "./catalog";
+import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -13,7 +13,7 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
 const PAPERS: DocType[] = ["MANDATE"];
-const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
+const TRANSPORT = TRANSPORT_ITEMS;
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
 /** the payment's own documents: a letter of credit */
 const CREDIT: DocType[] = ["PROFORMA", "LC"];

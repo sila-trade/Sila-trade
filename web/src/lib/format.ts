@@ -34,12 +34,21 @@ export function fmtTime(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(new Date(iso));
 }
 
-/** The moment a home day starts, as an ISO time (the day of `t`). */
-export function dayStart(t: string | number) {
+/** The home time zone's offset from UTC at a moment, as an ISO offset ("+03:00"), from HOME.timeZone. */
+export function homeOffset(t: string | number = Date.now()) {
   const zone = new Intl.DateTimeFormat("en-US", { timeZone: HOME.timeZone, timeZoneName: "longOffset" }).formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "";
   const m = zone.match(/GMT([+-]\d{2}):?(\d{2})?/);
-  return new Date(`${kwDay(t)}T00:00:00${m ? `${m[1]}:${m[2] ?? "00"}` : "Z"}`).toISOString();
+  return m ? `${m[1]}:${m[2] ?? "00"}` : "Z";
 }
+/** A home day (YYYY-MM-DD) at a home time of day ("09:00"), as an ISO time. */
+export const homeAt = (day: string, time = "00:00") => new Date(`${day}T${time}:00${homeOffset(`${day}T12:00:00Z`)}`).toISOString();
+/** The home clock at a moment: its hour (0-23) and minute. */
+export function homeClock(t: string | number = Date.now()) {
+  const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: HOME.timeZone }).formatToParts(new Date(t));
+  return { hour: Number(parts.find((p) => p.type === "hour")?.value ?? 0), minute: Number(parts.find((p) => p.type === "minute")?.value ?? 0) };
+}
+/** The moment a home day starts, as an ISO time (the day of `t`). */
+export const dayStart = (t: string | number) => homeAt(kwDay(t));
 
 /** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
 export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
@@ -50,15 +59,11 @@ export const kwDays = (to: string | number, from: string | number) => Math.round
 /** The Kuwait day of a date that may not be known yet: "" when it isn't (an empty date field). */
 export const kwDayOf = (t?: string) => (t ? kwDay(t) : "");
 /** A day picked in a date field (YYYY-MM-DD), as the moment it starts in Kuwait: dates on Sila are Kuwait's. */
-export const kwStart = (day: string) => new Date(`${day}T00:00:00+03:00`).toISOString();
+export const kwStart = (day: string) => homeAt(day);
 
 // a figure that can't be worked out (an amount in a currency without a rate) shows as a dash, never as NaN
 export function fmtNum(n: number, lang: Lang) {
   return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang)).format(n) : "—";
-}
-
-export function fmtKwd(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", maximumFractionDigits: 0 }).format(n) : "—";
 }
 
 /** Kuwaiti dinars to the fils, as agents and customs quote them. */

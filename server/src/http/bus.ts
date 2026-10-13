@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import type { Viewer } from "../core/projection";
+import { CUSTOMS } from "@core/gov";
 
 // Who hears that something changed (server-sent events). In-process for one instance; with more than one, the same
 // interface sits on Postgres LISTEN/NOTIFY (docs/architecture/ARCHITECTURE.md §12).
@@ -98,5 +99,5 @@ function hears(v: Viewer, e: Change) {
   if (v.kind === "link") return e.shipments.includes(v.shipment);
   if (v.ws === "admin" || e.orgs.includes("*") || e.orgs.includes(v.org)) return true;
   // customs and the agencies see shared files: a shared file's change names customs
-  return (v.ws === "customs" || v.ws === "agency") && e.orgs.includes("kgac");
+  return (v.ws === "customs" || v.ws === "agency") && e.orgs.includes(CUSTOMS);
 }

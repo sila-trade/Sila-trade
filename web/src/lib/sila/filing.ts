@@ -1,11 +1,11 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
-import { COUNTRY, DOC, MODE, packagesIn, PAYMENTS, POSTS } from "./catalog";
+import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
 import type { Doc, Line, Org, Shipment, State } from "./types";
-import { dutyEstimate, hasRate, lineOf, toKwd } from "./tariff";
+import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
@@ -41,7 +41,7 @@ export function sheetDuty(st: State, s: Shipment) {
 export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
-  const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
+  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
   const n = (x: number) => fmtNum(x, lang);
   const country = (c?: string) => (c ? L(COUNTRY[c] ?? { en: c, ar: c }) : "—");
@@ -49,7 +49,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const v = customsValue(st, s);
   const est = sheetDuty(st, s);
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
-  const rate = cur && cur !== "KWD" && hasRate(cur) ? toKwd(1, cur) : undefined;
+  const rate = cur && cur !== "KWD" && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
     : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
@@ -108,8 +108,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
       { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
-      ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(PAYMENTS.find((p) => p.k === s.payment)!.name) }] : []),
-      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} KWD (Central Bank of Kuwait)`, ` · 1 ${cur} = ${rate.toFixed(4)} د.ك (بنك الكويت المركزي)`) : ""}` : "—", from: inv },
+      ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
+      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} KWD${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} د.ك${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== "KWD" ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
       { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },

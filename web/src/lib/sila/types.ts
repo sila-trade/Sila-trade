@@ -6,9 +6,12 @@ import type { MailKind } from "./mail";
 
 export type Ws = "trade" | "broker" | "customs" | "agency" | "admin";
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
-export type Profile = "importer" | "exporter" | "forwarder";
-export type Mode = "sea" | "air" | "land";
-export type Milestone = "before_shipping" | "before_arrival" | "before_declaration" | "before_release";
+export const PROFILES = ["importer", "exporter", "forwarder"] as const;
+export type Profile = (typeof PROFILES)[number];
+export const MODES = ["sea", "air", "land"] as const;
+export type Mode = (typeof MODES)[number];
+export const MILESTONES = ["before_shipping", "before_arrival", "before_declaration", "before_release"] as const;
+export type Milestone = (typeof MILESTONES)[number];
 export type Verify = "verified" | "pending" | "unverified";
 
 export type Org = {
@@ -185,10 +188,19 @@ export const DOC_TYPES = [
 export type DocType = (typeof DOC_TYPES)[number];
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
-export type Goods = "general" | "food" | "meat" | "agri" | "medical" | "regulated" | "radio" | "chemicals";
-export type Layer = "baseline" | "mode" | "origin" | "goods" | "terms" | "payment";
+export const GOODS_KINDS = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"] as const;
+export type Goods = (typeof GOODS_KINDS)[number];
+export const LAYERS = ["baseline", "mode", "origin", "goods", "terms", "payment"] as const;
+export type Layer = (typeof LAYERS)[number];
 /** How the importer pays the supplier: decides where the original documents go. */
-export type Payment = "advance" | "open" | "cad" | "lc";
+export const PAYMENT_KINDS = ["advance", "open", "cad", "lc"] as const;
+export type Payment = (typeof PAYMENT_KINDS)[number];
+/** Who owes a rule's document: a party by its role; "freight" is the forwarder that bills the freight, else the importer. */
+export const RULE_OWNERS = [...PROFILES, "broker", "agent", "freight"] as const;
+export type RuleOwner = (typeof RULE_OWNERS)[number];
+/** Where the goods come from, as Kuwait's rules group origins. */
+export const ORIGIN_GROUPS = ["gcc", "non_gcc", "arab", "other"] as const;
+export type OriginGroup = (typeof ORIGIN_GROUPS)[number];
 
 export type Line = {
   desc: Bi;
@@ -722,14 +734,14 @@ export type Rule = {
   type: DocType;
   label?: Bi; // when the document has a more specific name under this rule (a GCC certificate of origin)
   /** "freight": the forwarder that bills the freight, else the importer that paid it */
-  owner: Profile | "broker" | "agent" | "freight";
+  owner: RuleOwner;
   due: Milestone;
   /**
    * When the rule applies. The goods conditions read Kuwait's tariff once every goods line is a line of it: `agencies`
    * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
    * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc" | "arab" | "other"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[] };
+  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[] };
   source: Bi;
   note: Bi;
   /**

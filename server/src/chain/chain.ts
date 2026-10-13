@@ -9,6 +9,7 @@ import type { Q } from "../db/q";
 import { Slice } from "../core/slice";
 import { anchoringFrom, clients, LOCK, type Anchoring } from "../ledger/anchor";
 import { DELIVERIES_TYPES, ISSUE_TYPES, MOVE_TYPES, SILA_DOCUMENTS_ABI, SILA_TITLES_ABI } from "./abi";
+import { OPERATOR } from "@core/gov";
 
 // Every delivery of a document, and every move of an eBL's title, on the public chain (docs/adr/0022), the way CargoX
 // records its own: one token per document per recipient (SilaDocuments), one per eBL moved only by its holder
@@ -153,7 +154,7 @@ async function queue(pool: Pool, ch: Records): Promise<number> {
       for (const id of s.docs.filter((x) => st.docs[x]?.ebl)) {
         for (const m of titleMoves(st, s, id)) {
           const r = await client.query("insert into chain_acts (id, kind, shipment, ref, from_org, by_person, payload) values ($1, 'title', $2, $3, $4, $5, $6) on conflict do nothing",
-            [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : "sila", m.kind === "arrive" ? null : m.person ?? null,
+            [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : OPERATOR, m.kind === "arrive" ? null : m.person ?? null,
               { move: m, ...(m.kind !== "move" || m.amended ? { digest: chainDigest(st.docs[id].fingerprint) } : {}) }]);
           n += r.rowCount ?? 0;
         }

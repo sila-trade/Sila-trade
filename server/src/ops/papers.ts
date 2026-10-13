@@ -1,12 +1,12 @@
 import type { Pool } from "pg";
-import { execute, type Caller } from "../core/execute";
+import { execute, systemCaller } from "../core/execute";
 import { DECLARED } from "../core/rows";
 
 // A company's papers are its account's: an importer and a brokerage give them when they register, and a shipment
 // never carries them (catalog: papersFor). Files opened while the papers were a shipment's documents lose them on
 // start, while they are still being prepared.
 
-const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+const SYSTEM = systemCaller();
 
 /** Files still being prepared that list company papers as shipment documents: they come off (papersToAccounts). */
 export async function movePapersToAccounts(pool: Pool): Promise<number> {

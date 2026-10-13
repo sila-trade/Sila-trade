@@ -1,6 +1,7 @@
 import { authority } from "./law";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
+import { CARRIAGE_TYPES } from "./catalog";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -16,9 +17,11 @@ import { valuationUses } from "./value";
 
 /** Customs, as a party on a file: the post the file arrives at. */
 export const CUSTOMS = "kgac";
+/** Sila itself, the operator: its staff's company, and the one the server acts as for what runs by the clock. */
+export const OPERATOR = "sila";
 
 /** The documents of carriage (each mode's). */
-export const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM"];
+export const CARRIAGE: DocType[] = [...CARRIAGE_TYPES, "TELEX"];
 
 /** The Kuwaiti approvals and releases customs checks before it releases the goods. */
 const APPROVALS: DocType[] = ["COC", "FOOD", "MOH", "PAAF", "TYPE", "CHEM", "AGENCY", "DUALUSE", "DGD"];

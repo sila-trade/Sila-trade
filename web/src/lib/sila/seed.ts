@@ -611,5 +611,4 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   return s;
 }
 
-export const DEMO_IDS = { hero: "SF-26-0412" };
 export { addDays };

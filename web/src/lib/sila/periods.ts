@@ -38,6 +38,12 @@ export const PERIODS = {
   kybDays: 14,
   /** a customs post's heads-up before arrival, unless the post sets its own */
   postNoticeDays: 3,
+  /** a company paper expiring within this many days is shown as expiring, so it is renewed in time */
+  paperExpiryWarnDays: 60,
+  /** documents due within this many days are listed as due soon on a desk */
+  dueSoonDays: 14,
+  /** the hour of the home day from which the day's round runs: briefs, reminders, the day's e-mail */
+  dailyRoundHour: 7,
 };
 
 /** A period in words: whole years as months ("12 months"), any other as days. */

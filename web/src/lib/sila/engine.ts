@@ -1,12 +1,12 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf } from "./catalog";
+import { COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
-import { BODY_BY_KGAC, type Cite, cite, citeText } from "./law";
+import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber } from "./law";
 import { eblReady } from "./kyb";
 import { bankConfirmed } from "./banks";
 import { PERIODS } from "./periods";
@@ -280,7 +280,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
   if (it.type === "DO" && s.bankHold && !s.bankHold.released) return false;
   // the freight invoice follows the booking: once the transport document is issued
-  if (it.type === "FREIGHT" && s.checklist?.some((i) => [...TRANSPORT, "EBL", "SWB"].includes(i.type) && isOpen(i))) return false;
+  if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
   if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);
@@ -309,7 +309,7 @@ export function stage(s: Shipment): Stage {
 
 // ------------------------------------------------------------------ checks (07 §5.3)
 
-const TRANSPORT: DocType[] = ["BL", "AWB", "CMR"];
+const TRANSPORT = TRANSPORT_ITEMS;
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 /**
@@ -1173,13 +1173,11 @@ export function standInLines(id: string, goods: Bi, origin: string, codes: strin
 
 /** The type of goods the agencies in Kuwait's tariff point to, for a file whose codes are known. */
 export function goodsOf(kw: KwLine[]): Goods {
-  const needs = (ids: number[]) => kw.some((l) => l.agencies.some((a) => ids.includes(a)));
-  if (needs([2])) return kw.some((l) => /^(02|160[12])/.test(l.code)) ? "meat" : "food";
-  if (needs([1, 24, 26])) return "agri";
-  if (needs([4, 29, 37, 38])) return "medical";
-  if (needs([28])) return "radio";
-  if (needs([14, 30, 32, 81, 88])) return "chemicals";
-  if (needs([5, 51, 52]) || kw.some((l) => l.decree !== undefined)) return "regulated";
+  // the kinds the lines' approving bodies mark them as (law.ts), the most demanding first
+  const kinds = new Set(kw.flatMap((l) => l.agencies.map(goodsOfNumber)));
+  if (kinds.has("food")) return kw.some((l) => onList(MEAT_HS, l.code)) ? "meat" : "food";
+  for (const g of ["agri", "medical", "radio", "chemicals"] as const) if (kinds.has(g)) return g;
+  if (kinds.has("regulated") || kw.some((l) => l.decree !== undefined)) return "regulated";
   return "general";
 }
 /** The customs administration that takes export declarations, by exporting country. */

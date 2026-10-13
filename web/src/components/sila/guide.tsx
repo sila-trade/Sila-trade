@@ -7,6 +7,7 @@ import { creditPending } from "@/lib/sila/bank";
 import { askedAgain } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
+import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
@@ -35,12 +36,12 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction" && (!s.broker || usersOf(me.st, s, i.type).includes(s.broker)));
   const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   // who asked for a document again: customs or an agency, named in full
-  const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? "kgac"]; return o ? govName(o) : undefined; };
+  const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
   const status = (st: Step): string | null => {
     if (st.key !== "declaration") return null;
     if (d.state === "draft") return tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص");
-    if (d.state === "approved") return tx("Approved by the licensed broker; filed next in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص، ويُقدَّم بعدها في مايكروكلير من ورقة البيان");
-    if (isDeclared(s)) return tx(`Filed in MicroClear · temporary declaration ${d.tempNo ?? ""}`, `قُدّم في مايكروكلير · البيان المؤقت ${d.tempNo ?? ""}`);
+    // approved or filed: the next-step card says where it stands, and the step folds to its date
+    if (d.state === "approved" || isDeclared(s)) return null;
     if (st.state === "now" && isBroker && held.length) return tx(`Starts once ${importer} sends you the documents.`, `يبدأ بعد أن يرسل إليك ${importer} المستندات.`);
     return null;
   };

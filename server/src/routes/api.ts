@@ -26,6 +26,8 @@ import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
+import { systemCaller } from "../core/execute";
+import { OPERATOR } from "@core/gov";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -363,15 +365,15 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!mine) throw new HttpError(404, "not_found");
     let sha = mine.pdf?.sha256;
     if (!sha) sha = await building(`set:${id}`, async () => {
-      const all = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: [at.shipment] });
+      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
       await joinable(set.docs);
       const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
-      await storeBlob(pool, h, buf, "application/pdf", "sila");
+      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
-      const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
+      const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
       return out.result as string;
     });
@@ -397,8 +399,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
-      await storeBlob(pool, h, buf, "application/pdf", "sila");
-      const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
+      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
+      const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
       return out.result as string;
     });

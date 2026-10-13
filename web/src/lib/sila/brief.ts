@@ -5,6 +5,7 @@ import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
 import { HOME } from "./home";
+import { kwDay } from "../format";
 
 // The integrity brief for the head of a post (07 §8.2): what the files shared with the post show, counted from the
 // files themselves. The head's page counts the post's current files; each month Sila keeps the month's brief, counted
@@ -97,8 +98,8 @@ export const sharedAt = (st: State, posts: string | string[]) => {
   return st.shipments.filter((s) => atCustoms(s) && set.has(s.post));
 };
 
-/** The month a moment falls in, in Kuwait (UTC+3 all year), as YYYY-MM. */
-export const monthOf = (at: string | number) => new Date(new Date(at).getTime() + 3 * 3_600_000).toISOString().slice(0, 7);
+/** The month a moment falls in, at home, as YYYY-MM. */
+export const monthOf = (at: string | number) => kwDay(at).slice(0, 7);
 /** The month before the one given. */
 export const monthBefore = (month: string) => {
   const [y, m] = month.split("-").map(Number);

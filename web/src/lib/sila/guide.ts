@@ -46,7 +46,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
       b("The goods and their country of origin", "البضاعة وبلد منشئها"),
       b("The issuing chamber's stamp and signature", "ختم الغرفة المصدِرة وتوقيعها"),
     ],
-    who: b("A chamber of commerce in the exporting country issues it. Outside the GCC, the Kuwaiti embassy there legalises it too.", "تصدرها غرفة تجارة في بلد التصدير، ومن خارج دول الخليج تصدّقها السفارة الكويتية هناك أيضاً."),
+    who: b("A chamber of commerce in the exporting country issues it. Outside the GCC, Kuwait's embassy there legalises it too where it requires it.", "تصدرها غرفة تجارة في بلد التصدير، ومن خارج دول الخليج تصدّقها سفارة الكويت هناك أيضاً حيث تطلب ذلك."),
     when: b("Before the goods ship; it must be in before the declaration.", "قبل الشحن، ويجب أن تكون متاحة قبل البيان."),
   },
   BL: {

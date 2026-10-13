@@ -5,7 +5,7 @@ import { DD_KINDS, domainOf, FREE_MAIL } from "@core/diligence";
 import type { DdCheck, DdItem, Doc, DocType, Org } from "@core/types";
 import { DOC } from "@core/catalog";
 import type { Config } from "../config";
-import { execute, type Caller } from "../core/execute";
+import { execute, systemCaller } from "../core/execute";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { lookUpLei, type LeiRecord } from "../registries/gleif";
@@ -17,6 +17,7 @@ import { arN } from "../../../web/src/lib/i18n";
 import { fold, score, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
 import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
+import { OPERATOR } from "@core/gov";
 
 // Due diligence on every party, by one method (docs/adr/0021). The moment a party comes into play (a company registers,
 // an importer names a supplier, a forwarder, a line or agent, a bank) or changes what it gave, and every
@@ -28,7 +29,7 @@ import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwaw
 // make the checks they can by themselves; the risk follows from fixed rules (web/src/lib/sila/diligence.ts). Sanctions
 // screening of the party and its people runs beside it (screening.ts).
 
-const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+const SYSTEM = systemCaller();
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 const b = (en: string, ar: string) => ({ en, ar });
 
@@ -287,7 +288,7 @@ async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c:
   const r: Diligenced = { checks, ...(extract ? { extract } : {}), ...(letter ? { letter } : {}), ...(vat ? { vat } : {}) };
   const key = `dd:${p.org.id}:${createHash("sha256").update(JSON.stringify([checks.map(({ at: _, ...c }) => c), extract ?? null, letter ?? null, vat ?? null])).digest("hex").slice(0, 16)}`;
   const out = await execute(pool, SYSTEM, "diligenced", [p.org.id, r], key);
-  if (out.changed) publish?.({ orgs: [...out.orgs, "sila"], shipments: out.shipments });
+  if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
   const bad = checks.filter((c) => c.state === "failed").map((c) => c.key);
   await pool.query(`insert into diligence_runs (org, input, at, failed) values ($1, $2, now(), $3)
     on conflict (org) do update set input = $2, at = now(), failed = $3`, [p.org.id, inputOf(p), bad.length ? bad.join(",") : null]);

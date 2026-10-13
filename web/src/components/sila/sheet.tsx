@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, homeAt } from "@/lib/format";
 import { originGroup } from "@/lib/sila/catalog";
-import { availableFrom, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { passOn, trackApproval } from "@/lib/sila/store";
 import { canPassOn } from "@/lib/sila/policy";
@@ -14,7 +14,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
 import { ItemBadge, laterText, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
-import { sidesFor } from "@/lib/sila/agency";
+import { APPROVED_BODIES, sidesFor } from "@/lib/sila/agency";
 import { appointStage } from "./appoint";
 
 type StepState = "done" | "now" | "next" | "problem";
@@ -59,19 +59,23 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
   const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: tx(youEn, youAr), they: tx(theyEn, theyAr) });
+  const against = deliveredAgainst(s, me.st);
+  const bodies = { en: `${APPROVED_BODIES.slice(0, -1).join(", ")} or ${APPROVED_BODIES.at(-1)}`, ar: `${APPROVED_BODIES.slice(0, -1).join(" أو ")} أو ${APPROVED_BODIES.at(-1)}` };
   const GETS: Partial<Record<string, { you: string; they: string }>> = {
     INV: v("issue and sign it", "أصدرها ووقّعها", "issues and signs it", "يصدرها ويوقّعها"),
     PL: v("issue and stamp it", "أصدرها واختمها", "issues and stamps it", "يصدرها ويختمها"),
     COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصل على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
       : group === "arab" ? v("get the Arab certificate from the chamber", "احصل على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
-        : v("get it from the chamber, legalised by the Kuwaiti embassy", "احصل عليها من الغرفة مصدّقة من السفارة الكويتية", "gets it from the chamber, legalised by the Kuwaiti embassy", "يحصل عليها من الغرفة مصدّقة من السفارة الكويتية"),
+        : v("get it from the chamber, legalised by Kuwait's embassy where it requires it", "احصل عليها من الغرفة مصدّقة من سفارة الكويت حيث تطلب ذلك", "gets it from the chamber, legalised by Kuwait's embassy where it requires it", "يحصل عليها من الغرفة مصدّقة من سفارة الكويت حيث تطلب ذلك"),
     BL: v("get it from the shipping line once the goods are loaded", "احصل عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
     EBL: v("pass the eBL on in Sila", "انقل البوليصة الإلكترونية في صلة", "passes the eBL on in Sila", "ينقل البوليصة الإلكترونية في صلة"),
     AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
     CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
-    DO: v("issue it once the bill of lading is surrendered and the charges are paid", "أصدره بعد تسليم البوليصة ودفع الرسوم", "issues it once the bill of lading is surrendered and the charges are paid", "يصدره بعد تسليم البوليصة ودفع الرسوم"),
+    // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
+    // origin office's telex release, the air waybill's consignee, or the bank's release
+    DO: v(`issue it against ${against.en}, once the charges are paid`, `أصدره مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`),
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
-    KTIR: v("book the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "احجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)", "books the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "يحجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)"),
+    KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
     LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلب من بنكك إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
@@ -80,7 +84,10 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // who uses it next, and for what
   const brokerIsMe = s.broker === me.org.id;
   const uses: Partial<Record<string, string>> = {
-    BL: brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
+    // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
+    // the origin office's word
+    BL: s.billKind === "swb" || s.originals?.how === "telex" ? tx(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
+      : brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
     DO: brokerIsMe ? tx("You declare with it in MicroClear; the goods are collected from the port with it", "تقدّم البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه") : tx(`${brokerName} declares with it in MicroClear; the goods are collected from the port with it`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، وتُستلم البضاعة من الميناء بموجبه`),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
@@ -136,8 +143,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const appliedNow = applied && (mine
     ? tx(`Applied on ${day(applied.appliedAt)}${applied.ref ? `, reference ${applied.ref}` : ""}. Submit the certificate once it's approved${by.en}.`, `قُدّم في ${day(applied.appliedAt)}${applied.ref ? `، المرجع ${applied.ref}` : ""}. قدّم الشهادة بعد الموافقة${by.ar}.`)
     : tx(`${ownerName} applied on ${day(applied.appliedAt)}. Waiting for the agency's decision. Nothing for you to do.`, `تقدّمت ${ownerName} في ${day(applied.appliedAt)}، وبانتظار قرار الجهة. لا شيء مطلوب منك.`));
+  // closed: the badge says it's checked; the line says only when it came (or what's left to confirm)
   const nowText = appoint ? appointNow : applied ? appliedNow : !open
-    ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
+    ? (it.state === "in_review" ? tx(`Sent${doc ? ` ${day(doc.at)}` : ""}; a field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at)}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? tx(`Sent ${day(doc.at)}.`, `أُرسل ${day(doc.at)}.`) : "")
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
         : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتك، ${after}: ${how.you} ثم قدّم المستند${by.ar}.`)
@@ -228,7 +236,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
           {mine && !p.inspectionOn && !sidesFor(me.st, s, it).some((x) => x.side.booked) && (
             <div className="flex flex-wrap items-end gap-2">
               <div><label className={label}>{tx("Inspection or sample on, if booked", "موعد المعاينة أو العينة، إن حُدد")}</label><input type="date" value={on} onChange={(e) => setOn(e.target.value)} aria-label={tx("Inspection or sample date", "موعد المعاينة أو العينة")} className={field} /></div>
-              <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: new Date(`${on}T09:00:00+03:00`).toISOString() })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
+              <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: homeAt(on, "09:00") })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
             </div>
           )}
           <p>{mine ? tx("When it's approved, submit the certificate.", "عند الموافقة قدّم الشهادة.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>
@@ -244,9 +252,4 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
       ) : <><AgencyNote s={s} st={me.st} it={it} /><p className="mt-1 text-muted">{tx(`Not applied for yet. ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} applies to ${agency}.`, `لم يُقدَّم بعد. تتقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} إلى ${agency}.`)}</p></>}
     </div>
   );
-}
-
-/** A document name as a button that opens its sheet. */
-export function SheetLink({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
-  return <button onClick={onClick} className={cx("text-start underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg", className)}>{label}</button>;
 }

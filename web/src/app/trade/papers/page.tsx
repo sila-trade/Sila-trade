@@ -15,6 +15,7 @@ import { PAPER_BASIS } from "@/lib/sila/parties";
 import { Cites } from "@/components/sila/law";
 import type { DocType } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
+import { PERIODS } from "@/lib/sila/periods";
 
 /**
  * The company's papers: given when it registered, kept on its account, used by every shipment, its broker and
@@ -51,7 +52,7 @@ export default function Papers() {
             <ul className="divide-y divide-line">
               {papers.map((p) => {
                 const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
-                const tone = left < 0 ? "bad" : left < 60 * DAY ? "warn" : "ok";
+                const tone = left < 0 ? "bad" : left < PERIODS.paperExpiryWarnDays * DAY ? "warn" : "ok";
                 return (
                   <li key={p.doc} className="flex flex-wrap items-center gap-4 px-5 py-4">
                     <div className="min-w-0 flex-1 basis-56">
@@ -60,7 +61,7 @@ export default function Papers() {
                       {fileless(p) && <div className="mt-0.5 text-[12px] text-warn">{tx("Upload the paper itself so Sila can verify it.", "ارفع الورقة نفسها لتتحقق منها صلة.")}</div>}
                     </div>
                     {!fileless(p) && <Badge tone={tone}>{p.validUntil ? (left < 0 ? tx("Expired", "منتهية") : `${tx("Valid until", "سارية حتى")} ${fmtDate(p.validUntil, lang)}`) : tx("No expiry", "دون انتهاء")}</Badge>}
-                    {p.validUntil && left < 60 * DAY && <span className="text-[12px] text-warn">{rel(p.validUntil, lang)}</span>}
+                    {p.validUntil && left < PERIODS.paperExpiryWarnDays * DAY && <span className="text-[12px] text-warn">{rel(p.validUntil, lang)}</span>}
                     <div className="flex gap-2">
                       {!fileless(p) && <button onClick={() => setView(p.doc)} aria-label={tx("View", "عرض")} title={tx("View", "عرض")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
                       {fileless(p)

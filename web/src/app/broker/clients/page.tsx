@@ -18,6 +18,7 @@ import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { arDocs, arFiles, arOpenFiles } from "@/lib/i18n";
+import { PERIODS } from "@/lib/sila/periods";
 
 /**
  * A client's profile: who they are and what they signed, their files with what each still needs (worked from here),
@@ -126,7 +127,7 @@ function Profile() {
               <ul className="divide-y divide-line text-[12.5px]">
                 {papers.map((p) => {
                   const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
-                  return <li key={p.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(DOC[p.type].short)}</span><span className={cx(left < 60 * DAY ? "font-medium text-warn" : "text-muted")}>{p.validUntil ? fmtDate(p.validUntil, lang) : tx("no expiry", "دون انتهاء")}</span></li>;
+                  return <li key={p.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(DOC[p.type].short)}</span><span className={cx(left < PERIODS.paperExpiryWarnDays * DAY ? "font-medium text-warn" : "text-muted")}>{p.validUntil ? fmtDate(p.validUntil, lang) : tx("no expiry", "دون انتهاء")}</span></li>;
                 })}
               </ul>
             )}

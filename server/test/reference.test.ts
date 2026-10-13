@@ -94,6 +94,8 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect(st.benchmarks?.["940542-CN"]).toMatchObject({ usdKg: 6.25 });
     const on = st.shipments.flatMap((x) => x.lines.map((l) => ({ s: x, l }))).find(({ l }) => l.hs.startsWith("940542") && l.origin === "CN");
     expect(on).toBeTruthy();
+    // compared in dinars, at the Central Bank's rate (no rate, no comparison)
+    setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
     expect(valuationOf(on!.l, on!.s, st.benchmarks)).toMatchObject({ per: { en: "a kilo" }, years: expect.stringMatching(/^20\d\d/) });
     expect(Object.keys(await benchmarksFor(pool, ["940542-CN", "999999-CN"]))).toEqual(["940542-CN"]);
   });

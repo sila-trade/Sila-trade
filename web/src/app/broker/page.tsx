@@ -14,6 +14,7 @@ import { inviteClient } from "@/lib/sila/store";
 import { requestsOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
 import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
+import { PERIODS } from "@/lib/sila/periods";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -36,7 +37,7 @@ export default function Desk() {
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
-  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < 14 * DAY)).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < PERIODS.dueSoonDays * DAY)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],

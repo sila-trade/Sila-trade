@@ -11,6 +11,7 @@ import { diff, write } from "./persist";
 import { appendEvents } from "../ledger/events";
 import { emptyState } from "./rows";
 import { Slice } from "./slice";
+import { OPERATOR } from "@core/gov";
 
 // What a fresh database starts with. `base`: Sila itself, customs and the agencies, the posts and the document rules:
 // what staging and production start from. `demo`: the demo's whole scenario (companies, files, documents), for
@@ -45,7 +46,7 @@ export async function loadScenario(pool: Pool, scenario: Scenario, opts: { passw
     const changes = diff(emptyState(), st, slice);
     await write(q, changes, slice, st);
     // what a scenario loads is the start of every history it holds
-    await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: "sila", person: "", via: "system" }, changes });
+    await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: OPERATOR, person: "", via: "system" }, changes });
     if (opts.password && scenario === "demo") {
       if (process.env.NODE_ENV === "production") throw new Error("fixture accounts are refused in production");
       if (!opts.config) throw new Error("fixture accounts sign in through Keycloak: pass the server's config");

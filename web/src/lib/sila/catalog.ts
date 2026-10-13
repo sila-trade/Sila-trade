@@ -54,7 +54,7 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
-  declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
+  declared: { label: b("Declared", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready"];
@@ -182,6 +182,17 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];
 
+/** A documentary collection by its terms (URC 522): the documents against payment, or against acceptance of a draft. */
+export const COLLECTIONS: Record<"dp" | "da", { name: Bi; hint: Bi }> = {
+  dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
+  da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبل لدى بنكك كمبيالة تُدفع لاحقاً فيسلّمك مستندات الشحن.") },
+};
+/** How a file is paid, named as its terms are: a collection by its own (against payment unless the file says acceptance). */
+export const paymentOf = (s: { payment?: Payment; collection?: "dp" | "da" }) => {
+  const p = PAYMENTS.find((x) => x.k === s.payment);
+  return p && s.payment === "cad" ? { ...p, ...COLLECTIONS[s.collection ?? "dp"] } : p;
+};
+
 /**
  * By sea, how the transport document is issued, as the buyer and seller agreed in their contract (a credit names the one
  * it takes): the importer records it on the file, and only an eBL needs the parties it passes through on Sila.
@@ -207,14 +218,6 @@ export const GOODS: Record<Goods, { name: Bi; examples?: Bi; hs: string[]; agenc
   chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Environment Public Authority", "الهيئة العامة للبيئة"), line: "382499800000" },
 };
 export const GOODS_ORDER: Goods[] = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"];
-
-/** Suggest a goods type from HS codes (longest matching prefix wins). */
-export function goodsFor(hsCodes: string[]): Goods {
-  let best: Goods = "general";
-  let len = 0;
-  for (const g of GOODS_ORDER) for (const p of GOODS[g].hs) for (const hs of hsCodes) if (hs.startsWith(p) && p.length > len) { best = g; len = p.length; }
-  return best;
-}
 
 /** The fields Sila may read with low confidence, in each language. */
 export const READ_FIELD: Record<string, Bi> = { "country of origin": b("country of origin", "بلد المنشأ"), "legalisation stamp": b("legalisation stamp", "ختم التصديق") };
@@ -358,6 +361,11 @@ export const DOC_GROUPS = {
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;
+/** Every document of carriage: the bills of lading and waybills by sea, air and road, and the rail note (UCP 600, Art. 19–25). */
+export const CARRIAGE_TYPES: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "AWB", "HAWB", "CMR", "CIM"];
+/** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air
+ * waybill, the road consignment note. */
+export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR"];
 /**
  * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
  * it; the supplier's own papers (the invoice, the packing list) are amended.

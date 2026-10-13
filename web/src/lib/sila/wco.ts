@@ -1,4 +1,4 @@
-import { DOC, originGroup, POSTS } from "./catalog";
+import { DOC, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
@@ -23,7 +23,7 @@ const OFFICE: Record<string, string> = { shuwaikh: "KWSWK", shuaiba: "KWSAA", ai
 
 export function wcoDataset(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
-  const tr = (["BL", "EBL", "AWB", "CMR"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
+  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   const lines = inv?.lines ?? linesOf(s);
   const party = (id?: string) => {
     const o = id ? st.orgs[id] : undefined;

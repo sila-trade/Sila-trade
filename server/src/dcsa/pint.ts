@@ -4,7 +4,7 @@ import type { Doc, Org, Shipment, State } from "@core/types";
 import { isLocode } from "@core/places";
 import { open as unseal } from "../auth/crypto";
 import type { Config } from "../config";
-import { execute, type Caller } from "../core/execute";
+import { execute, systemCaller } from "../core/execute";
 import { Slice } from "../core/slice";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
@@ -34,7 +34,7 @@ export type Finished = { lastEnvelopeTransferChainEntrySignedContentChecksum: st
 /** An answer to a partner: a signed response, a JSON body, or an error in DCSA's ErrorResponse form. */
 export type Reply = { status: number; signed?: string; json?: unknown; error?: string };
 
-export const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+export const SYSTEM = systemCaller();
 /** The status each signed response code goes with (the code decides; the status only follows it). */
 const STATUS: Record<Code, number> = { RECE: 200, DUPE: 200, BSIG: 422, BENV: 422, INCD: 409, MDOC: 409, DISE: 409 };
 /** Transactions Sila takes in a chain: possession comes to Sila by ISSUE, TRANSFER, or a carrier refusing a surrender

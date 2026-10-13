@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
-import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn } from "@/lib/sila/bank";
+import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -16,6 +16,7 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
+import { verifyHost } from "../qr";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useTx } from "./bits";
@@ -97,7 +98,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule, a check against the credit's terms and a reference the bank can verify.", "اختر المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها وفحص مقابل شروط الاعتماد ومرجع يتحقق منه البنك.")
+          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")
             : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
         </div>
         <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
@@ -182,7 +183,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const maker = st.orgs[set.org];
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });
-  const transport = docs.find((d) => ["BL", "EBL", "HBL", "SWB"].includes(d.type));
+  const transport = setTransport(docs);
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -285,12 +286,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {tx(`Each document is signed in Sila by the company that sent it. Verify this set at sila.kw/verify with ${set.id}, or any document by its number or its PDF. `, `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على sila.kw/verify بالمرجع ${set.id}، أو من أي مستند برقمه أو بملف PDF. `)}
-            {lc ? tx("Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation. ", "يقارن فحص صلة المستندات بشروط الاعتماد المسجلة في الملف، ويفحص البنك المستندات المقدّمة. ")
-              : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاسترشاد. ")}
-            {transport?.ebl ? tx("The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة.")
-              : transport && s.billKind === "swb" ? tx("A sea waybill: the original issued is presented; the goods are delivered to the consignee it names without one.", "بوليصة بحرية غير قابلة للتداول: يُقدَّم الأصل الصادر، وتُسلَّم البضاعة إلى المرسل إليه المسمّى فيها دون أصل.")
-              : transport && s.originals?.how !== "telex" ? tx("The bill of lading here is a copy: present the originals on paper where the credit calls for them.", "البوليصة هنا نسخة: قدّم الأصول الورقية حيث يطلبها الاعتماد.") : ""}
+            {L(setFooter(s, transport, set.id, verifyHost()))}
           </p>
         </Page>
 

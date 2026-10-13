@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import type { RegSource, State } from "@core/types";
 import type { Config } from "../config";
-import { execute, type Caller } from "../core/execute";
+import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { SOURCES, type Source } from "./sources";
 import { HOME } from "@core/home";
+import { OPERATOR } from "@core/gov";
 
 // The regulation watcher (ADR 0016): every `everyHours` (a week unless set) it reads each government source Sila's
 // rules rest on, and compares the part of the page that carries its content with what it read last time. A change
@@ -15,7 +16,7 @@ import { HOME } from "@core/home";
 // the reviewer decides what it means for Sila's rules. The first read of a source is its baseline. A source that can't
 // be read keeps its last good text, with the error noted and shown, and is tried again sooner.
 
-const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+const SYSTEM = systemCaller();
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 /** lines kept on a change, each way; the count past them is kept too */
 const KEEP = 100;
@@ -141,7 +142,7 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
         ...(more ? { more } : {}), ...(s.kind === "file" ? { file: true as const } : {}),
       };
       const out = await execute(pool, SYSTEM, "regulationChanged", [found], `reg:${s.id}:${digest}`);
-      if (out.changed) publish?.({ orgs: [...out.orgs, "sila"], shipments: out.shipments });
+      if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
       await pool.query("update reg_sources set url = $2, sha256 = $3, text = $4, checked_at = now(), changed_at = now(), error = null, error_at = null where id = $1", [s.id, s.url, digest, text]);
       changed.push(s.id);
       log.info({ source: s.id, added: d.added.length, removed: d.removed.length }, "regulation source changed");

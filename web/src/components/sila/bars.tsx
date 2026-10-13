@@ -3,7 +3,7 @@
 // hairline grid, a hover/focus tooltip on every mark, and a table view for each.
 import type { Tone } from "@/lib/labels";
 import { useT } from "@/components/i18n-provider";
-import { Td, Th, cx } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { HOME } from "@/lib/sila/home";
 
 function niceMax(v: number) {
@@ -115,34 +115,6 @@ export function ShareRows({ rows, suffix = "%" }: { rows: ShareRow[]; suffix?: s
 }
 
 export type Column = { label: string; value: number; display?: string; tip?: React.ReactNode; accent?: boolean };
-/** Ordinal columns (a histogram over bands). Values sit on the caps. */
-export function Columns({ items, height = 150, footer }: { items: Column[]; height?: number; footer?: (i: number) => React.ReactNode }) {
-  const max = Math.max(...items.map((c) => c.value), 1);
-  return (
-    <div>
-      <div className="relative flex items-end gap-2 border-b border-line-strong" style={{ height }}>
-        {[0.5, 1].map((r) => <span key={r} className="absolute inset-x-0 h-px bg-line" style={{ bottom: `${r * 100}%` }} aria-hidden />)}
-        {items.map((c) => (
-          <div key={c.label} tabIndex={0} className="group relative flex h-full flex-1 flex-col items-center justify-end outline-none" aria-label={`${c.label}: ${c.display ?? c.value}`}>
-            <span className="mb-1 text-[12px] font-medium tabular-nums text-muted">{c.display ?? c.value}</span>
-            <div className={cx("relative w-full max-w-6 rounded-t-[4px] transition", c.accent ? "bg-navy-700" : "bg-sea-400/80 group-hover:bg-sea-600 group-focus-visible:bg-sea-600")}
-              style={{ height: `${c.value ? Math.max(2, (c.value / max) * (height - 24)) : 0}px` }}>
-              {c.tip && <Tip>{c.tip}</Tip>}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-2">
-        {items.map((c, i) => (
-          <div key={c.label} className="flex-1 text-center">
-            <div className="text-[12px] text-muted">{c.label}</div>
-            {footer?.(i)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const FILL: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", info: "bg-info", mark: "bg-mark", neutral: "bg-sea-300" };
 export type Part = { key: string; label: string; value: number; tone: Tone };
@@ -169,22 +141,6 @@ export function StackBar({ parts, format }: { parts: Part[]; format?: (n: number
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** The table view behind a chart. */
-export function MiniTable({ head, rows }: { head: string[]; rows: (React.ReactNode)[][] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[320px]">
-        <thead className="border-b border-line"><tr>{head.map((h, i) => <Th key={h} className={i ? "text-end" : undefined}>{h}</Th>)}</tr></thead>
-        <tbody className="divide-y divide-line">
-          {rows.map((r, i) => (
-            <tr key={i}>{r.map((c, j) => <Td key={j} className={cx("py-2.5 text-[13px]", j ? "text-end tabular-nums" : undefined)}>{c}</Td>)}</tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

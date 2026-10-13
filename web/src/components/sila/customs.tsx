@@ -6,19 +6,19 @@ import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, leavesFrom, originClaim, progress, stage, cmpDate } from "@/lib/sila/engine";
+import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
 import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
 import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
-import { ATTENTION_RANK, attentionOf, cifUplift, signalsOf } from "@/lib/sila/signals";
+import { attentionOf, cifUplift, signalsOf } from "@/lib/sila/signals";
 import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
-import { OrgLine, PartiesLine, rel, useNow, useTx } from "./bits";
+import { OrgLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { sharedAt } from "@/lib/sila/brief";
@@ -79,10 +79,6 @@ export const isOpenForCustoms = (s: Shipment) => {
   if (stage(s) === "cancelled" || s.declaration.state === "released") return false;
   return !isDeclared(s) || !s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString());
 };
-
-/** Files in the order an officer should look at them: most signals first, then the soonest arrival. */
-export const byAttention = (st: State, now: number) => (a: Shipment, c: Shipment) =>
-  ATTENTION_RANK(attentionOf(signalsOf(st, a, now))) - ATTENTION_RANK(attentionOf(signalsOf(st, c, now))) || cmpDate(a.eta, c.eta);
 
 /** How a file's signals read in a list: the level as a status, and the first signal. */
 export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: boolean }) {
@@ -151,31 +147,6 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
         {notes.map((n) => <span key={n}>{n}</span>)}
         {s.customs.reviewed && <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang, now)}{reviewer && <span className="text-faint"> · {L(reviewer.name)}</span>}</span>}
       </div>}
-    </Link>
-  );
-}
-
-/** A shared file in short, for overviews: what it is, from where to where and between whom, its signal, when it lands. */
-export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boolean }) {
-  const { L, lang } = useT();
-  return (
-    <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 @xl:flex-nowrap">
-        <div className="min-w-0 basis-full @xl:flex-1 @xl:basis-auto">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
-            <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
-          </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
-            <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(leavesFrom(s))}</span>
-            {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
-          </div>
-          <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
-          {(s.declaration.tempNo || s.declaration.finalNo) && <div className="mt-0.5 text-[12px] text-muted">{lang === "ar" ? "مايكروكلير" : "MicroClear"} <span className="ltr font-mono text-fg">{s.declaration.finalNo ?? s.declaration.tempNo}</span></div>}
-        </div>
-        <Attention s={s} st={st} brief />
-        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24">{s.eta ? <><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></> : <span className="text-muted">{lang === "ar" ? "الوصول غير معروف بعد" : "Arrival not known yet"}</span>}</span>
-      </div>
     </Link>
   );
 }

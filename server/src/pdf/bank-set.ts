@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { creditCurrency, creditOf } from "@core/bank";
+import { creditCurrency, creditOf, setFooter, setTransport } from "@core/bank";
 import { COUNTRY, DOC, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
@@ -19,7 +19,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   const short = (id?: string) => org(id)?.short.en ?? "-";
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const amount = k?.amount ?? inv?.total;
-  const transport = docs.find((d) => ["BL", "EBL", "HBL", "SWB"].includes(d.type));
+  const transport = setTransport(docs);
 
   w.text("Sila", { size: 11, font: f.b, color: MUTED });
   w.text(lc ? "Documents presented under a letter of credit" : "Documents for collection", { size: 17, font: f.b, gap: 2 });
@@ -57,12 +57,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   ], 8));
 
   w.rule(8);
-  w.text([
-    `Each document is signed in Sila by the company that sent it, and follows here as it was uploaded. Verify this set at ${publicUrl}/verify/ with ${set.id}, any document by its number or its file, or this PDF by its SHA-256.`,
-    lc ? "Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation." : "The bank presents the documents as listed; Sila's check is for reference.",
-    transport?.ebl ? "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila."
-      : transport && s.originals?.how !== "telex" ? "The bill of lading here is a copy: present the originals on paper where the credit calls for them." : "",
-  ].filter(Boolean).join(" "), { size: 7.5, color: MUTED });
+  w.text(setFooter(s, transport, set.id, `${publicUrl}/verify/`, true).en, { size: 7.5, color: MUTED });
   return w.pages();
 }
 

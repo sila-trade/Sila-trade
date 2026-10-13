@@ -1,7 +1,8 @@
-import type { State } from "@core/types";
+import type { Shipment, State } from "@core/types";
 import { Conflict, type Q } from "../db/q";
-import { COLLS, rowsOf, type Coll } from "./rows";
+import { COLLS, fileParties, rowsOf, type Coll } from "./rows";
 import type { Slice } from "./slice";
+import { CUSTOMS, OPERATOR } from "@core/gov";
 
 // Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
 // are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
@@ -70,8 +71,9 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
   switch (ch.table) {
     case "shipments": {
       shipments.add(ch.id);
-      for (const k of ["importer", "exporter", "forwarder", "agent", "broker", "line"]) add(r[k]);
-      if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add("kgac");
+      // the companies the file is shown to, the banks among them (one list with the index: rows.ts)
+      for (const o of fileParties(r as unknown as Shipment)) add(o);
+      if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add(CUSTOMS);
       for (const k of Object.keys((r.agencies as object) ?? {})) add(k);
       // whoever a release names (customs is the file's post, added above once shared)
       for (const x of (r.releases as { to?: string[] }[] | undefined) ?? []) for (const o of x.to ?? []) add(o);
@@ -83,9 +85,9 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
     case "orgs": add(r.id); break;
     case "people": add(r.org); break;
     case "mandates": add(r.importer); add(r.broker); break;
-    case "verifications": add(r.org); orgs.add("sila"); break;
-    case "reg_changes": orgs.add("sila"); break;
-    case "briefs": orgs.add("kgac"); orgs.add("sila"); break;
+    case "verifications": add(r.org); orgs.add(OPERATOR); break;
+    case "reg_changes": orgs.add(OPERATOR); break;
+    case "briefs": orgs.add(CUSTOMS); orgs.add(OPERATOR); break;
     case "measures": add(r.org); break;
     case "rules": case "posts": orgs.add("*"); break;
   }

@@ -8,6 +8,7 @@ import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
+import { TRANSPORT_ITEMS } from "./catalog";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -118,7 +119,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
   if (!s.eta) {
-    const tr = s.checklist.find((i) => ["BL", "EBL", "SWB", "AWB", "CMR"].includes(i.type));
+    const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
     const who = short(st, tr?.owner, { en: "its sender", ar: "مرسله" });
     const doc = tr ? { en: lower(tr.label.en), ar: tr.label.ar } : { en: "transport document", ar: "مستند النقل" };
     out.push(blocker("no_arrival", tr?.doc
@@ -164,11 +165,7 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   return out;
 }
 
-/** The steps as yes or no, for the screens that offer them: nothing refuses them (they may go past flags). */
-export const canSubmit = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => !refusals(submitBlockers(st, s, a, it)).length;
 export const canPrepare = (st: St, s: Shipment, a: Actor) => !refusals(prepareBlockers(st, s, a)).length;
-export const canApprove = (st: St, s: Shipment, a: Actor) => !refusals(approveBlockers(st, s, a)).length;
-export const canRecordFiling = (st: St, s: Shipment, a: Actor) => !refusals(fileBlockers(st, s, a, "000")).filter((x) => x.code !== "bad_number").length;
 export { flags, refusals };
 
 // ------------------------------------------------------------------ the agencies

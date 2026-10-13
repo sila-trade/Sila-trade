@@ -15,6 +15,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { lowerFirst } from "@/lib/i18n";
+import { PERIODS } from "@/lib/sila/periods";
 
 /**
  * A trading company's overview: what needs it now (one line per file, with the button), what's on the way by
@@ -56,7 +57,7 @@ export default function TradeHome() {
   const importer = me.org.profile === "importer";
   const files = liveFiles(me);
   // company papers about to expire also need the importer
-  const expiring = me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - now < 60 * DAY);
+  const expiring = me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - now < PERIODS.paperExpiryWarnDays * DAY);
   // a broker the importer invited has registered: its appointment shows under each file waiting for it, or on its own
   const lead = toAppointAlone(me).map((m) => <AppointRow key={m.id} me={me} broker={m.broker} />);
   const extra = expiring.map((p) => (

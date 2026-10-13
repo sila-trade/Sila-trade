@@ -293,25 +293,6 @@ export const LIBRARY: LibraryEntry[] = [
   E("OTHER", "general", "signed", b("Other document", "مستند آخر"), b("Document", "مستند"), b("Any other document the parties need on the file.", "أي مستند آخر يحتاجه الأطراف في الملف.")),
 ];
 
-export const FAMILY: Record<Family, { name: Bi; desc: Bi }> = {
-  transport: { name: b("Transport and title", "النقل والملكية"), desc: b("Bills of lading and waybills for every mode, title documents, and the carrier's and agent's paperwork.", "بوالص الشحن لكل وسائل النقل ومستندات الملكية وأوراق الناقل والوكيل.") },
-  commercial: { name: b("Commercial", "المستندات التجارية"), desc: b("What was sold, to whom, for how much.", "ما بيع ولمن وبكم.") },
-  origin: { name: b("Origin", "المنشأ"), desc: b("Where the goods come from, for duty and preferences.", "مصدر البضائع للرسوم والتفضيلات.") },
-  certificates: { name: b("Certificates, permits and approvals", "الشهادات والتصاريح والاعتمادات"), desc: b("Health, safety, standards and the approvals of Kuwait's agencies.", "الصحة والسلامة والمواصفات واعتمادات الجهات الكويتية.") },
-  finance: { name: b("Finance and insurance", "التمويل والتأمين"), desc: b("Letters of credit, payment instruments, insurance and claims.", "الاعتمادات وأدوات الدفع والتأمين والمطالبات.") },
-  company: { name: b("Company papers", "أوراق الشركة"), desc: b("Kept once, verified, attached to every file.", "تُحفظ مرة وتُوثَّق وتُرفق بكل ملف.") },
-  customs: { name: b("Customs and port", "الجمارك والميناء"), desc: b("The declaration, release and the records around them.", "البيان والإفراج والسجلات المرتبطة بهما.") },
-  general: { name: b("General", "مستندات عامة"), desc: b("Everything else a file can carry.", "كل ما يمكن أن يحمله الملف غير ذلك.") },
-};
-export const FAMILIES: Family[] = ["transport", "commercial", "origin", "certificates", "finance", "company", "customs", "general"];
-
-export const HANDLING: Record<Handling, { name: Bi; desc: Bi }> = {
-  title: { name: b("Title document", "مستند ملكية"), desc: b("One holder at a time. Endorse, transfer and surrender inside Sila; every step is recorded.", "حامل واحد في كل مرة. التظهير والنقل وتسليم البوليصة داخل صلة، وكل خطوة مسجّلة.") },
-  checked: { name: b("Read and checked", "يُقرأ ويُفحص"), desc: b("Sila reads the data and cross-checks it against the rest of the file and Kuwait's rules.", "تقرأ صلة البيانات وتطابقها مع بقية الملف والقواعد الكويتية.") },
-  signed: { name: b("Signed record", "سجل موقّع"), desc: b("Signed by its sender, with the company's verification status, fingerprinted, versioned, verifiable by anyone.", "موقّع من مرسله مع حالة توثيق شركته، وله بصمة رقمية وإصدارات محفوظة، ويمكن لأي شخص التحقق منه.") },
-};
-
-
 /** The role a company plays on a shipment file. */
 export type FileRole = "importer" | "exporter" | "forwarder" | "broker";
 

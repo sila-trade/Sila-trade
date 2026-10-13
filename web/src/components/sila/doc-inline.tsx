@@ -6,7 +6,6 @@ import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import type { State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import { Paper, PrintDocs } from "./paper";
 
@@ -33,18 +32,5 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
       <div className="px-2 py-4 sm:max-h-[560px] sm:overflow-y-auto sm:px-5"><Paper doc={doc} st={st} /></div>
       {printing > 0 && <PrintDocs key={printing} ids={[id]} st={st} onDone={() => setPrinting(0)} />}
     </div>
-  );
-}
-
-/** "Download all": every document in one PDF, after a cover page. */
-export function DownloadAll({ ids, st, cover, label, className }: { ids: string[]; st: State; cover?: React.ReactNode; label?: string; className?: string }) {
-  const tx = useTx();
-  const [printing, setPrinting] = useState(0);
-  if (!ids.length) return null;
-  return (
-    <>
-      <button onClick={() => setPrinting((n) => n + 1)} className={cx(btn.secondary, className)}><FileDown className="size-4" />{label ?? tx(`Download all (${ids.length})`, `تنزيل الكل (${ids.length})`)}</button>
-      {printing > 0 && <PrintDocs key={printing} ids={ids} st={st} cover={cover} onDone={() => setPrinting(0)} />}
-    </>
   );
 }

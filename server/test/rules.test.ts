@@ -62,7 +62,7 @@ describe("Kuwait's tariff, HS 2022", () => {
 
 describe("amounts in dinars", () => {
   it("only at a rate there is: a currency without one gives no estimate and no comparison", () => {
-    setRates({ USD: 0.3065, JPY: 0.00205 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
+    setRates({ USD: 0.3065, EUR: 0.335, JPY: 0.00205 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
     expect(hasRate("jpy")).toBe(true);
     expect(toKwd(1000, "JPY")).toBeCloseTo(2.05, 5);
     expect(hasRate("XYZ")).toBe(false);

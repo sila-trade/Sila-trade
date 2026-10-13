@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, Search, X } from "lucide-react";
-import { fmtTime, fmtWhen, kwDay } from "@/lib/format";
+import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
@@ -20,29 +20,6 @@ import { useNow, useTx } from "./bits";
 const partyTo = (s: Shipment, org: string) => partiesOf(s).includes(org);
 
 export type Contact = { org: Org; files: Shipment[]; last?: Message; unread: number; client: boolean };
-
-/**
- * Everyone this organisation can message: the members it shares a file with, its broker or the clients who appointed
- * it, and anyone it already has messages with. The latest conversation first; those without messages after.
- */
-export function contactsOf(me: Me): Contact[] {
-  const st = me.st, mine = me.org.id;
-  const files = st.shipments.filter((s) => partyTo(s, mine));
-  const ids = new Set<string>();
-  for (const s of files) for (const p of partiesOf(s)) ids.add(p);
-  for (const m of st.mandates) if (m.state !== "ended" && (m.broker === mine || m.importer === mine)) ids.add(m.broker === mine ? m.importer : m.broker);
-  for (const m of st.messages) if (m.from === mine || m.to === mine) ids.add(m.from === mine ? m.to : m.from);
-  ids.delete(mine);
-  const clients = new Set(st.mandates.filter((m) => m.broker === mine).map((m) => m.importer));
-  return [...ids].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o) && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier")).map((org) => {
-    const thread = messagesBetween(st, mine, org.id);
-    return {
-      org, files: files.filter((s) => partyTo(s, org.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      last: thread[thread.length - 1], unread: thread.filter((m) => m.to === mine && !m.read).length,
-      client: clients.has(org.id) || (me.ws === "broker" && files.some((s) => s.importer === org.id)),
-    };
-  }).sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || Number(b.client) - Number(a.client));
-}
 
 /**
  * Who can be messaged: a company on Sila, or one working from a request link (a supplier, a forwarder, a shipping
@@ -104,7 +81,7 @@ function groupsOf(msgs: Message[], mine: string, oneFile: boolean): Group[] {
 function dayLabel(day: string, lang: "en" | "ar", now: number) {
   if (day === kwDay(now)) return lang === "ar" ? "اليوم" : "Today";
   if (day === kwDay(now - 864e5)) return lang === "ar" ? "أمس" : "Yesterday";
-  return fmtWhen(`${day}T12:00:00+03:00`, lang, now, false);
+  return fmtWhen(homeAt(day, "12:00"), lang, now, false);
 }
 
 /** What a run of messages is about: the file (in the inbox) and the document. */
