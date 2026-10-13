@@ -16,7 +16,7 @@ const PAPERS: DocType[] = ["MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
 /** the payment's own documents: a letter of credit */
-const CREDIT: DocType[] = ["LC"];
+const CREDIT: DocType[] = ["PROFORMA", "LC"];
 /** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */
 export const isApproval = (t: DocType) => APPROVALS.includes(t);
 /** The agency that grants each approval. */
@@ -110,7 +110,8 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
     ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit), when: firstDue(credit) }] : []),
-    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: docState(supplier), when: firstDue(supplier) ?? s.etd },
+    // under a credit the supplier is asked for the rest once the credit is in
+    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: s.payment === "lc" && !filed && credit.some(isOpen) ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
@@ -130,15 +131,15 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   credit: {
     title: b("The letter of credit", "الاعتماد المستندي"),
-    detail: b("The importer's copy of the credit, once its bank issues it. The supplier ships against it, and each document is checked against its terms before it goes to the banks.", "نسخة المستورد من الاعتماد بعد أن يصدره بنكه. يشحن المورد بموجبه، ويُطابَق كل مستند مع شروطه قبل أن يذهب إلى البنوك."),
+    detail: b("The supplier's proforma invoice comes first: the importer applies to its bank for the credit with it. Once the bank issues the credit, the supplier ships and presents its documents under it, and the banks examine them.", "تأتي الفاتورة المبدئية من المورد أولاً، ويتقدّم المستورد بها إلى بنكه لفتح الاعتماد. بعد أن يصدر البنك الاعتماد يشحن المورد ويقدّم مستنداته بموجبه، وتفحصها البنوك."),
   },
   supplier: {
     title: b("The supplier's documents", "مستندات المورد"),
     detail: b("The supplier sends the invoice, packing list and certificates before the goods ship. Each is checked against the others as it arrives.", "يرسل المورد الفاتورة وقائمة التعبئة والشهادات قبل الشحن، ويُطابَق كل منها مع البقية فور وصوله."),
   },
   approvals: {
-    title: b("Approvals from other agencies", "موافقات الجهات الأخرى"),
-    detail: b("Needed because of what the goods are, and due before the declaration. Apply early: some need an inspection or a sample.", "مطلوبة بسبب نوع البضاعة، ويجب أن تكون جاهزة قبل البيان. قدّم مبكراً فبعضها يحتاج معاينة أو عينة."),
+    title: b("Permits and approvals", "التصاريح والموافقات"),
+    detail: b("What the goods need before they ship or are declared: an import permit (PAAF's, for animals and plants), a type approval or a chemicals approval. The agencies' release of the goods follows the declaration, in their own systems.", "ما تحتاجه البضاعة قبل شحنها أو التصريح عنها: تصريح استيراد (من الهيئة العامة للزراعة للحيوانات والنباتات)، أو اعتماد نوع، أو موافقة على المواد الكيميائية. ويأتي إفراج الجهات عن البضاعة بعد البيان، في أنظمتها."),
   },
   shipping: {
     title: b("Loading", "التحميل"),

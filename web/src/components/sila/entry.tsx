@@ -76,6 +76,8 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
+  // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload
+  if (prev.type === "LC") out.amendment = "";
   return out as Entered;
 }
 
@@ -330,6 +332,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : <>{num("total", tx("Sum insured", "مبلغ التأمين"))}{num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}</>}
         </>}
         {type === "LC" && <>
+          {value.amendment !== undefined && text("amendment", tx("Amendment number (leave empty if this corrects the upload)", "رقم التعديل (اتركه فارغاً إن كان تصحيحاً للمرفوع)"), { ltr: true })}
           {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}
           {currency(tx("Currency", "العملة"))}
           {num("total", tx("Amount", "المبلغ"))}

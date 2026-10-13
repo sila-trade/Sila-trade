@@ -193,6 +193,9 @@ export const nameBank = (a: Actor, ...args: Args<"nameBank">) => { command("name
 export const replyQuestion = (a: Actor, ...args: Args<"replyQuestion">) => { command("replyQuestion", a, ...args); };
 export const presentBankSet = (a: Actor, ...args: Args<"presentBankSet">) => { command("presentBankSet", a, ...args); };
 export const recordBankAct = (a: Actor, ...args: Args<"recordBankAct">) => { command("recordBankAct", a, ...args); };
+export const answerAmendment = (a: Actor, ...args: Args<"answerAmendment">) => { command("answerAmendment", a, ...args); };
+export const answerWaiver = (a: Actor, ...args: Args<"answerWaiver">) => { command("answerWaiver", a, ...args); };
+export const declineCredit = (a: Actor, ...args: Args<"declineCredit">) => { command("declineCredit", a, ...args); };
 export const releaseGoods = (a: Actor, ...args: Args<"releaseGoods">) => { command("releaseGoods", a, ...args); };
 /** A company registering itself (the demo's sign-up; live mode registers through the server's accounts). */
 export const registerCompany = async (r: Registration, invite?: string) => await command("registerCompany", null, r, invite);

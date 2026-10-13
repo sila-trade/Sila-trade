@@ -46,7 +46,7 @@ describe("the document rules, release by release", () => {
     await pool.query(`insert into rules (id, data, active) values ('G-OLD', $1, true)`, [{ ...RULES.find((r) => r.id === "G-SDS"), id: "G-OLD" }]);
     // and what Sila's staff did: a rule of their own, and a published rule turned off
     await pool.query(`insert into rules (id, data, active) values ('R-ab12c', $1, true)`, [{ ...RULES.find((r) => r.id === "G-SDS"), id: "R-ab12c" }]);
-    await pool.query(`update rules set data = jsonb_set(data, '{active}', 'false'), active = false where id = 'G-MOH'`);
+    await pool.query(`update rules set data = jsonb_set(data, '{active}', 'false'), active = false where id = 'G-CHEM'`);
     await pool.query(`update rules set data = jsonb_set(jsonb_set(data, '{note,en}', '"Older wording"'), '{active}', 'false'), active = false where id = 'G-TYPE'`);
     expect(await rulesDrift(pool)).toMatchObject({ off: ["G-HALAL", "G-TYPE", "G-GTEC"].sort((x, y) => RULES.findIndex((r) => r.id === x) - RULES.findIndex((r) => r.id === y)), retire: ["G-OLD"], own: 1 });
 
@@ -58,7 +58,7 @@ describe("the document rules, release by release", () => {
     expect(await rule("G-GTEC")).toMatchObject({ active: true });
     expect(await rule("G-OLD")).toMatchObject({ active: false });
     // turned off by Sila's staff, it stays off, in the release's wording
-    expect(await rule("G-MOH")).toMatchObject({ active: false });
+    expect(await rule("G-CHEM")).toMatchObject({ active: false });
     expect(await rule("G-TYPE")).toMatchObject({ active: false, data: { note: RULES.find((x) => x.id === "G-TYPE")!.note } });
     expect(await rule("R-ab12c")).toMatchObject({ active: true });
 

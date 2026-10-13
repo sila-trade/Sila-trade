@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
 import { DOC, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, creditBank, docOf } from "./engine";
+import { addDays, bankDocsFor, creditBank, creditDoc, docOf } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
 import { bankConfirmed } from "./banks";
@@ -22,7 +22,7 @@ export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"
 export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi; availableWith?: string };
 export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
-  const d = docOf(st, s, "LC");
+  const d = creditDoc(st, s);
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith };
@@ -167,14 +167,15 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
 }
 
 /** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
-export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi }> = {
+export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: Bi }> = {
   complying: { name: b("Complying presentation, honoured", "تقديم مطابق، يُسدَّد") },
   discrepant: { name: b("Discrepant, refused", "غير مطابق، مرفوض") },
   presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد") },
   released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
-  unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد") },
+  accepted: { name: b("Draft accepted, documents released to the importer", "قُبلت الكمبيالة وأُفرج عن المستندات للمستورد") },
+  unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد"), da: b("Draft not accepted by the importer", "لم يقبل المستورد الكمبيالة") },
 };
-export const actName = (s: Pick<Shipment, "payment">, k: BankActKind): Bi => (s.payment === "cad" ? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
+export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind): Bi => (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined, then released to the
@@ -182,13 +183,14 @@ export const actName = (s: Pick<Shipment, "payment">, k: BankActKind): Bi => (s.
  * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release, and
  * nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
+export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too)
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
   if (!set.to || set.replacedBy || later) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
-  if (done.includes("released")) return [];
+  if (done.includes("released") || done.includes("accepted")) return [];
   if (s.payment === "lc") return done.length ? ["released"] : ["complying", "discrepant"];
-  if (s.payment === "cad") return !done.length ? ["presented"] : ["released", ...(done.includes("unpaid") ? [] : ["unpaid" as const])];
+  // against acceptance, the documents are released when the importer accepts the draft (paid at its maturity, outside Sila)
+  if (s.payment === "cad") return !done.length ? ["presented"] : [s.collection === "da" ? "accepted" as const : "released" as const, ...(done.includes("unpaid") ? [] : ["unpaid" as const])];
   return [];
 }

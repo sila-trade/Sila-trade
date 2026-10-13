@@ -51,7 +51,7 @@ was built (12 Oct 2026, in the pass after the owner's letter-of-credit run).
 5. **The bank gets two e-mails for one step.**
    - Where: the bank named for the credit. At 21:54 Sila Test Bank got "Vas & co names you as its bank for the letter of credit" and "Vas & co asks you for the letter of credit", the same minute, for the same act.
    - Fix: one e-mail. Naming the bank and asking it for the credit happen together.
-   - Done: naming the bank no longer e-mails it; the one e-mail is the request for the credit (or the first documents sent).
+   - Done: naming the bank no longer e-mails it, and a bank on its link gets no notice for being named at all; the one e-mail is the request for the credit (with the supplier's proforma invoice), or the first documents sent.
 
 ## From the live runs of the same day
 

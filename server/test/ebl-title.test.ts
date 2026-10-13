@@ -96,16 +96,14 @@ describe("the documents under the credit", () => {
     expect(set.docs.length).toBeGreaterThan(0);
     expect(set.docs.every((d) => seesDoc(st, file(), "krung", d))).toBe(true);
     expect(() => COMMANDS.recordBankAct(st, sb, FILE, id, "complying", "KSB-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
-    // the credit reaches the beneficiary and the bank it nominates only as the importer sends it on (UCP 600,
-    // Art. 9, 12, as a copy): both are among those it is offered to
+    // the credit isn't the importer's to pass on: its bank issues it and the advising bank advises it (UCP 600, Art. 9);
+    // the beneficiary sees its reference copy as it is, and nobody is offered it to send
     const lc = file().checklist.find((i) => i.type === "LC")?.doc;
     if (lc) {
       expect(seesDoc(st, file(), "krung", lc)).toBe(false);
-      expect(usersOf(st, file(), "LC", lc)).toEqual(expect.arrayContaining(["siam", "krung"]));
-      // and the importer can send it to both: its send offers the nominated bank under a credit
-      expect(releaseTargets(st, imp, file())).toEqual(expect.arrayContaining(["siam", "krung"]));
-      COMMANDS.releaseDocuments(st, imp, FILE, ["siam", "krung"], [lc]);
-      expect(seesDoc(st, file(), "krung", lc)).toBe(true);
+      expect(seesDoc(st, file(), "siam", lc)).toBe(true);
+      expect(usersOf(st, file(), "LC", lc)).toEqual([]);
+      expect(releaseTargets(st, imp, file())).not.toContain("krung");
     }
   });
 });
@@ -141,9 +139,11 @@ describe("the bill's consignee under a collection", () => {
     const check = () => runChecks(st, file()).find((c) => c.key === "consignee")!;
     expect(check().state).toBe("pass");
     expect(check().detail.en).toMatch(/^To the shipper's order, endorsed through the banks to .+ once paid; licence .+ valid$/);
-    // on open account a bill to the shipper's order passes only once the importer holds it
+    // on open account a bill to the shipper's order passes too: endorsed to the importer, the original couriered
+    // (an order bill endorsed to the buyer is a bill of title: Maritime Law, Art. 178)
     file().payment = "open";
-    expect(check().state).toBe("fail");
+    expect(check().state).toBe("pass");
+    expect(check().detail.en).toMatch(/^To the shipper's order, endorsed to .+, original by courier; licence .+ valid$/);
   });
 });
 

@@ -122,7 +122,8 @@ describe("the documents against the credit's terms, as they arrive", () => {
     // no credit number on the invoice is no discrepancy (UCP 600 asks for none unless the credit does); another's is
     expect(credit().state).toBe("pass");
     inv.creditRef = "LC-26-NBK-0099";
-    expect(credit()).toMatchObject({ state: "fail", docs: [inv.id] });
+    // (the credit among the check's documents: whoever doesn't see the credit doesn't see the check)
+    expect(credit()).toMatchObject({ state: "fail", docs: [inv.id, docOfType("LC")] });
     expect(credit().detail?.en).toMatch(/states credit LC-26-NBK-0099, not LC-26-NBK-0042/);
     inv.creditRef = "LC 26 NBK 0042";
     expect(credit().state).toBe("pass");
@@ -146,7 +147,7 @@ describe("the documents against the credit's terms, as they arrive", () => {
     expect(credit().state).toBe("pass");
     COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
     const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
-    expect(credit()).toMatchObject({ state: "fail", docs: [ins.id] });
+    expect(credit()).toMatchObject({ state: "fail", docs: [ins.id, docOfType("LC")] });
     expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under the 110 % of the invoice the credit calls for/);
     ins.total = Math.ceil((inv.total ?? 0) * 1.1);
     expect(credit().state).toBe("pass");
@@ -159,16 +160,16 @@ describe("the documents against the credit's terms, as they arrive", () => {
   });
 });
 
-describe("the transport document reaches the supplier only when the importer shares it", () => {
-  it("under a credit or a collection the supplier needs it for its bank: it is the importer's to share", () => {
+describe("the transport document reaches its shipper as the carrier issued it", () => {
+  it("the supplier sees the bill the forwarder put in the file, under any terms: it isn't the importer's to send on", () => {
     // a bill the forwarder put in the file, not the supplier's own
     const bl = docOfType("BL");
     st.docs[bl].submittedBy = "gma"; st.docs[bl].issuer = "gma";
     paidBy("cad");
-    expect(seesDoc(st, file(), "jebel", bl)).toBe(false);
-    expect(toRelease(st, file()).find((r) => r.doc === bl)?.to).toContain("jebel");
-    file().payment = "open";
+    expect(seesDoc(st, file(), "jebel", bl)).toBe(true);
     expect(toRelease(st, file()).find((r) => r.doc === bl)?.to ?? []).not.toContain("jebel");
+    file().payment = "open";
+    expect(seesDoc(st, file(), "jebel", bl)).toBe(true);
   });
 });
 

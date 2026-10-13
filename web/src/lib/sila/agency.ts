@@ -83,6 +83,18 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
   !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0 || s.checklist.some((i) => AGENCY[o.id]?.approves.includes(i.type)));
 
+/**
+ * Who decides on the goods after the declaration, one line per agency the file reaches: each in its own system (PAFN's
+ * Imported Food Department takes the original health and halal certificates). Who opens an agency's transaction is
+ * the importer's or its broker's business there, so the wording stays neutral on it.
+ */
+export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
+  const lines = Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o): Bi => o.id === "pafn"
+    ? { en: `${o.short.en} decides on the declaration in its own system; its Imported Food Department takes the original health and halal certificates.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية وشهادات الحلال.` }
+    : { en: `${o.short.en} decides on the declaration in its own system.`, ar: `تبتّ ${o.short.ar} في البيان في نظامها.` });
+  return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
+}
+
 /** The files an agency sees: ones that reached it before arrival (policy: atAgency), not cancelled, with goods it approves. */
 export const agencyFiles = (st: State, o: Org) => st.shipments.filter((s) => s.customs.shared && !!s.customs.agencies?.includes(o.id) && !s.cancelled && forAgency(st, s, o));
 

@@ -45,6 +45,7 @@ const enteredFields = {
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
   latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(),
+  amendment: text(40).optional(),
   marks: text(500).optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
@@ -92,7 +93,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), collection: z.enum(["dp", "da"]).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
@@ -136,7 +137,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
-  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "unpaid"]), text(80), text(1000).optional(), z.array(id).max(40).optional()), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "accepted", "unpaid"]), text(80), text(1000).optional(), z.array(id).max(40).optional()), onFile, { link: true }),
+  answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
+  answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
+  declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   releaseGoods: spec(t(id, text(80)), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),

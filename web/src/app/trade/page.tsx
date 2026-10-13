@@ -98,7 +98,7 @@ function PapersNeeded({ me }: { me: Me }) {
   const missing = papersMissing(me.st, me.org.id).length > 0;
   const reason = why === "ebl"
     ? tx("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة")
-    : tx("Your letter of credit counts once Sila has confirmed your bank", "يُعتدّ باعتمادكم المستندي بعد أن تؤكّد صلة بنككم");
+    : tx("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">
       <p className="min-w-0 flex-1 basis-60 text-[13px]">{missing ? tx(`${reason}: add your company's papers.`, `${reason}: أضيفوا أوراق شركتكم.`) : tx(`${reason}. Sila is checking your papers.`, `${reason}. تراجع صلة أوراقكم.`)}</p>

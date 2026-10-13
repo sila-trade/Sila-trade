@@ -30,7 +30,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
-import { Checklist } from "./checklist";
+import { amendable, Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
@@ -173,7 +173,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
           : s.customs.shared
           ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
           : pending ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : tx("Off: customs sees the goods only when the broker declares them in MicroClear.", "متوقف: لا ترى الجمارك البضاعة إلا عند تقديم المخلّص البيان في مايكروكلير.")}</div>
+          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in MicroClear, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصك في مايكروكلير، لا من هذا الملف.")}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
@@ -706,13 +706,15 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
+      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{tx("Send back", "إعادة")}</button>
+          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبه") : tx("Send back", "إعادة")}</button>
         </>}>
-        <p className="mb-3 text-[12.5px] text-muted">{tx("The owner sees your reason on their checklist and resubmits a corrected version.", "يرى صاحب البند السبب في قائمته ويعيد تقديم نسخة مصححة.")}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} placeholder={tx("What needs correcting", "ما المطلوب تصحيحه")} />
+        <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
+          ? tx("Your bank sees what you ask on its link and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنكك طلبك على رابطه ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          : tx("The owner sees your reason on their checklist and resubmits a corrected version.", "يرى صاحب البند السبب في قائمته ويعيد تقديم نسخة مصححة.")}</p>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>
     </>
   );

@@ -3,7 +3,7 @@ import { creditCurrency, creditOf } from "@core/bank";
 import { COUNTRY, DOC, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
-import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, writer } from "./kit";
+import { A4, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, shortHash, stamp, startsAfter, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A bank document set as one PDF, made by Sila on the server: a schedule (the case, the parties, Sila's check against
@@ -41,16 +41,8 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   ];
   for (const [label, value] of facts) w.row([{ t: label, x: M, w: 130, color: MUTED }, { t: value, x: M + 140, w: A4.w - 2 * M - 140 }], 9.5);
 
-  if (set.terms.length) {
-    w.space(8);
-    w.text(k ? "Against the credit's terms" : "Checks", { size: 12, font: f.b, gap: 2 });
-    for (const r of set.terms) {
-      const verdict = r.ok === null ? "Not checked" : r.ok ? "Agrees" : "Differs";
-      w.row([{ t: r.label.en, x: M, w: 190, font: f.b }, { t: r.detail.en, x: M + 200, w: 230, color: r.ok === false ? BAD : MUTED },
-        { t: verdict, x: A4.w - M - 70, w: 70, font: f.b, color: r.ok === null ? MUTED : r.ok ? OK : BAD }], 8.5);
-    }
-  }
-
+  // Sila's own pre-check stays with the seller who made the set: the bank examines the documents themselves, and the
+  // set it is presented carries them alone
   w.space(8);
   w.text("Documents in this set", { size: 12, font: f.b, gap: 2 });
   const cols = [{ h: "Page", x: M, w: 26 }, { h: "Document", x: M + 30, w: 104 }, { h: "Number", x: M + 138, w: 96 }, { h: "Dated", x: M + 238, w: 58 }, { h: "Issued by", x: M + 300, w: 84 }, { h: "Fingerprint (SHA-256)", x: M + 388, w: A4.w - 2 * M - 388 }];

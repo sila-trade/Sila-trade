@@ -79,7 +79,8 @@ describe("goods consigned to the bank", () => {
     COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-77");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-77");
     expect(flags(submitBlockers(st, file(), broker, itemOf("DO"))).map((f) => f.code)).not.toContain("bank_release");
-    expect(file().events.some((e) => /^Goods released by Qibla Bank/.test(e.action.en))).toBe(true);
+    // worded as the bank releases by the bill's form: by sea it endorses the bill of lading to the importer
+    expect(file().events.some((e) => /^Qibla Bank (endorsed the bill of lading to|gave its release to|released the goods to) /.test(e.action.en))).toBe(true);
     expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-78")).toThrow(/once/);
   });
 

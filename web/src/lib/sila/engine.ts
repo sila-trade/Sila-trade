@@ -249,7 +249,7 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
  * Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection
  * report, PAFN's food release with the exporting country's health certificate.
  */
-const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH" };
+const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];
@@ -266,6 +266,8 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (it.type === "DO" && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
   // and it's issued once they've arrived
   if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
+  // the freight invoice follows the booking: once the transport document is issued
+  if (it.type === "FREIGHT" && s.checklist?.some((i) => [...TRANSPORT, "EBL", "SWB"].includes(i.type) && isOpen(i))) return false;
   // what follows the declaration (an agency's release, a land pre-clearance) is in other systems: never Sila's to ask
   if (gateOf(it) === "release" || fromFiling(it)) return false;
   const from = availableFrom(it, s);
@@ -282,7 +284,8 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
 export function stage(s: Shipment): Stage {
   if (s.cancelled) return "cancelled";
   if (isDeclared(s)) return "declared";
-  if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
+  // (a bank's refusal of a document in the seller's presentation is the sale's matter, not the declaration's)
+  if (s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn) || s.checks.some((c) => c.state === "fail")) return "problems";
   // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014), or (customs' and an
   // agency's) an item it doesn't see that is still to come
   if (s.checklist.some((i) => i.held) || s.openElsewhere) return "collecting";
@@ -317,6 +320,26 @@ export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, 
   if (base) return base;
   // a company paper isn't the shipment's: the importer's own, on its account
   return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type) : undefined;
+}
+
+/** The letter of credit as it stands: its latest version, but for an amendment the beneficiary hasn't accepted (UCP 600,
+ * Art. 10), when the version before it stands. */
+export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
+  let d = docOf(st, s, "LC");
+  while (d?.amendment && d.amendment.state !== "accepted") d = d.supersedes ? st.docs[d.supersedes] : undefined;
+  return d;
+}
+
+/**
+ * What the shipping agent gives the delivery order against, by the bill the file carries: an eBL surrendered to it, a
+ * sea waybill's named consignee (no original), the origin office's telex release, or an original paper bill handed in.
+ */
+export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
+  const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
+  if (bl?.ebl || s.billKind === "ebl") return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
+  if (bl?.type === "SWB" || s.billKind === "swb") return b("release to the consignee the waybill names, with no original", "التسليم إلى المرسل إليه المذكور في البوليصة، دون أصل");
+  if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم البوليصة في مكتب بلد الشحن (إفراج برقي)");
+  return b("an endorsed original bill of lading handed in", "تسليم أصل بوليصة الشحن مظهّراً");
 }
 
 /** A company's paper of a kind, as its account holds it now. */
@@ -427,19 +450,20 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
       const bank = creditBank(st, s);
       const toBank = !!bank && tr.consignee === bank;
-      // a bill to the shipper's own order reaches the importer by endorsement: through the banks under a credit or a
-      // collection (their path ends with the importer), or once the importer holds it
+      // a bill to the shipper's own order reaches the importer by endorsement, under any terms: through the banks under
+      // a credit or a collection (their path ends with the importer), else endorsed to it and the original couriered
+      // (an order bill endorsed to the buyer is a bill of title: Maritime Law, Art. 178)
       const toShipper = tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
       const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
       const viaBanks = toShipper && (s.payment === "lc" || s.payment === "cad");
-      const named = (tr.consignee === s.importer || toBank || (toShipper && (viaBanks || reached))) && il.holder === s.importer;
+      const named = (tr.consignee === s.importer || toBank || toShipper) && il.holder === s.importer;
       // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
       const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `${DOC[tr.type].short.ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
-          : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : ""}؛ الرخصة ${il.number} سارية`)
+          : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
             : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
           : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في ${DOC[tr.type].short.ar}؛ الرخصة ${il.number} سارية`),
@@ -575,15 +599,16 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
 
 function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
   if (s.payment !== "lc") return undefined;
-  const lc = docOf(st, s, "LC");
+  const lc = creditDoc(st, s);
   // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
   const label = b("Sila's check against the credit", "فحص صلة مقابل الاعتماد");
   if (!lc) return undefined;
   // a credit from a bank Sila hasn't confirmed doesn't count yet: nothing is checked against it
   const issuer = st.orgs[lc.submittedBy];
-  if (!fabricating() && issuer?.kind === "bank" && !bankConfirmed(issuer)) return { key: "credit", label, state: "pending", docs: [],
-    detail: b(`${issuer.short.en} isn't confirmed by Sila yet: its credit counts once it is`, `لم تؤكّد صلة ${issuer.short.ar} بعد: يُعتدّ باعتماده بعد تأكيده`) };
-  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [] };
+  // (the credit among its documents: whoever doesn't see the credit doesn't see the check)
+  if (!fabricating() && issuer?.kind === "bank" && !bankConfirmed(issuer)) return { key: "credit", label, state: "pending", docs: [lc.id],
+    detail: b(`Sila is confirming this upload comes from ${issuer.short.en}; the supplier is asked once it has`, `تتحقق صلة من أن هذا المرفوع صادر عن ${issuer.short.ar}، ويُطلب من المورد بعد ذلك`) };
+  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [lc.id] };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" });
   const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", timeZone: "Asia/Kuwait", numberingSystem: "latn" });
   const cur = lc.currency?.trim().toUpperCase() || s.currency;
@@ -615,9 +640,9 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
   }
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-  if (bad.length) return { key: "credit", label, state: "fail", detail: b(`${cap(bad.map((x) => x.m.en).join("; "))}`, bad.map((x) => x.m.ar).join("؛ ")), docs: [...new Set(bad.map((x) => x.doc))] };
+  if (bad.length) return { key: "credit", label, state: "fail", detail: b(`${cap(bad.map((x) => x.m.en).join("; "))}`, bad.map((x) => x.m.ar).join("؛ ")), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
   const waiting = !inv ? b("; waiting for the invoice", "؛ بانتظار الفاتورة") : !tr ? b("; waiting for the transport document", "؛ بانتظار مستند النقل") : b("", "");
-  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: b(`${cap(good.map((x) => x.en).join(", "))}${waiting.en}`, `${good.map((x) => x.ar).join("، ")}${waiting.ar}`), docs: [inv?.id, tr?.id].filter((x): x is string => !!x) };
+  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: b(`${cap(good.map((x) => x.en).join(", "))}${waiting.en}`, `${good.map((x) => x.ar).join("، ")}${waiting.ar}`), docs: [inv?.id, tr?.id, lc.id].filter((x): x is string => !!x) };
 }
 
 // ------------------------------------------------------------------ origin and the export declaration
@@ -958,13 +983,10 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */
 export const justAsked = (s: Shipment, now = clock()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
-/** Someone on the buyer's side asked or reminded this party in the last day (not the request made with the file). */
+/** Someone on the buyer's side (or Sila, as things fell due) reminded this party in the last day: a request Sila made as
+ * the file moved on (the credit came in, the agent was named) is no reminder. */
 export const remindedToday = (requests: Request[], s: Shipment, org: string, now = clock()) =>
-  requests.some((r) => {
-    if (r.shipment !== s.id || r.to !== org) return false;
-    const at = new Date(r.reminded ?? r.at).getTime();
-    return now - at < 864e5 && at - new Date(s.createdAt).getTime() > 60_000;
-  });
+  requests.some((r) => r.shipment === s.id && r.to === org && !!r.reminded && now - new Date(r.reminded).getTime() < 864e5);
 
 /**
  * The goods are in: their arrival day has come in Kuwait. Only while the file knows no arrival date does the delivery
@@ -1168,7 +1190,7 @@ export function docNumber(s: Shipment, type: DocType) {
 }
 
 /** Events are hash-chained, as in the existing ledger component. */
-export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi, audience?: LedgerEvent["audience"]) {
+export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi, audience?: LedgerEvent["audience"], docType?: DocType) {
   const prev = s.events[s.events.length - 1]?.hash ?? "0".repeat(64);
-  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false, ...(audience ? { audience } : {}) });
+  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false, ...(audience ? { audience } : {}), ...(docType ? { docType } : {}) });
 }

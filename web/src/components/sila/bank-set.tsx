@@ -245,7 +245,9 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
             {facts.map(([key, v], i) => <div key={i}><dt className="text-[11.5px] text-muted">{key}</dt><dd className="mt-0.5">{v}</dd></div>)}
           </dl>
 
-          {set.terms.length > 0 && <>
+          {/* Sila's own pre-check is for the seller making the set: the bank examines the documents itself, and the
+              set's PDF carries the documents alone */}
+          {set.terms.length > 0 && set.org === me.org.id && <div className="print:hidden">
             <h3 className="mt-5 text-[14px] font-semibold">{k ? tx("Against the credit's terms", "مقابل شروط الاعتماد") : tx("Checks", "الفحوصات")}</h3>
             <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
               {set.terms.map((r) => (
@@ -256,7 +258,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 </li>
               ))}
             </ul>
-          </>}
+          </div>}
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Documents in this set", "مستندات هذه المجموعة")}</h3>
           <div className="mt-1.5 overflow-x-auto">

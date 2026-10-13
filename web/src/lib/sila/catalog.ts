@@ -278,6 +278,9 @@ export const RULES: Rule[] = [
     source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
     note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
+  // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma
+  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600); Kuwaiti banks' credit application forms", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600)؛ نماذج طلب فتح الاعتماد لدى البنوك الكويتية"),
+    note: b("The goods, quantities, prices, Incoterm and the credit's terms: the importer applies for the credit with it", "البضاعة وكمياتها وأسعارها وشرط التسليم وشروط الاعتماد: يطلب المستورد الاعتماد بموجبها") },
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
@@ -289,10 +292,11 @@ export const RULES: Rule[] = [
     note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },
   { id: "G-VET", layer: "goods", type: "VET", owner: "exporter", due: "before_shipping", when: { agencies: [1, 24] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") },
-  { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "broker", due: "before_arrival", when: { goods: ["agri"], agencies: [1, 24, 26] }, active: true, source: S.tariff,
-    note: b("PAAF's animal health or plant resources release", "إفراج إدارة الصحة الحيوانية أو قطاع الثروة النباتية") },
-  { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة"),
-    note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
+  // PAAF's import permit is applied for before the goods ship (the GCC common veterinary and agricultural quarantine
+  // laws); its release of the goods, like PAFN's, the Ministry of Health's and the other agencies' the tariff names, is
+  // decided on the broker's declaration in the agency's own system (docs/adr/0024)
+  { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "importer", due: "before_shipping", when: { goods: ["agri"], agencies: [24, 26] }, active: true, source: S.tariff,
+    note: b("PAAF's import permit for the animals, plants or their products, before the goods ship", "تصريح استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو منتجاتها، قبل شحن البضاعة") },
   { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
     note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة"),
     // KUCAS lets the goods in either way: on the report, or through the authority's own inspection at the port
@@ -305,8 +309,6 @@ export const RULES: Rule[] = [
     note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
   { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 32, 81, 88] }, active: true, source: S.oga,
     note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") },
-  { id: "G-AGENCY", layer: "goods", type: "AGENCY", owner: "broker", due: "before_declaration", when: { agencies: [7, 8, 10, 11, 12, 13, 15, 19, 27, 31, 71, 72, 82, 83, 85, 86, 99] }, active: true, source: S.tariff,
-    note: b("The release the tariff names: fuels (Kuwait Petroleum Corporation), printed and recorded media (Ministry of Information), gold and watches (precious metals), aircraft (Civil Aviation), weapons and vehicle parts (Interior) and others", "الإفراج الذي تذكره التعرفة: الوقود (مؤسسة البترول الكويتية)، والمطبوعات والمصنفات (وزارة الإعلام)، والذهب والساعات (المعادن الثمينة)، والطائرات (الطيران المدني)، والأسلحة وقطع المركبات (الداخلية) وغيرها") },
 ];
 
 export const HS_NAME: Record<string, Bi> = {

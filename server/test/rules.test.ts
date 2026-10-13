@@ -51,11 +51,12 @@ describe("Kuwait's tariff, HS 2022", () => {
     expect(lineOf("880621100000")?.agencies).toEqual([83]);
     expect(lineOf("880621900000")?.agencies).toEqual([13]);
   });
-  it("so a drone with a camera calls for the Interior Ministry's security systems release", () => {
+  it("so a drone with a camera names the Interior Ministry, whose release is given on the declaration, not asked before it", () => {
     const s = { mode: "air", origin: { country: "CN" }, category: "general", etd: "2026-10-10T00:00:00.000Z", eta: "2026-10-11T00:00:00.000Z", lines: [{ hs: "880621100000" }], importer: "imp", exporter: "exp", broker: "brk" } as never;
     const kw = tariffLines([{ hs: "880621100000" }]);
+    expect(kw!.flatMap((l) => l.agencies)).toContain(83);
     const items = RULES.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
-    expect(items.find((i) => i.type === "AGENCY")).toMatchObject({ agencies: [83], owner: "brk", label: { en: expect.stringMatching(/Interior/) } });
+    expect(items.find((i) => i.type === "AGENCY")).toBeUndefined();
   });
 });
 

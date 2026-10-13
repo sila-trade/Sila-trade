@@ -8,10 +8,10 @@ import { valuationUses } from "./value";
 // approval). It values the goods CIF, so the freight invoice and the insurance paper only where the price leaves them
 // out. The technical papers behind an approval (a test report, a health or halal certificate, an analysis) are the
 // approving agency's, not customs'. The broker's authorization and the company papers aren't sent per shipment: they are
-// registered once in KGAC's own system. An agency checks the goods it regulates: the invoice, the packing list, the
-// transport document (container numbers), the delivery order and its own papers, and the origin where it rules on
-// origin (food, agriculture, medicine). Nothing else on a file is theirs: not the credit or any bank paper, the bookings,
-// the agent's charges, contracts, notes. They see it only when it answers a question they asked.
+// registered once in KGAC's own system. An agency checks the goods it regulates: the invoice, the packing list and its
+// own papers, the origin where it rules on origin (food, agriculture, medicine), and PAFN the delivery order it samples
+// against. No agency is sent the transport document. Nothing else on a file is theirs: not the credit or any bank
+// paper, the bookings, the agent's charges, contracts, notes. They see it only when it answers a question they asked.
 
 /** Customs, as a party on a file: the post the file arrives at. */
 export const CUSTOMS = "kgac";
@@ -37,13 +37,14 @@ const CUSTOMS_USES: DocType[] = [
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
 ];
 
-/** What every agency looks at, before its own certificates: the delivery order too, since it inspects once the goods
- * have landed and the order is how the file knows they have (`hasArrived`). */
-const AGENCY_BASE: DocType[] = ["INV", "PL", ...CARRIAGE, "DO"];
+/** What every agency looks at, before its own certificates: the invoice and the packing list (never the transport
+ * document: an agency rules on the goods, not on their carriage). */
+const AGENCY_BASE: DocType[] = ["INV", "PL"];
 
-/** Each agency's own documents, by its id on Sila (the origin where it rules on origin). */
+/** Each agency's own documents, by its id on Sila (the origin where it rules on origin; PAFN's port inspectors sample
+ * the goods against the delivery order once they have landed). */
 const AGENCY_USES: Record<string, DocType[]> = {
-  pafn: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD"],
+  pafn: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD", "DO"],
   paaf: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
   pai: ["KTIR", "GTEC", "COC", "INSPECTION"],
   moh: ["COO", "MOH", "COA", "FREESALE"],

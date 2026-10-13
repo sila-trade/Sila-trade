@@ -117,10 +117,9 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (!isLive(s) || !person(st, a)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
-  // the importer sends on to the parties on its file; under a credit, also to the bank the credit nominates, which the
-  // credit reaches only when the importer sends it (UCP 600, Art. 9, 12)
+  // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's)
   // customs and the agencies the file hasn't reached yet: only from the supplier's invoice (view.ts waitsForInvoice)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, ...(s.payment === "lc" ? [s.sellerBank] : []), CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
   return [];
 }
@@ -137,9 +136,9 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
   isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
 
-/** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
+/** A document set for a bank: the seller's, who presents it, on a file paid through the banks (UCP 600; URC 522). */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
+  isLive(s) && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !!person(st, a) && a.org === s.exporter;
 /**
  * A question from customs or an agency is a conversation on the file: the importer and its broker answer it, and the
  * officer who asked (customs at the file's post, or that agency) replies.
@@ -166,6 +165,16 @@ export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string;
   isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
+/** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */
+export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string) =>
+  isLive(s) && a.org === s.exporter && !!person(st, a) && st.docs[docId]?.type === "LC" && st.docs[docId]?.amendment?.state === "pending" && docsOn(s).includes(docId);
+/** The bank refused the presentation: the applicant tells it whether it waives the discrepancies (UCP 600, Art. 16 (b));
+ * whether to take the documents remains the bank's decision. */
+export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string }[] }) =>
+  isLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant";
+/** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason. */
+export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
+  isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i));
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");

@@ -24,7 +24,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
 describe("the walkthrough's file", () => {
-  it("consent to share with customs, given as the file opens, holds until the broker accepts; the broker then holds the approvals", () => {
+  it("consent to share with customs, given as the file opens, holds until the broker accepts; PAAF's permit stays the importer's", () => {
     expect(COMMANDS.appointBroker(st, imp, "bahar", true)).toBe("requested");
     const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, awaitingBroker: "bahar" }) as string;
     const s = file(id);
@@ -36,7 +36,8 @@ describe("the walkthrough's file", () => {
     COMMANDS.acceptAppointment(st, bahar, "gulf");
     expect(file(id).customs).toMatchObject({ shared: true });
     expect(file(id).customs.shareOnAccept).toBeUndefined();
-    expect(file(id).checklist.filter((i) => i.type === "FOOD" || i.type === "PAAF").every((i) => i.owner === "bahar")).toBe(true);
+    // the import permit is the importer's own, applied for before the goods ship: the broker's acceptance doesn't move it
+    expect(file(id).checklist.filter((i) => i.type === "PAAF").every((i) => i.owner === "gulf")).toBe(true);
   });
 
   it("the arrival notice and the delivery order wait for the goods to be loaded while the arrival date isn't known", () => {

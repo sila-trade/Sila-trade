@@ -229,6 +229,9 @@ export type Doc = {
   at: string;
   version: number;
   supersedes?: string;
+  /** a new version of a letter of credit its bank sent as an amendment: it binds the beneficiary once it accepts it
+   * (UCP 600, Art. 10); until then the credit stands as before */
+  amendment?: { no: string; state: "pending" | "accepted" | "rejected"; at?: string; by?: string };
   fingerprint: string;
   source: "member" | "link" | "papers";
   /** the uploaded file (live mode: the fingerprint is its SHA-256) */
@@ -396,6 +399,8 @@ export type ChecklistItem = {
    * importer's side asks them for it, or answers the request another way */
   from?: string;
   returnedBy?: string; // person who sent it back for correction by hand
+  /** the bank that refused it in a presented set: the refusal is between the sale's parties and their banks */
+  bankReturn?: string;
   /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
   held?: true;
   fromPapers?: boolean;
@@ -484,11 +489,12 @@ export type AgencySide = {
 export type AgencyPath = "documents" | "inspection" | "sample";
 
 /**
- * `audience`: a step between the parties to the sale, the importer's broker and their banks ("banks"; "release" also
- * the agent that delivers on it), whose words nobody else reads; `withheld`: its words left out for this reader (its
- * fingerprint kept, so the history still checks).
+ * `audience`: a step between the parties to the sale and their banks ("banks"; "release" also the agent that delivers
+ * on it), which nobody else sees; `docType`: the kind of document the step was on (whoever doesn't see that kind
+ * doesn't see the step); `prev`: in a reader's view, the fingerprint of the step before when that step isn't shown to
+ * it, so the history still checks; `withheld`: a step shown without its words (views made before steps were left out).
  */
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release"; withheld?: true };
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean; audience?: "banks" | "release"; withheld?: true; docType?: DocType; prev?: string };
 
 export type Request = {
   id: string;
@@ -556,6 +562,8 @@ export type Shipment = {
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
+  /** a documentary collection's terms (URC 522): documents against payment, or against acceptance of the draft */
+  collection?: "dp" | "da";
   /**
    * By sea, the transport document the buyer and seller agreed on, as the importer recorded it when opening the file
    * (no default): an eBL issued in Sila, a paper bill of lading, or a sea waybill. The shipper asks its carrier for it,
@@ -607,6 +615,8 @@ export type Shipment = {
    * consignment note), which the bank records here with its own reference.
    */
   bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
+  /** under a credit: when it first counted, and the supplier was asked for its documents under it */
+  creditAskedAt?: string;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };
@@ -846,6 +856,8 @@ export type BankSet = {
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */
   replacedBy?: string;
+  /** the applicant's signed answer to the bank's refusal: whether it waives the discrepancies (UCP 600, Art. 16 (b)) */
+  waiver?: { waive: boolean; at: string; by: string };
 };
 
 /**
@@ -855,7 +867,7 @@ export type BankSet = {
  * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
  * (URC 522).
  */
-export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "unpaid";
+export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "accepted" | "unpaid";
 export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; note?: string; /** refused: the documents the discrepancies are on, returned to their senders for correction */ docs?: string[] };
 
 /**

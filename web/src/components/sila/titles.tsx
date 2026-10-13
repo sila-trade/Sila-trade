@@ -61,7 +61,10 @@ export function BankDesk({ me }: { me: Me }) {
     const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
     if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
     const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && nextActs(s, x, st.bankSets).length > 0);
-    if (set) return set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`) : tx(`Examine the documents presented in ${set.id}`, `افحصوا المستندات المقدّمة في ${set.id}`);
+    // a credit's documents are examined; a collection's are only presented to the importer (URC 522)
+    if (set) return set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
+      : s.payment === "cad" ? tx(`Present the documents in ${set.id} to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `قدّموا مستندات ${set.id} إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)
+      : tx(`Examine the documents presented in ${set.id}`, `افحصوا المستندات المقدّمة في ${set.id}`);
   };
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
     .map((s) => ({ s, now: todo(s), token: bankSpace(st, s, org)?.token }))

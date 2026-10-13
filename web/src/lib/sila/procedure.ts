@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { outcomeName } from "./agency";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isDeclared, isOpen, waitsFor } from "./engine";
 import { isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -40,7 +40,10 @@ const cancelled = (s: Shipment): Blocker[] => (s.cancelled ? [blocker("cancelled
 const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
   if (!s.bankHold || !heldByBank(s)) return [];
   const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
-  return [flag("bank_release", `The goods are consigned to ${bank.en}: the delivery order follows its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يصدر إذن التسليم بعد إفراجه عنها إلى ${imp.ar}`)];
+  // by road there is no delivery order: the carrier hands the goods over on the bank's release
+  return [s.mode === "land"
+    ? flag("bank_release", `The goods are consigned to ${bank.en}: the carrier hands them over on its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يسلّمها الناقل بعد إفراجه عنها إلى ${imp.ar}`)
+    : flag("bank_release", `The goods are consigned to ${bank.en}: the delivery order follows its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يصدر إذن التسليم بعد إفراجه عنها إلى ${imp.ar}`)];
 };
 
 // ------------------------------------------------------------------ documents
@@ -64,7 +67,9 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
   if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en}'s to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
-  if (!isOpen(it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
+  const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
+  if (!isOpen(it) && !amending) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));
   const pre = waitsFor(it, s);
@@ -82,10 +87,14 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
   if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
+  // by road, goods consigned to a bank reach the importer only on its release
+  if (s.mode === "land") out.push(...bankHolds(st, s));
   for (const it of s.checklist) {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
-    // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never holds it up
+    // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
+    // holds it up, nor a bank's refusal of a document in the seller's presentation (the sale's matter, not customs')
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
+    if (it.bankReturn && it.state === "needs_correction") continue;
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
     else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك`));
@@ -154,6 +163,8 @@ export function agencyDecides(s: Shipment, org?: string) {
 export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: string, ref: string): Blocker[] {
   const out = cancelled(s);
   if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
+  // an agency decides on the broker's declaration, in its own system: not before the declaration is made
+  if (!isDeclared(s)) out.push(flag("not_declared", "The broker hasn't declared the goods yet: the agency decides on the declaration", "لم يقدّم المخلّص البيان بعد: تبتّ الجهة في البيان"));
   const o = s.agencies?.[org]?.outcome;
   if (o && o.kind !== "retest") out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(org, o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(org, o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة"));

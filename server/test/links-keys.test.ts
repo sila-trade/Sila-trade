@@ -83,17 +83,20 @@ describe("a verified supplier's changed details", () => {
 });
 
 describe("what passes between the sale and its banks", () => {
-  it("is read by the importer, the supplier, the broker and the banks; customs and the agencies see a step, not its words", () => {
+  it("is read by the importer, the supplier and the banks; the broker, customs and the agencies don't see the step, and their history still checks", () => {
     const s = st.shipments.find((x) => x.id === "SF-26-0415")!;
     s.customs.shared = true;
     addEvent(s, AT, { en: "Qibla: refused (QB-REF-1). Late shipment", ar: "رفض" }, { en: "Qibla", ar: "قبلة" }, "banks");
     const step = s.events.at(-1)!;
-    const seen = (org: string) => viewFor(st, org).shipments.find((x) => x.id === s.id)?.events.find((e) => e.seq === step.seq);
-    for (const org of ["kap", "siam", "bahar", "qibla"]) expect(seen(org)?.action.en).toContain("QB-REF-1");
-    const gov = seen("kgac")!;
-    expect(gov.withheld).toBe(true);
-    expect(JSON.stringify(gov)).not.toContain("QB-REF-1");
-    // its fingerprint is kept: the history still links through it
-    expect(gov.hash).toBe(step.hash);
+    addEvent(s, AT, { en: "Delivery order requested", ar: "طُلب إذن التسليم" }, { en: "Kap", ar: "كاب" });
+    const next = s.events.at(-1)!;
+    const history = (org: string) => viewFor(st, org).shipments.find((x) => x.id === s.id)!.events;
+    for (const org of ["kap", "siam", "qibla"]) expect(history(org).find((e) => e.seq === step.seq)?.action.en).toContain("QB-REF-1");
+    for (const org of ["bahar", "kgac"]) {
+      expect(history(org).some((e) => e.seq === step.seq)).toBe(false);
+      expect(JSON.stringify(history(org))).not.toContain("QB-REF-1");
+      // the next step it sees carries the hidden step's fingerprint: the history still links through it
+      expect(history(org).find((e) => e.seq === next.seq)?.prev).toBe(step.hash);
+    }
   });
 });

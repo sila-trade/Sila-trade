@@ -70,6 +70,8 @@ type Form = {
   exporter: string; newName: string; newEmail: string; newCountry: string; origin: string; forwarder: string; fwdName: string; fwdEmail: string; fwdCountry: string; payment: Payment | "";
   /** by sea, the bill of lading the buyer and seller agreed on: chosen, never assumed */
   bill?: BlKind | "";
+  /** a collection's terms: documents against payment (the usual), or against acceptance of a draft */
+  collection?: "dp" | "da";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
@@ -252,6 +254,7 @@ function Wizard() {
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
       share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
@@ -442,6 +445,15 @@ function Wizard() {
                       </button>
                     ))}
                   </div>
+                  {/* a collection is against payment or against acceptance of a draft (URC 522) */}
+                  {f.payment === "cad" && <div className="mt-3 flex flex-wrap gap-2">
+                    {([["dp", tx("Against payment (D/P)", "مقابل الدفع (D/P)"), forBroker ? tx("The client pays, then the bank hands over the documents.", "يدفع العميل ثم يسلّمه البنك المستندات.") : tx("You pay, then your bank hands over the documents.", "تدفع ثم يسلّمك بنكك المستندات.")],
+                      ["da", tx("Against acceptance (D/A)", "مقابل القبول (D/A)"), forBroker ? tx("The client accepts a draft payable later, and gets the documents then.", "يقبل العميل كمبيالة تُدفع لاحقاً ويستلم المستندات عندها.") : tx("You accept a draft payable later, and get the documents then.", "تقبل كمبيالة تُدفع لاحقاً وتستلم المستندات عندها.")]] as const).map(([k, n, h]) => (
+                      <button key={k} onClick={() => set({ collection: k })} className={cx(choice((f.collection ?? "dp") === k), "flex-1 basis-56")}>
+                        <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+                      </button>
+                    ))}
+                  </div>}
                 </div>}
                 {/* by sea, the bill the buyer and seller agreed on: whoever books the transport asks the carrier for it */}
                 {mode === "sea" && incoterm && f.payment && <div>

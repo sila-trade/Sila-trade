@@ -42,7 +42,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
   const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
-  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE"), lc = docOf(st, s, "LC");
+  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
   const n = (x: number) => fmtNum(x, lang);
   const country = (c?: string) => (c ? L(COUNTRY[c] ?? { en: c, ar: c }) : "—");
   // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out (value.ts)
@@ -64,7 +64,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
   const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
-    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS", "LC", "MANDATE", "DECL", "CHECKREP"].includes(d.type));
+    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "DO", "PRE", "FREIGHT", "INS", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"].includes(d.type));
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
@@ -107,9 +107,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
       { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
       { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
-      // how the importer pays the supplier, from the file's deal: a credit by its number, a bank's payment with the bank
-      ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: [L(PAYMENTS.find((p) => p.k === s.payment)!.name), s.payment === "lc" ? lc?.number : undefined,
-        (s.payment === "lc" || s.payment === "cad") && s.bank && st.orgs[s.bank] ? L(st.orgs[s.bank].name) : undefined].filter(Boolean).join(" · "), from: s.payment === "lc" ? lc : undefined }] : []),
+      // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
+      ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(PAYMENTS.find((p) => p.k === s.payment)!.name) }] : []),
       { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} KWD (Central Bank of Kuwait)`, ` · 1 ${cur} = ${rate.toFixed(4)} د.ك (بنك الكويت المركزي)`) : ""}` : "—", from: inv },
       { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },

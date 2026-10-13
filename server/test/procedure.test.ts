@@ -75,7 +75,8 @@ describe("a food import by land, step by step", () => {
     // early, and the taker's call: the declaration before its documents, PAFN's outcome before the goods are here
     const st = await dbState(pool), f = await file();
     expect(open(prepareBlockers(st, f, CLERK.actor))).toContain("missing");
-    expect(open(outcomeBlockers(st, f, "pafn", "PAFN-REL-1"))).toEqual(["not_arrived"]);
+    // (and before the broker has declared them: the agency decides on the declaration)
+    expect(open(outcomeBlockers(st, f, "pafn", "PAFN-REL-1"))).toEqual(["not_arrived", "not_declared"]);
   });
 
   it("the supplier's documents reach the importer; the broker prepares once the importer releases them", async () => {
@@ -175,7 +176,7 @@ describe("going ahead past what is still open", () => {
     await run(PAFN, "recordOutcome", [AHEAD, "released", "PAFN-REL-26-0077"]);
     const s = await ahead();
     expect(s.agencies?.pafn?.outcome?.ref).toBe("PAFN-REL-26-0077");
-    expect(s.wentAhead!.find((w) => w.step === "outcome:pafn")!.open.map((x) => x.code)).toEqual(["not_arrived"]);
+    expect(s.wentAhead!.find((w) => w.step === "outcome:pafn")!.open.map((x) => x.code)).toEqual(["not_arrived", "not_declared"]);
   });
 
   it("what was gone past is on record with who went ahead: nothing on this file is unaccounted for", async () => {

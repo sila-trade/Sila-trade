@@ -1,4 +1,5 @@
 "use client";
+import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
@@ -171,8 +172,11 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
       : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
-  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so
-  if (it.state === "needs_correction" && it.returnedBy) return <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
+  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
+  // amended, never corrected)
+  if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge> : <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
+  // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
+  if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{tx("In", "ورد")}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
   if (it.state === "to_submit" && it.progress) return <Badge tone="neutral">{tx("Applied", "قُدّم الطلب")}</Badge>;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;

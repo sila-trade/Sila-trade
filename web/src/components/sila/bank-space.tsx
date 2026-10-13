@@ -185,12 +185,14 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const ok = bank !== "__new" || (!!name && isEmail(email));
-  // under a credit still to come, naming the bank asks it for the credit in the same act: nothing else goes to it
+  // under a credit still to come, naming the bank asks it for the credit in the same act, with what the importer applies
+  // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
+  const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc).map((i) => i.doc!);
   const name_ = () => {
     const target = bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank;
     nameBank(me.actor, s.id, target);
-    if (credit) shareWithBank(me.actor, s.id, target, [], [credit.key]);
+    if (credit) shareWithBank(me.actor, s.id, target, sale, [credit.key]);
     onClose();
   };
   return (<>
@@ -200,7 +202,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمِّه واطلب الاعتماد") : tx("Name the bank", "سمِّ البنك")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx("The bank that issues your letter of credit. The supplier presents the documents to it here, and it records its decision with its reference.", "البنك الذي يصدر اعتمادك المستندي. يقدّم المورد المستندات إليه هنا، ويسجّل قراره بمرجعه.")
+        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx(`The bank that issues your letter of credit. ${sale.length ? "Sila sends it the supplier's proforma invoice with your request. " : ""}The supplier presents the documents through its bank; your bank records its decision here with its reference.`, `البنك الذي يصدر اعتمادك المستندي. ${sale.length ? "ترسل صلة إليه فاتورة المورد المبدئية مع طلبك. " : ""}يقدّم المورد المستندات عبر بنكه، ويسجّل بنكك قراره هنا بمرجعه.`)
           : tx("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند السداد، ويسجّل هنا كل خطوة بمرجعها.")}</p>
         {known.length > 0 && (
           <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>
