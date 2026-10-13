@@ -78,8 +78,9 @@ let t;
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
   // the supplier gives what Sila verifies a supplier on, from its link: its extract, who signs for it, and the account
   // it is paid to with its bank's letter, signed; then Sila's reviewer decides each application
-  ok(await giveChecklist(sp, `/request/?t=${tok(sup)}`, "Arvind Rao", { registryNo: "U15311MH2009PTC194471", authority: "Registrar of Companies, Mumbai", issued: day(-60),
-    signatory: "Arvind Rao", title: "Director", iban: "50200041827316", bank: "HDFC Bank, HDFCINBB" }), "the supplier gives its registry extract, signatory and account from its link, signed");
+  // (its link opens the file in its account now: it signs there with its own sign-in)
+  ok(await giveChecklist(sp, `/request/?t=${tok(sup)}`, SUP_PW, { registryNo: "U15311MH2009PTC194471", authority: "Registrar of Companies, Mumbai", issued: day(-60),
+    signatory: "Arvind Rao", title: "Director", iban: "50200041827316", bank: "HDFC Bank, HDFCINBB" }), "the supplier gives its registry extract, signatory and account in its account, signed");
   await verifyApp(adm, "Deccan Grain Exports Pvt. Ltd.", "Extract: CIN U15311MH2009PTC194471, wholesale of rice", "trader");
   await verifyApp(adm, "Nhava Sheva Cargo Movers", "Extract: REG-NHAVA-2019-4471, freight forwarding");
   const verified = await until(col, (st) => [sup.id, fwd.id].every((id) => st.orgs[id]?.verified === "verified"));
