@@ -1,0 +1,37 @@
+// Incoterms 2020 (ICC): the rules a sale is made on, and what each makes the buyer and the seller do.
+
+/** The Incoterms 2020 rules: an invoice names one, with its place. */
+export const INCOTERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"] as const;
+type Side = "buyer" | "seller";
+/**
+ * How each Incoterms 2020 rule splits the work (A4/B4 carriage, A5/B5 insurance, A3/B3 risk): who contracts and pays
+ * the main carriage (and so names the forwarder), who must insure the goods, and who bears the risk while they travel.
+ */
+export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side; insures?: Side; transitRisk: Side }> = {
+  EXW: { carriage: "buyer", transitRisk: "buyer" },
+  FCA: { carriage: "buyer", transitRisk: "buyer" },
+  FAS: { carriage: "buyer", transitRisk: "buyer" },
+  FOB: { carriage: "buyer", transitRisk: "buyer" },
+  CFR: { carriage: "seller", transitRisk: "buyer" },
+  CIF: { carriage: "seller", insures: "seller", transitRisk: "buyer" },
+  CPT: { carriage: "seller", transitRisk: "buyer" },
+  CIP: { carriage: "seller", insures: "seller", transitRisk: "buyer" },
+  DAP: { carriage: "seller", transitRisk: "seller" },
+  DPU: { carriage: "seller", transitRisk: "seller" },
+  DDP: { carriage: "seller", transitRisk: "seller" },
+};
+/** What a file's or a document's incoterm makes each side do (undefined for a term that isn't an Incoterms 2020 rule). */
+export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typeof INCOTERMS)[number]] as (typeof INCOTERM_RULES)[keyof typeof INCOTERM_RULES] | undefined;
+/** The seller contracts the main carriage (C and D rules): the freight is in its price, and it names the forwarder. */
+export const sellerCarries = (x?: string) => termsOf(x)?.carriage === "seller";
+/** The price covers the insurance: the seller insures (CIF, CIP) or bears the risk to the destination (D rules). */
+export const insuranceInPrice = (x?: string) => { const t = termsOf(x); return t?.insures === "seller" || t?.transitRisk === "seller"; };
+/** The rules under which the buyer contracts the main carriage (E and F). */
+export const BUYER_CARRIES = INCOTERMS.filter((r) => INCOTERM_RULES[r].carriage === "buyer");
+
+/** An incoterm as a document states it, split into its rule (when it is one of Incoterms 2020) and its place. */
+export const incotermOf = (x?: string) => {
+  const [rule = "", ...place] = (x ?? "").trim().split(/\s+/);
+  const r = rule.toUpperCase();
+  return { rule: (INCOTERMS as readonly string[]).includes(r) ? r : "", place: (INCOTERMS as readonly string[]).includes(r) ? place.join(" ") : (x ?? "").trim() };
+};

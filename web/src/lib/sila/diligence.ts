@@ -1,4 +1,5 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
+import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
 import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
@@ -87,7 +88,7 @@ export const COUNTRY_RISK = {
   embargo: ["CU", "IR", "KP"],
 } as const;
 /** Sila's home jurisdiction: its own risk assessment covers it, so it isn't a factor on each party there. */
-export const HOME = "KW";
+export const HOME = HOME_SITE.country;
 
 export type CountryRisk = "embargo" | "callForAction" | "monitored";
 export function countryRisk(code?: string): CountryRisk | undefined {

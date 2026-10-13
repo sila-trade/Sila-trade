@@ -4,6 +4,7 @@ import { DAY, docOf, stage } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
+import { HOME } from "./home";
 
 // The integrity brief for the head of a post (07 §8.2): what the files shared with the post show, counted from the
 // files themselves. The head's page counts the post's current files; each month Sila keeps the month's brief, counted
@@ -104,7 +105,7 @@ export const monthBefore = (month: string) => {
 };
 /** A month's name: "September 2026". */
 export const monthName = (month: string, lang: "en" | "ar" = "en") =>
-  new Date(`${month}-15T00:00:00Z`).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  new Date(`${month}-15T00:00:00Z`).toLocaleDateString(HOME.locale[lang as "en" | "ar"], { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** The files shared with the post during the month, in Kuwait time (not cancelled). */
 export const sharedIn = (st: State, post: string, month: string) =>

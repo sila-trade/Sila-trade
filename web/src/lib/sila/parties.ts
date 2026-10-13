@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
 import type { DocType, Org, Shipment, State } from "./types";
 
@@ -31,7 +32,7 @@ export function roleOf(o: Pick<Org, "kind" | "profile" | "country" | "carrier">)
   if (o.kind === "broker") return "broker";
   if (o.kind === "bank") return "bank";
   // a carrier with a code, or from abroad, carries; a Kuwaiti one without a code is a line's agent at the port
-  if (o.kind === "carrier") return o.carrier?.provider === "NMFTA" ? "nvocc" : o.carrier || o.country !== "KW" ? "line" : "agent";
+  if (o.kind === "carrier") return o.carrier?.provider === "NMFTA" ? "nvocc" : o.carrier || !isHome(o.country) ? "line" : "agent";
   if (o.kind === "trading") return o.profile === "importer" ? "importer" : o.profile === "forwarder" ? "forwarder" : "exporter";
   return undefined;
 }
@@ -74,8 +75,8 @@ export const PARTY: Record<PartyRole, Party> = {
  * agent's entry in the register and the carrier's appointment, a bank's licence. A foreign supplier gives its registry
  * extract here, and its signatory and bank account on its supplier checklist (kyb.ts).
  */
-export function partyPapers(role: PartyRole, country = "KW"): DocType[] {
-  const kw = country === "KW";
+export function partyPapers(role: PartyRole, country: string = HOME.country): DocType[] {
+  const kw = isHome(country);
   // who it is and who signs for it: a Kuwaiti company's registration, authenticated signatories and chamber membership;
   // a foreign company's registry extract and the resolution or power of attorney naming its signatories
   const company: DocType[] = kw ? ["CR", "SIG", "KCCI"] : ["EXTRACT", "AUTH"];

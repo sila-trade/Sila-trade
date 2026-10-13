@@ -14,6 +14,7 @@ import { useMe } from "@/lib/sila/me";
 import { PAPER_BASIS } from "@/lib/sila/parties";
 import { Cites } from "@/components/sila/law";
 import type { DocType } from "@/lib/sila/types";
+import { isHome } from "@/lib/sila/home";
 
 /**
  * The company's papers: given when it registered, kept on its account, used by every shipment, its broker and
@@ -81,7 +82,7 @@ export default function Papers() {
         <div className="space-y-6">
           {(me.org.verified === "verified" || registersPapers(me.org) || !!why) && <Card>
             <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
-            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.kind === "bank" ? tx("Checked against its regulator's register of licensed banks and its signatory list.", "مُتحقق منها مقابل سجل البنوك المرخصة لدى جهة الرقابة وقائمة المفوضين بالتوقيع.") : me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.kind === "bank" ? tx("Checked against its regulator's register of licensed banks and its signatory list.", "مُتحقق منها مقابل سجل البنوك المرخصة لدى جهة الرقابة وقائمة المفوضين بالتوقيع.") : isHome(me.org.country) ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
           </Card>}
           {mandates.length > 0 && (
             <Card>

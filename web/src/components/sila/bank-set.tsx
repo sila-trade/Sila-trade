@@ -23,13 +23,14 @@ import { HashGlyph, Paper } from "./paper";
 import { SetAtBank, setStanding } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
+import { HOME } from "@/lib/sila/home";
 export { bankSetHref };
 
 /** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
 export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
-const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {

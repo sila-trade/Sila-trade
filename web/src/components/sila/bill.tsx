@@ -58,6 +58,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         {box(tx("Notify party", "جهة الإخطار"), party(f.notify), true)}
         {box(tx("Vessel and voyage", "السفينة والرحلة"), <span className="ltr">{[f.vessel, f.voyage].filter(Boolean).join(" · ") || "—"}</span>)}
         {box(tx("Shipped on board", "شُحنت على متن السفينة"), f.onBoard ? fmtDate(f.onBoard, lang) : "—")}
+        {box(tx("Expected arrival", "الوصول المتوقع"), f.eta ? fmtDate(f.eta, lang) : "—")}
         {box(tx("Port of loading", "ميناء الشحن"), f.pol || "—")}
         {box(tx("Port of discharge", "ميناء التفريغ"), POSTS[f.pod] ? `${L(POSTS[f.pod].name)}, ${tx("Kuwait", "الكويت")}` : f.pod)}
       </div>
@@ -109,11 +110,10 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   );
   const place = { CY: tx("Container yard", "ساحة الحاويات"), CFS: tx("Freight station", "محطة الشحن"), SD: tx("Store door", "باب المستودع") };
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
-  // under a letter of credit or a collection the bill may be made out to the shipper's own order, endorsed through the
-  // banks, or to the order of the bank (the issuing or the collecting bank), as the parties instructed
+  // the bill may be made out to the importer, to the shipper's own order (not a sea waybill), or under a credit or a
+  // collection to the order of the bank it goes through, as the parties instructed
   const bank = creditBank(st, s);
-  const viaBanks = s.payment === "lc" || s.payment === "cad";
-  const consignees = [s.importer, ...(viaBanks ? [s.exporter] : []), ...(bank ? [bank] : [])];
+  const consignees = [s.importer, ...(s.billKind !== "swb" ? [s.exporter] : []), ...(bank ? [bank] : [])];
   // the shipper's invoice and packing list came in after the draft was started: their lines, on request
   const fromDocs = readOnly ? [] : blDraft(st, s, f.issuer).goods.filter((g) => g.packages > 0);
   const blank = f.goods.every((g) => !g.packages && !g.grossKg);
@@ -156,6 +156,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
           <div><label className={label} htmlFor="bl-pod">{tx("Port of discharge", "ميناء التفريغ")}</label>
             <select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
           {inp("bl-onboard", tx("Shipped on board", "تاريخ الشحن على متن السفينة"), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}
+          {inp("bl-eta", tx("Expected arrival", "الوصول المتوقع"), f.eta ? kwDay(f.eta) : "", (v) => set({ eta: v ? onDay(f.eta || s.eta, v) : "" }), { type: "date" })}
         </div>
       ))}
       {sec(tx("Containers and seals", "الحاويات والأختام"), (

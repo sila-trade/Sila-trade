@@ -77,6 +77,7 @@ export default function TradeHome() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={files} lead={lead} extra={extra} />
+          {!importer && me.st.shipments.some((s) => docsOn(s).some((id) => me.st.docs[id]?.ebl?.holder === me.org.id)) && <TitlesDesk me={me} />}
           <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />
         </div>
         <div className="space-y-6">

@@ -129,14 +129,8 @@ export const PROFILE: Record<Profile, Bi> = {
   forwarder: b("Forwarder", "وكيل شحن"),
 };
 
-/** The Incoterms 2020 rules: an invoice names one, with its place. */
-export const INCOTERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"] as const;
-/** An incoterm as a document states it, split into its rule (when it is one of Incoterms 2020) and its place. */
-export const incotermOf = (x?: string) => {
-  const [rule = "", ...place] = (x ?? "").trim().split(/\s+/);
-  const r = rule.toUpperCase();
-  return { rule: (INCOTERMS as readonly string[]).includes(r) ? r : "", place: (INCOTERMS as readonly string[]).includes(r) ? place.join(" ") : (x ?? "").trim() };
-};
+export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
+import { BUYER_CARRIES } from "./incoterms";
 
 export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string }> = {
   shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
@@ -274,7 +268,7 @@ export const RULES: Rule[] = [
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
   // and F terms the buyer pays the freight: its forwarder's freight invoice. No insurance certificate on the checklist:
   // a buyer that insured adds its certificate with the premium; one that didn't has nothing to add
-  { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "freight", due: "before_declaration", when: { incoterms: ["EXW", "FCA", "FAS", "FOB"] }, active: true,
+  { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "freight", due: "before_declaration", when: { incoterms: [...BUYER_CARRIES] }, active: true,
     source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
     note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file

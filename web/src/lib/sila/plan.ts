@@ -4,7 +4,6 @@ import { fmtDate, kwDay, relDays } from "../format";
 import { DOC, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
-import type { Me } from "./me";
 import { agencyOf, isApproval } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -13,7 +12,7 @@ import { CUSTOMS, hadEarlier, releasePlan, usersOf } from "./view";
 import { isLicensed, teamOf } from "./roles";
 import { byLink, canMakeBankSet, canNameBank, canShare } from "./policy";
 import { type Bi, lowerFirst, owns, arDocs, arDocsOf, arFor } from "../i18n";
-import type { ChecklistItem, Org, Shipment, State } from "./types";
+import type { ChecklistItem, Org, Shipment, State, Me } from "./types";
 import type { Term } from "./terms";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
@@ -406,6 +405,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : tx(`Every document ${bk?.ref ?? "the collection"} lists is in. Make the document set and send it to your bank for collection.`, `اكتملت كل المستندات التي يذكرها ${bk?.ref ?? "التحصيل"}. أعدّ مجموعة المستندات وأرسلها إلى بنكك للتحصيل.`),
     primary: { kind: "link", href: bankSetHref(me, s), label: tx("Make the document set", "أعدّ مجموعة المستندات") }, secondary: message(s.importer),
   };
+  // a supplier (or a forwarder) holding the file's eBL passes it on: to its bank with the documents under a credit or a
+  // collection, else to the importer once paid
+  const title = s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
+  if (!isBroker && !isImporter && title) {
+    const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
+    return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"),
+      body: s.payment === "lc" || s.payment === "cad"
+        ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوها إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
+        : tx(`Endorse it to ${name(s.importer)} once you've been paid.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع.`),
+      primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") } };
+  }
   // a supplier or forwarder with nothing left to send
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),

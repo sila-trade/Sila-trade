@@ -18,6 +18,7 @@ import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
+import { HOME } from "@/lib/sila/home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -37,7 +38,7 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
   const k = creditOf(me.st, s);
   const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
   if (!k && !sets.length) return null;
-  const amount = (n: number) => n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
+  const amount = (n: number) => n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <div className="mt-1 space-y-0.5 text-[12px] text-muted">
       {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{k.expiry ? tx(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : ""}</div>}
@@ -129,7 +130,7 @@ export function TitlesDesk({ me }: { me: Me }) {
           </ul>
         </Card>
       )}
-      <Card>
+      <Card id="titles">
         <CardHeader title={tx("eBLs you hold", "البوالص الإلكترونية لديكم")} count={held.length} />
         {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
           <ul className="divide-y divide-line">

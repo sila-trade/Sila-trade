@@ -1,6 +1,7 @@
 import { fmtDate, kwDay, kwDays } from "../format";
+import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
-import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
+import { againName, BILL_KINDS, COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries } from "./catalog";
 import { addDays, addEvent, kybNeed, containerList, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -19,7 +20,7 @@ import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlocker
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { byLink, agencySees, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
-import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
+import { bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
@@ -78,7 +79,7 @@ export function applyCredit(st: State, s: Shipment) {
   const dropped = s.checklist.filter((i) => i.addedBy === "credit" && isOpen(i) && !i.doc && !asks.includes(i.type));
   s.checklist = s.checklist.filter((i) => !dropped.includes(i));
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !dropped.some((i) => i.key === k));
-  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(iso));
+  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso));
   const sila = b("Sila", "صلة"), when = by ? b(day(by, "en"), day(by, "ar")) : undefined;
   for (const it of dropped) addEvent(s, now(), b(`No longer called for by the letter of credit ${ref}: ${it.label.en}`, `لم يعد الاعتماد ${ref} يطلب ${it.label.ar}`), sila, "banks");
   const names = { en: added.map((i) => i.label.en).join(", "), ar: added.map((i) => i.label.ar).join("، ") };
@@ -137,6 +138,17 @@ function requestOf(st: State, s: Shipment, to: string, from: string, keys: strin
   r.via = st.orgs[to]?.member ? "sila" : "link";
   if (keys.length) { r.keys = [...new Set([...r.keys, ...keys])]; r.state = "open"; }
   return r;
+}
+/**
+ * The goods are loaded: the freight invoice the importer's forwarder bills on the transport document is asked now, on
+ * its one request (customs adds the freight to the value where the price leaves it out).
+ */
+function askFreight(st: State, s: Shipment) {
+  const fr = s.checklist.find((i) => i.type === "FREIGHT" && isOpen(i) && !onImporterSide(s, i.owner) && !st.requests.some((r) => r.shipment === s.id && r.to === i.owner && r.keys.includes(i.key)));
+  if (!fr || !st.orgs[fr.owner]) return;
+  askOwner(st, s, fr.owner, [fr.key], s.importer);
+  notify(st, wsOf(st, fr.owner), fr.owner, b(`${orgName(st, s.importer).en} needs your ${lowerFirst(fr.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${fr.label.ar}`),
+    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, fr.owner), s.id), { mail: "documents_asked" });
 }
 /** What a party owes on the file goes on its one request. */
 function askOwner(st: State, s: Shipment, to: string, keys: string[], from: string) {
@@ -411,13 +423,13 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   // the importer opens its own files; a broker opens one only for a client who appointed it
   const importer = d.importer ?? a.org;
-  need(importer === a.org || st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"), "not_appointed",
+  need(importer === a.org || inForce(st, importer, a.org), "not_appointed",
     "A broker opens a file only for a client that appointed it", "لا يفتح المخلّص ملفاً إلا لعميل فوّضه");
   // registering is finished once the company's papers are on its account: the importer's, and a broker's opening it
   needPapers(st, importer);
   if (importer !== a.org) needPapers(st, a.org);
   // a file goes to a broker the importer appointed (or to the broker opening it)
-  need(!d.broker || st.mandates.some((m) => m.importer === importer && m.broker === d.broker && m.state === "active"), "broker_not_appointed",
+  need(!d.broker || inForce(st, importer, d.broker), "broker_not_appointed",
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
     "Invite or appoint the brokerage before a file waits for it", "ادعُ مكتب التخليص أو فوّضه قبل أن ينتظره ملف");
@@ -436,6 +448,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.locode || d.locode.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
   // the delivery terms are one of Incoterms 2020's rules; their named place, when given from the list, is one of its places
   need(!!incotermOf(d.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+  // under C and D terms the seller contracts the carriage: its forwarder is the seller's to name, on its link
+  need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
   // the server numbers files from a sequence; the demo counts its own
@@ -459,7 +473,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   };
   // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
   // lading names
-  if (d.mode === "sea" && d.forwarder && st.orgs[d.forwarder]?.country === "KW") s.agent = d.forwarder;
+  if (d.mode === "sea" && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
@@ -598,8 +612,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
   stillOpen(s);
   // the delivery order is the line's or its agent's once the goods have arrived
-  need(fabricating() || it.type !== "DO" || !s.eta || kwDay(now()) >= kwDay(s.eta), "do_before_arrival",
-    `The delivery order is issued once the goods have arrived (${s.eta ? fmtDate(s.eta, "en") : ""})`, `يصدر إذن التسليم بعد وصول البضاعة (${s.eta ? fmtDate(s.eta, "ar") : ""})`);
+  need(fabricating() || it.type !== "DO" || (!!s.eta && kwDay(now()) >= kwDay(s.eta)), "do_before_arrival",
+    s.eta ? `The delivery order is issued once the goods have arrived (${fmtDate(s.eta, "en")})` : "The delivery order is issued once the goods have arrived: their arrival date comes first",
+    s.eta ? `يصدر إذن التسليم بعد وصول البضاعة (${fmtDate(s.eta, "ar")})` : "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً");
   const open = needNone(submitBlockers(st, s, a, it));
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
@@ -676,8 +691,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "AWB") ref("awb", doc.number);
   if (type === "CMR" || type === "CIM") ref("cmr", doc.number);
   if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
-  // goods consigned to a bank wait for its release
-  if (["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"].includes(type)) holdFor(st, s, doc.consignee);
+  // goods consigned to a bank wait for its release; the forwarder bills its freight once they are loaded
+  if (["BL", "EBL", "SWB", "HBL", "FBL", "AWB", "HAWB", "CMR", "CIM"].includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
   // a credit the bank uploaded itself: that bank is the file's
   if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
   // a paper bill of lading: its originals travel through the banks when they are paid through them, else by courier
@@ -1074,7 +1089,7 @@ export function startBl(st: State, a: Actor, shipId: string, source: BlForm["sou
 }
 
 /** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
-export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "containers", "shared", "goods", "marks", "freight", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
+export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "eta", "containers", "shared", "goods", "marks", "freight", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
 export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDITABLE.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
 
 /** The issuer saves the draft (or the amendment). */
@@ -1083,11 +1098,12 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl, "no_bill", "The bill of lading isn't started yet", "لم يبدأ إعداد بوليصة الشحن بعد");
   need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
-  const { number, vessel, voyage, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
-  // consigned to the importer; under a credit or a collection, to the shipper's own order or to the order of the bank it
-  // goes through, as the parties instructed (a bank only with its agreement, URC 522, Art. 10(a)); notify the importer or its broker
-  const viaBanks = s.payment === "lc" || s.payment === "cad";
-  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s) || (viaBanks && consignee === s.exporter), "bad_consignee",
+  const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
+  need(!eta || !(onBoard ?? s.bl.onBoard) || kwDay(eta) >= kwDay((onBoard ?? s.bl.onBoard)!), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
+  // consigned to the importer, to the shipper's own order (under any terms: the seller keeps control until it endorses
+  // it on), or to the order of the bank a credit or collection goes through, as the parties instructed (a bank only with
+  // its agreement, URC 522, Art. 10(a)); notify the importer or its broker
+  need(consignee === undefined || consignee === s.importer || consignee === creditBank(st, s) || consignee === s.exporter, "bad_consignee",
     "The consignee is the importer, the shipper's own order, or the bank its credit or collection goes through", "المرسل إليه هو المستورد، أو لأمر الشاحن، أو البنك الذي يمر عبره اعتماده أو تحصيله");
   // a bill to the shipper's order is to order: it reaches the importer only by endorsement
   need((consignee ?? s.bl.consignee) !== s.exporter || (toOrder ?? s.bl.toOrder), "shipper_to_order", "A bill to the shipper is made out to its order, to be endorsed on", "البوليصة باسم الشاحن تكون لأمره لتُظهَّر");
@@ -1103,7 +1119,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   // the bill's number is the issuer's own, until it is issued
   const num = !s.bl.doc && number !== undefined ? number.trim() : undefined;
   if (pol !== undefined && !polCode) delete s.bl.polCode;
-  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, polCode, pod, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
+  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, polCode, pod, onBoard, eta, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
 }
 
 /** The draft goes to the shipper to check. */
@@ -1112,7 +1128,7 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   need(s.bl, "no_bill", "The bill of lading isn't started yet", "لم يبدأ إعداد بوليصة الشحن بعد");
   need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
-  need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
   notify(st, "trade", s.bl.shipper, b(`Check the draft bill of lading · ${s.id}`, `راجع مسودة بوليصة الشحن · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`Draft bill of lading sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة البوليصة إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
@@ -1188,7 +1204,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const it = blItemOf(s);
   need(bl && it, "no_bill", "The bill of lading isn't started yet", "لم يبدأ إعداد بوليصة الشحن بعد");
   need(bl.issuer === a.org, "not_issuer", "Only the bill's issuer issues it", "لا يصدر البوليصة إلا مُصدِرها");
-  need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
+  need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", "The bill of lading is already issued", "صدرت بوليصة الشحن بالفعل");
   // the form the buyer and seller agreed, as the importer recorded it: the issuer issues that one, or the importer changes it
@@ -1225,6 +1241,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
   doc.issuingBody = st.orgs[a.org].name;
   holdFor(st, s, bl.consignee);
+  askFreight(st, s);
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
@@ -1236,15 +1253,17 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
   // shipped on board: the file leaves on the bill's date, and the deadlines that count from it follow
-  if (bl.onBoard && bl.onBoard !== s.etd) {
-    s.etd = bl.onBoard;
+  // and arrives when the carrier's schedule has it
+  if ((bl.onBoard && bl.onBoard !== s.etd) || (bl.eta && bl.eta !== s.eta)) {
+    if (bl.onBoard) s.etd = bl.onBoard;
+    if (bl.eta) s.eta = bl.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
   }
   // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
-  const ownOrder = bl.house && st.orgs[a.org]?.country === "KW";
+  const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
   const lineAgent = agent ? named(st, agent, "carrier") : fabricating() && !ownOrder ? AGENT : undefined;
   if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
@@ -1462,7 +1481,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
   // the credit's documents are due 21 days from the ship date
   applyCredit(st, s);
-  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso));
+  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
   const what = b(
     [etd && was.etd !== etd && `ships ${day(etd, "en")}`, eta && was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
     [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
@@ -1521,7 +1540,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
   need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
-  need(!c.broker || c.broker === s.broker || st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active"), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
+  need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
   need(!c.agent || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a shipping agent", "لا وكيل ملاحياً إلا للشحن البحري");
@@ -1624,7 +1643,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     }
   }
   const was = s.broker;
-  if (c.broker && c.broker !== s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active")) {
+  if (c.broker && c.broker !== s.broker && inForce(st, s.importer, c.broker)) {
     giveToBroker(st, s, c.broker);
     // the broker hears of the shipment once: with its appointment, when it was signed for it
     if (via === "appointed") notify(st, "broker", c.broker, b(`${orgName(st, s.importer).en} appointed you for shipment ${s.id}`, `فوّضتكم ${orgName(st, s.importer).ar} للشحنة ${s.id}`),
@@ -2414,7 +2433,25 @@ export function endMandate(st: State, a: Actor, id: string) {
   if (m.state === "ended") return;
   if (m.state === "requested") for (const s of askedFiles(st, m.importer, m.broker)) delete s.awaitingBroker;
   m.state = "ended";
+  brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
+}
+
+/**
+ * An appointment that ended or expired authorises nothing (Common Customs Law, Art. 108–110): the broker comes off the
+ * importer's files not yet declared, what it held goes back to the importer, and each file waits for a broker again.
+ */
+function brokerOff(st: State, importer: string, broker: string) {
+  for (const s of st.shipments.filter((x) => x.importer === importer && x.broker === broker && !x.cancelled && !isDeclared(x))) {
+    for (const it of s.checklist) {
+      if (it.type === "MANDATE") { it.state = "to_submit"; delete it.doc; }
+      else if (it.owner === broker && isOpen(it)) it.owner = importer;
+    }
+    delete s.broker;
+    addEvent(s, now(), b(`${orgName(st, broker).en} is no longer the file's broker: its appointment ended`, `لم يعد ${orgName(st, broker).ar} مخلّص الملف: انتهى تفويضه`), b("Sila", "صلة"));
+    notify(st, "trade", importer, b(`Choose a broker for ${s.id}`, `اختر مخلّصاً للملف ${s.id}`),
+      b(`${orgName(st, broker).en}'s appointment ended`, `انتهى تفويض ${orgName(st, broker).ar}`), fileHref("trade", s.id), { mail: "update" });
+  }
 }
 
 /** Add a supplier who is not on Sila yet: they get a request link by e-mail and submit inside Sila. */
@@ -2426,7 +2463,7 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
   {
     st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
       // a foreign supplier is verified and monitored from the start: its three checks wait for Sila to make them
-      ...(profile === "exporter" && country !== "KW" ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
+      ...(profile === "exporter" && !isHome(country) ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, admin: true, email, unnamed: true,
       role: profile === "forwarder" ? b("Forwarder contact", "جهة اتصال وكيل الشحن") : b("Supplier contact", "جهة اتصال المورد") };
     audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
@@ -2443,7 +2480,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
   {
     need(wsOf(st, a.org) === "broker", "not_broker", "Only a customs brokerage invites clients", "لا يدعو العملاء إلا مكتب تخليص");
     const n = { en: name.trim(), ar: name.trim() };
-    st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
+    st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
     st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), until: addDays(now(), PERIODS.appointmentDays), shareWithCustoms: false });
     st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`), href: `/register/?invite=${id}`, kind: "invite_client" });
     audit(st, a, "broker", b(`Invited ${n.en} (${email.trim()}) as a client`, `دعا ${n.ar} (${email.trim()}) عميلاً`));
@@ -2480,7 +2517,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   }
   const id = known?.id ?? newOrgId();
   const n = { en: name.trim(), ar: name.trim() };
-  if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
+  if (!known) st.orgs[id] = { id, kind: "broker", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
   if (!st.mandates.some((m) => m.importer === a.org && m.broker === id && m.state !== "ended"))
     st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), until: addDays(now(), PERIODS.appointmentDays), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, a.org).ar} إلى صلة مخلّصاً جمركياً لها`), href: `/register/?invite=${id}`, kind: "invite_broker" });
@@ -2572,7 +2609,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
     // what its role asks it to give (parties.ts partyPapers), each to be uploaded on its papers and checked
     const papers = papersFor(o);
     // vouched for only by a verified Kuwaiti company that sent it its link (a supplier abroad naming its bank vouches nothing)
-    const by = st.requests.filter((r) => r.to === orgId).map((r) => st.orgs[r.from]).find((x) => x?.country === "KW" && x.verified === "verified");
+    const by = st.requests.filter((r) => r.to === orgId).map((r) => st.orgs[r.from]).find((x) => isHome(x?.country) && x.verified === "verified");
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
       ...(papers.length ? papers : ["EXTRACT" as DocType]).map((t) => ({ label: DOC[t].name, ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") })),
       ...(papers.length ? [] : [{ label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") }]),
@@ -2607,7 +2644,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     const t = now();
     const name = { en: r.name.trim(), ar: r.name.trim() };
     st.orgs[org] = {
-      id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: "KW", city: { en: r.city.trim() || "Kuwait", ar: r.city.trim() || "الكويت" },
+      id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
       verified: "pending", member: true, email: r.email.trim(),
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined, customsCode: r.customsCode?.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
@@ -2799,6 +2836,8 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
     notify(st, wsOf(st, it.owner), it.owner, b(`${orgName(st, a.org).en} asks for an amendment to the letter of credit · ${s.id}`, `${orgName(st, a.org).ar} تطلب تعديل الاعتماد المستندي · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
     return;
   }
+  // a bill issued in Sila is corrected by its issuer as an amendment: a new version of the same bill
+  if (s.bl?.doc && it.doc === s.bl.doc) { askAmendment(st, a, shipId, reason.en); return; }
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيد للتصحيح: ${it.label.ar}`), nameOf(st, a));
   notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
@@ -3013,6 +3052,8 @@ export function viewPack(st: State, a: Actor, shipId: string) {
  */
 export function remindDue(st: State, _a: Actor) {
   kybRound(st);
+  // appointments past their end date end, and their brokers come off the files they hadn't declared
+  for (const m of st.mandates) if (m.state === "active" && m.until && Date.parse(m.until) <= clock()) { m.state = "ended"; brokerOff(st, m.importer, m.broker); }
   const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
   for (const s of st.shipments) {
     if (isClosed(s)) continue;

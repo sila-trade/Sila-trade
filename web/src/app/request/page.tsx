@@ -43,6 +43,7 @@ import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { tidy, arDocsOf } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
+import { isHome } from "@/lib/sila/home";
 
 /**
  * The request link: a supplier who is not on Sila yet opens the one request they were sent and submits inside Sila.
@@ -532,7 +533,7 @@ function BlAction({ s, token }: { s: Shipment; token: string }) {
 function AskLine({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && o.country !== "KW");
+  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country));
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ line: lines[0]?.id ?? "__new", name: "", email: "", country: s.origin.country });
   const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));

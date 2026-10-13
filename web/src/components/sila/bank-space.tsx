@@ -18,6 +18,7 @@ import { bankSpace, currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
+import { HOME } from "@/lib/sila/home";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -106,7 +107,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
-  const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : target, picked, ask); onClose(); };
+  const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask); onClose(); };
   return (
     <Modal open wide onClose={onClose} title={tx("Send to your bank", "أرسل إلى بنكك")}
       footer={<>
@@ -190,7 +191,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc).map((i) => i.doc!);
   const name_ = () => {
-    const target = bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank;
+    const target = bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank;
     nameBank(me.actor, s.id, target);
     if (credit) shareWithBank(me.actor, s.id, target, sale, [credit.key]);
     onClose();

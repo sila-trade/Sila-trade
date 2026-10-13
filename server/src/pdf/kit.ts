@@ -3,6 +3,7 @@ import { DOC } from "@core/catalog";
 import type { Doc, State } from "@core/types";
 import { pdfExpands } from "../lib/scan";
 import { forPdf } from "../lib/image";
+import { HOME } from "@core/home";
 
 // What Sila's PDFs are drawn with (ADR 0020): A4 pages, the standard PDF fonts, text that flows down pages, rows of
 // cells, and a document's own pages as its sender uploaded it.
@@ -49,7 +50,7 @@ function wrap(f: PDFFont, size: number, text: string, width: number): string[] {
   return out;
 }
 
-export const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }) : "-");
+export const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }) : "-");
 export const shortHash = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-6)}` : "-");
 
 /** A writer that flows text down pages, starting a new one when the space runs out. */

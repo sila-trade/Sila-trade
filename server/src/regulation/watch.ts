@@ -7,6 +7,7 @@ import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { SOURCES, type Source } from "./sources";
+import { HOME } from "@core/home";
 
 // The regulation watcher (ADR 0016): every `everyHours` (a week unless set) it reads each government source Sila's
 // rules rest on, and compares the part of the page that carries its content with what it read last time. A change
@@ -28,7 +29,7 @@ export function regulationFrom(config: Config, get: Getter = httpGet, sources = 
   if (config.REGULATION_WATCH !== "on") return null;
   const mirror = config.REGULATION_MIRROR?.replace(/\/$/, "");
   // a site that answers only from Kuwait waits for a server there (or a mirror): read from abroad, it only ever fails
-  const here = (s: Source) => !s.kuwaitOnly || !!mirror || config.HOST_COUNTRY === "KW";
+  const here = (s: Source) => !s.kuwaitOnly || !!mirror || config.HOST_COUNTRY === HOME.country;
   return { everyHours: config.REGULATION_WATCH_EVERY_HOURS, sources, get, urlOf: (s) => (mirror ? `${mirror}/${s.id}` : s.url), waiting: new Set(sources.filter((s) => !here(s)).map((s) => s.id)) };
 }
 /** the sources the running server can't read from where it runs, for Sila's screens and its checks (set when the watcher starts) */

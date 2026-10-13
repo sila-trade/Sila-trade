@@ -1,4 +1,5 @@
 import { fmtDate, kwDay } from "../format";
+import { isHome } from "./home";
 import { type Bi, lowerFirst } from "../i18n";
 import { DOC } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
@@ -38,7 +39,7 @@ const ISSUER: Partial<Record<DocType, Bi>> = {
 /** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
 export const reviewed = (st: Pick<State, "orgs">, v: Verification) => {
   const o = st.orgs[v.org];
-  return !v.person && !!o && o.country === "KW" && (o.kind === "broker" || o.kind === "trading");
+  return !v.person && !!o && isHome(o.country) && (o.kind === "broker" || o.kind === "trading");
 };
 /** A foreign supplier's application: the checklist it gave, checked by the rules. */
 export const supplierApplication = (st: Pick<State, "orgs">, v: Verification) => !v.person && !!st.orgs[v.org]?.kyb;

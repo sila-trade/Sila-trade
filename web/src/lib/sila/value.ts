@@ -1,4 +1,4 @@
-import { incotermOf } from "./catalog";
+import { incotermOf, insuranceInPrice, sellerCarries } from "./catalog";
 import { docOf } from "./engine";
 import { hasRate, toKwd } from "./tariff";
 import type { Doc, Shipment, State } from "./types";
@@ -26,8 +26,6 @@ export type CustomsValue = {
   rated: boolean;
 };
 
-const FREIGHT_IN = /^(CFR|CIF|CPT|CIP|DAP|DPU|DDP)$/;
-const INSURANCE_IN = /^(CIF|CIP|DAP|DPU|DDP)$/;
 
 /**
  * Whether the freight invoice or the insurance paper counts toward the customs value: only when the price leaves that
@@ -38,7 +36,7 @@ export function valuationUses(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   if (type !== "FREIGHT" && type !== "INSCERT" && type !== "INSPOL") return true;
   const rule = incotermOf(docOf(st, s, "INV")?.incoterm).rule || incotermOf(s.incoterm).rule;
   if (!rule) return true;
-  return type === "FREIGHT" ? !FREIGHT_IN.test(rule) : !INSURANCE_IN.test(rule);
+  return type === "FREIGHT" ? !sellerCarries(rule) : !insuranceInPrice(rule);
 }
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 /** The file's document of a kind: its checklist's, else the newest one added to the file (an insurance certificate). */
@@ -66,8 +64,8 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
   // the insurance's premium, from whichever of the certificate and the policy states it
   const covers = [latest(st, s, "INSCERT"), latest(st, s, "INSPOL")].filter((d): d is Doc => !!d);
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
-  const freight = part(FREIGHT_IN.test(rule), fr, fr?.total, true);
-  const insurance = part(INSURANCE_IN.test(rule), ins, ins?.premium, false);
+  const freight = part(sellerCarries(rule), fr, fr?.total, true);
+  const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false);
   return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated };
 }
 

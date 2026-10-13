@@ -11,6 +11,7 @@ import { useMe } from "@/lib/sila/me";
 import { codeName, loadTariff, subscribeTariff, tariffVersion } from "@/lib/sila/tariff";
 import { addMeasure, liftMeasure } from "@/lib/sila/store";
 import { arFiles } from "@/lib/i18n";
+import { HOME } from "@/lib/sila/home";
 
 /**
  * The agency's precautionary measures (PAFN Resolution 6/2023 Art. 57–58), put in place in its own system and kept
@@ -71,7 +72,7 @@ export default function Measures() {
             <div><label htmlFor="m-country" className={label}>{tx("From", "من")}</label>
               <select id="m-country" value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={field}>
                 <option value="">{tx("Any country", "أي بلد")}</option>
-                {countriesBy(L, ["KW"]).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
+                {countriesBy(L, [HOME.country]).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
               </select></div>
             <div><label htmlFor="m-ref" className={label}>{tx("Your reference", "مرجعكم")}</label><input id="m-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={cx(field, "ltr")} /></div>
           </div>

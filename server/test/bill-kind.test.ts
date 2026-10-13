@@ -27,7 +27,7 @@ const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st,
 // the forwarder drafts its house bill, the supplier approves it
 const drafted = (id: string) => {
   COMMANDS.startBl(st, fwd, id, "form");
-  COMMANDS.saveBl(st, fwd, id, { number: "WAF-26-0042", booking: "BK-0042", vessel: "MSC Aurora", voyage: "AR241E", pol: "Mundra", onBoard: "2026-09-30T06:00:00.000Z",
+  COMMANDS.saveBl(st, fwd, id, { number: "WAF-26-0042", booking: "BK-0042", vessel: "MSC Aurora", voyage: "AR241E", pol: "Mundra", onBoard: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z",
     goods: [{ desc: "1121 Basmati rice", packages: 1000, kind: "bags", grossKg: 25200, cbm: 34, hs: "100630" }], containers: [{ no: "TCLU1234567", seal: "SL0042" }] });
   COMMANDS.sendBlForCheck(st, fwd, id);
   COMMANDS.answerBl(st, supplier, id, true);

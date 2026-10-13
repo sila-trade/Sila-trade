@@ -152,7 +152,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
-    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(),
+    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(), eta: text(40).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
     goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),

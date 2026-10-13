@@ -48,6 +48,7 @@ import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ReleaseCard } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
+import { HOME } from "@/lib/sila/home";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -512,7 +513,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // country the goods leave, C and D terms in Kuwait)
   const was = incotermOf(s.incoterm);
   const [terms, setTerms] = useState<{ rule: string; place: PickedPlace | null }>({ rule: was.rule, place: s.termsCode ? { code: s.termsCode, name: was.place } : null });
-  const placeIn = /^[EF]/.test(terms.rule) ? s.origin.from ?? s.origin.country : "KW";
+  const placeIn = /^[EF]/.test(terms.rule) ? s.origin.from ?? s.origin.country : HOME.country;
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");

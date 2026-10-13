@@ -1,7 +1,8 @@
 import { forAgency } from "./agency";
+import { isHome } from "./home";
 import { creditConfirmed } from "./bank";
 import { bankConfirmed } from "./banks";
-import { DOC_GROUPS, papersFor } from "./catalog";
+import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { isClosed, isOpen, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
@@ -110,7 +111,7 @@ export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s,
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
  *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
-export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && !/^[EF]/i.test(s.incoterm.trim())
+export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */
@@ -220,7 +221,7 @@ export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && ["trading"
  * registration is finished once each is on their account; until then they don't open files or take appointments.
  */
 export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member">) =>
-  !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer" && o.country === "KW"));
+  !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer" && isHome(o.country)));
 
 /**
  * A Kuwaiti importer or a brokerage registered on Sila acts on shipments only once Sila has verified it: until then it

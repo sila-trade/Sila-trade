@@ -22,6 +22,7 @@ import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
+import { isHome } from "@/lib/sila/home";
 
 /**
  * The issuer's page for the bill of lading (research/13): the forwarder for a house bill, or the shipping line. It
@@ -135,7 +136,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
   // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
-  const asksAgent = LIVE && s.mode === "sea" && !(bl.house && st.orgs[org].country === "KW") && !s.agent;
+  const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };

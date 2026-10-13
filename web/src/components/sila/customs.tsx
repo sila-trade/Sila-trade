@@ -26,6 +26,7 @@ import { dotted, dutyEstimate } from "@/lib/sila/tariff";
 import { Cites } from "./law";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ValueAndDuty } from "./goods";
+import { HOME } from "@/lib/sila/home";
 
 /** Every customs post: every officer sees the files sent to any of them. */
 export const ALL_POSTS = Object.keys(POSTS);
@@ -191,7 +192,7 @@ function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean })
   const v = valuationOf(l, { currency: me ? invoiceCurrency(me.st, s) : s.currency, uplift }, me?.st.benchmarks);
   if (!v) return null;
   const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
-  const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
+  const n = (x: number) => x.toLocaleString(HOME.locale[lang as "en" | "ar"], { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
       {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، CIF) · ${Math.round(v.ratio * 100)}%`)}

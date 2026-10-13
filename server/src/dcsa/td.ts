@@ -1,6 +1,7 @@
 import type { Doc, Org, Shipment, State } from "@core/types";
 import { POSTS } from "@core/catalog";
 import { check, type Problem } from "./schema";
+import { HOME } from "@core/home";
 
 // A bill of lading issued in Sila as a DCSA 3.0 transport document. Only what the bill and the companies' records
 // hold goes in; anything DCSA requires that isn't there comes back as a problem in plain words (a missing booking
@@ -14,7 +15,7 @@ export type TD = Record<string, unknown>;
 export const silaCodes = (org: Org, platform?: string): IdentifyingCode[] =>
   [platform ? { codeListProvider: platform, partyCode: org.id } : { codeListProvider: "ZZZ", partyCode: org.id, codeListName: "SILA" }];
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Kuwait" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: HOME.timeZone });
 const clip = (s: string, n: number) => s.trim().slice(0, n).trim();
 /** DCSA carries a description and the marks as lines of at most 35 characters (150 at most): the text broken at
  * spaces, a word longer than a line cut into pieces. */

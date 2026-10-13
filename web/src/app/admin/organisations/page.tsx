@@ -10,6 +10,7 @@ import type { Org, OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
 import { arFiles, arN } from "@/lib/i18n";
+import { HOME } from "@/lib/sila/home";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -27,7 +28,7 @@ export default function Organisations() {
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
-  const [n, setN] = useState({ en: "", ar: "", email: "", country: "KW", city: "" });
+  const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "" });
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   if (!me) return null;
@@ -44,7 +45,7 @@ export default function Organisations() {
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
-        actions={<button onClick={() => { setN({ en: "", ar: "", email: "", country: "KW", city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>} />
+        actions={<button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },

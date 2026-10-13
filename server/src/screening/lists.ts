@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { HOME } from "@core/home";
 
 // The sanctions and restricted-party lists Sila screens against, as each body publishes them (docs/adr/0021): the UN
 // Security Council's consolidated list, the EU's consolidated financial sanctions list, the US Treasury's SDN list, the
@@ -162,7 +163,7 @@ export function* csvRows(text: string): Generator<string[]> {
  * itself), and so are denials that have ended. A row with no type (the Commerce and State lists don't say) is screened
  * both as a person and as a company.
  */
-export function parseUS(csv: string, today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date())): Parsed {
+export function parseUS(csv: string, today = new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date())): Parsed {
   const rows = csvRows(csv.replace(/^﻿/, ""));
   const head = rows.next().value as string[] | undefined;
   if (!head?.includes("source") || !head.includes("alt_names")) throw new Error("not the Consolidated Screening List");

@@ -17,6 +17,7 @@ import { HOOKS, PREPARE } from "./hooks";
 import type { Config } from "../config";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
+import { HOME } from "@core/home";
 
 // A command, end to end (docs/architecture/ARCHITECTURE.md §3).
 
@@ -38,7 +39,7 @@ const refusedError = (code: string, reason: Bi) => new HttpError(409, "refused",
 
 export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
 
-const KUWAIT_YEAR = () => Number(new Intl.DateTimeFormat("en-GB", { year: "2-digit", timeZone: "Asia/Kuwait" }).format(new Date()));
+const KUWAIT_YEAR = () => Number(new Intl.DateTimeFormat("en-GB", { year: "2-digit", timeZone: HOME.timeZone }).format(new Date()));
 
 async function nextFileRef(q: Q) {
   const { rows } = await q.query<{ n: number }>("select nextval('file_seq') as n");

@@ -357,6 +357,8 @@ export type BlForm = {
   polCode?: string;
   pod: string;
   onBoard: string;
+  /** when the goods are expected at the port of discharge, from the carrier's schedule */
+  eta?: string;
   containers: { no: string; seal: string }[];
   /** the issuer says the goods are part of a shared container (none of their own); unset until it says either way */
   shared?: boolean;
@@ -887,3 +889,9 @@ export type Measure = {
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */
 export type Outcome = "released" | "reexport" | "destroy" | "retest";
+
+/**
+ * Who is looking, in a workspace: the company and person, how they act, and the state as they see it. `admin`: adds and
+ * removes people (the head, at a customs post). `licensed`: approves declarations (brokerages).
+ */
+export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State };

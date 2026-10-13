@@ -6,6 +6,7 @@ import { kwDay, kwDays } from "../format";
 import { bankConfirmed } from "./banks";
 import { fabricating } from "./env";
 import { PERIODS } from "./periods";
+import { HOME } from "./home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
@@ -129,8 +130,8 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   const k = creditOf(st, s);
   if (!k && !set) return [];
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
-  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" });
-  const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuwait", numberingSystem: "latn" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone });
+  const dayAr = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone });
   const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
   const inv = pick("INV");
   const tr = TRANSPORT.map(pick).find(Boolean);

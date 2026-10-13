@@ -1,4 +1,5 @@
 import { DOC, originGroup, POSTS } from "./catalog";
+import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
 import { tariffQty } from "./filing";
@@ -49,7 +50,7 @@ export function wcoDataset(st: State, s: Shipment) {
       BorderTransportMeans: { ModeCode: MODE[s.mode], ID: s.refs.vessel ?? s.refs.flight ?? s.refs.plate, JourneyID: s.refs.voyage },
       GoodsShipment: {
         ExportCountry: { ID: s.origin.from ?? s.origin.country },
-        Destination: { CountryCode: "KW" },
+        Destination: { CountryCode: HOME.country },
         TradeTerms: { ConditionCode: s.incoterm.split(" ")[0], LocationName: s.incoterm.split(" ").slice(1).join(" ") },
         Invoice: inv ? { ID: inv.number, IssueDateTime: inv.date } : undefined,
         Consignment: {

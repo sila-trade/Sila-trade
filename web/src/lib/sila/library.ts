@@ -1,5 +1,6 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
+import { sellerCarries, termsOf } from "./incoterms";
 import type { DocType, Goods, Mode, Shipment } from "./types";
 import { kwDay, kwDays } from "../format";
 
@@ -351,10 +352,10 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
   if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return !!s.eta && kwDay(s.eta) <= kwDay(now);
   // who insures: the buyer, unless the seller does under CIF or CIP
-  const sellerInsures = /^(CIF|CIP)/.test(s.incoterm);
+  const sellerInsures = termsOf(s.incoterm)?.insures === "seller";
   if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;
   // the freight is the buyer's to pay under E and F terms: its forwarder's invoice for it
-  if (t === "FREIGHT") return /^(EXW|FCA|FAS|FOB)/.test(s.incoterm);
+  if (t === "FREIGHT") return !sellerCarries(s.incoterm);
   if (t === "REMIT") return s.payment === "advance";
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
   if (t === "LOI") return !!s.eta && kwDays(s.eta, now) <= 7;

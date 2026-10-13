@@ -3,6 +3,7 @@ import { fromFiling, gateOf, isDeclared, isOpen, partiesOf, RELEASED_BY } from "
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
+import { sellerCarries } from "./incoterms";
 import { creditConfirmed, creditPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
@@ -20,9 +21,11 @@ type St = Pick<State, "docs" | "orgs" | "mandates">;
 /** Transport documents a credit or a collection is presented with (an eBL passes by its holders instead). */
 const CARRIAGE: DocType[] = ["BL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 
+/** The importer's appointment of a broker is in force: signed (active), not ended and not past its end date. */
+export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string, at = clock()) =>
+  st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active" && (!m.until || Date.parse(m.until) > at));
 /** The file's broker, appointed by its importer and still appointed. */
-export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) =>
-  !!s.broker && org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === org && m.state === "active");
+export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && inForce(st, s.importer, org);
 
 /**
  * Released to `org` by the importer (or by the broker, to customs and the agencies). A release into a bank's exchange
@@ -72,6 +75,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
   // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself
   if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
+  // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
+  // sends them (S5, S8): the buyer has no part in it
+  if (org === s.forwarder && sellerCarries(s.incoterm) && d.submittedBy === s.exporter && SHIPPER_PAPERS.includes(d.type)) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
@@ -119,7 +125,8 @@ const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
  * - the carrier's agent: a letter of indemnity it delivers against;
  * - nobody is sent the credit: the supplier sees its reference copy, and the transport document issued to it as the
  *   shipper, as they are (seesDoc);
- * - the forwarder issuing the transport document: the shipper's papers it drafts it from, until it has issued it;
+ * - the importer's forwarder issuing the transport document: the shipper's papers it drafts it from, until it has
+ *   issued it (the seller's own forwarder sees them as the seller sends them: seesDoc);
  * - customs and the file's agencies, once it is shared with customs: what each uses (gov.ts);
  * - whoever asked for it, for a document sent in answer to a question (`id`);
  * - never the party that sends it.
@@ -141,7 +148,7 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   const sender = id ? st.docs[id]?.submittedBy : s.checklist.find((i) => i.type === type)?.owner;
   // a letter of indemnity is the carrier's: its agent at the arrival port delivers against it
   const carrier = type === "LOI" && s.agent ? [s.agent] : [];
-  return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...(issuesBl && SHIPPER_PAPERS.includes(type) ? [s.forwarder!] : []), ...gov, ...askers])]
+  return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
     .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
 

@@ -1,10 +1,11 @@
 import type { Bi } from "../i18n";
+import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
+import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs } from "../i18n";
-import { kwDay, kwDays } from "../format";
+import { dayStart, kwDay, kwDays } from "../format";
 import { type Cite, cite, citeText } from "./law";
 import { eblReady } from "./kyb";
 import { bankConfirmed } from "./banks";
@@ -240,8 +241,8 @@ export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.st
  * the goods are about to arrive. Everything else can be sent from the day the file opens.
  */
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
-  // from the start of that day in Kuwait, so nothing is due on a day it can't yet be sent
-  const day = (iso: string) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso))}T00:00:00+03:00`).toISOString();
+  // from the start of that day, so nothing is due on a day it can't yet be sent
+  const day = dayStart;
   // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
   if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -PERIODS.transportDocBeforeDepartureDays)) : undefined;
   if (it.type === "DO") return s.eta ? day(addDays(s.eta, -PERIODS.deliveryOrderBeforeArrivalDays[s.mode])) : undefined;
@@ -264,8 +265,8 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
-  // the delivery order comes with the goods: until the arrival date is known, once they're loaded
-  if (it.type === "DO" && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
+  // the delivery order comes with the goods: not before their arrival is known
+  if (it.type === "DO" && !s.eta) return false;
   // and it's issued once they've arrived
   if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
   // the freight invoice follows the booking: once the transport document is issued
@@ -626,8 +627,8 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
   if (!fabricating() && issuer?.kind === "bank" && !bankConfirmed(issuer)) return { key: "credit", label, state: "pending", docs: [lc.id],
     detail: b(`Sila is confirming this upload comes from ${issuer.short.en}; the supplier is asked once it has`, `تتحقق صلة من أن هذا المرفوع صادر عن ${issuer.short.ar}، ويُطلب من المورد بعد ذلك`) };
   if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [lc.id] };
-  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" });
-  const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", timeZone: "Asia/Kuwait", numberingSystem: "latn" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.en, { day: "numeric", month: "short", timeZone: HOME.timeZone });
+  const dayAr = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.ar, { day: "numeric", month: "long", timeZone: HOME.timeZone });
   const cur = lc.currency?.trim().toUpperCase() || s.currency;
   const bad: { m: Bi; doc: string }[] = [], good: Bi[] = [];
   if (inv) {
@@ -945,8 +946,8 @@ export const heldByBank = (s: Shipment) => !!s.bankHold && !bankReleasedAt(s);
  * date, goods, and either its containers with their seals or the issuer's word that the goods share one (never assumed
  * from a gap). The port of loading is one of the particulars the bill must state (Maritime Commercial Law Art. 176(3)).
  */
-export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "goods" | "containers" | "shared">) =>
-  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.pol?.trim() && !!f.onBoard
+export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "pol" | "onBoard" | "eta" | "goods" | "containers" | "shared">) =>
+  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.pol?.trim() && !!f.onBoard && (fabricating() || !!f.eta)
   && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0)
   && (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim()));
 
@@ -991,7 +992,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,
     goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : "",
-    freight: /^[CD]/.test(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
+    freight: sellerCarries(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
     // a full container is taken at the yard; cargo in a shared one at the freight station
     ...(boxes.length || fabricating() ? { receipt: boxes.length ? "CY" as const : "CFS" as const, delivery: boxes.length ? "CY" as const : "CFS" as const } : {}),
     booking: fabricating() ? `BK${hash(`${s.id}bk`).replace(/\D/g, "").slice(0, 8)}` : "", terms: st.orgs[issuer]?.carrier?.terms ?? "",
@@ -1027,7 +1028,7 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
 /** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin">): DocType[] {
   const transport: DocType = s.mode === "sea" ? "BL" : s.mode === "air" ? "AWB" : "CMR";
-  return ["INV", "PL", "COO", transport, ...(/^(CIF|CIP)/i.test(s.incoterm) ? ["INSCERT" as DocType] : [])];
+  return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
 }
 
 export function readDocument(
@@ -1076,7 +1077,7 @@ export function readDocument(
     }
     case "EXPORTDECL": {
       // the exporting country's declaration: values usually free on board, so below an invoice that includes freight
-      const cc = s.origin.from ?? s.origin.country, fob = /^[CD]/.test(s.incoterm) ? 0.96 : 1;
+      const cc = s.origin.from ?? s.origin.country, fob = sellerCarries(s.incoterm) ? 0.96 : 1;
       const out = lines.map((l) => ({ ...l, value: Math.round(l.value * fob * 100) / 100 }));
       const eu = ["ES", "DE", "IT", "FR", "NL", "BE", "PL", "PT"].includes(cc);
       const ref = hash(`${s.id}ex`).slice(-12).toUpperCase();

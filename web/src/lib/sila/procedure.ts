@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForCredit } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isDeclared, isOpen, waitsFor } from "./engine";
@@ -6,7 +7,7 @@ import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
-import { seesDoc, usersOf } from "./view";
+import { inForce, seesDoc, usersOf } from "./view";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -24,8 +25,8 @@ import { seesDoc, usersOf } from "./view";
 type St = Pick<State, "orgs" | "people" | "mandates" | "docs">;
 
 const day = (iso: string): Bi => ({
-  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(iso)),
-  ar: new Intl.DateTimeFormat("ar-KW-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(iso)),
+  en: new Intl.DateTimeFormat(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
+  ar: new Intl.DateTimeFormat(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
 });
 const short = (st: Pick<State, "orgs">, org: string | undefined, fallback: Bi): Bi => (org && st.orgs[org]?.short) || fallback;
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
@@ -84,6 +85,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
 export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
+  if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
   // by road, goods consigned to a bank reach the importer only on its release
   if (s.mode === "land") out.push(...bankHolds(st, s));
@@ -109,6 +111,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker approves its declaration", "لا يعتمد البيان إلا مخلّص الملف")];
+  if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
@@ -125,6 +128,24 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في مايكروكلير على الوصول`
       : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في مايكروكلير على الوصول`));
   }
+  out.push(...beforeGoods(s));
+  return out;
+}
+
+/** A broker files under the importer's appointment only (Common Customs Law, Art. 108–110): one ended or expired authorises nothing. */
+const NOT_APPOINTED = blocker("not_appointed", "The importer's appointment of this broker has ended: the importer appoints a broker again first", "انتهى تفويض المستورد لهذا المخلّص: يفوّض المستورد مخلّصاً من جديد أولاً");
+
+/**
+ * By sea and by air the declaration is filed against the carrier's manifest and the delivery order, once the goods are
+ * in (TRADE-FLOWS S12–S14; Common Customs Law Art. 30, 38–39); by land it may be filed before the truck arrives
+ * (Customs Instruction 24/2026). Flags: the licensed broker may go ahead.
+ */
+function beforeGoods(s: Shipment): Blocker[] {
+  if (s.mode === "land") return [];
+  const out: Blocker[] = [];
+  if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", "The goods haven't arrived yet: the declaration is filed against the arrival", "لم تصل البضاعة بعد: يُقدَّم البيان على الوصول"));
+  const dlv = s.checklist.find((i) => i.type === "DO");
+  if (dlv && isOpen(dlv)) out.push(flag("no_delivery_order", "The delivery order isn't in yet: the declaration is filed against it", "إذن التسليم لم يُقدَّم بعد: يُقدَّم البيان مقابله"));
   return out;
 }
 
@@ -135,6 +156,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
+  if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
+  out.push(...beforeGoods(s));
   if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number MicroClear shows", "أدخل رقم البيان كما يظهر في مايكروكلير"));

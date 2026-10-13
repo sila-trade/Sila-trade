@@ -15,6 +15,7 @@ import { useMe } from "@/lib/sila/me";
 import { fmtDate, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
+import { HOME } from "@/lib/sila/home";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -78,7 +79,7 @@ export function Journey({ s }: { s: Shipment }) {
   const now = useNow();
   const st = useSila();
   const d = s.declaration;
-  const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
+  const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
   const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = isDeclared(s);

@@ -9,6 +9,8 @@ import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { RequiredNote, required } from "./entry";
+import { isHome } from "@/lib/sila/home";
+import { HOME } from "@/lib/sila/home";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -29,14 +31,14 @@ export function AgentPicker({ id, value, onChange, st, title }: { id: string; va
   // Sila's directory of shipping agents in Kuwait, the agents already named on the files this party sees, and the
   // one the file names now if it isn't one of them
   const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
-  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && o.country === "KW" && (o.verified === "verified" || named.has(o.id)));
+  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && isHome(o.country) && (o.verified === "verified" || named.has(o.id)));
   const now = typeof value === "string" && st.orgs[value] && !listed.some((o) => o.id === value) ? [st.orgs[value]] : [];
   const agents = [...now, ...listed];
   const other = typeof value === "object";
   return (
     <div className="space-y-2">
       <label className={label} htmlFor={id}>{title}</label>
-      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? { name: "", email: "", country: "KW" } : e.target.value || undefined)} className={field}>
+      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? { name: "", email: "", country: HOME.country } : e.target.value || undefined)} className={field}>
         <option value="">{tx("Not known yet", "غير معروف بعد")}</option>
         {agents.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
         <option value="__new">{tx("Someone else", "جهة أخرى")}</option>

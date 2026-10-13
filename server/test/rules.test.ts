@@ -28,7 +28,7 @@ describe("PAI's approved inspection bodies", () => {
 });
 
 describe("a bill of lading ready to send or issue", () => {
-  const bl = { number: "OLKNB2604417", booking: "OLK-BK-260417", vessel: "MSC AURORA", voyage: "FA642W", pol: "Ningbo", onBoard: "2026-10-04T00:00:00.000Z",
+  const bl = { number: "OLKNB2604417", booking: "OLK-BK-260417", vessel: "MSC AURORA", voyage: "FA642W", pol: "Ningbo", onBoard: "2026-10-04T00:00:00.000Z", eta: "2026-10-28T00:00:00.000Z",
     goods: [{ desc: "LED panel lights", packages: 240 }], containers: [] as { no: string; seal: string }[] };
   it("has its number, booking, vessel, voyage, date and goods; a full container its number and seal", () => {
     // no containers is a shared one only when the issuer says so, never assumed from the gap
