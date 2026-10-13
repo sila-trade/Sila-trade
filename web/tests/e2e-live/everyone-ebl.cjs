@@ -106,7 +106,7 @@ let t;
   ok(["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate"].every((x) => asked.includes(x)), `the supplier's link asks for its invoice, packing list, certificate of origin and health certificate`);
   await docOnLink("Commercial invoice", async () => {
     await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
-    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
+    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("IN");
   });
   await docOnLink("Packing list", async () => {
@@ -117,7 +117,7 @@ let t;
   await docOnLink("Certificate of origin", async () => {
     await sp.fill("#e-number", "EIC-COO-26-55821"); await sp.selectOption("#e-issuedIn", "IN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Export Inspection Council of India");
-    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); await sp.fill("#l0-hs", "100630"); await sp.selectOption("#l0-origin", "IN");
+    await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630"); await sp.selectOption("#l0-origin", "IN");
   });
   await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "EIC-HC-26-10944");
