@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, POSTS } from "@/lib/sila/catalog";
+import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments, setDistribution } from "@/lib/sila/store";
@@ -27,9 +27,8 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   return { en: "", ar: "" };
 }
 
-/** A party by name: customs by its post. */
-export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): Bi =>
-  org === CUSTOMS ? { en: `Customs (${POSTS[s.post]?.name.en ?? ""})`, ar: `الجمارك (${POSTS[s.post]?.name.ar ?? ""})` } : st.orgs[org]?.short ?? { en: org, ar: org };
+import { partyLabel } from "@/lib/sila/plan";
+export { partyLabel };
 
 /**
  * The importer's own document goes, as it signs it into the file, to the parties that use it: the signing panel says

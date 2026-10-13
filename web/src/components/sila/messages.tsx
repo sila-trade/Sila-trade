@@ -48,7 +48,8 @@ export function contactsOf(me: Me): Contact[] {
  * Who can be messaged: a company on Sila, or one working from a request link (a supplier, a forwarder, a shipping
  * agent), which reads and answers on its link and hears of a new message by e-mail. On a file: its link to that file.
  */
-export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.requests.some((r) => r.to === o.id && (!s || r.shipment === s.id));
+import { reachable } from "@/lib/sila/plan";
+export { reachable };
 
 /** The other parties on a file this organisation can message about it. */
 export function fileContacts(st: State, s: Shipment, mine: string): Org[] {

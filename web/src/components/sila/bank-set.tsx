@@ -22,11 +22,8 @@ import { OrgLine, useTx } from "./bits";
 import { HashGlyph, Paper } from "./paper";
 import { SetAtBank, setStanding } from "./bank-acts";
 
-/** Where a set lives for this viewer: in their workspace, or on their request link. */
-export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
-  const q = set ? `&set=${set}` : "";
-  return token ? `/request/bank-set/?t=${token}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
-}
+import { bankSetHref } from "@/lib/sila/plan";
+export { bankSetHref };
 
 /** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
 export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);

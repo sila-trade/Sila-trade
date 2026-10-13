@@ -1,0 +1,153 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { heldForCredit } from "@core/bank";
+import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { planFor, type Plan } from "@core/plan";
+import { seed } from "@core/seed";
+import type { Shipment, State } from "@core/types";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Every kind of import, walked from opening to the declaration through Sila's core, the way its parties work it: each
+// document comes from its owner when practice asks for it. At every step, for every party on the file: nobody is asked
+// for something before its time, nobody outside the sale and its banks sees the banks' papers or steps, and every
+// party has a next step that says what to do when there is something for it to do.
+
+const DAY = 86_400_000;
+const AT = Date.parse("2026-10-01T09:00:00.000Z");
+const iso = (t: number) => new Date(t).toISOString();
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+const BANK_PAPERS = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKREF"];
+
+type Scenario = { name: string; d: Omit<NewShipment, "share" | "exporter" | "currency" | "post"> & Partial<NewShipment> };
+const RICE = "100630000000", SALMON = "030312000000", LAMPS = "940542000000", TYRES = "401110100000";
+const SCENARIOS: Scenario[] = [
+  { name: "sea, letter of credit, paper bill, CIF, food", d: { mode: "sea", country: "IN", incoterm: "CIF Shuwaikh", codes: [RICE], payment: "lc", billKind: "paper" } },
+  { name: "sea, letter of credit, sea waybill, CFR", d: { mode: "sea", country: "CN", incoterm: "CFR Shuwaikh", codes: [LAMPS], payment: "lc", billKind: "swb" } },
+  { name: "sea, documents against payment, paper bill, FOB, importer's forwarder", d: { mode: "sea", country: "IN", incoterm: "FOB Mundra", codes: [TYRES], payment: "cad", collection: "dp", billKind: "paper", forwarder: "wafra" } },
+  { name: "sea, documents against acceptance, sea waybill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "cad", collection: "da", billKind: "swb" } },
+  { name: "sea, open account, eBL, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "open", billKind: "ebl" } },
+  { name: "sea, advance, paper bill, EXW, importer's forwarder, food", d: { mode: "sea", country: "IN", incoterm: "EXW Mundra", codes: [RICE], payment: "advance", billKind: "paper", forwarder: "wafra" } },
+  { name: "air, open account, CPT, conformity goods", d: { mode: "air", country: "CN", incoterm: "CPT Kuwait", codes: [LAMPS], payment: "open" } },
+  { name: "air, letter of credit, FCA, importer's forwarder, food", d: { mode: "air", country: "NO", incoterm: "FCA Oslo", codes: [SALMON], payment: "lc", forwarder: "wafra" } },
+  { name: "land, documents against payment, DAP, GCC origin food", d: { mode: "land", country: "SA", incoterm: "DAP Nuwaiseeb", codes: [RICE], payment: "cad", collection: "dp", post: "nuwaiseeb" } },
+  { name: "land, advance, EXW, GCC origin", d: { mode: "land", country: "SA", incoterm: "EXW Riyadh", codes: [TYRES], payment: "advance", post: "nuwaiseeb", forwarder: "wafra" } },
+];
+
+let st: State;
+let now = AT;
+const imp = { org: "gulf", person: "p-fatima" };
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const personOf = (org: string) => Object.values(st.people).find((p) => p.org === org && !p.left)!;
+const actor = (org: string) => ({ org, person: personOf(org).id });
+const meFor = (org: string, v: State) => {
+  const o = v.orgs[org];
+  const ws = o.kind === "broker" ? "broker" : o.kind === "customs" ? "customs" : o.kind === "agency" ? "agency" : "trade";
+  const p = Object.values(v.people).find((x) => x.org === org)!;
+  return { ws, org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+};
+const planOf = (org: string, id: string): Plan | undefined => {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id);
+  return s ? planFor(s, meFor(org, v), now, words as never) : undefined;
+};
+
+/** What a document's sender states on it, as little as the product takes. */
+function entered(s: Shipment, type: string, n: number): Entered {
+  const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: l.qty || 100, unit: l.unit || "kg", unitPrice: l.unitPrice || 10, value: (l.qty || 100) * (l.unitPrice || 10), netKg: l.netKg || 100, grossKg: l.grossKg || 110, packages: l.packages || 10, origin: l.origin || s.origin.country }));
+  const base: Entered = { number: `${type}-${n}`, date: iso(now).slice(0, 10) } as Entered;
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines } as Entered;
+  if (type === "PL") return { ...base, lines } as Entered;
+  // the transport document: the consignee as the terms of payment have it (to the shipper's order for a bill under the
+  // banks, consigned to the importer's bank for a waybill under them, else the importer), loaded and bound for the post
+  if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) {
+    const banks = s.payment === "lc" || s.payment === "cad";
+    const order = (type === "BL" || type === "EBL") && s.billKind !== "swb";
+    const consignee = banks ? (order ? s.exporter : s.bank ?? s.importer) : s.importer;
+    return { ...base, consignee, onBoard: iso(now).slice(0, 10), packages: lines.reduce((a, l) => a + l.packages, 0), grossKg: lines.reduce((a, l) => a + l.grossKg, 0), pod: "Shuwaikh Port", pol: "Origin" } as Entered;
+  }
+  if (type === "LC") return { ...base, currency: "USD", total: 1_000_000, latestShipment: iso(now + 30 * DAY).slice(0, 10), validUntil: iso(now + 60 * DAY).slice(0, 10), availableWith: "Any bank" } as Entered;
+  return base;
+}
+
+/** The party that sends an item: its owner, on its link or in its workspace. */
+function send(id: string, key: string, n: number) {
+  const s = file(id), it = s.checklist.find((i) => i.key === key)!;
+  const o = st.orgs[it.owner];
+  COMMANDS.submitDocument(st, actor(it.owner), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: n.toString(16).padStart(64, "0") }, o.member ? "member" : "link", undefined, entered(s, it.type, n));
+}
+
+/** The checks that hold at every step. */
+function invariants(id: string, where: string) {
+  const s = file(id);
+  const problems: string[] = [];
+  // 1. nobody is asked, on a request still open, for a document that waits for the credit
+  for (const r of st.requests.filter((x) => x.shipment === id && x.state === "open"))
+    for (const k of r.keys) {
+      const it = s.checklist.find((i) => i.key === k);
+      if (it && isOpen(it) && heldForCredit(st, s, it)) problems.push(`${r.to} asked for ${it.type} before the credit counts`);
+    }
+  // 2. the banks' papers and steps reach nobody outside the sale and its banks
+  const outside = [s.broker, s.forwarder, s.agent, s.line, "kgac", "pafn", "pai"].filter((x): x is string => !!x && !!st.orgs[x]);
+  for (const org of outside) {
+    const v = viewFor(st, org), x = v.shipments.find((y) => y.id === id);
+    if (!x) continue;
+    for (const d of x.docs) if (BANK_PAPERS.includes(v.docs[d]?.type ?? "")) problems.push(`${org} sees a ${v.docs[d].type}`);
+    if (x.checklist.some((i) => BANK_PAPERS.includes(i.type))) problems.push(`${org} sees a bank row`);
+    if (x.events.some((e) => e.audience === "banks" || e.audience === "applicant")) problems.push(`${org} sees a banks' step`);
+    if (v.requests.some((r) => r.shipment === id && st.orgs[r.to]?.kind === "bank" && r.to !== org)) problems.push(`${org} sees a bank's link`);
+  }
+  // 3. every party on the file has a next step; one with something due now is told to act on it
+  const parties = [s.importer, s.exporter, s.broker, s.forwarder].filter((x): x is string => !!x && !!st.orgs[x]);
+  for (const org of parties) {
+    const p = planOf(org, id);
+    if (!p || !p.title.trim() || !p.body.trim()) { problems.push(`${org} has no next step`); continue; }
+    const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldForCredit(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
+      && gateOf(i) !== "release" && !fromFiling(i) && !i.progress);
+    if (owes && p.tone !== "do" && p.tone !== "fix") problems.push(`${org} owes a document but its step says "${p.title}"`);
+    if (/request e-mailed|request went to them/i.test(p.body) && /^Waiting on /.test(p.title)) {
+      const on = p.title.replace(/^Waiting on /, "");
+      const o = Object.values(st.orgs).find((x) => x.short.en === on);
+      if (o && !st.requests.some((r) => r.shipment === id && r.to === o.id)) problems.push(`${org} is told a request went to ${on}, but none did`);
+    }
+  }
+  return problems.map((x) => `${where}: ${x}`);
+}
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); now = AT; setEnv({ fabricate: false, now: () => now }); st = seed(iso(AT)); st.orgs.qibla.verified = "verified"; });
+
+describe("every kind of import, walked through", () => {
+  for (const sc of SCENARIOS) it(sc.name, () => {
+    const id = COMMANDS.createShipment(st, imp, { share: true, broker: "mirqab", exporter: "ningbo", currency: "USD", post: "shuwaikh", ...sc.d,
+      etd: iso(AT + 10 * DAY), eta: iso(AT + (sc.d.mode === "sea" ? 30 : sc.d.mode === "air" ? 12 : 14) * DAY) } as NewShipment) as string;
+    const problems: string[] = [...invariants(id, "opened")];
+    let n = 1;
+    for (let round = 0; round < 60; round++) {
+      const s = file(id);
+      // the credit, once the proforma is in: the importer asks its bank, which issues it
+      const lc = s.checklist.find((i) => i.type === "LC" && isOpen(i));
+      const pf = s.checklist.find((i) => i.type === "PROFORMA");
+      if (lc && (!pf || pf.doc)) {
+        if (!s.bank) COMMANDS.shareWithBank(st, imp, id, "qibla", pf?.doc ? [pf.doc] : [], [lc.key]);
+        const it = file(id).checklist.find((i) => i.type === "LC")!;
+        COMMANDS.submitDocument(st, actor("qibla"), id, it.key, { name: "lc.pdf", size: 1000, sha256: "ab".repeat(32) }, "link", undefined, entered(file(id), "LC", n++));
+        problems.push(...invariants(id, "credit issued"));
+        continue;
+      }
+      const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldForCredit(st, s, i)
+        && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
+      if (!next.length) {
+        if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
+        break;
+      }
+      const it = next[0];
+      try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
+      problems.push(...invariants(id, `after ${it.type}`));
+    }
+    // what is still open when nobody has anything left to send
+    const left = file(id).checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => `${i.type}(${i.owner}${i.state === "needs_correction" ? `, returned: ${i.reason?.en ?? ""}` : ""})`);
+    if (left.length) problems.push(`left open: ${left.join(", ")}`);
+    expect([...new Set(problems)]).toEqual([]);
+  });
+});

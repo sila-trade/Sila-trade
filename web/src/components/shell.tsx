@@ -29,7 +29,7 @@ import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
 import { isOpenForAgency, releaseOf } from "./sila/agency";
 import { agencyFiles, MEASURES } from "@/lib/sila/agency";
-import { type Words } from "./sila/next-step";
+import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";

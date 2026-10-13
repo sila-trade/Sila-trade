@@ -9,12 +9,10 @@ import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
 import { gateOf, hasArrived, isDeclared, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
-import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
-import type { Blocker } from "@/lib/sila/refuse";
-import { awaitsVerification, papersWhy, type Actor } from "@/lib/sila/policy";
+import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
-import { fmtDate, kwDays } from "@/lib/format";
+import { fmtDate, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 
@@ -50,31 +48,12 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
   return short || !s.etd ? tx(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
 
-/** Why `actor` can't send this checklist item (procedure.ts refusals: the file was cancelled). Nothing when it can. */
-export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined =>
-  it.owner === actor.org ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
-
-/**
- * What is still open before this item (procedure.ts flags): what it is made from isn't in, the declaration isn't filed
- * for an agency's release, the delivery order waits for the charges or the bill. Said beside it; sending it anyway is
- * the sender's call, and the file records what was open.
- */
-export const submitOpen = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Blocker[] =>
-  it.owner === actor.org ? flags(submitBlockers(st, s, actor, it)) : [];
+export { submitOpen, submitWhy } from "@/lib/sila/plan";
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
 /** "in 3 days", "2 days ago", "today" */
-export function rel(iso: string | undefined, lang: Lang, now = nowCache) {
-  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
-  // calendar days in Kuwait, as dates are shown: a date due this morning is "today" all day, not "yesterday" by noon
-  const d = kwDays(iso, now);
-  if (lang === "ar") {
-    const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
-    return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;
-  }
-  return d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 0 ? `in ${d} days` : `${-d} days ago`;
-}
+export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relDays(iso, lang, now);
 
 export function useTx() {
   const { lang } = useT();

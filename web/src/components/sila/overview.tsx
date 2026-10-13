@@ -11,7 +11,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
-import { planFor, type Words } from "./next-step";
+import { planFor, type Words } from "@/lib/sila/plan";
 import { SubmitModal } from "./submit";
 
 /** Where a file opens for this workspace. */

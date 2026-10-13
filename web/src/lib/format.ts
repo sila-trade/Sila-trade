@@ -66,3 +66,14 @@ export function fmtFilsNum(n: number, lang: Lang) {
 export function short(hash: string) {
   return `${hash.slice(0, 10)}…${hash.slice(-6)}`;
 }
+
+/** "in 3 days", "2 days ago", "today": calendar days in Kuwait, at `now` (a date due this morning is "today" all day) */
+export function relDays(iso: string | undefined, lang: "en" | "ar", now: number) {
+  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
+  const d = kwDays(iso, now);
+  if (lang === "ar") {
+    const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
+    return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;
+  }
+  return d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 0 ? `in ${d} days` : `${-d} days ago`;
+}
