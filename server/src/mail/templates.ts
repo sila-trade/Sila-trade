@@ -72,9 +72,11 @@ export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi };
  * reader is asked to do, and the one button. A request link's e-mail is for a party without an account; the others
  * are for someone working in Sila.
  */
-export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts }, lang: "en" | "ar"): Rendered {
-  // someone working in Sila gets the seat's wording where the kind has one; a link party the link's
-  const t = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
+export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean }, lang: "en" | "ar"): Rendered {
+  // someone working in Sila gets the seat's wording where the kind has one; a link party the link's; several events in
+  // one e-mail (`many`) are asked nothing beyond the button, as each kind's ask is about one
+  const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
+  const t = d.many ? { cta: k.cta } as { ask?: Bi; cta: Bi } : k;
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
   const hello = b(`Hello ${d.to.en},`, `مرحباً ${d.to.ar}،`);
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)

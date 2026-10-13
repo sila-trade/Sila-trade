@@ -250,7 +250,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
   const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
   const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
   st.notices.unshift(n);
-  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) {
+  if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to, n.id)) {
     n.mailed = true;
     // a company with an account is asked on its desk: its request is sent once its people have the e-mail
     const req = shipment && st.requests.find((r) => r.to === org && r.shipment === shipment && r.state === "open");
@@ -261,9 +261,9 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
-function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }) {
+function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }, notice?: string) {
   const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
-  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}) });
+  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}), ...(notice ? { notice } : {}) });
   return people.length > 0;
 }
 export { byLink };

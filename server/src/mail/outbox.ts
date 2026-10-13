@@ -4,7 +4,9 @@ import type { Mail, Org, Person, Shipment } from "@core/types";
 import { reservedEmail } from "@core/banks";
 import { langOfCountry } from "@core/countries";
 import { POSTS } from "@core/catalog";
-import { mailKind } from "@core/mail";
+import { LEADS, mailKind } from "@core/mail";
+import type { Bi } from "../../../web/src/lib/i18n";
+import { arDocs, arN } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 import { fmtDate } from "../../../web/src/lib/format";
 import { gmailLink, gmailSender } from "./gmail";
@@ -61,7 +63,18 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
   }
   if (r.kind === "mail") {
     const { rows } = await pool.query<{ data: Mail }>("select data from mails where id = $1", [r.ref]);
-    const m = rows[0]?.data;
+    return renderMails(pool, c, rows.map((x) => x.data));
+  }
+  return null;
+}
+
+/**
+ * One e-mail from a file's e-mails to one address (`ms`, newest first): itself when it is one; several that waited
+ * together (burst.ts) as one listing each, under the newest's link, with the button of the one that asks most.
+ */
+async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Promise<{ to: string; mail: Rendered } | null> {
+  {
+    const m = ms[0];
     if (!m || !m.email) return null;
     const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [m.to])).rows[0]?.data;
     // the person it is for, and the language they use Sila in; a party without an account by its company
@@ -73,9 +86,27 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
       at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;
-    return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
+    if (ms.length === 1) return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
+    return { to: m.email, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file }, lang) };
   }
-  return null;
+}
+
+/** Several e-mails about one file as one: how many and what (documents submitted, or updates), each on its line. */
+export function together(ms: Mail[]): { kind: ReturnType<typeof mailKind>; subject: Bi; body?: Bi; lines: Bi[]; many: true } {
+  const id = ms[0].shipment ?? "";
+  const bare = (x: Bi): Bi => ({ en: x.en.replace(` · ${id}`, ""), ar: x.ar.replace(` · ${id}`, "") });
+  const oldest = [...ms].reverse();
+  const kinds = ms.map(mailKind);
+  const kind = LEADS.find((k) => kinds.includes(k)) ?? kinds[0];
+  // the line each event said under its subject, once when they all said the same ("by Fawaz & co")
+  const said = (x: Mail) => !!x.body?.en.trim() && x.body.en !== x.subject.en && !x.body.en.startsWith(id);
+  const shared = ms.every((x) => said(x) && x.body!.en === ms[0].body!.en) ? ms[0].body : undefined;
+  const lines = oldest.map((x) => (shared || !said(x) ? bare(x.subject) : { en: `${bare(x.subject).en} · ${x.body!.en}`, ar: `${bare(x.subject).ar} · ${x.body!.ar}` }));
+  const n = ms.length, r = n % 100;
+  const subject = ms.every((x) => / submitted$/.test(bare(x.subject).en))
+    ? { en: `${n} documents submitted · ${id}`, ar: `${r >= 3 && r <= 10 ? "قُدّمت" : "قُدّم"} ${arDocs(n)} · ${id}` }
+    : { en: `${n} updates · ${id}`, ar: `${arN(n, ["تحديث واحد", "تحديثان", "تحديثات", "تحديثاً"])} · ${id}` };
+  return { kind, subject, ...(shared ? { body: shared } : {}), lines, many: true };
 }
 
 /** Domains reserved for examples and tests (RFC 2606, RFC 6761): no mailbox there can receive mail. */
@@ -109,7 +140,26 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
       // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
       if (!keepLinks && r.kind === "mail" && r.ref) await client.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"') where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
     };
+    const handled = new Set<number>();
     for (const r of rows) {
+      if (handled.has(r.id)) continue;
+      // a file's e-mails to one address that waited together (burst.ts): all of them, as one
+      const batch = r.kind === "mail" && typeof r.payload.batch === "string" ? r.payload.batch : undefined;
+      if (batch) {
+        const group = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind = 'mail' and payload->>'batch' = $1 order by id for update skip locked", [batch])).rows;
+        for (const g of group) handled.add(g.id);
+        try {
+          if (await sendGroup(client, c, send, group, kept, done, log)) sent++;
+        } catch (e) {
+          for (const g of group) {
+            const attempts = g.attempts + 1;
+            await client.query("update outbox set attempts = $2, last_error = $3, status = $4, next_at = now() + ($5 || ' seconds')::interval where id = $1",
+              [g.id, attempts, String((e as Error).message).slice(0, 500), attempts >= 8 ? "failed" : "pending", String(Math.min(3600, 2 ** attempts * 15))]);
+          }
+          log.warn({ outbox: r.id, err: (e as Error).message }, "e-mail failed");
+        }
+        continue;
+      }
       try {
         const out = await renderRow(client, c, r);
         if (!out) { await done(r, "skipped", null); continue; }
@@ -137,6 +187,38 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
     client.release();
   }
   return sent;
+}
+
+/**
+ * A file's e-mails to one address sent as one. Those whose notice the person has read in Sila meanwhile are left out
+ * (they saw it); the rest go in one e-mail, kept on the newest's row, the others marked as sent in it. Whether it went.
+ */
+async function sendGroup(client: PoolClient, c: Config, send: Send | null, group: Row[], kept: (t: string) => string,
+  done: (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => Promise<void>, log: Log): Promise<boolean> {
+  const { rows } = await client.query<{ id: string; data: Mail }>("select id, data from mails where id = any($1)", [group.map((g) => g.ref)]);
+  const mail = new Map(rows.map((x) => [x.id, x.data]));
+  const notices = [...mail.values()].map((m) => m.notice).filter((x): x is string => !!x);
+  const seen = new Set((await client.query<{ id: string }>("select id from notices where id = any($1) and (data->>'read')::boolean", [notices])).rows.map((x) => x.id));
+  const live = group.filter((g) => { const m = mail.get(g.ref ?? ""); return !!m?.email && !(m.notice && seen.has(m.notice)); });
+  const leave = async (g: Row, extra: Record<string, unknown>) => client.query("update outbox set status = $2, sent_at = now(), payload = payload || $3 where id = $1", [g.id, extra.into ? "sent" : "skipped", extra]);
+  for (const g of group) if (!live.includes(g)) await leave(g, mail.get(g.ref ?? "")?.email ? { seen: true } : {});
+  if (!live.length) return false;
+  const lead = live[live.length - 1];
+  const out = await renderMails(client, c, [...live].reverse().map((g) => mail.get(g.ref!)!));
+  if (!out) { for (const g of live) await done(g, "skipped", null); return false; }
+  const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: kept(out.mail.text) }, ...(live.length > 1 ? { together: live.length } : {}) };
+  const others = live.filter((g) => g !== lead);
+  // an address no mailbox can have, or not exactly one address: kept for the sandbox's mail view, never sent
+  if ((send && reserved(out.to)) || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(out.to.trim())) {
+    await done(lead, "skipped", rendered);
+    for (const g of others) await client.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [g.id, { into: lead.id }]);
+    return false;
+  }
+  if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
+  else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
+  await done(lead, "sent", rendered);
+  for (const g of others) await leave(g, { into: lead.id });
+  return true;
 }
 
 /**

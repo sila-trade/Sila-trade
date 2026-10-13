@@ -45,5 +45,15 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   digest: { cta: b("Open Sila", "افتحوا صلة") },
 };
 
+/**
+ * E-mails about a file wait a few minutes and go out together, one to each address (server: mail/burst.ts), so a
+ * supplier sending six documents makes one e-mail, not six. These go at once: what someone asked for just now (a
+ * reminder), what joins companies (invitations, appointments, verification), the account's own e-mails and the day's.
+ */
+export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest"]);
+
+/** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
+export const LEADS: readonly MailKind[] = ["correction", "question", "documents_asked", "received", "bank_act", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
+
 /** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
 export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");

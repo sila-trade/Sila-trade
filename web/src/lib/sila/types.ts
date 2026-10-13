@@ -557,6 +557,8 @@ export type Request = {
  */
 /** An e-mail Sila sent: `token` for a request link, `href` for another link in it (a client's invitation to register). */
 export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string; href?: string;
+  /** the notice in Sila it repeats: once that is read, the e-mail waiting to go with others is left out */
+  notice?: string;
   /** what the e-mail lists (the day's e-mail to someone working in Sila); a link's e-mail says what the link is for */
   lines?: Bi[];
   /** which e-mail it is (mail.ts): what the reader is asked to do and the button; the event's own line under the subject */

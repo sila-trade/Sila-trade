@@ -1,5 +1,6 @@
 import { diligenceFrom, type DiligenceCtx } from "./diligence/diligence";
 import fs from "node:fs";
+import { batchMail } from "./mail/burst";
 import path from "node:path";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
 import cookie from "@fastify/cookie";
@@ -55,6 +56,8 @@ export function proxies(v: string): boolean | string[] | ((address: string, hop:
 }
 
 export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null, diligence?: DiligenceCtx | null): Promise<FastifyInstance> {
+  // a file's e-mails to one address wait together this long (mail/burst.ts)
+  batchMail({ quiet: config.MAIL_BATCH_MINUTES ?? 0, max: config.MAIL_BATCH_MAX_MINUTES });
   const app = Fastify({
     // a request is logged by its method, its path and the names of its query values, never the values: links,
     // invitations and resets carry their one-time tokens there

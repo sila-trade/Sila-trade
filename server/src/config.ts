@@ -38,6 +38,10 @@ const Schema = z.object({
   SEAL_PASSPHRASE: z.string().optional(),
   SEAL_NAME: z.string().default("Sila"),
   TEST_ROUTES: bool.default(false),
+  /** e-mails about one file to one address go out as one (mail/burst.ts): this many minutes after the last of them, and
+   * at most MAIL_BATCH_MAX_MINUTES after the first; 0 sends each at once (the default where the test routes are on) */
+  MAIL_BATCH_MINUTES: z.coerce.number().min(0).max(60).optional(),
+  MAIL_BATCH_MAX_MINUTES: z.coerce.number().min(0).max(120).default(15),
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
   // how a change reaches the viewers: within this instance, or through Postgres for more than one (or a worker apart)
   BUS: z.enum(["memory", "pg"]).default("memory"),
@@ -180,6 +184,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = parsed.data;
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
+  // where the test routes read each e-mail as it is sent, nothing waits unless asked to
+  c.MAIL_BATCH_MINUTES ??= c.TEST_ROUTES ? 0 : 5;
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
   if (c.MAIL_TRANSPORT === "brevo" && !c.BREVO_API_KEY) throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY");
   if (c.MAIL_TRANSPORT === "gmail" && !(c.GMAIL_CLIENT_ID && c.GMAIL_CLIENT_SECRET)) throw new Error("MAIL_TRANSPORT=gmail needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET");

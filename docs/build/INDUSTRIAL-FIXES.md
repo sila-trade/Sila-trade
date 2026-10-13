@@ -264,6 +264,13 @@ Found and fixed on the way (deployed and checked on hosted):
   verified companies), or it is named the producer on a certificate of origin behind a duty-free GCC or Arab origin
   claim. An account it opens of its own accord asks nothing more. Under a letter of credit its own bank vouches for it
   (UCP 600, Art. 9); customs asks nothing of it; sanctions screening reads registries, not its papers.
+- One e-mail per file, not per event (owner, 13 Oct: six "submitted" e-mails in two minutes "spams the inbox"). A
+  file's e-mails to one address wait in the outbox and go out as one, five minutes after the last of them and at most
+  fifteen after the first, as Jira and Linear batch theirs: "6 documents submitted · SF-…" with each on its line, the
+  sender once, and the button of the event that asks most. One the person already read in Sila meanwhile is left out.
+  What someone asked for just now goes at once: a reminder, invitations and appointments, verification, the account's
+  own e-mails (codes, passwords) and the day's e-mail. The window is MAIL_BATCH_MINUTES (and MAIL_BATCH_MAX_MINUTES); a
+  server resting when idle stays up until the window's e-mail is out.
 
 ## Rejected or deferred
 
