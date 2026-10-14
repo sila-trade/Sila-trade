@@ -14,7 +14,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
-import { arDocs } from "@/lib/i18n";
+import { arDocs, owns } from "@/lib/i18n";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -48,7 +48,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   return (
     <Card className="mb-6 print:hidden">
       <CardHeader title={tx("At the bank", "لدى البنك")}
-        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}'s bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّمها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
+        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${owns(L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }))} bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّمها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
           : tx(`${L(st.orgs[s.importer]?.short ?? { en: "The buyer", ar: "المشتري" })} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بنكه بعد، وتقدّم المجموعة بعد أن يسمّيه.`)}
         action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
       {set.to && (
@@ -106,7 +106,7 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
   return (
     <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx(`Answer ${bank}'s refusal`, `أجب على رفض ${bank}`)}</h3>
+      <h3 className="text-[13.5px] font-semibold">{tx(`Answer ${owns(bank)} refusal`, `أجب على رفض ${bank}`)}</h3>
       <p className="mt-1 text-[12.5px] text-muted">{set.waiver ? tx(`You answered on ${fmtDate(set.waiver.at, "en")}; you may change your answer until ${bank} decides.`, `أجبت في ${fmtDate(set.waiver.at, "ar")}، ويمكنك تغيير إجابتك حتى يقرّر ${bank}.`)
         : tx(`Tell ${bank} whether you waive the discrepancies. Whether it then takes up the documents is its decision.`, `أبلغ ${bank} إن كنت تتنازل عن أوجه عدم المطابقة. وقبوله المستندات بعد ذلك قراره.`)}</p>
       <div className="mt-3 flex flex-wrap gap-2">

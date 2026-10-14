@@ -149,9 +149,20 @@ describe("lines shown together read apart", () => {
   });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
     expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490109999" }])!)).toEqual({ en: "Dates and sugar confectionery (including white chocolate)", ar: "تمر ومصنوعات سكرية (بما فيها الشوكلاته البيضاء)" });
-    // figs aren't the heading's first item ("Dates, figs, …"): the Arabic keeps the list, not "تمر"
-    expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toMatch(/^تمر وتين/);
+    // figs are the heading's second item ("Dates, figs, …"): the Arabic list's second, not "تمر"
+    expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("تين");
     expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة");
+  });
+  it("names in Arabic the item the English names, where the line's own Arabic only qualifies or gives a state", () => {
+    const ar = (hs: string) => goodsName(tariffLines([{ hs }])!).ar;
+    expect(ar("091030100000")).toBe("كركم"); // turmeric, not the heading's "زنجبيل وزعفران وكركم…"
+    expect(ar("091012000000")).toBe("زنجبيل"); // crushed ginger, not "مجروش أو مسحوق"
+    expect(ar("090421000000")).toMatch(/^ثمار من جنس كابسكوم/); // dried chillies, not "مجففة، غير مجروشة ولا مسحوقة"
+    expect(ar("070320000000")).toBe("ثوم"); // garlic
+    // where the lists don't line up the heading stays as it was ("Beet-pulp" in a list the Arabic also splits by commas)
+    expect(ar("230320900000")).toMatch(/^بقايا صناعة النشاء/);
+    // and a part that only mentions the name is not the goods: diodes are no light-emitting diodes
+    expect(ar("854110009999")).not.toMatch(/باعثة للضوء/);
   });
   it("never leaves a bracket open where a name is cut", () => {
     const open = (x: string) => (x.match(/\(/g) ?? []).length > (x.match(/\)/g) ?? []).length;

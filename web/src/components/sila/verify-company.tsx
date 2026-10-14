@@ -14,6 +14,7 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
 import { KybChecks } from "./kyb";
+import { owns } from "@/lib/i18n";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
@@ -79,7 +80,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
         <div className="space-y-5 text-[13px]">
           <fieldset>
             <legend className="mb-2 font-medium">{tx("Your registry extract", "مستخرج السجل التجاري")}</legend>
-            <p className="mb-2 text-[12px] text-muted">{tx(`The extract from ${country}'s company registry, issued in the last six months.`, `المستخرج من سجل الشركات في ${country}، صادر خلال الأشهر الستة الماضية.`)}</p>
+            <p className="mb-2 text-[12px] text-muted">{tx(`The extract from ${owns(country)} company registry, issued in the last six months.`, `المستخرج من سجل الشركات في ${country}، صادر خلال الأشهر الستة الماضية.`)}</p>
             {file || given?.extract ? (
               <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5"><span className="font-medium">{file?.name ?? ta("The extract you gave", "المستخرج الذي قدّمتموه", "المستخرج الذي قدّمته")}</span><button onClick={() => input.current?.click()} className="text-[12.5px] font-medium text-accent-text">{tx("Another file", "ملف آخر")}</button></div>
             ) : (

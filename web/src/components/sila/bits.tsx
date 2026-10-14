@@ -23,6 +23,17 @@ function subscribeNow(cb: () => void) {
   const t = setInterval(() => { nowCache = minute(); cb(); }, 30_000);
   return () => clearInterval(t);
 }
+/**
+ * A sentence with references in it ("CL-2026-0871", "EUR"): in Arabic each reference keeps its own left-to-right order
+ * and stays on one line. Plain numbers ("60,480", "27%") read left to right already and are left alone.
+ */
+export function WithRefs({ text }: { text: string }) {
+  const { lang } = useT();
+  if (lang !== "ar") return <>{text}</>;
+  const parts = text.split(/([A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9]|[A-Za-z])/g);
+  return <>{parts.map((x, i) => (i % 2 && /[A-Za-z]/.test(x) ? <bdi key={i} dir="ltr" className="whitespace-nowrap">{x}</bdi> : x))}</>;
+}
+
 export function useNow() {
   return useSyncExternalStore(subscribeNow, () => nowCache, () => nowCache);
 }

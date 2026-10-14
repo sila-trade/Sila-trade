@@ -10,6 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { acceptAppointment, declineAppointment } from "@/lib/sila/store";
+import { owns } from "@/lib/i18n";
 
 /**
  * The appointments importers signed that wait for the brokerage's answer, each with the shipments it was signed for.
@@ -41,8 +42,8 @@ export default function Requests() {
       {answered && (
         <p role="status" className="mb-4 text-[13px] text-muted">
           {answered.yes
-            ? <>{tx(`You accepted ${name(answered.importer)}'s appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتح العميل")}</Link></>
-            : tx(`You declined ${name(answered.importer)}'s appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
+            ? <>{tx(`You accepted ${owns(name(answered.importer))} appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتح العميل")}</Link></>
+            : tx(`You declined ${owns(name(answered.importer))} appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
         </p>
       )}
       {list.length === 0 && invites.length > 0 ? null : list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("An importer's appointment shows here for your answer.", "يظهر هنا تفويض المستورد لتجيبوا عنه.")} /></Card> : (
@@ -91,7 +92,7 @@ export default function Requests() {
           </ul>
         </Card>
       )}
-      <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? tx(`Decline ${name(declining)}'s appointment`, `الاعتذار عن تفويض ${name(declining)}`) : ""}
+      <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? tx(`Decline ${owns(name(declining))} appointment`, `الاعتذار عن تفويض ${name(declining)}`) : ""}
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذر")}</button></>}>
         <p className="text-[13px] text-muted">{tx("They are told, and choose another broker for their shipments.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لشحناتهم.")}</p>
         <label className={cx(label, "mt-4")} htmlFor="decline-why">{tx("Reason (optional)", "السبب (اختياري)")}</label>

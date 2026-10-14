@@ -89,7 +89,7 @@ describe("Kuwait days", () => {
       lc: { id: "lc", type: "LC", number: "LC-1", currency: "USD", total: 1000, latestShipment: picked("2026-10-10"), validUntil: picked("2026-10-31") } as Doc,
       bl: { id: "bl", type: "BL", number: "BL-1", date: utc("2026-10-10") } as Doc,
     };
-    const s = { payment: "lc", currency: "USD", importer: "gulf", checklist: [{ type: "LC", doc: "lc" }, { type: "BL", doc: "bl" }], checks: [] } as unknown as Shipment;
+    const s = { payment: "lc", currency: "USD", importer: "gulf", checklist: [{ type: "LC", doc: "lc" }, { type: "BL", doc: "bl" }], docs: ["lc", "bl"], checks: [] } as unknown as Shipment;
     const row = (label: string, at: number) => againstTerms({ docs }, s, { docs: ["bl"], at: new Date(at).toISOString() }).find((r) => r.label.en === label)!;
     expect(row("Shipped in time", kw("2026-10-31", "15:00")).ok).toBe(true);
     expect(row("Presented before expiry", kw("2026-10-31", "15:00")).ok).toBe(true);

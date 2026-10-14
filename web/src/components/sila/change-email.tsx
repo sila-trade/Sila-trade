@@ -11,6 +11,7 @@ import { PaperUpload } from "./paper-upload";
 import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
 import type { Org, Shipment } from "@/lib/sila/types";
+import { owns } from "@/lib/i18n";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
@@ -102,7 +103,7 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   const ok = isEmail(v) && v.trim().toLowerCase() !== org.email.trim().toLowerCase();
   return (
     <span className={cx("mt-1 flex flex-wrap items-center gap-2", className)}>
-      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={tx(`${L(org.short)}'s e-mail`, `بريد ${L(org.short)}`)}
+      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={tx(`${owns(L(org.short))} e-mail`, `بريد ${L(org.short)}`)}
         className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); setSaved("changed"); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
         {tx("Save", "حفظ")}
