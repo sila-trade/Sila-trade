@@ -1948,20 +1948,31 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
  * A file the importer set to send automatically: what is waiting goes to the parties that use it, each document to its
  * own (releasePlan), as the importer's release, recorded as sent automatically. One returned for correction waits for
  * it; customs and the agencies get theirs once the file is shared with customs. Sent in the name of whoever set it, or,
- * once they have left, of a colleague still at the company.
+ * once they have left, of a colleague still at the company. `waiting`: what was already waiting before the command
+ * (autoSends), which stays for the importer to send: a command sends only what it brought.
  */
-function distribute(st: State, s: Shipment) {
-  if (!s.autoRelease || !isLive(s)) return;
+function distribute(st: State, s: Shipment, waiting?: Set<string>) {
+  const auto = autoPlan(st, s);
+  if (!auto) return;
+  const plan = auto.plan.map((x) => ({ doc: x.doc, to: x.to.filter((o) => !waiting?.has(`${x.doc}>${o}`)) })).filter((x) => x.to.length);
+  if (plan.length) sendDocs(st, auto.a, s, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan, true);
+}
+
+/** What a file set to send automatically would send now, and in whose name. */
+function autoPlan(st: State, s: Shipment) {
+  if (!s.autoRelease || !isLive(s)) return undefined;
   const set = st.people[s.autoRelease.by];
   const who = set && set.org === s.importer && !set.left ? s.autoRelease.by : Object.keys(st.people).find((k) => st.people[k].org === s.importer && !st.people[k].left);
-  if (!who) return;
+  if (!who) return undefined;
   const a = { org: s.importer, person: who };
   const targets = releaseTargets(st, a, s);
   const plan = (releasePlan(st, s)?.plan ?? [])
     .map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(st, s, o, x.doc)) }))
     .filter((x) => x.to.length && seesDoc(st, s, s.importer, x.doc));
-  if (plan.length) sendDocs(st, a, s, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan, true);
+  return { a, plan };
 }
+/** Each document a file sending automatically would send now, with each party it goes to. */
+const autoSends = (st: State, s: Shipment) => new Set((autoPlan(st, s)?.plan ?? []).flatMap((x) => x.to.map((o) => `${x.doc}>${o}`)));
 
 /**
  * The importer sets a file to send its documents automatically, or to keep them until it releases them. Set to send,
@@ -2199,9 +2210,12 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
  * (an amount over the credit, a late shipment), nothing is presented: the seller corrects the document, and the
  * corrected set goes the same way, or presents the documents as they are (presentAsTheyAre). The bank decides.
  */
-function presentWhenReady(st: State, s: Shipment) {
+function presentWhenReady(st: State, s: Shipment, was?: string) {
   const due = presentationDue(st, s, now());
   if (!due || due.held.length) return;
+  // all in and clear before the command already (documents in before Sila presented with the last of them): presenting
+  // is then the seller's step (PresentToBank), never a side effect of something else changing on the file
+  if (was !== undefined && was === dueKey(st, due.docs)) return;
   // in the name of whoever at the seller signed the last of its documents in it
   const theirs = due.docs.map((id) => st.docs[id]).filter((d) => d?.submittedBy === s.exporter).sort((x, y) => x.at.localeCompare(y.at));
   const person = [...theirs].reverse().map((d) => d.person).find((p) => st.people[p]?.org === s.exporter && !st.people[p]?.left)
@@ -2209,6 +2223,13 @@ function presentWhenReady(st: State, s: Shipment) {
   if (!person) return;
   presentDocs(st, { org: s.exporter, person }, s, due.docs, true);
 }
+
+/** The presentation due and clear of Sila's pre-check, as its documents stand (each by its version). */
+const dueKey = (st: State, docs: string[]) => JSON.stringify(docs.map((id) => [id, st.docs[id]?.at]));
+const clearDue = (st: State, s: Shipment) => {
+  const due = presentationDue(st, s, now());
+  return due && !due.held.length ? dueKey(st, due.docs) : "";
+};
 
 /** A set of the documents presented now, in the seller's name. */
 function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boolean) {
@@ -4522,12 +4543,15 @@ const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "register
 /**
  * Every command (refused to a company Sila hasn't verified yet, but for finishing its registration), and after it the
  * files set to send automatically that it changed (a document in, a correction, the
- * broker named, the file shared with customs) send what is now waiting (distribute), and a file paid through a bank
- * whose documents are now all in presents them to it (presentWhenReady). A file it didn't touch is left as it is: on
- * the server it may be one the command only reads.
+ * broker named, the file shared with customs) send what the command made due (distribute), and a file paid through a
+ * bank whose documents the command completed presents them to it (presentWhenReady). What was due before the command
+ * (left by an earlier version of these rules) is not sent by it: an automatic step follows its own cause, never another
+ * change to the file, and what it leaves waits on screen for the party whose step it is. A file the command didn't touch
+ * is left as it is: on the server it may be one the command only reads.
  */
 /** A file whose changes a command is followed by: one sending its documents automatically, or paid through a bank. */
-const watched = (s: Shipment) => !!s.autoRelease || (!!s.bank && (s.payment === "lc" || s.payment === "cad"));
+const banked = (s: Shipment) => !!s.bank && (s.payment === "lc" || s.payment === "cad");
+const watched = (s: Shipment) => !!s.autoRelease || banked(s);
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it
   // (its papers first: until they are in, that is what it is asked for)
@@ -4536,12 +4560,14 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     needPapers(st, a.org);
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتك: يمكنك العمل على الشحنات بعد توثيقها");
   }
-  const before = new Map(st.shipments.filter(watched).map((s) => [s.id, JSON.stringify(s)]));
+  const before = new Map(st.shipments.filter(watched).map((s) => [s.id, { json: JSON.stringify(s), waiting: s.autoRelease ? autoSends(st, s) : undefined, due: banked(s) ? clearDue(st, s) : undefined }]));
   const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
-  for (const s of st.shipments) if (watched(s) && before.get(s.id) !== JSON.stringify(s)) {
-    if (s.autoRelease) distribute(st, s);
+  for (const s of st.shipments) {
+    const was = before.get(s.id);
+    if (!watched(s) || was?.json === JSON.stringify(s)) continue;
+    if (s.autoRelease) distribute(st, s, was?.waiting);
     // the last document the bank's presentation waited for is in: it goes to the bank
-    if (s.bank && (s.payment === "lc" || s.payment === "cad")) presentWhenReady(st, s);
+    if (banked(s)) presentWhenReady(st, s, was?.due);
   }
   return out;
 }])) as unknown as typeof RAW;

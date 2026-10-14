@@ -28,8 +28,11 @@ export async function bump(q: Q, key: string, windowSeconds: number, n = 1): Pro
  */
 let batching = { quiet: 0, max: 15 };
 export const batchMail = (b: { quiet: number; max: number }) => { batching = b; };
-/** The window an e-mail waits in: its address and file. */
-export const batchOf = (to: string, shipment: string) => createHash("sha256").update(`${to}\n${shipment}`).digest("hex").slice(0, 32);
+/**
+ * The window an e-mail waits in: its address and file, and the company and person it is for. One address several
+ * companies use (a test mailbox, a person at two) gets each company's e-mails apart, under its own name and link.
+ */
+export const batchOf = (to: string, shipment: string, org = "", person = "") => createHash("sha256").update(`${to}\n${shipment}\n${org}\n${person}`).digest("hex").slice(0, 32);
 
 /**
  * Queue a command's workflow e-mails (rows of `mails`), holding those past the limits. `sender`: whose command it was
@@ -37,15 +40,15 @@ export const batchOf = (to: string, shipment: string) => createHash("sha256").up
  */
 export async function queueWorkflowMails(q: Q, ids: string[], sender: string | null): Promise<number> {
   if (!ids.length) return 0;
-  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null }>(
-    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind from mails where id = any($1)", [ids]);
+  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null }>(
+    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person from mails where id = any($1)", [ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   let out = 0;
   for (const id of ids) {
     const m = byId.get(id);
     const to = m?.email?.trim().toLowerCase();
     // about a file, and not one to send at once: it waits with the file's other e-mails to this address
-    const batch = to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment) : undefined;
+    const batch = to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment, m.org ?? "", m.person ?? "") : undefined;
     const joins = batch ? ((await q.query<{ n: number }>("select count(*)::int as n from outbox where kind = 'mail' and status = 'pending' and payload->>'batch' = $1", [batch])).rows[0].n > 0) : false;
     let held: "sender" | "same" | "recipient" | undefined;
     if (to) {

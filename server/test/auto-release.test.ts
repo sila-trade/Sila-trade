@@ -34,6 +34,23 @@ describe("a file set to send automatically", () => {
     expect(file().events.some((e) => /^Sent automatically 1 document to Al-Mirqab Brokerage/.test(e.action.en))).toBe(true);
   });
 
+  it("sends what a change brought, never what was left waiting before it", () => {
+    send("COO");
+    // set to send automatically under an earlier version of these rules, the certificate left waiting
+    file().autoRelease = { by: "p-fatima", at: AT };
+    const coo = itemOf("COO").doc!;
+    const releases = file().releases?.length ?? 0;
+    // the importer moves the arrival: nothing goes out with it
+    COMMANDS.updateDates(st, imp, FILE, undefined, new Date(Date.parse(AT) + 9 * 86_400_000).toISOString());
+    expect(file().releases?.length ?? 0).toBe(releases);
+    expect(seesDoc(st, file(), "mirqab", coo)).toBe(false);
+    // the bill of lading comes in: it goes, the certificate still waits for the importer to send it
+    send("BL");
+    expect(seesDoc(st, file(), "mirqab", itemOf("BL").doc!)).toBe(true);
+    expect(seesDoc(st, file(), "mirqab", coo)).toBe(false);
+    expect(releasePlan(st, file())?.docs).toContain(coo);
+  });
+
   it("sends each document as it comes in, to the parties that use it, and customs only once shared and from the invoice", () => {
     COMMANDS.setDistribution(st, imp, FILE, true);
     COMMANDS.setShared(st, imp, FILE, false);

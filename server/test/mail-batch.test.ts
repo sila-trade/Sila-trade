@@ -20,15 +20,15 @@ beforeAll(async () => {
 afterAll(async () => { batchMail({ quiet: 0, max: 15 }); await close(); });
 
 let k = 0;
-type M = { email?: string; shipment?: string; subject: string; body?: string; kind?: string; notice?: string; token?: string };
+type M = { email?: string; shipment?: string; subject: string; body?: string; kind?: string; notice?: string; token?: string; to?: string };
 /** e-mails as a command writes them, queued as the command queues them */
 const queue = (ms: M[]) => tx(pool, async (q) => {
   const ids: string[] = [];
   for (const m of ms) {
     const id = `ML-BATCH-${k++}`;
-    await q.query("insert into mails (id, data, version, to_org, at) values ($1, $2, 1, 'gulf', now())",
-      [id, { id, at: new Date().toISOString(), to: "gulf", email: m.email ?? "fatima@batch.example.org", shipment: m.shipment, subject: { en: m.subject, ar: m.subject },
-        body: { en: m.body ?? "", ar: m.body ?? "" }, kind: m.kind ?? "received", href: m.shipment ? `/trade/shipment/?id=${m.shipment}` : "/trade/", ...(m.notice ? { notice: m.notice } : {}), ...(m.token ? { token: m.token } : {}) }]);
+    await q.query("insert into mails (id, data, version, to_org, at) values ($1, $2, 1, $3, now())",
+      [id, { id, at: new Date().toISOString(), to: m.to ?? "gulf", email: m.email ?? "fatima@batch.example.org", shipment: m.shipment, subject: { en: m.subject, ar: m.subject },
+        body: { en: m.body ?? "", ar: m.body ?? "" }, kind: m.kind ?? "received", href: m.shipment ? `/trade/shipment/?id=${m.shipment}` : "/trade/", ...(m.notice ? { notice: m.notice } : {}), ...(m.token ? { token: m.token } : {}) }, m.to ?? "gulf"]);
     ids.push(id);
   }
   await queueWorkflowMails(q, ids, "link:REQ-batch");
@@ -88,6 +88,25 @@ describe("a file's e-mails to one address, as one", () => {
     // the two at once go now; the three waiting stay
     expect(await drainOutbox(pool, config(), quiet)).toBe(2);
     expect((await rows(ids)).slice(0, 3).every((x) => x.status === "pending")).toBe(true);
+  });
+
+  it("keeps apart the companies one address serves: each gets its own e-mail, never another's news", async () => {
+    const shared = "shared@batch.example.org";
+    const ids = await queue([
+      { shipment: "SF-26-0909", subject: "Documents presented under the letter of credit · SF-26-0909", to: "qibla", email: shared },
+      { shipment: "SF-26-0909", subject: "Details corrected · SF-26-0909", to: "gulf", email: shared },
+      { shipment: "SF-26-0909", subject: "New dates · SF-26-0909", to: "gulf", email: shared },
+    ]);
+    const r = await rows(ids);
+    expect(r[1].payload.batch).toBe(r[2].payload.batch);
+    expect(r[0].payload.batch).not.toBe(r[1].payload.batch);
+    await close_(ids);
+    expect(await drainOutbox(pool, config(), quiet)).toBe(2);
+    const out = (await rows(ids)).filter((x) => x.payload.rendered).map((x) => x.payload.rendered as { to: string; subject: string; text: string });
+    const bank = out.find((x) => /letter of credit/.test(x.subject))!, gulf = out.find((x) => /^2 updates/.test(x.subject))!;
+    expect(bank.text).not.toMatch(/Details corrected|New dates/);
+    expect(gulf.text).not.toMatch(/letter of credit/);
+    expect(out.every((x) => x.to === shared)).toBe(true);
   });
 
   it("leaves out what the person already read in Sila, and sends a lone e-mail as it was", async () => {

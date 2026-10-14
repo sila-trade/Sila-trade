@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS } from "@core/actions";
+import { COMMANDS, resolveReview } from "@core/actions";
 import { examineBy, presentationDue } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -47,6 +47,21 @@ describe("the documents under a credit", () => {
     // the bank decides
     COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9");
     expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
+  });
+
+  it("all in before Sila presented with the last of them, are not presented by another change to the file", () => {
+    // the last step taken as before automatic presentation existed: the file is left all in, not presented
+    resolveReview(st, seller, "RV-0415-COO");
+    expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())?.held).toEqual([]);
+    const mails = st.mails.length, notices = st.notices.length;
+    // the importer moves the arrival: nothing goes to the bank, nobody is told of a presentation
+    COMMANDS.updateDates(st, { org: "kap", person: "p-kap" }, FILE, undefined, new Date(Date.parse(AT) + 6 * 86_400_000).toISOString());
+    expect(sets()).toHaveLength(0);
+    expect(file().events.some((e) => /presented to/.test(e.action.en))).toBe(false);
+    expect([...st.mails.slice(mails).map((m) => m.subject.en), ...st.notices.slice(notices).map((n) => n.title.en)].some((t) => /present/i.test(t))).toBe(false);
+    // presenting is the seller's step, on its card
+    COMMANDS.presentAsTheyAre(st, seller, FILE);
+    expect(sets()[0]).toMatchObject({ org: "siam", to: "qibla" });
   });
 
   it("are held when Sila's pre-check finds something, and the seller decides to present them as they are, signed", () => {
