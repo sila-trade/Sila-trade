@@ -3,7 +3,7 @@ import { actName, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit,
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, DOC, hasAgent, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
-import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, preparable, remindedToday as askedToday, stage, waitsFor } from "./engine";
+import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, preparable, remindedToday as askedToday, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -77,7 +77,7 @@ export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, 
 
 /** The plan for one file, for one person: worked out from the file alone, so lists can show it for every file. */
 export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan {
-  const st = me.st, d = s.declaration, k = stage(s);
+  const st = me.st, d = s.declaration;
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
   const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
