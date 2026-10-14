@@ -57,6 +57,8 @@ async function stage(name, run) {
     await run(k);
   } catch (e) {
     ok(false, `stopped: ${e.message.split("\n")[0]}`);
+    // where it stopped, for the stage's .err (the scenario's own lines only)
+    console.error((e.stack ?? "").split("\n").filter((l) => /e2e-live/.test(l)).slice(0, 4).join("\n"));
   }
   save(ctx);
   fs.writeFileSync(path.join(DIR, `result-${name}.txt`), t.out.join("\n") + "\n");

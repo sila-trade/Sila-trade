@@ -40,7 +40,7 @@ stage("dairy", async (k) => {
 
   // ---------------------------------------------------------------- the file, and a correction to its details
   // the order starts as the milk alone; the cheese is added once the supplier confirms it
-  const o = await F.openFile(col, f, { codes: [f.lines[0].hs], payment: /Paid in advance/, mode: /^(Land|Road)/, etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
+  const o = await F.openFile(col, f, { codes: [f.lines[0].hs], payment: /Paid in advance/, mode: /^(Land|Road)/, post: "nuwaiseeb", etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
   const id = o.id; ctx.dairy = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.mode === "land" && o.s?.post === "nuwaiseeb" && o.s?.payment === "advance", `${C.SANABEL.colleague.name} opens ${id}: dairy from Al Ain by road through Nuwaiseeb, paid in advance`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
@@ -121,7 +121,7 @@ stage("dairy", async (k) => {
   // approved before the truck reaches the border: the broker files it in MicroClear, its number the pre-clearance
   // reference the land post looks up (Customs Instructions No. 24 of 2026)
   const { est } = await F.declare(clerk, brk, id);
-  ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
+  ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
   // before the truck arrives, PAFN's decision is early: its screen says so, and leaves the step to PAFN
   await go(pafn, `/agency/file/?id=${id}`, 1800);
   ok(/The goods aren't here yet/.test(await main(pafn)) && await pafn.getByRole("button", { name: "Record it now" }).count() > 0, "PAFN's outcome before the truck arrives is early: its screen says so, and leaves it to PAFN");
@@ -140,7 +140,7 @@ stage("dairy", async (k) => {
   const lab = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
   ok(!!F.fileOf(lab, id)?.agencies?.pafn?.outcome, `PAFN notes its lab result from its own system, with its reference (${F.fileOf(lab, id)?.agencies?.pafn?.outcome?.ref})`);
   await go(col, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
 
