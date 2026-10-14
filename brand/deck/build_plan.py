@@ -203,12 +203,15 @@ slide(f"""
 # ================================================================================================= 4 the money today
 POOLS = [("Delivery orders at the shipping agent's counter", "from launch", 8.8, 8.8, SEA),
          ("Manifest automation charge", "from launch", 2.9, 2.9, SEA),
-         ("Customs brokers' fees", "when brokerage is optional", 13, 44, SEA),
-         ("The customs system's operator; mostly yards, handling and port work", "at the 2030 decision", 70, 78, NAVY)]
+         ("Customs brokers' fees", "when brokerage is optional", 13, 44, SEA)]
+POOLS_NEW = [("trending-up", "New with the mandate: a filing fee on every import",
+              f'At CargoX&#39;s take in Egypt, where the foreign exporter pays, KD 9.5–10.8 per filing: <b style="color:{NAVY};font-weight:600">KD 4.7–5.3m a year</b> on 490,000 files.'),
+             ("landmark", "New at the 2030 decision: national fees on every declaration",
+              f'At the Gulf norm, KD 6 a declaration plus permit and manifest fees: <b style="color:{NAVY};font-weight:600">about KD 5.3m a year</b>, shared with the state.')]
 
 
 def pool_rows(x0=120, y0=200, lab_w=560, bar_w=880, step=124):
-    out, scale = [], bar_w / 80
+    out, scale = [], bar_w / 48
     for i, (name, when, lo, hi, color) in enumerate(POOLS):
         y = y0 + i * step
         v = f"KD {lo:g}–{hi:g}m" if hi != lo else f"KD {lo:g}m"
@@ -220,14 +223,15 @@ def pool_rows(x0=120, y0=200, lab_w=560, bar_w=880, step=124):
 
 
 slide(f"""
-{title("About KD 95–134m a year is paid around clearing imports today")}
+{title("About KD 25–56m a year is paid today for the work Sila does")}
 {at(120, 196, 1000, f'<div style="font-size:18px;color:{MUTED}">Paid today, KD a year, and when Sila reaches it</div>')}
-{pool_rows(y0=250)}
-<div style="position:absolute;left:120px;top:770px;width:1680px;height:2px;background:{LINE}"></div>
-{at(120, 800, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:28px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("trending-up", 60, SEA, "#fff")}'
-    f'<div><div style="font-size:23px;font-weight:600;color:{NAVY}">New with the mandate: a filing fee on every import</div>'
-    f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:6px">At CargoX&#39;s take in Egypt, where the foreign exporter pays, KD 9.5–10.8 per filing, 490,000 files a year are worth <b style="color:{NAVY};font-weight:600">KD 4.7–5.3m a year</b>, before the steps above.</p></div></div>')}
-""", src="research 09 §2.3: Makhazen Annual Report 2025 note 3 (GCS, 2024–25); broker fees; delivery-order and manifest charges (RCL 2023, Emirates Line); CargoX take: R1 §2.")
+{pool_rows(y0=262, step=150)}
+<div style="position:absolute;left:120px;top:700px;width:1680px;height:2px;background:{LINE}"></div>
+<div style="position:absolute;left:120px;top:732px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+{"".join(f'<div class="card" style="padding:28px 32px;display:flex;align-items:center;gap:24px;height:190px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble(i, 60, SEA, "#fff")}'
+         f'<div><div style="font-size:22px;font-weight:600;line-height:1.3;color:{NAVY}">{h}</div><p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:8px">{t}</p></div></div>' for i, h, t in POOLS_NEW)}
+</div>
+""", src="research 09 §2.3: broker fees; delivery-order and manifest charges (RCL 2023, Emirates Line); the core fee pool (657.5k declarations at KD 6, permits at KD 2, manifests at KD 4); CargoX take: R1 §2.")
 
 # ================================================================================================= 5 today's system
 SPOKES = [(0, "file-check", "Customs broker", "WhatsApp and e-mail"),
@@ -673,7 +677,7 @@ slide(f"""
 {tl_point(960, "2026", "GCC customs link live; land pre&#8209;clearance begins")}
 {tl_point(1600, "2030", "The contract ends; the system passes to customs", NAVY, True)}
 <div style="position:absolute;left:120px;top:400px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
- {stat("KD 70–78m", "Operator revenue a year", "GCS, 2024 and 2025, yards and port work included", 46)}
+ {stat("None", "Successor tendered yet", "Tender procedures take years: the decision is open", 46)}
  {stat("KD 64.5m", "Court award to GCS, unpaid", "Since 2022; KD 30.65m of guarantees outstanding", 46)}
  {stat("3 neighbours", "Run national single windows", "Saudi FASAH, Bahrain OFOQ, the UAE&#39;s ATLP", 46)}
 </div>
@@ -681,8 +685,7 @@ slide(f"""
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:22px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-{at(120, 925, 1680, f'<p style="font-size:19px;color:{BODY}">No successor has been tendered, and tender procedures take years: the decision is open.</p>')}
-""", src="Makhazen Annual Report 2025, notes 3, 15, 16, 26; research 09 §6.1–6.5; note 14 §1.1; Elm prospectus (FASAH); Bahrain OFOQ; ATLP.")
+""", src="Makhazen Annual Report 2025, notes 15, 16, 26; research 09 §6.1–6.5; note 14 §1.1; Elm prospectus (FASAH); Bahrain OFOQ; ATLP.")
 
 # ================================================================================================= 18 competition
 COMP = [("server", "The customs core", [
@@ -774,7 +777,7 @@ slide(f"""
 STREAMS = [("Platform fees", "Importers, shipping agents and banks, where Sila removes a cost", "KD 11.7m a year of delivery&#8209;order and manifest charges today"),
            ("Filing fees", "Every import filed through Sila", "KD 4.7–5.3m a year at CargoX's take"),
            ("Declaration fees", "Importers declaring directly", "Brokers' fees today: KD 13–44m a year"),
-           ("The customs system", "National customs fees and the system's operating contract", "Today's operator: KD 70–78m a year, mostly yards and port work"),
+           ("The customs system", "National customs fees and the system's operating contract", "National fees at the Gulf norm: about KD 5.3m a year, shared with the state"),
            ("Government contracts", "Customs, the ports and the agencies, each by tender", "Paid to build, then to run")]
 SCOL = {"Platform fees": (SEA_SOFT, NAVY), "Government contracts": ("#d0def2", NAVY), "Filing fees": ("#5b86c4", "#fff"),
         "Declaration fees": (SEA, "#fff"), "The customs system": (NAVY, "#fff")}
@@ -804,7 +807,7 @@ slide(f"""
          f'<p style="font-size:17px;line-height:1.4;color:{"#fff" if k == 4 else NAVY};font-weight:600;margin-top:auto;padding-top:14px;border-top:1px solid {RULE_DARK if k == 4 else LINE}">{size}</p></div>' for k, (n, who, size) in enumerate(STREAMS))}
 </div>
 {stream_stack()}
-""", src="research 09 §2.3 (pools today), R1 §2 (CargoX's take); Makhazen Annual Report 2025 note 3; KPA tender programme FY2026-27 (note 13 §8, [K51]).")
+""", src="research 09 §2.3 (pools today, the core fee pool), R1 §2 (CargoX's take); KPA tender programme FY2026-27 (note 13 §8, [K51]).")
 
 # ================================================================================================= 22 modelled revenue
 YEARS = list(range(2027, 2036))
