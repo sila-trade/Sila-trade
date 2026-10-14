@@ -172,7 +172,7 @@ let t;
   const savePlan = pai.getByRole("button", { name: /Save the plan|Confirm the plan/ });
   if (await pathButton.count()) { await pathButton.first().click(); await pai.waitForTimeout(1500); }
   else if (await savePlan.count()) {
-    { const another = pai.getByRole("button", { name: /Choose another|Record a different plan/ }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
+    { const another = pai.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pai.waitForTimeout(300); } }
     const docsOnly = pai.locator("label").filter({ hasText: /documents/i }).first();
     if (await docsOnly.count()) await docsOnly.click();
     await savePlan.click(); await pai.waitForTimeout(1500);

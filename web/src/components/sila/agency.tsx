@@ -285,7 +285,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? call?.path ?? paths[0]);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
-  // the rule's plan, confirmed in one press; another plan is the inspector's to record, under "Record a different plan"
+  // the rule's plan, confirmed in one press; another plan, the one the agency set in its own system, is recorded under "Your system set another plan"
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
@@ -320,40 +320,45 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const why = !!call?.triggers?.length && <div><div className="mb-1 text-[12px] font-medium text-muted">{tx("Why, on this file", "السبب في هذا الملف")}</div>{reasons(call!.triggers!)}</div>;
   // the goods can't come in: nothing to plan
   if (call && !call.path) return <div className="space-y-3"><div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>{missing}{why}{how}</div>;
+  // the condition under which the rules allow the other plan, said where the choice is made
+  const or = call?.path && !call.set && call.alt && call.altWhen && (
+    <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>
+  );
   if (call?.path && !choosing) {
     const book = needsBooking(me.org, call.path) || (!!call.alt && needsBooking(me.org, call.alt));
     return (
       <div className="space-y-3">
-        {/* the plan first: what happens to the goods, when and where; why, and the rules, on demand */}
+        {/* the plan once, in the law's words; whether the law requires it, and where; then when and where it happens */}
         <div className="rounded-xl bg-accent-soft px-3 py-2.5">
-          <div className="font-medium text-fg">{L(pathName(me.org, call.path))}</div>
-          {call.required && <div className="text-fg">{L(call.required)}</div>}
+          <div className="font-medium text-fg">{L(call.required ?? pathName(me.org, call.path))}</div>
+          <div className="mt-0.5 text-[12.5px] text-muted">{call.set ? tx("Required by law", "مطلوب قانوناً") : tx("Default under the law", "الخطة الافتراضية بموجب القانون")} · <Cites cs={call.cite} /></div>
           {book && <div className="mt-0.5 text-muted">{day ? <>{tx("Expected", "المتوقع")} {fmtDate(homeAt(day, "09:00"), lang)} · {L(places[place])}</> : tx("The day is added once the arrival date is known", "يُضاف اليوم عند معرفة موعد الوصول")}</div>}
         </div>
         {missing}
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => save(call.path!)} className={btn.primary}><CalendarCheck className="size-4" />{call.set ? tx("Confirm the plan", "أكّد الخطة") : L(pathName(me.org, call.path)).split(/[;؛،]/)[0]}</button>
           {call.alt && !call.set && <button onClick={() => save(call.alt!)} className={btn.secondary}>{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0]}</button>}
-          {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Record a different plan", "سجّل خطة أخرى")}</button>}
+          {/* the agency decides in its own system: what it set there is recorded, whatever the rules give */}
+          {call.set && <button onClick={() => setChoosing(true)} className={btn.ghost}>{tx("Your system set another plan", "حدّد نظامكم خطة أخرى")}</button>}
         </div>
-        <More show={tx("Why this plan", "لماذا هذه الخطة")} hide={tx("Hide", "إخفاء")}>
-          <div className="my-2 space-y-3">
-            {!!call.triggers?.length && reasons(call.triggers)}
-            <div className="text-[12.5px]">{call.set ? <span className="text-muted">{tx("Required by", "تقتضيه")} </span> : null}<Cites cs={call.cite} /></div>
-            {!call.set && call.alt && call.altWhen && (
-              <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{tx("Or", "أو")} {L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>
-            )}
-            {how}
-          </div>
-        </More>
+        {or}
+        {(!!call.triggers?.length || !!how) && (
+          <More show={tx("Why this plan", "لماذا هذه الخطة")} hide={tx("Hide", "إخفاء")}>
+            <div className="my-2 space-y-3">
+              {!!call.triggers?.length && reasons(call.triggers)}
+              {how}
+            </div>
+          </More>
+        )}
       </div>
     );
   }
   return (
     <div className="space-y-3">
       {missing}
-      {call?.path && <p className="text-muted">{call.set ? tx("The rules' plan", "خطة القواعد") : tx("The rules' plan, unless the condition below applies", "خطة القواعد، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(pathName(me.org, call.path))}</span> <Cites cs={call.cite} /></p>}
-      {call?.path && !call.set && call.alt && call.altWhen && <p className="text-muted">{tx("Or", "أو")} <span className="font-medium text-fg">{L(pathName(me.org, call.alt)).split(/[;؛،]/)[0].toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>}
+      {call?.path && <p className="text-muted">{call.set ? tx("Required by law", "مطلوب قانوناً") : tx("Default under the law, unless the condition below applies", "الخطة الافتراضية بموجب القانون، ما لم ينطبق الشرط أدناه")}: <span className="font-medium text-fg">{L(call.required ?? pathName(me.org, call.path))}</span> <Cites cs={call.cite} /></p>}
+      {or}
+      {call?.path && call.set && <p className="text-muted">{tx("Record the plan your system set.", "سجّل الخطة التي حددها نظامكم.")}</p>}
       {why}
       <fieldset className="space-y-1.5">
         <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>

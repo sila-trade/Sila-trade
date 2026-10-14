@@ -187,7 +187,7 @@ let t;
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
-  { const another = pafn.getByRole("button", { name: /Choose another|Record a different plan/ }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
+  { const another = pafn.getByRole("button", { name: /Choose another|Record a different plan|Your system set another plan/ }); if (await another.count()) { await another.click(); await pafn.waitForTimeout(300); } }
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
   if (await sample.count()) await sample.click();
   if (await pafn.locator("#ag-day").count()) await pafn.fill("#ag-day", day(6));

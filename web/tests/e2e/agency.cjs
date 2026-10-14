@@ -62,8 +62,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Why this plan" }).click(); await page.waitForTimeout(200);
   t = await text();
-  ok(/Plan on arrival\s+Technical inspection at the port/.test(t) && /waiting for the technical inspection report/.test(t), "the rules' plan: inspection at the port, the report being missing");
-  await page.getByRole("button", { name: "Record a different plan" }).click(); await page.waitForTimeout(300);
+  ok(/Plan on arrival\s+Technical inspection at the port/.test(t) && /waiting for the technical inspection report/.test(t) && /Required by law ·/.test(t) && !/Record a different plan/.test(t), "the rules' plan: inspection at the port, required by law, the report being missing");
+  await page.getByRole("button", { name: "Your system set another plan" }).click(); await page.waitForTimeout(300);
   await page.getByRole("radio", { name: "Technical inspection at the port" }).check();
   await page.getByLabel("Expected on").fill("2026-10-23");
   await page.getByRole("button", { name: "Save the plan" }).click(); await page.waitForTimeout(600);
@@ -79,7 +79,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   t = await text();
   ok(/BV-ES-26-1187 was already used on SF-26-0353/.test(t), "tiles: the reused inspection report is caught");
   await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300); t = await text();
-  ok(/Plan on arrival\s+Inspection and samples for the lab/.test(t), "tiles: the rules' plan is inspection and testing");
+  ok(/Plan on arrival\s+Local procedures: technical inspection, and a sample tested in full in the laboratory/.test(t) && /Required by law/.test(t), "tiles: the law's plan is inspection and testing, said once, as required by law");
   await page.getByRole("button", { name: "Ask for a replacement technical inspection report (KUCAS)" }).click(); await page.waitForTimeout(500);
   s = await ship("SF-26-0416");
   const corr = s.customs.questions.find((q) => q.org === "pai" && q.type === "KTIR" && q.state === "open");
@@ -122,7 +122,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(/Date molasses, 12 × 900 g has \d+ days of shelf life left on arrival/.test(t), "dates: the short-dated molasses is flagged");
   await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Why this plan" }).click(); await page.waitForTimeout(200); t = await text();
-  ok(/Plan on arrival\s+Samples for the lab; goods held until the results/.test(t) && /medium risk food/.test(t) && /Or visual inspection, no samples/.test(t), "dates: medium risk, samples for the lab, visual inspection the alternative");
+  ok(/Plan on arrival\s+Samples for the lab after the visual inspection; the food held until the results\s+Default under the law ·/.test(t) && /medium risk food/.test(t) && /Or visual inspection, no samples: where the risk programme/.test(t), "dates: medium risk, samples for the lab, said once as the law's default, visual inspection where PAFN's programme provides for it");
   await page.goto(base + "/agency/file/?id=SF-26-0389#questions"); await page.waitForTimeout(800);
   t = await text();
   ok(/same producer/.test(t) && /Najd Food Industries makes both/.test(t), "PAFN's answered question on the dates shows");

@@ -518,8 +518,9 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const typed = lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));
     for (const x of typed.filter((y) => y.risk === "high")) triggers.push({ text: b(`${x.l.desc.en} (${dotted(x.l.hs)}): ${x.kind.en} is high-risk food`, `${x.l.desc.ar} (${dotted(x.l.hs)}): ${x.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });
     if (triggers.length) {
-      const arts = [...new Set(triggers.flatMap((t) => t.cite.map((c) => c.art!)))];
-      return { path: "sample", set: true, why: triggers[0].text, basis: res(...arts, "34"), cite: art6(...arts, "34", "49"), required: sampled, triggers, seizure, always };
+      // the articles in their order in the resolution, each once
+      const arts = (...more: string[]) => [...new Set([...triggers.flatMap((t) => t.cite.map((c) => c.art!)), ...more])].sort((x, y) => parseFloat(x) - parseFloat(y));
+      return { path: "sample", set: true, why: triggers[0].text, basis: res(...arts("34")), cite: art6(...arts("34", "49")), required: sampled, triggers, seizure, always };
     }
     const top = typed.find((x) => x.risk === "medium") ?? typed.find((x) => x.risk === "low") ?? typed[0];
     const named = top.risk !== "unset";
@@ -531,7 +532,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
       why: classed.text,
       basis: res("32", "34", "35"), cite: art6("32", "34", "35"),
       required: sampled,
-      altWhen: { text: b("Visual inspection alone, where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "الاكتفاء بالفحص الظاهري، حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
+      altWhen: { text: b("where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
       triggers: [classed],
       seizure, always,
     };
@@ -561,12 +562,12 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     }
     const proc = lines.filter((l) => kucasClass(l.hs) === "process");
     const clearance = b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة");
-    const select = { text: b("The risk assessment system of the Public Authority for Industry (PAI) selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
+    const select = { text: b("where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
     const triggers: Reason[] = (proc.length ? proc : lines).map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].en.toLowerCase()}`, `${l.desc.ar} (${dotted(l.hs)}): ${CLASS[kucasClass(l.hs)].ar}`), cite: ks("1", "3") }));
     return proc.length
       ? { path: "sample", alt: "documents", set: false, why: b(`Inspection report in order; ${CLASS.process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.process.ar}`), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
         required: b("Samples tested for the essential requirements, as process products are sampled frequently", "عينات تُختبر للمتطلبات الأساسية، إذ تُسحب عينات منتجات التصنيع على دفعات كثيراً"),
-        altWhen: { text: clearance, cite: ks("4") }, triggers, always }
+        altWhen: { text: b("where the risk assessment system of the Public Authority for Industry (PAI) doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always }
       : { path: "documents", alt: "sample", set: false, why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
         required: clearance, altWhen: select, triggers, always };
   }
