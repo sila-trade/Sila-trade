@@ -140,11 +140,11 @@ P.add(f"""
 {at(150, 330, 1080, table([
     ("Delivery order at the agent’s counter", "KD 40 per order, plus KD 13 manifest automation"),
     ("Demurrage after 5 free days", "KD 10–20 per box per day; KD 40–80 after day 21"),
-    ("The broker’s fee", "KD 30–100 per sea declaration: KD 13–44m a year in all"),
+    ("The broker’s fee", "KD 30–100 per sea declaration: KD 13–44m a year in all (estimate)"),
     ("A discrepancy at the bank", "KD 30 per discrepant presentation, and payment waits"),
     ("Duty lost to undervaluation", "Declared values checked against a scan, not the source"),
 ], head=("Item", "Today"), widths=("44%", "56%"), size=22))}
-{at(1300, 360, 470, '<div class="glass" style="padding:36px 34px"><div class="kick">One container</div><div class="T" style="font-size:96px;margin-top:10px;text-transform:none">KD 320</div><p class="small" style="margin-top:12px">released ten days late, in demurrage alone. Multiply by about 900k boxes a year.</p></div>')}
+{at(1300, 360, 470, '<div class="glass" style="padding:36px 34px"><div class="kick">One container</div><div class="T" style="font-size:96px;margin-top:10px;text-transform:none">KD 320</div><p class="small" style="margin-top:12px">released ten days late, in demurrage alone, before any other charge.</p></div>')}
 """, "Kuwait today", bg=L, src="Maersk Kuwait import tariff; RCL and Emirates Line local charges; NBK fee structure; broker fee pool estimated in research 09 §2.3.")
 
 P.add(f"""
@@ -332,9 +332,9 @@ P.add(f"""
 <div class="ghost" style="left:110px;top:150px;font-size:300px">Contracts</div>
 {at(150, 150, 1500, T("Government contracts, <em>in parallel</em>", 80, "The second track"))}
 {at(150, 320, 1620, table([
-    ("Pre-arrival programme and analytics", "Customs (KGAC)", "Already run free at the posts", "Tender, Law 49/2016"),
+    ("Pre-arrival programme and analytics", "Customs (KGAC)", "Sila for Customs is built and free to officers", "Tender, Law 49/2016"),
     ("Single-window front end: trader portal, permits", "Customs (KGAC)", "The document and permit layer is built", "Consortium bid at the core decision"),
-    ("Port community system: delivery orders, gate slots", "Ports (KPA), terminals", "Delivery orders already issued in Sila", "Designation or tender"),
+    ("Port community system: delivery orders, gate slots", "Ports (KPA), terminals", "Delivery orders are issued in Sila", "Designation or tender"),
     ("Agency release systems", "PAFN, PAI, PAAF", "The heads-up desk is built", "Direct award or tender"),
     ("GCC and Saudi data links", "Customs (KGAC)", "WCO dataset per file", "Integration contract"),
 ], head=("Contract", "Buyer", "Why Sila", "Route"), widths=("34%", "18%", "26%", "22%"), size=20))}
