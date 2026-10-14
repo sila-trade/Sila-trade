@@ -131,7 +131,7 @@ let t;
   const sent = await until(col, (st) => ["PQ-MUM-26-77412", "DGE-INV-26-0388", "DGE-PL-26-0388", "EIC-COO-26-55821", "EIC-HC-26-10944"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
   const s1 = sent.shipments.find((x) => x.id === fileId);
   ok(["INV", "PL", "COO", "HEALTH", "PHYTO"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's five documents are in and checked (${s1.checklist.filter((i) => ["INV", "PL", "COO", "HEALTH", "PHYTO"].includes(i.type)).map((i) => `${i.type} ${i.state}`).join(", ")})`);
-  ok(s1.checklist.some((i) => i.type === "PAAF" && i.owner === brokerOrg.id), "and the broker is asked for PAAF's plant-health release");
+  ok(s1.checklist.some((i) => i.type === "PAAF" && i.owner === s1.importer), "and the importer is asked for PAAF's import permit");
 
   // ================================================================ the forwarder issues the bill of lading in Sila as an eBL
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
@@ -205,9 +205,9 @@ let t;
     await fill(who);
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
-  // the releases are decided in PAFN's and PAAF's own systems; the broker puts each on the file with its reference
-  await submitOwn(brk, PW.broker, "/broker/file/", "Agriculture permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
-  // the permit reaches the importer first, like everything else; it sends it on to customs
+  // the permit is decided in PAAF's own system; the importer puts it on the file with its reference
+  await submitOwn(col, PW.colleague, "/trade/shipment/", "Agriculture permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
+  // the importer's own permit goes on to customs
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
 
