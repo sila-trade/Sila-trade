@@ -41,7 +41,10 @@ export function sheetDuty(st: State, s: Shipment) {
  */
 export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
   const est = sheetDuty(st, s);
-  if (!est.each.length || !est.rated) return undefined;
+  if (!est.each.length) return undefined;
+  // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
+  if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
+  if (!est.rated) return undefined;
   if (!est.each.every((x) => x.gcc)) return est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
   const coo = docOf(st, s, "COO"), claim = originClaim(st, s), owed = claim && claim.state !== "pass" && claim.state !== "warn" ? claim.stake : 0;
   if (!owed) return tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`);
