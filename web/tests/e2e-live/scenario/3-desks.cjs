@@ -15,7 +15,7 @@ stage("desks", async (k) => {
   const f = { ...C.DESKS };
   const amount = C.total(f.lines);
   f.invoiceNo = "JX-EXP-2026-0731"; f.marks = "RAWABI / KUWAIT / 1-360";
-  const D = { inv: day(-3), pl: day(-3), coo: day(-2), etd: day(2), eta: day(24) };
+  const D = { inv: day(-3), pl: day(-3), coo: day(-2), etd: day(0), eta: day(24) }; // the vessel sails today; the voyage is compressed to the day it berths
 
   const col = await k.as(C.RAWABI.colleague.email, /\/trade\//);
   const imp = await k.as(C.RAWABI.personEmail, /\/trade\//);
@@ -26,7 +26,7 @@ stage("desks", async (k) => {
   // ---------------------------------------------------------------- the file, paid by letter of credit; the bank uploads the credit from its link
   const o = await F.openFile(col, f, { payment: /Letter of credit/, bill: /^Paper bill of lading/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "FOB", tag: "desks" });
   const id = o.id; ctx.desks = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
-  ok(o.s?.payment === "lc" && !!o.s?.checklist.some((i) => i.type === "LC" && i.owner === o.s.importer) && !!o.supTok && !!o.fwdTok, `${C.RAWABI.colleague.name} opens ${id}, paid by letter of credit: the credit is Rawabi's to bring`);
+  ok(o.s?.payment === "lc" && !!o.s?.checklist.some((i) => i.type === "LC" && i.owner === o.s.importer) && !!o.supTok && !o.fwdTok, `${C.RAWABI.colleague.name} opens ${id}, paid by letter of credit: the credit is Rawabi's to bring`);
   await shot(col, "desks-file-opened");
   const DB = C.BANKS.dasman;
   await k.shareWithBank(col, k.PW, id, { name: DB.name, email: DB.email, ask: ["Letter of credit"] });
@@ -39,6 +39,10 @@ stage("desks", async (k) => {
   const lc = credited.docs[F.item(credited, id, "LC")?.doc];
   ok(lc?.number === f.lc.ref && lc?.total === amount, `Dasman Bank uploads its credit ${f.lc.ref} for USD ${amount} from its link, signed`);
   await shot(bk, "desks-bank-credit");
+  // the credit in, the forwarder is asked for the bill of lading the credit calls for
+  const fwAsked = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === o.fwd?.id));
+  o.fwdTok = fwAsked.requests.find((r) => r.shipment === id && r.to === o.fwd?.id)?.token; ctx.desks.fwdTok = o.fwdTok;
+  ok(!!o.fwdTok, "the credit in, the forwarder gets its request link for the bill of lading");
 
   // ---------------------------------------------------------------- the supplier's documents from its link
   const sp = await k.page("jiaxin"); sp.link = o.supTok;
@@ -146,20 +150,20 @@ stage("desks", async (k) => {
     } else ok(false, `the set has no way to save it as a PDF: ${await seen(sp, 30)}`);
   } else ok(false, `the documents didn't go to the bank: ${await seen(sp, 40)}`);
 
-  // ---------------------------------------------------------------- Rawabi shares the shipping documents with Dasman Bank
-  // (the bank examines them under the credit and pays in its own system; Sila carries the documents, not its decision)
-  await k.shareWithBank(col, k.PW, id, { again: true, share: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
+  // ---------------------------------------------------------------- Dasman Bank has the documents the credit calls for
+  // (they reached it as they came in and were presented with the last; it examines them and pays in its own system:
+  // Sila carries the documents, not its decision)
   if (bm?.link) {
     await go(bk, bm.link, 2000);
     const bt = await main(bk);
-    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && new RegExp(f.invoiceNo).test(bt) && new RegExp(f.bl).test(bt), "Dasman Bank sees the invoice and the bill of lading Rawabi shared, on its link");
+    ok(/'s letter of credit/.test(bt) && /presented \d+ documents under/.test(bt) && /Presented under the credit/.test(bt), `Dasman Bank has the documents presented under its credit, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
     ok(!/Record the discrepancies|Waive the discrepancies/.test(bt), "the bank's examination stays in its own system: nothing to decide in Sila");
     await shot(bk, "desks-bank-documents");
   }
-  // the credit is settled: Rawabi closes the bank's space, and the bank's link shows nothing of the file any more
-  if (await F.press(col, `/trade/shipment/?id=${id}#documents`, /^Close the space$/)) {
-    if (bm?.link) { await go(bk, bm.link, 1800); ok(/This space is closed|This link no longer works/.test(await main(bk)), "Rawabi closes Dasman Bank's space: its link shows nothing of the file"); }
-  } else ok(false, `Rawabi can't close the bank's space: ${await seen(col, 30)}`);
+  // the issuing bank's space stays open while its credit runs: Rawabi has no way to close it (the bank examines and
+  // pays in its own system)
+  await go(col, `/trade/shipment/?id=${id}#documents`, 1800);
+  ok(!(await col.getByRole("button", { name: /^Close the space$/ }).count()), "Dasman Bank's space stays open while its credit runs: Rawabi can't close it");
 
   // ---------------------------------------------------------------- customs' valuation officer asks the broker; the broker answers
   await go(valuer, `/customs/pack/?id=${id}`, 2200);
@@ -180,9 +184,9 @@ stage("desks", async (k) => {
   // ---------------------------------------------------------------- arrival, the delivery order, declared: Sila's last step
   const sig = F.item(await k.state(col), id, "SIG");
   ok(!sig || sig.state === "checked", `the importer's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
-  // the voyage, compressed: the vessel is two days out when its ETA firms up
+  // the voyage, compressed: the vessel berths (the delivery order follows the arrival)
   await go(fw, `/request/?t=${o.fwdTok}`);
-  await fw.getByLabel("New arrival date").fill(day(2));
+  await fw.getByLabel("New arrival date").fill(day(0));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   // the agent at Shuwaikh the forwarder named: the delivery order, from its own link
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === ctx.orgs.shamiya));
@@ -197,7 +201,7 @@ stage("desks", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff: 5% on furniture (${est})`);
   await go(imp, `/trade/shipment/?id=${id}`, 2000);
-  ok(/Declared/.test(await main(imp)) && /Nothing more is needed from you on Sila/.test(await main(imp)) && !/Pay the duty/.test(await main(imp)), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
+  ok(/Declared/.test(await main(imp)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(imp)) && !/Pay the duty/.test(await main(imp)), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "desks-done");
   void [B];

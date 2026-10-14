@@ -28,8 +28,9 @@ stage("repeat", async (k) => {
   const sm = await mail(f.supplier.email, new RegExp(id)), fm = await mail(f.forwarder.email, new RegExp(id));
   ok(!!sm?.link && !!fm?.link, `the supplier and the forwarder are each e-mailed the link to this file (${sm?.subject ?? "none"} / ${fm?.subject ?? "none"})`);
   const supTok = sm?.link ? new URL(sm.link).searchParams.get("t") : undefined, fwTok = fm?.link ? new URL(fm.link).searchParams.get("t") : undefined;
-  const sp = await k.page("shree-2"); sp.link = supTok;
-  const fw = await k.page("westcoast-2"); fw.link = fwTok;
+  // both have their accounts on Sila (from the first file): their links open this file there, signed in
+  const sp = await k.as(f.supplier.email, /\/trade\//); sp.link = supTok;
+  const fw = await k.as(f.forwarder.email, /\/trade\//); fw.link = fwTok;
   await go(sp, `/request/?t=${supTok}`);
   ok(!/Verify your company \(optional\)/.test(await main(sp)) && (await main(sp)).includes(F.fileOf(st0, id)?.goods?.en ?? "∅"), "the supplier's link knows it is verified: nothing asked again");
   await shot(sp, "repeat-supplier-link");

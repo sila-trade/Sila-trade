@@ -58,29 +58,45 @@ function flows(k) {
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
     await setDates(p, opts.etd.slice(0, 10), opts.eta.slice(0, 10));
-    let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder && ownFwd ? 2 : 1));
+    // under a letter of credit the supplier is asked for its proforma first; its forwarder once the credit is in
+    const underCredit = /credit/i.test(String(opts.payment));
+    let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder && ownFwd && !underCredit ? 2 : 1));
+    // a link is its holder's and its sender's: the forwarder the supplier names has its link from the supplier, not the importer
+    let theirs;
     if (f.forwarder && !ownFwd) {
       // under C and D terms the supplier books the transport: it names its forwarder from its own link
       const supTok = st.requests.find((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.supplier.name)?.token;
       const sp = await k.page(f.supplier.email); sp.link = supTok;
-      await go(sp, `/request/?t=${supTok}`);
+      await viaLink(sp, supTok, f.supplier.email);
       await sp.getByRole("button", { name: "Name your forwarder" }).first().click();
       await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Their e-mail").fill(f.forwarder.email);
       await sp.getByRole("button", { name: "Ask them to send it in Sila" }).click(); await sp.waitForTimeout(1500);
       st = await until(p, (s) => s.requests.some((r) => r.shipment === id && s.orgs[r.to]?.name.en === f.forwarder.name));
+      theirs = await until(sp, (s) => s.requests.filter((r) => r.shipment === id && r.token).length >= 2, 30000);
       ok(st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.forwarder.name), `${f.supplier.name} books the transport under ${opts.incoterm}: it names its forwarder, ${f.forwarder.name}, from its link`);
     }
     const named = (n) => Object.values(st.orgs).find((o) => o.name.en === n);
-    const tok = (org) => st.requests.find((r) => r.shipment === id && r.to === org?.id)?.token;
+    const tok = (org) => st.requests.find((r) => r.shipment === id && r.to === org?.id)?.token || theirs?.requests.find((r) => r.shipment === id && r.to === org?.id)?.token;
     const sup = named(f.supplier.name), fwd = f.forwarder ? named(f.forwarder.name) : undefined;
     return { id, st, s: fileOf(st, id), sup, fwd, supTok: tok(sup), fwdTok: tok(fwd), tok };
+  }
+
+  /** open a party's request link; a company with its account on Sila signs in there and the link opens the file in it */
+  async function viaLink(p, token, email) {
+    await go(p, `/request/?t=${token}`);
+    const signIn = p.getByRole("link", { name: "Sign in" });
+    if (/works in its Sila account/.test(await main(p)) && await signIn.count()) {
+      await signIn.first().click(); await k.keycloak(p, email, PW);
+      await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500);
+    }
   }
 
   /** a party abroad finishes sign-up from its request link, signs in, and uploads its registry extract */
   async function claim(token, who, extract) {
     const p = await k.page(who.email); p.link = token;
     await go(p, `/request/?t=${token}`);
-    // an account that is optional opens from its line first
+    // an account that is optional opens from its line first (the link's screen loads first)
+    await p.getByLabel("Your name").or(p.getByRole("button", { name: "Create my account" })).first().waitFor({ timeout: 15000 }).catch(() => {});
     if (!(await p.getByLabel("Your name").count())) { await p.getByRole("button", { name: "Create my account" }).first().click(); await p.waitForTimeout(300); }
     await p.getByLabel("Your name").fill(who.contact);
     await shot(p, `claim-${who.name.split(" ")[0]}`);
@@ -129,7 +145,8 @@ function flows(k) {
 
   /** a document on a request link: choose it, attach the printed PDF, state what it says, sign and send */
   async function onLink(p, token, name, pdf, fill, signer) {
-    await go(p, `/request/?t=${token}`);
+    // (signing on a link asks the code Sila e-mails the company, read from this link's own state)
+    p.link = token; await go(p, `/request/?t=${token}`);
     const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
     if (!(await row.count())) return ok(false, `the link has no ${name.toLowerCase()} to send: ${await seen(p)}`);
     await row.first().click(); await p.waitForTimeout(500);

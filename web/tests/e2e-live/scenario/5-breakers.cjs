@@ -15,7 +15,8 @@ stage("breakers", async (k) => {
   const F = flows(k);
   const f = { ...C.BREAKERS };
   f.invoiceNo = "RW-2026-EX-04417"; f.marks = "AL-FANAR KWI 1-70";
-  const D = { inv: day(-1), etd: day(1), eta: day(2) };
+  // the flight leaves today and lands tomorrow (the forwarder brings the landing forward when it lands)
+  const D = { inv: day(-1), etd: day(0), eta: day(1) };
 
   const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
   const clerk = await k.as(C.BROKER.clerk.email, /\/broker\//);
@@ -34,16 +35,12 @@ stage("breakers", async (k) => {
   ok(!!s0, "the client sees the file its broker opened");
   ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `the broker asked for the KUCAS inspection report its client wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
-  // ---------------------------------------------------------------- the supplier, verified from its link (an account is optional; it stays on the link)
+  // ---------------------------------------------------------------- the supplier, on its link (an account is optional; it stays on the link)
+  // only an eBL passing through a supplier asks it to verify its company: this one sends its documents as it is
   const sp = await k.page(f.supplier.email); sp.link = o.supTok;
   await go(sp, `/request/?t=${o.supTok}`);
-  ok(await k.giveChecklist(sp, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
-    signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account from its link, signed`);
-  await go(sp, `/request/?t=${o.supTok}`);
-  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "once its verification is given, the supplier's link offers it an account in the same card, optional: it works from the link here");
-  await k.verifyApp(adm, f.supplier.name, `Handelsregister Köln ${f.supplier.reg}: GmbH, active, manufacture of electrical installation equipment`, "maker");
-  const ver = await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified" && st.orgs[o.sup?.id]?.activity === "maker");
-  ok(ver.orgs[o.sup?.id]?.verified === "verified" && ver.orgs[o.sup?.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");
+  ok(/Commercial invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), `${f.supplier.name}'s link asks for its documents, not its company's details: no eBL passes through it`);
+  ok((await sp.getByRole("button", { name: "Create my account" }).count()) > 0, "its link offers it an account, optional: it works from the link here");
 
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill
   await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("breakers-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Documents against payment through Sharq Commercial Bank" })), F.invoiceFields(f, f.invoiceNo, D.inv, "EUR"), f.supplier.contact);
@@ -111,22 +108,26 @@ stage("breakers", async (k) => {
   await pai.waitForTimeout(1500);
   const planned = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.plan);
   ok(!!F.fileOf(planned, id)?.agencies?.pai?.checked && F.fileOf(planned, id)?.agencies?.pai?.plan?.path === "documents", "PAI checks the documents, signed, and plans clearance on the inspection report");
-  // the collection: Al-Fanar shares the documents with Sharq Commercial Bank by link; the bank presents them and hands
-  // them over against payment in its own system (Sila carries the documents, not the bank's decision)
+  // the collection: Al-Fanar names Sharq Commercial Bank; the documents reach it by link as they come in, presented with
+  // the last of them; it hands them over against payment in its own system (Sila carries the documents, not its decision)
   const SB = C.BANKS.sharq;
-  await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, share: ["Commercial invoice", "Packing list", "Air waybill"] });
+  await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, nameOnly: true });
   const bm = await mail(SB.email);
-  ok(!!bm?.link, `Al-Fanar shares the documents with its bank: Sila e-mails Sharq Commercial Bank its link (${bm?.subject ?? "none"})`);
+  ok(!!bm?.link, `Al-Fanar names its bank for the collection: Sila e-mails Sharq Commercial Bank its link (${bm?.subject ?? "none"})`);
   if (bm?.link) {
     const bk = await k.page("sharq"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
     const bt = await main(bk);
-    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && new RegExp(f.invoiceNo).test(bt) && /HAF-FRA-26-118204/.test(bt), "the bank sees the invoice and the air waybill Al-Fanar shared, on its link");
+    ok(/'s documentary collection/.test(bt) && /presented \d+ documents/.test(bt) && /For collection/.test(bt), `the bank has the documents presented for collection, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
     ok(!/Record the discrepancies|Paid: release the documents/.test(bt), "a collection: the bank presents the documents in its own system; nothing to decide in Sila");
   }
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
+  // the flight lands: the forwarder updates the dates on its link; the broker collects the delivery order at the terminal
+  await go(fw, `/request/?t=${o.fwdTok}`);
+  await fw.getByLabel("New arrival date").fill(day(0));
+  await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   await F.onFile(brk, "/broker/file/", id, "Delivery order", await k.pdf("breakers-do.pdf", C.kuwaitPaper(C.FANAR, { title: "Delivery order", titleAr: "إذن تسليم", number: "KAC-DO-26-88214", date: day(0), validUntil: day(5), issuer: "Kuwait International Airport, cargo terminal", issuerAr: "مطار الكويت الدولي، مبنى الشحن", text: `Release 70 pieces under HAWB HAF-FRA-26-118204 / MAWB ${f.awb} to ${C.BROKER.name}.`, textAr: "يسلم إلى المخلّص." })),
     F.certFields("KAC-DO-26-88214", "Kuwait airport cargo terminal", day(5), day(0)), "the broker");
   await F.release(fan, id, [/^Customs/]);
@@ -135,7 +136,7 @@ stage("breakers", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff and the Central Bank's euro rate (${est})`);
   await go(fan, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared/.test(await main(fan)) && /Nothing more is needed from you on Sila/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
+  ok(/Declared/.test(await main(fan)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
 });
