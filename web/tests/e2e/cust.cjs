@@ -65,7 +65,7 @@ fs.mkdirSync("cust", { recursive: true });
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
   await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
   { const t = await p.locator("main").innerText(); const here = t.match(/Rules at this post\s*(\d+)/)?.[1];
-    ok(await p.getByText(/Signed by Fahad Al-Rashidi on .*: 19 rules/).isVisible() && here === "19", `the post's rules were signed by its head (the ${here} that apply here)`); }
+    ok(await p.getByText(/Signed by Fahad Al-Rashidi on .*: 20 rules/).isVisible() && here === "20", `the post's rules were signed by its head (the ${here} that apply here)`); }
   ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
   await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
   ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");
@@ -100,10 +100,11 @@ fs.mkdirSync("cust", { recursive: true });
   s = await st();
   const added = s.rules.find((r) => r.note.en === "Insurance certificate for every sea shipment");
   ok(added && await p.getByText(/Waiting for the head's signature at Shuwaikh Port/).first().isVisible(), "a new rule waits for the head's signature at Shuwaikh");
-  // a new file at Shuwaikh: no certificate of origin, no insurance certificate yet
+  // a new file at Shuwaikh: no certificate of origin, and nothing yet from the new rule (the seller's insurance certificate
+  // the terms call for is the law's own rule, not this one)
   let f = await newFile();
   ok(f.post === "shuwaikh", "the new file goes to Shuwaikh");
-  ok(!f.checklist.some((c) => c.type === "COO") && !f.checklist.some((c) => c.type === "INSCERT") && f.checklist.some((c) => c.type === "INV"), "new file: the post's signed rules (no certificate of origin, new rule not signed yet)");
+  ok(!f.checklist.some((c) => c.type === "COO") && !f.checklist.some((c) => c.rule === added.id) && f.checklist.some((c) => c.type === "INV"), "new file: the post's signed rules (no certificate of origin, new rule not signed yet)");
   // the head sees the new rule and signs it in
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   ok(await p.getByText(/1 new, not signed yet/).isVisible() && await p.getByText(/1 new rule to sign/).isVisible(), "the overview shows the new rule waiting");
@@ -112,7 +113,7 @@ fs.mkdirSync("cust", { recursive: true });
   await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(200);
   await p.getByRole("button", { name: /^(Sign the rules for this post|Sign again)$/ }).click(); await sign();
   f = await newFile();
-  ok(f.checklist.some((c) => c.type === "INSCERT") && !f.checklist.some((c) => c.type === "COO"), "after signing, new files carry the new rule");
+  ok(f.checklist.some((c) => c.rule === added.id) && !f.checklist.some((c) => c.type === "COO"), "after signing, new files carry the new rule");
 
   // 6. the officer: the same desk, opening on the officer's post; no settings; shift e-mail
   await as("customs", "kgac", "p-enezi", "/customs/");

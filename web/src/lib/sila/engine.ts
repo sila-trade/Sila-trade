@@ -127,7 +127,7 @@ export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[
  * documents or the insurance the terms put on the seller, which are the parties' contract rather than customs', and not another body's requirement (a health
  * certificate is PAFN's, a permit PAAF's, a conformity report PAI's): customs has no authority over those.
  */
-export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !== "baseline" && r.layer !== "payment" && r.type !== "INSCERT"
+export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !== "baseline" && r.layer !== "payment" && !(r.layer === "terms" && r.type === "INSCERT")
   && !(r.when.agencies ?? []).some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
