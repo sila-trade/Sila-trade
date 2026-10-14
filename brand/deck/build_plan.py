@@ -113,8 +113,8 @@ slide(f"""
 """, hero="hero-emblem-right.jpg")
 
 # ================================================================================================= executive summary
-def tile(big, text, color=NAVY, h=176):
-    return (f'<div class="card" style="padding:26px 28px;height:{h}px"><div class="num" style="font-size:42px;color:{color}">{big}</div>'
+def tile(big, text, color=NAVY, h=286):
+    return (f'<div class="card" style="padding:26px 28px;height:{h}px;display:flex;flex-direction:column;justify-content:center"><div class="num" style="font-size:42px;color:{color}">{big}</div>'
             f'<p class="small" style="margin-top:14px;color:{BODY}">{text}</p></div>')
 
 
@@ -138,7 +138,7 @@ slide(f"""
     "<b>Sila is a trade and customs platform.</b> Every import gets one file. The supplier, forwarder, shipping agent, bank and broker send their documents into it, fixed rules check each one as it arrives, and customs and the agencies see the file before the goods do.",
     "<b>The problem.</b> Kuwait imports KD 11.7bn a year through about 490,000 brokered files, still assembled from e-mail, WhatsApp and paper. Customs sees most of them only at the declaration, after arrival. Traders pay for it in delivery-order charges, demurrage and bank discrepancy fees; the state loses duty to undervalued invoices and false origin claims.",
     "<b>The product is live</b> end to end, from a company's registration to the licensed broker's declaration sheet. It is free for brokers and for customs. Importers, shipping agents and banks pay small fees where Sila removes a larger cost, rising in stages: least before a customs agreement, more once release is faster, the filing fee only as the sole channel.",
-    "<b>The opportunity.</b> Kuwait's customs system is a 25-year concession that ends around 2030, with no successor tendered. Sila grows from documents to data, flow and the core to be the obvious platform at that decision. We are raising a <b>KD 2–3m seed</b> to the end-2028 gate: brokers on Sila and a measured customs pilot.",
+    "<b>The opportunity.</b> Kuwait's customs system is a 25-year concession that ends around 2030, with no successor tendered. Sila grows from documents to data, flow and the core to be the obvious platform at that decision.",
 ))}
 <div style="position:absolute;left:1040px;top:196px;width:760px;display:grid;grid-template-columns:1fr 1fr;gap:22px">
  {tile("KD 11.7bn", "of imports a year clear on documents sent by e-mail, WhatsApp and paper")}
@@ -146,11 +146,8 @@ slide(f"""
  {tile("Before arrival", "customs and the agencies see each file in Sila, not at the declaration", SEA)}
  {tile("KD 55 → 17", "delivery-order, manifest and port charges per sea import through Sila (2035)", OK)}
 </div>
-{at(1040, 610, 760, f'<div class="card" style="padding:26px 30px;background:{NAVY};border-color:{NAVY};display:flex;align-items:center;justify-content:space-between;gap:24px">'
-    '<div><div style="font-size:17px;color:#9dbde6">The ask</div><div class="num" style="font-size:46px;color:#fff;margin-top:8px">KD 2–3m seed</div></div>'
-    '<div style="font-size:18px;line-height:1.45;color:#c5d9f1;max-width:330px">($6.5–10m) to the end-2028 gate: brokers on Sila and a customs pilot with a fast lane</div></div>')}
 {stage_strip(120, 872, 1680)}
-""", src="Imports: CSB via Al-Rai (18 Mar 2025). Files: research 09 §2.2. Charges: research 09 §3 (Aggressive case, 2035). MicroClear BOT of 9 Feb 2005: note 14 §1.1. Funding: research 09 §1.")
+""", src="Imports: CSB via Al-Rai (18 Mar 2025). Files: research 09 §2.2. Charges: research 09 §3 (Aggressive case, 2035). MicroClear BOT of 9 Feb 2005: note 14 §1.1.")
 
 # ================================================================================================= market
 def stat(big, label, note, h=230, size=52):
@@ -850,51 +847,6 @@ slide(f"""
     cls="txt sm"))}
 """, src="research 09 §1 (what would make Kuwait profitable), §5.4 (unit economics), §8.2 (Aggressive sensitivities), §9 (beyond Kuwait).")
 
-# ================================================================================================= funding
-USE = [("People", 60.5), ("Go-to-market and field operations", 11.3), ("Compliance, insurance, corporate", 10.3),
-       ("Kuwait hosting, security operations, HSMs", 9.8), ("Trust and data services", 3.4), ("Office", 3.0), ("Port integrations", 1.7)]
-NEED = [("End 2028", "Gate 1", 2.2, 2.9, 3.7), ("End 2029", "Gate 2", 4.1, 5.5, 7.1), ("End 2031", "", 8.0, 11.0, 14.9), ("End 2035", "", 14.4, 19.4, 28.9)]
-
-
-def use_rows():
-    out, y = [], 250
-    for name, p in USE:
-        out.append(at(700, y, 560, f'<div class="row" style="justify-content:space-between"><span style="font-size:18px;color:{BODY}">{name}</span><span style="font-size:18px;font-weight:600;color:{NAVY}">{p:.0f}%</span></div>'
-                                   f'<div style="margin-top:6px;height:16px;border-radius:5px;background:{SEA_SOFT}"><div style="width:{p / 60.5 * 100:.1f}%;height:100%;border-radius:5px;background:{SEA}"></div></div>'))
-        y += 64
-    return "".join(out)
-
-
-def need_chart(x0=1380, base=780, hmax=400, vmax=30):
-    out = []
-    for i, (when, gate, c, b, a) in enumerate(NEED):
-        x = x0 + i * 108
-        hb, ha, hc = b / vmax * hmax, a / vmax * hmax, c / vmax * hmax
-        out.append(f'<div style="position:absolute;left:{x}px;top:{base - ha:.0f}px;width:64px;height:{ha - hc:.0f}px;background:{SEA_SOFT};border-radius:8px 8px 0 0"></div>'
-                   f'<div style="position:absolute;left:{x}px;top:{base - hc:.0f}px;width:64px;height:{hc:.0f}px;background:{SEA_SOFT}"></div>'
-                   f'<div style="position:absolute;left:{x}px;top:{base - hb:.0f}px;width:64px;height:{hb:.0f}px;background:{SEA};border-radius:{8 if hb > ha - 2 else 0}px {8 if hb > ha - 2 else 0}px 0 0"></div>')
-        out.append(at(x - 22, base - ha - 34, 108, f'<div style="text-align:center;font-size:17px;font-weight:600;color:{NAVY}">{b:g}</div>'))
-        out.append(at(x - 22, base + 10, 108, f'<div style="text-align:center;font-size:16px;color:{BODY}">{when}</div><div style="text-align:center;font-size:15px;color:{SEA};font-weight:600">{gate}</div>'))
-    out.append(f'<div style="position:absolute;left:{x0 - 14}px;top:{base}px;width:440px;height:2px;background:{LINE}"></div>')
-    return "".join(out)
-
-
-slide(f"""
-{title("The ask: KD 2–3m to the end-2028 gate")}
-{at(120, 196, 500, f'<div class="card" style="padding:36px 36px;background:{NAVY};border-color:{NAVY}"><div style="font-size:19px;color:#9dbde6">Seed</div>'
-    '<div class="num" style="font-size:66px;color:#fff;margin-top:12px">KD 2–3m</div><div style="font-size:22px;color:#dbe7f6;margin-top:10px">($6.5–10m)</div>'
-    '<p style="font-size:19px;line-height:1.5;color:#c5d9f1;margin-top:22px">Spend no more than KD 3–4m with 34–38 people before Gate 1.</p></div>')}
-{at(120, 520, 500, txt(
-    "<b>Gate 1, end-2028.</b> Go on only with a signed KGAC pilot that commits a fast lane and a written path to accreditation. Otherwise stop or change course with KD 2–4m spent.",
-    "<b>After Gate 1</b>, fund the next stages as strategic or national infrastructure: a Kuwaiti group, a bank or a sovereign investor, or a regional plan across markets.",
-    cls="txt sm"))}
-{at(700, 196, 560, '<div class="label">Use of funds to Gate 1</div><div class="small" style="margin-top:4px">Base case, 2027–28</div>')}
-{use_rows()}
-{at(1340, 196, 460, '<div class="label">Cumulative cash need, KD m</div><div class="small" style="margin-top:4px">Base; the light bar spans Conservative to Aggressive</div>')}
-{need_chart()}
-{at(700, 880, 1100, txt("People are 60% of spending, and team size moves the result more than any price. Hosting, security operations and compliance are the fixed price of being government-grade, and they are paid before the first fee comes in.", cls="txt sm"))}
-""", src="research 09 §1 (recommendation), §5.2 (Base cost lines 2027–28), §5.5 (gate funding).")
-
 # ================================================================================================= organisation
 TEAM = [(2027, 28), (2028, 34), (2029, 38), (2030, 40), (2031, 42), (2033, 44), (2035, 44)]
 MIXF = [("Engineering", 29), ("Product, design, AI and data", 16), ("Operations and customer success", 18),
@@ -972,9 +924,8 @@ NEXT = [("users", "Five to ten brokerages as design partners, using the Desk eve
 slide(f"""
 {title("The next twelve months")}
 {at(120, 210, 1000, "".join(f'<div class="row" style="align-items:center;gap:24px;margin-bottom:46px">{bubble(i, 68)}<p style="font-size:26px;line-height:1.4;color:{NAVY}">{t}</p></div>' for i, t in NEXT))}
-{at(1220, 270, 580, '<div class="card" style="padding:40px 40px;background:' + NAVY + ';border-color:' + NAVY + '"><div style="font-size:20px;color:#9dbde6">The ask</div>'
-    '<div class="num" style="font-size:72px;color:#fff;margin-top:14px">KD 2–3m</div><div style="font-size:24px;color:#dbe7f6;margin-top:10px">($6.5–10m) seed funding</div>'
-    '<p style="font-size:19px;line-height:1.45;color:#c5d9f1;margin-top:26px">To the end-2028 gate: brokers on Sila and a customs pilot with a fast lane.</p>'
+{at(1220, 270, 580, '<div class="card" style="padding:40px 40px;background:' + NAVY + ';border-color:' + NAVY + '"><div style="font-size:20px;color:#9dbde6">The end-2028 gate</div>'
+    '<p style="font-size:30px;line-height:1.35;color:#fff;font-weight:600;margin-top:14px">Brokers on Sila and a customs pilot with a fast lane.</p>'
     '<p style="font-size:18px;color:#9dbde6;margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14)">sila.team.kw@gmail.com</p></div>')}
 """, src="research 05 §3 (stage 0–1 gates), research 09 (recommendation and the gaps that would move the numbers most).")
 
