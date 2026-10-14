@@ -7,8 +7,6 @@ import { type Bi, arDays, arN, enDays } from "../i18n";
 export const PERIODS = {
   /** a carrier's transport document can be sent from this many days before departure */
   transportDocBeforeDepartureDays: 1,
-  /** a delivery order can be sent from this many days before arrival (an air cargo agent's, a day before) */
-  deliveryOrderBeforeArrivalDays: { sea: 3, air: 1, land: 3 } as Record<"sea" | "air" | "land", number>,
   /** documents due before arrival, this many days before it (by road, the goods are a day out of the border post) */
   beforeArrivalDays: { sea: 2, air: 2, land: 1 } as Record<"sea" | "air" | "land", number>,
   /** an agency's release follows its check of the goods, this many days after they arrive */

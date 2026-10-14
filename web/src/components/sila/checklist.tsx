@@ -350,7 +350,7 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
 export function docName(t: keyof typeof DOC) { return DOC[t].name; }
 
 /** Name the agent at arrival from the delivery order's line: one on Sila, or a company by its e-mail, sent its own link. */
-function NameAgent({ s, me }: { s: Shipment; me: Me }) {
+export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);

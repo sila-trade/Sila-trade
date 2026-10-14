@@ -4,9 +4,10 @@ import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucid
 import { fmtDate } from "@/lib/format";
 import { actName, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
-import { askedAgain } from "@/lib/sila/catalog";
+import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
+import { canAmend } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
@@ -16,6 +17,7 @@ import { arDocs, owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, useNow, useTx } from "./bits";
+import { NameAgent } from "./checklist";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -133,6 +135,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                               {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{L(askedAgain(it.type))}</span> : <ItemBadge it={it} quiet />}
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
+                            {/* the delivery order with no agent named yet: who changes the file names the line's agent, sent its own link */}
+                            {it.type === "DO" && isOpen(it) && !it.doc && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor) && <div className="px-3.5 pb-3"><NameAgent s={s} me={me} /></div>}
                           </li>
                         );
                       })}

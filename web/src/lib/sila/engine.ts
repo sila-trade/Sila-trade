@@ -252,15 +252,15 @@ export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.stat
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
 /**
- * When an item can first exist. A transport document is issued when the goods are loaded; the delivery order when
- * the goods are about to arrive. Everything else can be sent from the day the file opens.
+ * When an item can first exist. A transport document is issued when the goods are loaded; the delivery order on the
+ * day they arrive, as Sila takes it (isActionable, submitDocument). Everything else can be sent from the day the file opens.
  */
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   // from the start of that day, so nothing is due on a day it can't yet be sent
   const day = dayStart;
   // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
   if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -PERIODS.transportDocBeforeDepartureDays)) : undefined;
-  if (it.type === "DO") return s.eta ? day(addDays(s.eta, -PERIODS.deliveryOrderBeforeArrivalDays[s.mode])) : undefined;
+  if (it.type === "DO") return s.eta ? day(s.eta) : undefined;
   return undefined;
 }
 /**
