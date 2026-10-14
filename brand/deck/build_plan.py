@@ -242,57 +242,68 @@ slide(f"""
 """, src="research 09 §2.3: broker fees; delivery-order and manifest charges (RCL 2023, Emirates Line); the core fee pool (657.5k declarations at KD 6, permits at KD 2, manifests at KD 4); CargoX take: R1 §2.")
 
 # ================================================================================================= 5 today's system
-SPOKES = [(0, "file-check", "Customs broker", "WhatsApp and e-mail"),
-          (60, "flask-conical", "Approving agencies", "Own portals, after arrival"),
-          (120, "landmark", "Banks", "Paper originals by courier"),
-          (180, "package", "Supplier abroad", "Scans by e-mail"),
-          (240, "ship", "Forwarder or carrier", "E-mail and courier"),
-          (300, "anchor", "Shipping agent", "Delivery order at a counter")]
+# Slides 5 and 13 share one journey, so the second reads as the first transformed: what happens before the goods leave,
+# while they are at sea, and once they land.
+JX = [120, 660, 1260, 1800]
 
 
-def messy_hub(cx=470, cy=600, r=290):
-    lines, nodes = [], []
-    for deg, icon_name, name, how in SPOKES:
-        a = math.radians(deg)
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{mix(BAD, .45)}" stroke-width="2" stroke-dasharray="7 7"/>')
-        lab = (f'<div style="font-size:19px;font-weight:600;color:{NAVY}">{name}</div>'
-               f'<div style="font-size:16px;color:{BAD};margin-top:3px">{how}</div>')
-        bub = f'<div style="box-shadow:0 0 0 8px #f1f6fc;border-radius:50%;background:#fff">{bubble(icon_name, 72)}</div>'
-        if y < cy - 10:
-            nodes.append(at(x - 120, y - 98, 240, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{lab}{bub}</div>'))
-        else:
-            nodes.append(at(x - 120, y - 36, 240, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{bub}{lab}</div>'))
-    # the broker retypes it into MicroClear, where customs first sees it
-    bx, cx2 = cx + r, cx + r + 270
-    lines.append(f'<line x1="{bx + 44}" y1="{cy}" x2="{cx2 - 48}" y2="{cy}" stroke="{BAD}" stroke-width="2.5" marker-end="url(#ahb)"/>')
-    nodes.append(at(cx2 - 120, cy - 36, 240, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">'
-                                             f'<div style="box-shadow:0 0 0 8px #f1f6fc;border-radius:50%;background:#fff">{bubble("shield-check", 72, BAD, BAD_SOFT)}</div>'
-                                             f'<div style="font-size:19px;font-weight:600;color:{NAVY}">Customs</div><div style="font-size:16px;color:{BAD};margin-top:-7px">Retyped into MicroClear,<br>after arrival</div></div>'))
-    centre = at(cx - 92, cy - 92, 184, f'<div style="width:184px;height:184px;border-radius:50%;background:{NAVY};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 12px {SEA_SOFT}">'
-                f'{ic("building-complex", 40, "#fff", 1.5)}<div style="color:#fff;font-size:21px;font-weight:600;margin-top:10px">Importer</div><div style="color:{PALE};font-size:15px;margin-top:2px">chases it all</div></div>')
-    return svg(ARROW_DEFS + "".join(lines)) + centre + "".join(nodes)
+def journey_axis(y=196, sea_label="At sea, for weeks", sea_color=FAINT):
+    pts = [("Order", JX[0], "left"), ("Departure", JX[1], "center"), ("Arrival", JX[2], "center"), ("Release", JX[3], "right")]
+    wave = "M{} {} ".format(JX[1] + 14, y) + " ".join(f"q 15 {-9 if k % 2 == 0 else 9} 30 0" for k in range((JX[2] - JX[1] - 28) // 30))
+    shapes = (f'<line x1="{JX[0]}" y1="{y}" x2="{JX[1]}" y2="{y}" stroke="{FAINT}" stroke-width="2"/>'
+              f'<path d="{wave}" fill="none" stroke="{sea_color}" stroke-width="2"/>'
+              f'<line x1="{JX[2]}" y1="{y}" x2="{JX[3]}" y2="{y}" stroke="{FAINT}" stroke-width="2"/>'
+              + "".join(f'<circle cx="{x}" cy="{y}" r="7" fill="#fff" stroke="{INK}" stroke-width="2.5"/>' for _, x, _a in pts))
+    out = [svg(shapes)]
+    for name, x, align in pts:
+        left = x if align == "left" else x - 200 if align == "right" else x - 100
+        out.append(at(left, y + 16, 200, f'<div style="font-size:18px;font-weight:600;color:{INK};text-align:{align}">{name}</div>'))
+    out.append(at((JX[1] + JX[2]) // 2 - 200, y - 40, 400, f'<div style="font-size:17px;font-weight:500;color:{sea_color};text-align:center">{sea_label}</div>'))
+    return "".join(out)
 
 
-GAPS = [("file-stack", "No shared file", "Each party holds a piece; nobody holds the full, final set."),
-        ("scan-line", "Nothing is verified at its source", "A forged certificate or an undervalued invoice looks the same as a genuine one."),
-        ("pen-tool", "Everything is retyped", "The broker re-enters every field; errors come back as queries."),
-        ("hourglass", "Seen too late", "Customs and the agencies meet the goods after they land, while demurrage runs.")]
+def journey_col(x1, x2, head, events, color, bg, card="card", style=""):
+    rows = "".join(f'<div style="padding:18px 0;border-top:1px solid {LINE}">{item(i, h, t, color, bg, 44, 20, 17)}</div>' for i, h, t in events)
+    return at(x1, 268, x2 - x1, f'<div class="{card}" style="height:560px;padding:24px 28px;{style}"><div class="h3" style="font-size:22px;margin-bottom:6px">{head}</div>{rows}</div>')
+
+
+def journey_band(icon, text, color, bg):
+    return at(120, 856, 1680, f'<div style="min-height:72px;border-radius:14px;background:{bg};border:1px solid {mix(color, .22, bg)};display:flex;align-items:center;gap:16px;padding:14px 26px">'
+                              f'{ic(icon, 26, color)}<span style="font-size:20px;line-height:1.4;color:{NAVY}">{text}</span></div>')
+
+
+TODAY_BEFORE = [("mail", "Scans by e-mail and WhatsApp", "The supplier, forwarder and bank each send a piece; nobody holds the whole set."),
+                ("scan-line", "Nothing is checked", "Not against each other, Kuwait's rules or their source: a forged certificate looks genuine.")]
+TODAY_AFTER = [("pen-tool", "Retyped into MicroClear", "The broker re-enters every field; customs and the agencies see the import for the first time."),
+               ("flask-conical", "The agencies plan only now", "Inspection at the port, samples to the lab; the goods wait for the results."),
+               ("file-x", "Problems surface now", "A missing or wrong certificate is fetched from abroad while the goods wait; food can be seized for it.")]
+AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px">'
+                f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
+                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Nobody in Kuwait has the documents</div>'
+                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">Customs and the agencies don&#39;t know the goods are coming. The sea manifest is due 36 hours after the ship arrives.</p></div>')
 
 slide(f"""
-{title("Today, documents travel by hand and customs sees them last")}
-{messy_hub()}
-{at(1220, 236, 580, "".join(f'<div style="margin-bottom:{0 if i == len(GAPS) - 1 else 46}px">{item(ic_, h, t, BAD, BAD_SOFT, 56, 23, 19)}</div>' for i, (ic_, h, t) in enumerate(GAPS)))}
-""", src="KGAC import workflow and MicroClear (note 14 §1); KGAC agency releases portal (note 14 §1.2); Customs Instruction 50/2003; GCC Common Customs Law Art. 30(e).")
+{title("Today, Kuwait first sees a sea or air import after it lands")}
+{journey_axis()}
+{journey_col(JX[0], JX[1] - 20, "Before departure", TODAY_BEFORE, BAD, BAD_SOFT)}
+{at(JX[1] + 20, 268, JX[2] - JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
+{journey_col(JX[2] + 20, JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
+{journey_band("hourglass", "Every problem is found after landing, when it is slowest and dearest to fix. Demurrage runs from day 6: KD 10–20 a box a day.", BAD, BAD_SOFT)}
+""", src="GCC Common Customs Law Art. 30(e) (manifest within 36 hours of the ship entering port; note 14); KGAC import workflow and MicroClear (note 14 §1); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.")
 
 # ================================================================================================= 6 cost today
 TRADER = [("KD 40 + 13", "Delivery order at the agent's counter, plus the manifest charge"),
           ("KD 10–20", "Demurrage per box per day after 5 free days; <span style=\"white-space:nowrap\">KD 40–80</span> after day 21"),
           ("KD 30", "Per discrepant presentation at the bank, while the supplier's payment waits"),
           ("KD 30–100", "The broker's fee per sea declaration")]
-STATE = [("scale", "Undervalued invoices", "Duty is charged on value; an invoice below the real price lowers it, and a scan does not show it."),
-         ("globe", "False origin claims", "GCC and Arab goods enter duty free only with a genuine certificate of origin."),
-         ("hourglass", "Checks after arrival", "Customs compares documents by hand, once the goods have landed.")]
+STATE = [("KD 240m", "Customs revenue a year, assessed on scans nobody verified at their source (KD 201m in ten months of 2023/24)"),
+         ("KD 2.6bn", "Imports a year from GCC and Arab states, duty free only on a genuine certificate of origin"),
+         ("+13%", "Egypt&#39;s claimed customs revenue once documents came before the goods: about KD 31m a year here"),
+         ("4 of 11", "FATF outcomes rated low in Kuwait&#39;s 2024 evaluation; unverified invoices are a laundering channel")]
+
+def cost_rows(rows):
+    return "".join(f'<div style="display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:36px;color:{BAD}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
+
 
 slide(f"""
 {title("The paperwork costs traders money and the state duty")}
@@ -300,18 +311,19 @@ slide(f"""
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
   <div class="row" style="align-items:center;gap:16px">{bubble("banknote", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What traders pay</div></div>
   <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
-  {"".join(f'<div style="display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:36px;color:{BAD}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in TRADER)}
+  {cost_rows(TRADER)}
   </div>
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">One container released ten days late pays KD 100–200 in demurrage alone.</p>
  </div>
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
   <div class="row" style="align-items:center;gap:16px">{bubble("landmark", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What the state loses</div></div>
   <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
-  {"".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}">{item(i, h, t, BAD, BAD_SOFT, 48, 22, 19)}</div>' for i, h, t in STATE)}
+  {cost_rows(STATE)}
   </div>
+  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">None of it is checked before the goods land.</p>
  </div>
 </div>
-""", src="Maersk Kuwait import tariff; RCL (8 Dec 2023) and Emirates Line local charges; NBK fee structure; broker fees: research 09 §2.3; duty and origin: research 18 §4; Egypt: CargoX governments page.")
+""", src="Maersk Kuwait import tariff; RCL (8 Dec 2023) and Emirates Line local charges; NBK fee structure; broker fees: research 09 §2.3; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: CargoX governments page; FATF mutual evaluation of Kuwait (2024).")
 
 # ================================================================================================= 7 why now
 EVENTS = [("2 Jan 2026", "The GCC customs link goes live, carrying data on GCC-origin goods", "Sila carries every other origin, in every mode"),
@@ -364,7 +376,7 @@ def hub8(cx=520, cy=600, r=300):
 
 
 FACTS = [("file-check", "One file per shipment", "Every party works from the same file and sees what its role needs."),
-         ("badge-check", "Verified at the source", "Each party sends its own documents; rules check each one on arrival."),
+         ("badge-check", "Verified at the source", "Each party sends its own documents; rules check each one as it comes in."),
          ("shield-check", "Customs and agencies early", "They see each import at or before departure; their decisions stay in their own systems."),
          ("globe", "Any mode, any origin", "Sea, air and land, from any country; nothing to integrate.")]
 
@@ -377,7 +389,7 @@ slide(f"""
 # ================================================================================================= 9 how a shipment runs
 FLOW = [("file-plus", "The file opens", "Mode, origin, goods, terms and payment set the documents it needs"),
         ("send", "Parties are asked", "Supplier, forwarder or carrier, shipping agent, bank and certificate issuers"),
-        ("file-check", "Checked on arrival", "By fixed rules; the sender corrects at once"),
+        ("file-check", "Checked as they come in", "By fixed rules; the sender corrects at once"),
         ("shield-check", "Customs reviews", "With the agencies, at or before departure, ranked by risk"),
         ("landmark", "Banks and title", "Banks receive what their credit or collection calls for; an eBL passes title"),
         ("file-text", "The declaration", "Prepared from checked data and filed; each decision recorded")]
@@ -489,48 +501,25 @@ slide(f"""
 {ladder()}
 """, src="research 18 §3–§9 (what customs gets, by level); research 06; the customs and agency desks as deployed.")
 
-# ================================================================================================= 13 before / after
-STAGES = ["Order", "Departure", "Arrival", "Release"]
-SX = [520, 900, 1280, 1660]
-
-
-def bar(x1, x2, y, text, color, bg, icon_name):
-    return at(x1, y, x2 - x1, f'<div style="height:64px;border-radius:14px;background:{bg};border:1px solid {mix(color, .2, bg)};display:flex;align-items:center;gap:12px;padding:0 20px;font-size:20px;font-weight:500;color:{color}">{ic(icon_name, 24, color)}{text}</div>')
-
-
-def pin(x, y, text, color):
-    return at(x - 150, y, 300, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center"><div style="width:18px;height:18px;border-radius:50%;background:{color};box-shadow:0 0 0 6px {mix(color, .13)}"></div><div style="font-size:18px;font-weight:600;color:{color};margin-top:10px;line-height:1.3">{text}</div></div>')
-
-
-axis = "".join(at(x - 80, 200, 160, f'<div style="text-align:center"><div style="width:2px;height:14px;background:{FAINT};margin:0 auto"></div><div style="margin-top:8px;font-size:19px;font-weight:600;color:{INK}">{s}</div></div>') for x, s in zip(SX, STAGES))
-grid = "".join(f'<div style="position:absolute;left:{x}px;top:262px;width:1px;height:440px;background:{LINE}"></div>' for x in SX)
-
-
-def lane(y, icon_name, color, bg, name):
-    return at(120, y, 360, f'<div class="row" style="align-items:center;gap:16px">{bubble(icon_name, 52, color, bg)}<div style="font-size:26px;font-weight:600">{name}</div></div>')
-
+# ================================================================================================= 13 the weeks at sea
+WITH_BEFORE = [("send", "Each party sends its own documents", "Into one file, checked by rules as they come in."),
+               ("undo-2", "Errors go back to their sender", "While the supplier can still fix them."),
+               ("ban", "Bans and suspensions show first", "Goods Kuwait won't admit are stopped before loading, not re-exported.")]
+WITH_AT_SEA = [("shield-check", "Customs ranks every file", "Value and origin checked against the source documents."),
+               ("flask-conical", "The agencies plan ahead", "Inspection and samples set and dated in their own systems; a warehouse release decided."),
+               ("file-search", "What the plan needs comes from origin", "A missing certificate or a pre-shipment inspection report, not fetched while the goods wait."),
+               ("file-text", "The declaration is prepared", "From the checked data, ready to file.")]
+WITH_ARRIVAL = [("timer", "Filed at once", "Inside the five free days, with the inspection already planned."),
+                ("badge-check", "Nothing is found late", "The goods leave the port on the plan made at sea.")]
 
 slide(f"""
-{title("The work moves from after landing to before departure")}
-<div style="position:absolute;left:520px;right:260px;top:207px;height:2px;background:{FAINT}"></div>
-{axis}{grid}
-{lane(296, "x", BAD, BAD_SOFT, "Today")}
-{bar(520, 1280, 290, "Documents chased by e-mail and WhatsApp", BAD, BAD_SOFT, "message-circle")}
-{bar(1280, 1660, 370, "Declaration and queries", BAD, BAD_SOFT, "hourglass")}
-{pin(1280, 448, "Customs first sees the file", BAD)}
-<div style="position:absolute;left:120px;right:120px;top:520px;height:1px;background:{LINE}"></div>
-{lane(560, "check", OK, OK_SOFT, "With Sila")}
-{bar(520, 900, 554, "Documents checked", OK, OK_SOFT, "file-check")}
-{bar(900, 1280, 554, "Customs and agencies review", SEA, SEA_SOFT, "shield-check")}
-{bar(900, 1280, 628, "Declaration prepared", OK, OK_SOFT, "file-text")}
-{pin(1280, 706, "Filed on arrival", OK)}
-<div style="position:absolute;left:120px;top:800px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(f'<div class="card" style="padding:26px 30px">{item(i, h, t, OK, OK_SOFT, 50, 21, 18)}</div>' for i, h, t in [
-    ("package", "Before departure", "Errors go back to their sender while the supplier can still fix them."),
-    ("ship", "In transit", "Customs and the agencies review and plan; the declaration is prepared."),
-    ("timer", "On arrival", "The declaration is filed at once, while the free days still run.")])}
-</div>
-""", src="KGAC import workflow (note 14); by sea MicroClear takes the declaration after arrival, against the delivery order (Customs Instruction 50/2003).")
+{title("With Sila, the weeks at sea become working time")}
+{journey_axis(sea_label="At sea: customs and the agencies at work", sea_color=SEA)}
+{journey_col(JX[0], JX[1] - 20, "Before departure", WITH_BEFORE, OK, OK_SOFT)}
+{journey_col(JX[1] + 20, JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
+{journey_col(JX[2] + 20, JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
+{journey_band("globe", "In Egypt a file sent before departure gets the green line, and one sent hours before arrival loses it; release fell from 29 to 6 days, as claimed.", OK, OK_SOFT)}
+""", src="PAFN Resolution 6/2023 (plan, samples, warehouse release, measures) and PAI's KUCAS route (research 20, 25); the agency and customs desks as deployed; Egypt: CargoX ACI help centre (note 04) and governments page.")
 
 # ================================================================================================= 14 value by party
 PARTIES = [("building-complex", "Importers", "Chase suppliers and agents; learn what is missing at the port", "Every document in one file, checked before the goods ship"),
@@ -630,57 +619,85 @@ slide(f"""
 """, src="research 05 §3 (stages), research 18 §4 (what customs gets, by level); note 13 §6.1 (pre-arrival duties come from KGAC instructions, like 24/2026); note 14 §1.3 (declarations by licensed brokers only; KGAC FAQ).")
 
 # ================================================================================================= 17 government technology contracts
-RINGS = [("Customs and trade", "Customs, the agencies, ports, the single window"),
-         ("Every ministry and authority", "Health, interior, justice, municipality, labour, finance"),
-         ("Other governments", "The GCC next door, then further")]
-KINDS = [("file-check", "Licences, permits and approvals", "Every application checked by rules written from the law"),
-         ("scan-search", "Inspections, cases and enforcement", "Officer desks, plans and decisions on record"),
-         ("user-check", "Registries and identity", "Companies, people and assets verified at the source"),
-         ("file-pen-line", "Signatures, records and archives", "Signed acts and records that can be proven"),
-         ("scale", "Tenders and procurement", "Verified bidders, signed bids, every step on record"),
-         ("network", "Data exchange and e-services", "Bodies connected, every party on one platform, Arabic first")]
-OPENS = [("door-open", "Sila goes in free", "Officers use it before any agreement or tender."),
-         ("workflow", "The work runs on Sila", "The body's files, rules and officers live in it."),
-         ("landmark", "Its next system is Sila's", "The tender is written around what it already uses."),
-         ("share-2", "Its neighbours follow", "Every body it exchanges data with joins; the next ring opens.")]
+# Imports put Sila inside customs and every authority that approves goods; each one runs other systems it buys, and each
+# connects to more. The roots show where Sila already is and where it spreads; the card says how a root becomes a contract.
+ROOT_BANDS = [("Through every import", "Customs and the 16 authorities that approve imports", 14,
+               [(128, ["Customs", "Food", "Industry", "Health", "Commerce"]), (128, ["Agriculture", "Interior", "Environment", "and 9 more"])]),
+              ("Into their own systems", "What each one runs beyond imports", 22,
+               [(212, ["Licences and permits", "Inspections and labs", "Registries"]), (212, ["Signed records", "Tenders", "E-services"])]),
+              ("Then every ministry, and other governments", "Each body brings the ones it works with", 14,
+               [(128, ["Justice", "Municipality", "Labour", "Finance", "Education"]), (220, ["The GCC next door", "Further"])])]
+ROOT_STEPS = [("door-open", "In free, through every import", "Customs and the authorities see their shipments before arrival, at no cost to them."),
+              ("workflow", "Rooted in their daily work", "Their officers, rules and records run on Sila, hosted and audited to government grade."),
+              ("handshake", "Present before any tender", "Sila knows each body&#39;s work and people, and runs a working reference inside government."),
+              ("landmark", "Their next system is Sila&#39;s", "Licences, inspections, registries, e-services: built from what already runs there."),
+              ("share-2", "The roots keep spreading", "Each body brings the bodies it works with, in Kuwait and next door.")]
 
 
-def roots(cx=545, cy=650, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
-    fills = [NAVY, "#cfddf1", SEA_SOFT, "#ffffff"]
-    shapes = [f'<ellipse cx="{cx}" cy="{cy}" rx="{rx[-1] + 45}" ry="{ry[-1] + 42}" fill="none" stroke="{PALE}" stroke-width="2" stroke-dasharray="9 9"/>']
-    for k in range(len(rx) - 1, -1, -1):
-        shapes.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx[k]}" ry="{ry[k]}" fill="{fills[k]}" stroke="{CARD_LINE if k else NAVY}" stroke-width="1.5"/>')
-    # the rings keep spreading: arrows out of the last one
-    for deg in (200, 340, 160, 20):
-        a = math.radians(deg)
-        x1, y1 = cx + (rx[-1] + 10) * math.cos(a), cy - (ry[-1] + 10) * math.sin(a)
-        x2, y2 = cx + (rx[-1] + 70) * math.cos(a), cy - (ry[-1] + 58) * math.sin(a)
-        shapes.append(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{SEA}" stroke-width="2.5" marker-end="url(#ahs)"/>')
-    out = [svg(ARROW_DEFS + "".join(shapes))]
-    out.append(at(cx - 100, cy - 24, 200, '<div style="text-align:center;color:#fff;font-size:34px;font-weight:600;line-height:48px">Sila</div>'))
-    for k, (name, what) in enumerate(RINGS):
-        y = cy - (ry[k] + ry[k + 1]) / 2
-        out.append(at(cx - 210, round(y - 27), 420, f'<div style="text-align:center"><div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.3">{name}</div>'
-                                                    f'<div style="font-size:16px;color:{SEA};font-weight:500;margin-top:2px">{what}</div></div>'))
-    out.append(at(cx - 380, 196, 760, f'<div style="text-align:center"><div style="font-size:22px;font-weight:600;color:{NAVY}">Then any government, any system</div>'
-                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">Each ring opens the next; there is no last one</div></div>'))
-    return "".join(out)
+def root_tree(cx=735, top=196, x0=380, x1=1090, band_y=(372, 576, 792)):
+    pills, shapes, centres = [], [], []
+    for b, (head, sub, gap, rows) in enumerate(ROOT_BANDS):
+        last = b == len(ROOT_BANDS) - 1
+        h = 44
+        row_c = []
+        for r, (w_r, names) in enumerate(rows):
+            total = len(names) * w_r + (len(names) - 1) * gap
+            left = (x0 + x1) / 2 - total / 2
+            y = band_y[b] + r * (h + 14)
+            for k, name in enumerate(names):
+                x = left + k * (w_r + gap)
+                style = (f"border:1.5px dashed {PALE};background:{mix('#ffffff', .6)};color:{INK}" if last
+                         else f"border:1.5px solid {SEA};background:#fff;color:{NAVY}" if b == 0
+                         else f"border:1.5px solid {mix(SEA, .45)};background:#fff;color:{NAVY}")
+                strong = b == 0 and name == "Customs"
+                if strong:
+                    style = f"border:1.5px solid {NAVY};background:{NAVY};color:#fff"
+                pills.append(at(round(x), y, w_r, f'<div style="height:{h}px;border-radius:22px;{style};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600">{name}</div>'))
+                row_c.append((x + w_r / 2, y, y + h))
+        centres.append(row_c)
+        pills.append(at(120, band_y[b] - 6, 236, f'<div style="font-size:19px;font-weight:600;line-height:1.3;color:{NAVY}">{head}</div>'
+                                                  f'<div style="font-size:15.5px;line-height:1.4;color:{MUTED};margin-top:4px">{sub}</div>'))
+    # Sila at the top, its roots down into each band
+    sx, sy = cx, top + 76
+    for k, (x, y, _) in enumerate(centres[0]):
+        wdt = 6 if k == 0 else 3.5
+        shapes.append(f'<path d="M{sx} {sy} C {sx} {sy + 50}, {x:.0f} {y - 60}, {x:.0f} {y}" fill="none" stroke="{SEA if k else NAVY}" stroke-width="{wdt}" stroke-linecap="round"/>')
+    for k, (x, _, yb) in enumerate(centres[0]):
+        for j in {k % 6, (k * 2 + 1) % 6}:
+            tx, ty, _ = centres[1][j]
+            shapes.append(f'<path d="M{x:.0f} {yb} C {x:.0f} {yb + 50}, {tx:.0f} {ty - 50}, {tx:.0f} {ty}" fill="none" stroke="{mix(SEA, .5)}" stroke-width="2" stroke-linecap="round"/>')
+    for k, (x, _, yb) in enumerate(centres[1]):
+        for j in {k % 7, (k + 3) % 7, (k * 3 + 5) % 7}:
+            tx, ty, _ = centres[2][j]
+            shapes.append(f'<path d="M{x:.0f} {yb} C {x:.0f} {yb + 50}, {tx:.0f} {ty - 50}, {tx:.0f} {ty}" fill="none" stroke="{PALE}" stroke-width="1.6" stroke-dasharray="6 6" stroke-linecap="round"/>')
+    # and on past the last band: there is no last one
+    for x, _, yb in centres[2]:
+        for dx in (-26, 26):
+            shapes.append(f'<path d="M{x:.0f} {yb} q {dx / 3:.0f} 30 {dx} 56" fill="none" stroke="{PALE}" stroke-width="1.4" stroke-dasharray="5 6" stroke-linecap="round"/>')
+    sila = at(cx - 120, top, 240, f'<div style="height:76px;border-radius:38px;background:{NAVY};display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:600">Sila</div>')
+    return svg("".join(shapes)) + sila + "".join(pills)
+
+
+def root_steps():
+    rows = []
+    for k, (i, h, t) in enumerate(ROOT_STEPS):
+        last = k == len(ROOT_STEPS) - 1
+        rail = "" if last else f'<div style="position:absolute;left:23px;top:52px;bottom:-14px;width:2px;background:{RULE_DARK}"></div>'
+        rows.append(f'<div style="position:relative;display:flex;gap:18px;padding-bottom:{0 if last else 40}px">{rail}'
+                    f'<div style="width:48px;height:48px;border-radius:50%;background:{mix("#ffffff", .1, NAVY)};display:flex;align-items:center;justify-content:center;flex:none">{ic(i, 24, PALE)}</div>'
+                    f'<div style="padding-top:2px"><div style="font-size:21px;font-weight:600;color:#fff;line-height:1.3">{h}</div>'
+                    f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:5px">{t}</p></div></div>')
+    return at(1150, 196, 650, f'<div class="card dark" style="padding:30px 34px;height:768px;display:flex;flex-direction:column">'
+                              f'<div style="font-size:23px;font-weight:600;color:#fff">How a root becomes a contract</div>'
+                              f'<div style="margin-top:26px;flex:1">{"".join(rows)}</div>'
+                              f'<p style="font-size:18px;color:#fff;font-weight:500;padding-top:16px;border-top:1px solid {RULE_DARK}">Each award pays to build, then to run, for years.</p></div>')
 
 
 slide(f"""
-{title("Government contracts: from customs to any government system")}
-{roots()}
-{at(1060, 196, 740, f'<div class="card" style="padding:28px 32px;height:452px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">What any government buys, built from what already runs</div>'
-    '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:14px">'
-    + "".join(f'<div class="row" style="align-items:center;gap:14px;padding-top:10px;border-top:1px solid {LINE}">{ic(i, 24, SEA)}'
-              f'<div><div style="font-size:19px;font-weight:600;color:{NAVY}">{h}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{t}</div></div></div>' for i, h, t in KINDS)
-    + '</div></div>')}
-{at(1060, 672, 740, f'<div class="card dark" style="padding:26px 32px;height:288px;display:flex;flex-direction:column"><div style="font-size:21px;font-weight:600;color:#fff">How each contract opens the next</div>'
-    '<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:14px;margin-top:16px;align-content:space-between">'
-    + "".join(f'<div><div class="row" style="align-items:center;gap:10px">{ic(i, 20, PALE)}<span style="font-size:18px;font-weight:600;color:#fff">{h}</span></div>'
-              f'<p style="font-size:15.5px;line-height:1.4;color:{PALE};margin-top:5px">{t}</p></div>' for i, h, t in OPENS)
-    + f'</div><p style="font-size:16px;color:#fff;font-weight:500;margin-top:14px;padding-top:12px;border-top:1px solid {RULE_DARK}">Each award pays to build, then to run, for years.</p></div>')}
-""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (the bodies that regulate imports; Cabinet Resolution 73/2015, the single window); KPA tender programme FY2026-27 (note 13 §8).")
+{title("Imports root Sila across government; any contract can follow")}
+{root_tree()}
+{root_steps()}
+""", src="Kuwait&#39;s tariff: the authorities that approve imports (research 25, the regulatory corpus); Cabinet Resolution 73/2015 (the single window); the Sila platform as deployed (docs/build/STATUS.md; research 22).")
 
 # ================================================================================================= 17 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
