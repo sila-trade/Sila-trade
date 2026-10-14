@@ -14,6 +14,8 @@ const circular = (rows) => shell(`<form action="/CustomAnnouncement/Search"><tab
   ${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></form><div>النظام الجمركي</div>`);
 const ROWS = [["بشأن تحديد تعرفة أتعاب عمليات التخليص الجمركي", "تعليمات", "28/4/2025", "16"], ["بشأن حظر تصدير واعادة تصدير نفايات ورق الكرتون", "تعليمات", "14/5/2025", "22"]];
 const NEW = ["بشأن الربط الالكتروني مع الصندوق الوطني لرعاية وتنمية المشروعات الصغيرة والمتوسطة", "تعليمات", "2/10/2026", "33"];
+// a law's page (or file): its articles between the publisher's share bars, the same bytes on every read
+const law = (id) => `<!doctype html><html><body><p>Facebook X Email LinkedIn WhatsApp</p><p>${id}: Article 1</p><p>Facebook X Email LinkedIn WhatsApp</p></body></html>`;
 const pages = {
   "kgac-circulars": circular(ROWS),
   "kpa-shipping-agents": shell("<h2>Shipping Agent Process</h2><p>Contact the shipping agent to pay the fees, then receive the delivery order.</p><p>The Official Kuwait Ports Authority App</p>"),
@@ -28,7 +30,9 @@ const pages = {
   ok(reset.ok, "the server is back to the demo scenario");
   const served = [];
   const mirror = http.createServer((req, res) => {
-    const id = req.url.split("/").pop(); served.push(id);
+    const id = decodeURIComponent(req.url.split("/").pop()); served.push(id);
+    // the laws the corpus holds are watched too (law:<id>): each as its publisher serves it, unchanged through the run
+    if (!pages[id] && id.startsWith("law:")) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(law(id)); }
     if (!pages[id]) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(pages[id]);
   });
@@ -42,8 +46,8 @@ const pages = {
   await adm.getByRole("button", { name: "Read them now" }).click();
   await adm.getByText(/^Nothing changed/).waitFor({ timeout: 30000 }).catch(() => {});
   let txt = await main(adm);
-  ok(/Nothing changed/.test(txt) && Object.keys(pages).every((id) => served.includes(id)), `every source is read from its publisher (${[...new Set(served)].length} of ${Object.keys(pages).length})`);
-  ok(/Customs circulars and instructions/.test(txt) && /General Administration of Customs/.test(txt) && /Read every week/.test(txt) && !/Unreachable/.test(txt), "Rules › Sources: each source, who publishes it, the rules that cite it, read every week");
+  ok(/Nothing changed/.test(txt) && Object.keys(pages).every((id) => served.includes(id)), `every source is read from its publisher (${[...new Set(served)].length} read)`);
+  ok(/Customs circulars and instructions/.test(txt) && /General Administration of Customs/.test(txt) && /Read every week/.test(txt) && !/Unreachable/.test(txt), `Rules › Sources: each source, who publishes it, the rules that cite it, read every week${/Unreachable/.test(txt) ? ` (${txt.split("\n").filter((l) => /Couldn't be read/.test(l)).join(" / ")})` : ""}`);
   await adm.screenshot({ path: `${t.OUT}/regulation-1-sources.png`, fullPage: true });
 
   // ---- KGAC publishes a new circular: the next read raises it, with the lines that changed

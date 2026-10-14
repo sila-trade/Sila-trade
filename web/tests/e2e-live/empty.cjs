@@ -149,7 +149,8 @@ const out = [];
   await imp.screenshot({ path: `${OUT}/empty-4-file.png`, fullPage: true });
 
   // ---- the supplier sends its documents from its link, signed with its name: nothing it hasn't stated
-  const sp = await page();
+  // (signing on a link asks the code Sila e-mails the company, read from the link's own state)
+  const sp = await page(); sp.link = req.token;
   const open = async (name) => {
     await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
     const row = sp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
@@ -239,7 +240,7 @@ const out = [];
   const withAgent = await until(imp, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency"));
   const agentReq = withAgent.requests.find((r) => r.shipment === fileId && withAgent.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency");
   ok(!!agentReq?.token, "the agent the bill of lading named gets its own request link");
-  const ag = await page();
+  const ag = await page(); ag.link = agentReq?.token;
   for (const [name, number] of [["Delivery order", "SMA-DO-26-3391"]]) {
     await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
     const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });

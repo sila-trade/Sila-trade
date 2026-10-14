@@ -96,7 +96,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await sup.getByRole("button", { name: "Add a line" }).click();
   const signInv = sup.getByRole("button", { name: /Sign and send into the file/ });
   ok(await signInv.isDisabled() && /Line \d+: a description/.test(await sup.locator("[role=dialog]").innerText()), "an empty line holds the signature, and says why");
-  await sup.fill(`#l${lines}-desc`, "LED driver units"); await sup.fill(`#l${lines}-hs`, "850440900000");
+  await sup.fill(`#l${lines}-desc`, "LED driver units"); if (await sup.locator(`#l${lines}-hs`).count()) await sup.fill(`#l${lines}-hs`, "850440900000");
   await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
   await sup.selectOption(`#l${lines}-origin`, "CN");
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
@@ -105,7 +105,8 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await signHere(sup, PW, /Sign and send/);
   const st3 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "NB-INV-26-0091"));
   const inv = Object.values(st3.docs).find((d) => d.number === "NB-INV-26-0091");
-  const added = inv?.lines?.find((l) => l.hs === "850440900000");
+  // (a line in the file's goods takes the file's code from the tariff; a code is asked only beyond them)
+  const added = inv?.lines?.find((l) => l.desc?.en === "LED driver units");
   ok(inv?.lines?.length === lines + 1 && added?.value === 1300 && added?.qty === 400 && !inv.lines.some((l) => l.estimate), `the invoice's lines are the ones stated (${inv?.lines?.length} lines, total ${inv?.total})`);
   ok(inv?.total === inv?.lines?.reduce((n, l) => n + l.value, 0), "its total is the sum of its lines");
   ok(/^DOC-[0-9A-Z]{16}$/.test(inv?.id ?? ""), `the server's rules name it with the server's own random id (${inv?.id})`);

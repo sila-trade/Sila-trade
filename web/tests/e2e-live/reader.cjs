@@ -36,8 +36,14 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   const signHere = kc.signHere;
   const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
   /** open the packing list's upload on a supplier's link and choose the file */
-  const uploadPl = async (p, token, file) => {
-    await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+  // (a supplier with its account on Sila works there: its link signs it in and opens the file in the account)
+  const uploadPl = async (p, token, file, email) => {
+    p.link = token; await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    const signIn = p.getByRole("link", { name: "Sign in" });
+    if (email && /works in its Sila account/.test(await p.locator("main").innerText()) && await signIn.count()) {
+      await signIn.first().click(); await kc.keycloak(p, email, PW); p.inAccount = true;
+      await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1800);
+    }
     await p.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: /^(Upload|Send a correction)$/ }).first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(file);
     await p.locator("#e-number").waitFor({ timeout: 30000 });
@@ -46,24 +52,26 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   // ---- Ningbo states its packing list; the reader is measured in the background (nothing shows on the form)
   const nb = await page();
   fs.writeFileSync(path.join(OUT, "pl-nb.pdf"), PDF("packing list NB"));
-  await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"));
+  await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"), "chen.wei@everbright-light.cn");
   ok(await nb.locator("#e-number").inputValue() === "", "nothing is filled until the sender asks");
   await nb.getByRole("button", { name: "Autofill from the document" }).click();
   await nb.getByText("Sila doesn't read this kind of document. Type its details.").waitFor({ timeout: 15000 });
   ok(await nb.locator("#e-number").inputValue() === "", "a type still being measured: Autofill fills nothing and the sender types the fields");
   await nb.fill("#e-number", "NB-PL-0091"); await nb.fill("#e-date", "2026-10-01");
   const lines = await nb.locator("[id^=l][id$=-desc]").count();
+  // a line in the file's goods carries the file's code from the tariff, as the document prints it; it isn't asked again
+  const fileLines = (await (await nb.request.get(`${B}/api/state`)).json()).state.shipments.find((x) => x.id === "SF-26-0412")?.lines ?? [];
   const typed = [];
   for (let i = 0; i < lines; i++) {
     await nb.fill(`#l${i}-desc`, "LED panel lights 600x600 mm, 40 W"); const askCode = (await nb.locator(`#l${i}-hs`).count()) > 0; if (askCode) await nb.fill(`#l${i}-hs`, "940542000000");
     await nb.fill(`#l${i}-packages`, String(40 + i)); await nb.fill(`#l${i}-netKg`, String(900 + i)); await nb.fill(`#l${i}-grossKg`, String(1000 + i));
-    typed.push({ desc: await nb.locator(`#l${i}-desc`).inputValue(), ...(askCode ? { hs: await nb.locator(`#l${i}-hs`).inputValue() } : {}), packages: 40 + i, netKg: 900 + i, grossKg: 1000 + i });
+    typed.push({ desc: await nb.locator(`#l${i}-desc`).inputValue(), hs: askCode ? await nb.locator(`#l${i}-hs`).inputValue() : fileLines[i]?.hs, packages: 40 + i, netKg: 900 + i, grossKg: 1000 + i });
   }
   // what the model will read from this file once it's signed: what the sender typed
   const sum = (k) => typed.reduce((n, l) => n + l[k], 0);
   next = { number: "NB-PL-0091", date: "2026-10-01", packages: sum("packages"), netKg: sum("netKg"), grossKg: sum("grossKg"), lines: typed };
   await nb.getByRole("button", { name: /Sign and send into the file/ }).click(); await nb.waitForTimeout(400);
-  await signHere(nb, "Chen Wei", /Sign and send/);
+  await signHere(nb, nb.inAccount ? PW : "Chen Wei", /Sign and send/);
 
   // ---- Sila's admin sees the type measured and cleared, and turns it onto forms
   const adm = await page();
@@ -83,7 +91,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   const iz = await page();
   fs.writeFileSync(path.join(OUT, "pl-iz.pdf"), PDF("packing list IZ"));
   next = { number: "IZ-PL-0042", date: "2026-10-02", lines: [{ desc: "Refrigerators, double door, 450L", hs: "841821000000", packages: [64, 0.55], netKg: 3100, grossKg: 3400 }] };
-  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"));
+  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"), "export@izmirsteel.com.tr");
   ok(await iz.locator("#e-number").inputValue() === "", "the form waits for the sender to ask");
   await iz.getByRole("button", { name: "Autofill from the document" }).click();
   await iz.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
@@ -93,7 +101,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   await iz.fill("#l0-packages", "66");
   for (let i = 1; i < await iz.locator("[id^=l][id$=-desc]").count(); i++) await iz.getByRole("button", { name: `Remove line ${i + 1}` }).click().catch(() => {});
   await iz.getByRole("button", { name: /Sign and send into the file/ }).click(); await iz.waitForTimeout(400);
-  await signHere(iz, "Selin Kaya", /Sign and send/);
+  await signHere(iz, iz.inAccount ? PW : "Selin Kaya", /Sign and send/);
   const st = await (async () => { const e2 = Date.now() + 15000; let s; while (Date.now() < e2) { s = (await (await iz.request.get(`${B}/api/state`, { headers: { "x-sila-link": "izm-7f3k2" } })).json()).state; if (Object.values(s.docs).some((d) => d.number === "IZ-PL-0042")) return s; await iz.waitForTimeout(400); } return s; })();
   const doc = Object.values(st.docs).find((d) => d.number === "IZ-PL-0042");
   ok(doc?.lines?.[0]?.packages === 66, `what was signed is what the sender confirmed, not what was read (${doc?.lines?.[0]?.packages} packages)`);
