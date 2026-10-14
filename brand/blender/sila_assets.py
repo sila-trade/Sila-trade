@@ -1696,16 +1696,18 @@ def render_deck_hero(name, w, side="right", out=None):
     s.collection.children.link(col)
     root = bpy.data.objects.new("root", None)
     s.collection.objects.link(root)
-    objs = HEROES[name](M)
+    # "plate": the same lit world with no object, for slides that carry a full-width table or chart
+    objs = [] if name == "plate" else HEROES[name](M)
     for o in objs:
         o.parent = root
         for c in list(o.users_collection):
             c.objects.unlink(o)
         col.objects.link(o)
-    x, rot, zoom = HERO_POSE[name]
-    root.rotation_euler = tuple(math.radians(a) for a in rot)
-    normalise(root, objs, extent=2.35 * zoom)
-    root.location.x += x if side == "right" else -x
+    x, rot, zoom = HERO_POSE.get(name, (1.6, (0, 0, 0), 1.0))
+    if objs:
+        root.rotation_euler = tuple(math.radians(a) for a in rot)
+        normalise(root, objs, extent=2.35 * zoom)
+        root.location.x += x if side == "right" else -x
     # the slide's world: ice at the upper left deepening to royal blue and navy at the far corner
     emissive_plane(80, (0, 12, 0), (math.radians(90), 0, 0),
                    [(0.0, "#e9f0fa"), (0.3, "#bcd0ee"), (0.58, "#6f96d2"), (0.8, "#2d5ca7"), (1.0, "#0d2c63")],
@@ -1749,4 +1751,6 @@ if WHAT == "deck-heroes":
             render_cover_sea(SIZE)
         else:
             side = "left" if n in ("hourglass", "containers") else "right"
+            if n.startswith("plate"):  # plate-left, plate-right: which side the deep blue corner sits
+                n, side = "plate", n.split("-")[1] if "-" in n else "right"
             render_deck_hero(n, SIZE, side)
