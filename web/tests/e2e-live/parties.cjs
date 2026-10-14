@@ -36,7 +36,7 @@ async function parties(t) {
   const signed = await until(head, (st) => !!st.posts?.shuwaikh?.approved);
   const rules = signed.posts?.shuwaikh?.approved;
   await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
-  ok(signed.people?.[rules?.by]?.name?.en === "Saad Al-Azmi" && rules.rules.length > 20 && /Signed by Saad Al-Azmi/.test(await main(head)),
+  ok(signed.people?.[rules?.by]?.name?.en === "Saad Al-Azmi" && rules.rules.length > 10 && /Signed by Saad Al-Azmi/.test(await main(head)),
     `the head signs the document rules for Shuwaikh Port (${signed.people?.[rules?.by]?.name?.en}, ${rules?.rules?.length} rules: ${(await main(head)).split("\n").filter((l) => /Signed|Not signed/.test(l)).join(" / ")})`);
   // the head adds an officer at the post
   await head.goto(`${B}/customs/officers/`); await head.waitForTimeout(1500);

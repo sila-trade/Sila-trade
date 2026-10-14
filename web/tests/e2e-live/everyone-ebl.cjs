@@ -232,13 +232,14 @@ let t;
     await b.click(); await ag.waitForTimeout(400); await signHere(ag, "gulf-gateway-2026-q");
     return ok(true, `the agent sends the ${name.toLowerCase()}, signed`);
   };
-  // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told
+  // the vessel berths: the forwarder updates the arrival date on its link, and everyone on the file is told (the
+  // delivery order, and the eBL surrendered for it, follow the arrival)
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByLabel("New arrival date").fill(day(2));
+  await fw.getByLabel("New arrival date").fill(day(0));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
   const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
-  const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
-  ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
+  const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(0));
+  ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(0), "the forwarder updates the arrival date: the vessel berths today");
   // the importer holds the eBL: it surrenders it to the agent at Shuwaikh for the delivery order
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   const surrender = col.getByRole("button", { name: /^Surrender to Gulf Gateway/ });
