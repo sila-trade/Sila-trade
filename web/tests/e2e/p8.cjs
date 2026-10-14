@@ -9,17 +9,24 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.removeItem("sila_state"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })); });
   try {
-    for (const [label, mustHave, mustNot] of [["Shuwaikh Port", "SF-26-0412", "SF-26-0405"], ["Shuaiba Port", "SF-26-0405", "SF-26-0412"], ["Kuwait International Airport", "SF-26-0398", "SF-26-0412"], ["Nuwaiseeb border", "SF-26-0389", "SF-26-0412"]]) {
+    // every officer sees every file that reached customs; the desk opens on the officer's own post (a file reaches the
+    // post once the documents customs uses were sent: none has reached Shuaiba yet)
+    for (const [label, mustHave, mustNot] of [["Shuwaikh Port", "SF-26-0416", "SF-26-0398"], ["Shuaiba Port", "", "SF-26-0416"], ["Kuwait International Airport", "SF-26-0398", "SF-26-0416"], ["Nuwaiseeb border", "SF-26-0389", "SF-26-0416"]]) {
       await p.goto(B + "/workspaces/", { waitUntil: "networkidle" });
       await p.locator("#ws-post").selectOption({ label });
       await p.locator("section", { has: p.locator("h2", { hasText: /^Customs$/ }) }).getByRole("button", { name: /Open/ }).click();
       await p.waitForURL(/\/customs\/?$/); await p.waitForLoadState("networkidle");
       const main = await p.locator("main").innerText();
-      ok(main.startsWith(label) || main.includes(`${label}\n`), `${label}: the page is named for the post`);
-      ok(main.includes(mustHave) && !main.includes(mustNot), `${label}: shows ${mustHave}, not ${mustNot}`);
+      const at = await p.getByLabel("Location").evaluate((e) => e.selectedOptions[0].text);
+      ok(at.startsWith(label), `${label}: the desk opens on the post (${at})`);
+      ok((mustHave ? main.includes(mustHave) : /Nothing here/.test(main)) && !main.includes(mustNot), `${label}: shows ${mustHave || "nothing yet"}, not ${mustNot}`);
       await p.screenshot({ path: `${OUT}/${label.split(" ")[0]}.png`, fullPage: true });
       for (const u of ["/customs/arrivals/", "/customs/questions/", "/customs/brief/", "/customs/officers/", "/customs/lookup/"]) { await p.goto(B + u, { waitUntil: "networkidle" }); }
     }
+    // the location widens the desk to every post
+    await p.goto(B + "/customs/", { waitUntil: "networkidle" });
+    await p.getByLabel("Location").selectOption("all"); await p.waitForTimeout(300);
+    { const main = await p.locator("main").innerText(); ok(["SF-26-0416", "SF-26-0398", "SF-26-0389"].every((id) => main.includes(id)), "every post: the files of each"); }
     // switch post from the account menu
     await p.goto(B + "/customs/", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Account" }).click();

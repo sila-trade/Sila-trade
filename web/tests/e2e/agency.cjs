@@ -20,6 +20,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
 
   await page.goto(base + "/login/"); await page.evaluate(() => localStorage.clear());
   await page.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));
+  try {
 
   // the LED lamps reach PAI with the supplier's invoice: the supplier sends the invoice, the importer sends it on
   await page.goto(base + "/request/?t=t-0412"); await page.waitForTimeout(900);
@@ -46,7 +47,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // PAI's desk: the KUCAS files that reached it; not the steel (nothing sent to PAI yet), not the food
   let t = await text();
   ok(["SF-26-0412", "SF-26-0416", "SF-26-0377"].every((id) => t.includes(id)) && !t.includes("SF-26-0405") && !t.includes("SF-26-0398") && !t.includes("SF-26-0389"), "PAI's desk: the LED lamps, the tiles and the fridges to check and plan; not the steel, nothing sent to PAI yet, nor the food");
-  ok(/1 document problem/.test(t) && /To plan/.test(t), "rows show document problems and what's still to plan");
+  ok(/1 document problem/.test(t) && /To check and plan/.test(t) && /Documents to come/.test(t), "rows show document problems and what's still to plan");
   await page.locator("main button", { hasText: /^Planned/ }).first().click(); await page.waitForTimeout(400);
   t = await text();
   ok(t.includes("SF-26-0415") && /pneumatic tires/i.test(t), "planned: the tyres, named by their tariff line");
@@ -56,6 +57,11 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(900);
   t = await text();
   ok(!(await page.getByRole("button", { name: "Mark the documents checked" }).count()) && /Not sent yet: Technical inspection report \(KUCAS\)/.test(t) && /You mark them checked once they're all in/.test(t), "no inspection report yet: the checks wait, nothing to sign off");
+  // one step at a time: the plan follows the documents' check, unless PAI plans ahead of them
+  ok(/Plan on arrival\s+Once the documents are checked\. Plan now/.test(t), "the plan follows the documents' check, or is made ahead on demand");
+  await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Why this plan" }).click(); await page.waitForTimeout(200);
+  t = await text();
   ok(/Plan on arrival\s+Technical inspection at the port/.test(t) && /waiting for the technical inspection report/.test(t), "the rules' plan: inspection at the port, the report being missing");
   await page.getByRole("button", { name: "Record a different plan" }).click(); await page.waitForTimeout(300);
   await page.getByRole("radio", { name: "Technical inspection at the port" }).check();
@@ -72,6 +78,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/agency/file/?id=SF-26-0416"); await page.waitForTimeout(900);
   t = await text();
   ok(/BV-ES-26-1187 was already used on SF-26-0353/.test(t), "tiles: the reused inspection report is caught");
+  await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300); t = await text();
   ok(/Plan on arrival\s+Inspection and samples for the lab/.test(t), "tiles: the rules' plan is inspection and testing");
   await page.getByRole("button", { name: "Ask for a replacement technical inspection report (KUCAS)" }).click(); await page.waitForTimeout(500);
   s = await ship("SF-26-0416");
@@ -103,7 +110,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.getByRole("button", { name: /What Sila checked/ }).click(); await page.waitForTimeout(300);
   t = await text();
   ok(/Health certificate covers the goods and their batches/.test(t) && /Export Inspection Council of India/.test(t), "turmeric file: health certificate checked against the batches, verifiable with EIC");
-  ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /Arrived\. Record the outcome your system decides/.test(t) && /Record the outcome decided in your system/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; the goods are here, so the outcome is PAFN's to record");
+  // (PAFN decides on the filed declaration: until it is filed in MicroClear, an outcome its system gave early is recorded on demand)
+  ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /Arrived on \d+ Oct 2026/.test(t) && /Not filed in MicroClear yet: the decision is on the filed declaration/.test(t) && /Record it now/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; the goods are here, the outcome follows the filed declaration");
   await page.goto(base + "/agency/file/?id=SF-26-0398#goods"); await page.waitForTimeout(600);
   ok(/High risk/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: the chillies are a first import, high risk");
 
@@ -112,12 +120,15 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.getByRole("button", { name: /What Sila checked/ }).click(); await page.waitForTimeout(300);
   t = await text();
   ok(/Date molasses, 12 × 900 g has \d+ days of shelf life left on arrival/.test(t), "dates: the short-dated molasses is flagged");
+  await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Why this plan" }).click(); await page.waitForTimeout(200); t = await text();
   ok(/Plan on arrival\s+Samples for the lab; goods held until the results/.test(t) && /medium risk food/.test(t) && /Or visual inspection, no samples/.test(t), "dates: medium risk, samples for the lab, visual inspection the alternative");
   await page.goto(base + "/agency/file/?id=SF-26-0389#questions"); await page.waitForTimeout(800);
   t = await text();
   ok(/same producer/.test(t) && /Najd Food Industries makes both/.test(t), "PAFN's answered question on the dates shows");
   // the inspector keeps the rules' plan: samples, booked at the border
   await page.goto(base + "/agency/file/?id=SF-26-0389"); await page.waitForTimeout(800);
+  await page.getByRole("button", { name: "Plan now" }).click(); await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Samples for the lab", exact: true }).click(); await page.waitForTimeout(600);
   s = await ship("SF-26-0389");
   ok(s.agencies?.pafn?.plan?.path === "sample" && s.agencies.pafn.booked?.kind === "sample", "PAFN plans samples for the lab and books them");
@@ -199,7 +210,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // Arabic and the phone
   await page.evaluate(() => localStorage.setItem("lang", "ar"));
   await as("agency", "pai", "p-sara", "/agency/");
-  ok(/قبل الوصول/.test(await page.locator("h1").innerText()), "Arabic: the agency overview");
+  ok(/^الملفات$/.test((await page.locator("h1").innerText()).trim()), "Arabic: the agency overview");
   await page.evaluate(() => localStorage.setItem("lang", "en"));
   await page.setViewportSize({ width: 390, height: 844 });
   await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0415");
@@ -227,6 +238,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377#goods");
   await page.locator("[data-show=agency-tests]").getByRole("button", { name: /^Details/ }).first().click(); await page.waitForTimeout(200);
   ok(/notified body/.test(await page.locator("[data-show=agency-tests]").innerText()), "proof: G-mark goods accept the notified body's certificate");
+  } catch (e) { out.push("ERROR " + e.message.split("\n")[0]); await page.screenshot({ path: "agency-error.png", fullPage: true }); }
 
   console.log(out.join("\n"));
   console.log("errors:", errors.length ? errors.slice(0, 5).join(" | ") : "none");

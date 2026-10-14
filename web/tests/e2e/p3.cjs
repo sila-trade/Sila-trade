@@ -58,12 +58,13 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(s409.checklist.find((i) => i.type === "AWB").state === "checked", "air waybill in");
     ok(Math.round((new Date(s409.eta) - new Date(before)) / 864e5) === 1, "arrival moved a day, with its deadlines");
 
-    // the importer brings the arrival close; the supplier transfers the eBL on its link
+    // the importer brings the arrival to today (the delivery order, and the eBL surrendered for it, follow the arrival);
+    // the supplier transfers the eBL on its link
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Change dates" }).click();
     await p.locator("input[type=date]").nth(0).fill(new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10));
-    await p.locator("input[type=date]").nth(1).fill(new Date(Date.now() + 3 * 3600e3 + 2 * 864e5).toISOString().slice(0, 10));
+    await p.locator("input[type=date]").nth(1).fill(new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10));
     await p.getByRole("button", { name: "Save the new dates" }).click(); await p.waitForTimeout(400);
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Name the line" }).click();

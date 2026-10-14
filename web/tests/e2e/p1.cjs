@@ -41,19 +41,25 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/file/?id=SF-26-0389", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       await p.locator('section[aria-label="Next step"] button', { hasText: "Message" }).click(); await p.waitForTimeout(800);
       ok(/\/broker\/messages\/\?file=SF-26-0389&with=/.test(p.url()), `message from the card opens the shipment's conversation in Messages (${p.url()})`);
-      // waiting on a party that works from a link: the link, shared however it already talks
-      await as("trade", "gulf", "p-fatima"); await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      // waiting on a party that works from a link (Izmir has no account; a supplier with one works in it, with no link
+      // to share): the link, shared however it already talks
+      await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/file/?id=SF-26-0405", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       await p.locator('section[aria-label="Next step"] button', { hasText: "Share the link" }).click(); await p.waitForTimeout(300);
       { const sec = p.locator('section[aria-label="Next step"]');
         const wa = await sec.getByRole("link", { name: "WhatsApp" }).getAttribute("href"), mail = await sec.getByRole("link", { name: "E-mail" }).getAttribute("href");
-        ok(/^https:\/\/wa\.me\/\?text=/.test(wa) && decodeURIComponent(wa).includes("/request/?t=t-0412") && /Ningbo Everbright Lighting/.test(decodeURIComponent(wa))
-          && /^mailto:/.test(mail) && decodeURIComponent(mail).includes("/request/?t=t-0412") && await sec.getByRole("button", { name: "Copy link" }).count() === 1,
+        ok(/^https:\/\/wa\.me\/\?text=/.test(wa) && decodeURIComponent(wa).includes("/request/?t=izm-7f3k2") && /Izmir Steel Profiles/.test(decodeURIComponent(wa))
+          && /^mailto:/.test(mail) && decodeURIComponent(mail).includes("/request/?t=izm-7f3k2") && await sec.getByRole("button", { name: "Copy link" }).count() === 1,
           "waiting on the supplier: its link goes by copy, WhatsApp or e-mail, from the next step"); }
-      await p.goto(B + "/trade/shipment/?id=SF-26-0412#documents", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-      ok(await p.locator("main").getByRole("link", { name: "WhatsApp" }).count() >= 2, "each request on the Documents tab has the same choices, in view");
+      // the supplier with an account works in it: the importer waiting on it has no link to share
+      await as("trade", "gulf", "p-fatima"); await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      ok(/^Waiting on Ningbo Everbright Lighting/.test(await card()) && await p.locator('section[aria-label="Next step"] button', { hasText: "Share the link" }).count() === 0,
+        `waiting on a supplier with an account: no link to share (${(await card()).slice(0, 60)})`);
+      await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/file/?id=SF-26-0405#documents", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      ok(await p.locator("main").getByRole("link", { name: "WhatsApp" }).count() >= 1, "the request on the Documents tab has the same choices, in view");
       // a declared file: Sila's part is done, nothing more is asked
       await as("trade", "gulf", "p-fatima"); await p.goto(B + "/trade/shipment/?id=SF-26-0377", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-      ok(/^Declared/.test(await card()) && /Nothing more is needed from you on Sila/.test(await card()), `declared file: nothing more asked of the importer (${(await card()).slice(0, 80)})`);
+      // (where agencies decide on the goods, each does so in its own system: the card names them instead)
+      ok(/^Declared/.test(await card()) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await card()), `declared file: nothing more asked of the importer (${(await card()).slice(0, 80)})`);
       // counts: the broker no longer owes delivery orders weeks before arrival
       await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       out.push("DESK " + (await p.locator("main").innerText()).split("\n").slice(0, 8).join(" | "));

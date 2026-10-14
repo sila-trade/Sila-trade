@@ -40,7 +40,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const fwReq = s.requests.find((r) => r.shipment === nf.id && r.to === "wafra");
   // P1: the forwarder owes the bill of lading first
   await as("admin", "sila", "p-mariam", `/request/?t=${fwReq.token}`);
-  ok(await p.getByRole("heading", { name: "Documents for a shipment to Kuwait" }).isVisible(), "forwarder link: titled for its documents, not the delivery order");
+  // (titled for the party that asks, as every link is)
+  ok(await p.getByRole("heading", { name: "Documents for Al-Mirqab Brokerage" }).isVisible() && !(await p.getByRole("heading", { name: "The delivery order" }).count()), "forwarder link: titled for its documents, not the delivery order");
   s = await st();
   ok(!!s.requests.find((r) => r.token === fwReq.token).opened, "opening the link is recorded");
 
@@ -56,10 +57,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.screenshot({ path: "fixes/1-desk.png", fullPage: true });
 
   // W2: the importer sees Sila's e-mails and whether links were opened
-  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412#documents");
-  const reqCard = p.locator("div.glass, section, div").filter({ has: p.getByRole("heading", { name: /^Requests/ }) }).last();
-  ok(await p.getByText(/E-mailed by Sila/).first().isVisible() && await p.getByText(/Opened /).first().isVisible() && await p.getByText("Not opened yet").first().isVisible(), "requests show Sila's e-mail and opened / not opened");
+  // (a supplier not on Sila works from its link; one with an account has the request on its desk)
+  await as("trade", "sahara", "p-hamad", "/trade/shipment/?id=SF-26-0405#documents");
+  ok(await p.getByText(/E-mailed by Sila/).first().isVisible() && await p.getByText(/Opened /).first().isVisible(), "requests show Sila's e-mail and opened / not opened");
   await p.screenshot({ path: "fixes/2-requests.png", fullPage: true });
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412#documents");
+  ok(await p.getByText("On Sila").first().isVisible() && !(await p.getByText(/E-mailed by Sila|Not opened yet/).count()), "a request to a company on Sila is on its desk: no link, nothing e-mailed to open");
 
   // W3: the broker's message, sent in the shipment's folder in Messages, reaches the supplier's link
   await as("broker", "mirqab", "p-mona", "/broker/messages/?file=SF-26-0412");

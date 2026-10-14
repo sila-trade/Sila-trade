@@ -11,7 +11,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.goto(B + "/login/"); await p.evaluate((lang) => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "dhow", person: "p-saud", exp: Date.now() + 36e5 })); }, lang);
     await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: ar ? /مورد جديد/ : /A new supplier/ }).click();
-    await p.locator("input").nth(0).fill("Najd Dates"); await p.locator("input").nth(1).fill("x@najd.sa"); await p.locator("#new-country").selectOption("SA");
+    await p.fill("#new-name", "Najd Dates"); await p.fill("#new-email", "x@najd.sa"); await p.locator("#new-country").selectOption("SA");
+    // a GCC supplier's country isn't assumed as the origin (a duty-free claim): the importer states it
+    await p.locator("#origin").selectOption("SA");
     await p.getByRole("button", { name: ar ? "متابعة" : "Continue" }).click();
     await p.fill("#goods-search", "0804");
     await p.waitForTimeout(500);

@@ -30,6 +30,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     };
     await p.goto(B + "/login/"); await p.evaluate((l) => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", l); localStorage.removeItem("sila_session"); }, lang);
     await go("/trade/");
+    try {
 
     // the seller presents; the bank refuses, the invoice back to the seller for correction
     await present();
@@ -42,6 +43,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const back = p.locator("fieldset", { hasText: t("Return for correction", "أعيدوها للتصحيح") });
     ok(await back.count() === 1, `${lang} bank: the refused documents can go back to their sender`);
     await back.locator("label", { hasText: t("Commercial invoice", "الفاتورة التجارية") }).locator("input").check();
+    // the refusal says what the bank does with the documents (UCP 600, Art. 16(c)(iii)): here, held for the applicant's waiver
+    await p.locator("label", { hasText: t("Holding the documents until the applicant waives", "تحتفظ بالمستندات حتى يتنازل طالب الاعتماد") }).locator("input").check();
     await p.getByRole("button", { name: t("Review and sign", "راجع ووقّع") }).click(); await p.waitForTimeout(500);
     await p.screenshot({ path: `${OUT}/${lang}-1-refuse.png`, fullPage: true });
     await sign(t("Sign and record", "وقّع وسجّل"));
@@ -56,7 +59,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.screenshot({ path: `${OUT}/${lang}-2-seller.png`, fullPage: true });
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415");
     b = await p.locator(`section[aria-label='${t("Next step", "الخطوة التالية")}']`).innerText().catch(() => "");
-    ok(new RegExp(t("returned the commercial invoice to Siam", "أعاد الفاتورة التجارية إلى سيام")).test(b) && new RegExp(t("accept the documents as they are", "تقبل المستندات كما هي")).test(b), `${lang} importer: told what the bank returned, and that it may waive or wait (${b.split("\n").slice(0, 3).join(" / ")})`);
+    ok(new RegExp(t("returned the commercial invoice to Siam", "أعاد الفاتورة التجارية إلى سيام")).test(b) && new RegExp(t("whether you waive them, or wait for Siam Tyre Industry to present corrected documents", "إن كنت تتنازل عنها، أو انتظر أن تقدّم سيام للإطارات مستندات مصحّحة")).test(b), `${lang} importer: told what the bank returned, and that it may waive or wait (${b.split("\n").slice(0, 3).join(" / ")})`);
     await p.screenshot({ path: `${OUT}/${lang}-3-importer.png` });
 
     // the seller corrects the invoice and presents again: the refused set is closed
@@ -79,12 +82,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await go("/request/?t=t-0415-bank");
     ok(new RegExp(t("Goods consigned to you", "بضاعة مرسلة إليكم")).test(await body()), `${lang} bank: the goods consigned to it, to release`);
     await p.locator("#gr-ref").fill("QB-REL-26-0415");
-    await p.getByRole("button", { name: t("Release the goods to Kuwait Auto Parts", "أفرجوا عن البضاعة إلى الكويت لقطع الغيار") }).click(); await p.waitForTimeout(500);
+    // (a bill of lading to order is endorsed to the importer; a waybill takes the bank's release)
+    await p.getByRole("button", { name: t(/^(Endorse the bill to|Give your release for) Kuwait Auto Parts$/, /^(ظهّروا البوليصة إلى|أعطوا إفراجكم لصالح) الكويت لقطع الغيار$/) }).click(); await p.waitForTimeout(500);
     await sign(t("Sign and release", "وقّع وأفرج"));
     s = await file();
     ok(s.bankHold?.released?.ref === "QB-REL-26-0415", `${lang} released by the bank, with its reference`);
     ok(new RegExp(t("Released to Kuwait Auto Parts", "أُفرج عنها إلى الكويت لقطع الغيار")).test(await body()), `${lang} bank: the release on its link`);
     await p.screenshot({ path: `${OUT}/${lang}-4-bank-release.png`, fullPage: true });
+    } catch (e) { out.push(`ERROR ${lang} ${e.message.split("\n")[0]}`); await p.screenshot({ path: `${OUT}/error-${lang}.png`, fullPage: true }).catch(() => {}); }
     await p.close();
   }
   ok(!errs.length, `no page errors (${errs.slice(0, 2).join(" | ")})`);

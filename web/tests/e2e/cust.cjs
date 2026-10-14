@@ -64,7 +64,8 @@ fs.mkdirSync("cust", { recursive: true });
   // 4. the head's post settings: notice and rules
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
   await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
-  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 21 rules/).isVisible(), "the post's rules were signed by its head (the 21 that apply here)");
+  { const t = await p.locator("main").innerText(); const here = t.match(/Rules at this post\s*(\d+)/)?.[1];
+    ok(await p.getByText(/Signed by Fahad Al-Rashidi on .*: 19 rules/).isVisible() && here === "19", `the post's rules were signed by its head (the ${here} that apply here)`); }
   ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
   await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
   ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");
@@ -72,7 +73,8 @@ fs.mkdirSync("cust", { recursive: true });
   await p.fill("#notice", "25"); await p.waitForTimeout(300);
   s = await st();
   ok(s.posts.shuwaikh.notice === 25, "notice set to 25 days");
-  await p.goto(base + "/customs/pack/?id=SF-26-0412"); await p.waitForTimeout(900);
+  // (the desks reached the post 12 days before they arrive)
+  await p.goto(base + "/customs/pack/?id=SF-26-0418"); await p.waitForTimeout(900);
   ok(await p.getByText(/Sent to customs \d+ days before arrival; the post asks for 25 days/).isVisible(), "a file shared with less notice shows a signal");
   await p.goto(base + "/customs/post/"); await p.waitForTimeout(800);
   await p.fill("#notice", "5"); await p.waitForTimeout(200);
@@ -116,7 +118,7 @@ fs.mkdirSync("cust", { recursive: true });
   await as("customs", "kgac", "p-enezi", "/customs/");
   ok((await p.locator("main a[href*='/customs/pack/']").count()) > 0, "the officer sees the files at the post without anyone assigning them");
   ok(!(await p.getByRole("link", { name: "Post settings" }).count()), "an officer has no Post settings");
-  await p.getByLabel(/at the start of each shift/).check(); await p.waitForTimeout(300);
+  await p.getByLabel(/^E-mail me each morning the files arriving soon/).check(); await p.waitForTimeout(300);
   s = await st();
   ok(s.people["p-enezi"].digest === true, "shift e-mail switched on");
   await p.screenshot({ path: "cust/4-officer-mine.png", fullPage: true });

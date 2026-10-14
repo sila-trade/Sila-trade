@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // three tabs; History beside Messages in the header
     await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     const tabs = (await p.getByRole("tab").allInnerTexts()).map((x) => x.split("\n")[0].trim());
-    ok(tabs.length === 3 && tabs[0] === t("Overview", "نظرة عامة") && tabs[1] === t("Documents", "المستندات") && tabs[2] === t("Customs and duty", "الجمارك والرسوم"), `${lang}: three tabs (${tabs.join(" · ")})`);
+    ok(tabs.length === 3 && tabs[0] === t("Overview", "نظرة عامة") && tabs[1] === t("Documents", "المستندات") && tabs[2] === t("Customs", "الجمارك"), `${lang}: three tabs (${tabs.join(" · ")})`);
     await p.screenshot({ path: `${OUT}/${lang}-1-overview.png` });
     await p.getByRole("button", { name: t("History", "السجل"), exact: true }).click(); await p.waitForTimeout(400);
     const dlg = p.getByRole("dialog");
@@ -31,7 +31,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok((await p.locator("[role=tab][aria-selected=true]").innerText()).startsWith(t("Documents", "المستندات")) && /Checks|الفحوصات/.test(await p.locator("main").innerText()), `${lang}: #checks opens Documents, with the checks on it`);
     await p.goto(B + "/trade/shipment/?id=SF-26-0412#goods", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
     const customs = await p.locator("main").innerText();
-    ok((await p.locator("[role=tab][aria-selected=true]").innerText()).startsWith(t("Customs and duty", "الجمارك والرسوم")) && /Goods and duty|البضاعة والرسوم/.test(customs) && /Declaration|البيان/.test(customs), `${lang}: #goods opens Customs and duty: the goods, the declaration, customs`);
+    ok((await p.locator("[role=tab][aria-selected=true]").innerText()).startsWith(t("Customs", "الجمارك")) && /Goods and duty|البضاعة والرسوم/.test(customs) && /Declaration|البيان/.test(customs), `${lang}: #goods opens Customs: the goods, the declaration, customs`);
     await p.screenshot({ path: `${OUT}/${lang}-3-customs.png`, fullPage: true });
     await p.goto(B + "/trade/shipment/?id=SF-26-0412#history", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
     ok(await p.getByRole("dialog").count() === 1, `${lang}: #history opens the history`);

@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/#reviewed$/.test(p.url()), "picking a tab writes it to the address");
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(700);
   ok((await sel()) === "Reviewed", "a reload keeps the tab");
-  ok(await p.getByLabel(/E-mail me .*arrivals/).isVisible(), "the shift e-mail option stays on arrivals");
+  ok(await p.getByLabel(/^E-mail me each morning the files arriving soon/).isVisible(), "the shift e-mail option stays on arrivals");
   // questions open where the work is
   await as("customs", "kgac", "p-fahad", "/customs/questions/");
   ok((await sel()) === "Answered", "questions: none waiting, so it opens on the answers");
@@ -41,7 +41,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.locator("main textarea").first().fill("Is the conformity certificate applied for?");
   await p.getByRole("button", { name: "Send", exact: true }).last().click(); await p.waitForTimeout(500);
   await as("customs", "kgac", "p-noura", "/customs/questions/");
-  ok((await sel()) === "Waiting on a broker" && /Is the conformity certificate applied for/.test(await p.locator("main").innerText()), "a question waiting: it opens on Waiting on a broker");
+  ok((await sel()) === "Waiting on the importer's side" && /Is the conformity certificate applied for/.test(await p.locator("main").innerText()), "a question waiting: it opens on Waiting on the importer's side");
 
   // the file: missing documents in yellow, the agent's delivery order after arrival; PAI's certificate is PAI's, after
   // the declaration in its own system, so not on the list
@@ -60,7 +60,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // goods: the value comes from the officer, not from MicroClear
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#goods");
   const g = await p.locator("main").innerText();
-  ok(/Compare with the declaration in MicroClear/.test(g) && /Enter the customs value from the MicroClear declaration/.test(g) && /Not declared yet/.test(g), "value compare: entered from the MicroClear declaration, not declared yet");
+  ok(/Compare with the declaration in MicroClear/.test(g) && /Enter the invoice value declared in MicroClear/.test(g) && /Not declared yet/.test(g), "value compare: entered from the MicroClear declaration, not declared yet");
   ok((await p.locator("#declared").getAttribute("placeholder")) === "Declared value" && (await p.locator("#declared").inputValue()) === "", "value box starts empty, no invoice figure in it");
   await p.fill("#declared", "30000"); await p.waitForTimeout(200);
   ok(/below the exporter's invoice\. Possible undervaluation/.test(await p.locator("main").innerText()), "a low declared value shows the undervaluation signal");
@@ -72,8 +72,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(!/What Sila compared|Why it matters|What happens next/.test(ck), "no explainer paragraphs under the check");
   await p.getByRole("link", { name: "Ask the broker" }).first().click(); await p.waitForTimeout(500);
   ok((await sel()) === "Questions", "Ask the broker opens the Questions tab");
-  // no internal or positioning text anywhere in the customs workspace
-  const BANNED = /decision stays|Advisory|Aggregates only|What Sila compared|Why it matters|instead of calling|Sila doesn't read|nobody in between|isn't connected|No phone calls|joining Sila|hash-chained|counts and a link only/i;
+  // no internal or positioning text anywhere in the customs workspace (the Value card's "What Sila compared it with"
+  // heads the comparisons it lists, not an explainer)
+  const BANNED = /decision stays|Advisory|Aggregates only|What Sila compared(?! it with)|Why it matters|instead of calling|Sila doesn't read|nobody in between|isn't connected|No phone calls|joining Sila|hash-chained|counts and a link only/i;
   const hits = [];
   for (const [person, u] of [["p-fahad", "/customs/"], ["p-fahad", "/customs/arrivals/"], ["p-fahad", "/customs/lookup/"], ["p-fahad", "/customs/questions/"], ["p-fahad", "/customs/brief/"], ["p-fahad", "/customs/officers/"], ["p-fahad", "/customs/post/"], ["p-fahad", "/customs/pack/?id=SF-26-0416"], ["p-noura", "/customs/pack/?id=SF-26-0389"], ["p-noura", "/customs/"]]) {
     await as("customs", "kgac", person, u);
@@ -89,7 +90,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // post settings: one count for the rules that apply here
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   const ps = await p.locator("main").innerText();
-  ok(/Rules at this post\s*21/.test(ps) && /: 21 rules\./.test(ps), "post settings: 21 rules apply, 21 signed (the freight invoice under E and F terms; no insurance certificate)");
+  ok(/Rules at this post\s*19/.test(ps) && /: 19 rules\./.test(ps), "post settings: 19 rules apply, 19 signed (the freight invoice under E and F terms; no insurance certificate)");
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none");
   await browser.close(); srv.close();
 })();

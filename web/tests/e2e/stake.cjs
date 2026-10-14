@@ -15,16 +15,17 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await as("customs", "kgac", "p-fahad", "/customs/");
   let t = await text();
   // the desk leads each row with its first signal: the desks' duty-free claim with its stake, the tiles with the reused invoice
-  ok(/SF-26-0418[\s\S]*Duty at stake: about KWD 1,087/.test(t), "look closely: the unbacked duty-free claim, with the duty at stake, on its row");
+  ok(/SF-26-0418[\s\S]*Duty-free origin claim not met · about KWD 1,087 at stake/.test(t), "look closely: the unbacked duty-free claim, with the duty at stake, on its row");
   ok(/SF-26-0416[\s\S]*Invoice CL-2026-0871 and packing list CL-2026-0871 are also on file SF-26-0353/.test(t), "look closely: the tiles lead with the reused papers; the stake opens on the file");
   await p.goto(B + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(1000);
   t = await text();
   ok(/Duty at stake: about KWD 277/.test(t), "tiles: the stake on the signals card, from the export declaration");
-  ok(/Porcelain tiles 60×60, matt: declared for export from Spain at EUR 60,480; the invoice says EUR 43,920, 27% less\. Duty at stake: about KWD 277/.test(t), "tiles: the signal compares the export declaration with the invoice");
+  // (the stake heads the card; the signal says what was compared)
+  ok(/Porcelain tiles 60×60, matt: declared for export from Spain at EUR 60,480; the invoice says EUR 43,920, 27% less/.test(t), "tiles: the signal compares the export declaration with the invoice");
   ok(!/57% of the KWD 3\.57/.test(t), "tiles: the benchmark signal gives way to the export declaration");
   await p.goto(B + "/customs/pack/?id=SF-26-0416#goods"); await p.waitForTimeout(800);
   t = await text();
-  ok(/Kuwait's imports from Spain: KWD 3\.57 \(UN Comtrade, 2023–2024, CIF\) · 57%/.test(t) && !/57% · about KWD 550/.test(t), "goods: the line against the benchmark, the stake left to the export declaration");
+  ok(/Kuwait's imports from Spain: KWD 3\.57 \(UN Comtrade, 2023–2024, CIF\), 57%/.test(t) && !/Kuwait's imports from Spain[^\n]*at stake/.test(t), "goods: the line against the benchmark, the stake left to the export declaration");
   ok(/Export: 7,200 m² · EUR 60,480/.test(t) && /Invoice: 7,200 m² · EUR 43,920/.test(t) && /about KWD 277 of duty at stake/.test(t), "goods: the export declaration against the invoice");
   await p.goto(B + "/customs/pack/?id=SF-26-0415"); await p.waitForTimeout(1000);
   ok(!/Duty at stake/.test(await text()), "tyres: no stake (the kinder measure, per kilo, is 89% of the benchmark)");

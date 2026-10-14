@@ -1,6 +1,6 @@
-// A document set for the bank, made on request from the file: the seller under a letter of credit, the importer and
-// its broker; the pre-check against the credit's terms; who sees which set; the supplier's link; the public verify
-// page; and no set on a file that isn't paid through the banks.
+// A document set for the bank: under a letter of credit the seller's documents are presented with the last one in, and a
+// set is made on request from the file; the pre-check against the credit's terms; who sees which set; the supplier's
+// link; the public verify page; and no set on a file that isn't paid through the banks.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "bankset";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
@@ -21,15 +21,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const flat = async () => !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth));
     await p.goto(B + "/login/"); await p.evaluate((l) => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", l); localStorage.removeItem("sila_session"); }, lang);
     await go("/trade/");
+    try {
 
     // the seller under the letter of credit: the card on the file, and the guide's link once every document is in
     await as("trade", "siam", "p-somchai"); await go("/trade/shipment/?id=SF-26-0415#documents");
     let b = await body();
     ok(new RegExp(t("Document set for the bank", "مجموعة مستندات للبنك")).test(b) && /LC-26-QB-01188/.test(b), `${lang} seller: the card on the file`);
     await go("/trade/shipment/?id=SF-26-0415");
-    // the stamp Sila read with low confidence comes first; once confirmed, every document is in
+    // the stamp Sila read with low confidence comes first; once confirmed, every document is in: the documents reached the
+    // bank as they came in, and are presented to it with the last one (no set to make first)
     await p.getByRole("button", { name: /Embassy of Kuwait, Bangkok/ }).first().click(); await p.waitForTimeout(600);
-    ok(await p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`).getByRole("link", { name: t("Make the document set", "أعدّ مجموعة المستندات") }).count() === 1, `${lang} seller: the guide offers the set once every document the credit calls for is in`);
+    { const next = p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`);
+      ok(new RegExp(t("^Waiting for Qibla Bank's decision", "^بانتظار قرار بنك القبلة")).test(await next.innerText()) && await next.getByRole("link", { name: t("Open the set", "افتح المجموعة") }).count() === 1,
+        `${lang} seller: once every document the credit calls for is in, they are presented to the bank with the last one`); }
 
     // making it: what the credit calls for is picked
     await go("/trade/bank-set/?id=SF-26-0415");
@@ -61,31 +65,18 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(new RegExp(t("Document set for a bank", "مجموعة مستندات لبنك")).test(b) && /STI-EX-26-3318/.test(b), `${lang} verify: the set and its documents`);
     await p.screenshot({ path: `${OUT}/${lang}-3-verify.png`, fullPage: true });
 
-    // the importer sees the seller's set; its broker makes one without the certificate of origin
-    await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");
-    ok((await body()).includes(mine.id), `${lang} importer sees the seller's set`);
+    // the importer follows the presentation from its next step: its bank examines the documents
+    await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415");
+    ok(new RegExp(t("^Qibla Bank is examining the documents", "^يفحص بنك القبلة المستندات")).test(await p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`).innerText()), `${lang} importer: its bank examines the seller's presentation`);
+    // its broker has no set to make: the banking is the sale's
     const bp = Object.values(s.people).find((x) => x.org === "bahar" && !x.left)?.id;
     await as("broker", "bahar", bp); await go("/broker/bank-set/?id=SF-26-0415");
-    await p.locator("main label", { hasText: t("Certificate of origin", "شهادة المنشأ") }).locator("input").uncheck();
-    await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForURL(/set=BDS-/); await p.waitForTimeout(500);
-    s = await st();
-    const theirs = s.bankSets.find((x) => x.org === "bahar");
-    const called = theirs?.terms.find((r) => r.label.en === "Documents called for");
-    ok(theirs?.docs.length === 3 && called?.ok === false && /Certificate of origin/.test(called.detail.en), `${lang} broker's set: the missing certificate is flagged (${called?.detail.en})`);
-    await p.getByText(t("Not in this set", "ليست في هذه المجموعة")).first().waitFor({ timeout: 15000 }).catch(() => {});
-    const onSchedule = new RegExp(t("Not in this set", "ليست في هذه المجموعة")).test(await body());
-    const shown = async () => (await body()).replace(/\s+/g, " ").slice(0, 240);
-    ok(onSchedule, `${lang} broker's set: shown on the schedule${onSchedule ? "" : ` (the page: ${await shown()})`}`); await seen(onSchedule, "schedule");
+    ok(new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body()) && !(await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).count()), `${lang} broker: no document set for the bank`);
 
-    // the seller sees only its own set
+    // the seller sees its own sets
     await as("trade", "siam", "p-somchai"); await go("/trade/shipment/?id=SF-26-0415#documents");
     await p.getByText(mine.id).first().waitFor({ timeout: 15000 }).catch(() => {});
-    b = await body();
-    ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set${b.includes(mine.id) && !b.includes(theirs.id) ? "" : ` (theirs ${theirs.id} shown: ${b.includes(theirs.id)}, mine ${mine.id} shown: ${b.includes(mine.id)}; ${await shown()})`}`); await seen(b.includes(mine.id) && !b.includes(theirs.id), "seller");
-    await go(`/trade/bank-set/?id=SF-26-0415&set=${theirs.id}`);
-    await p.getByText(t("Set not found", "المجموعة غير موجودة")).first().waitFor({ timeout: 15000 }).catch(() => {});
-    const notFound = new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body());
-    ok(notFound, `${lang} nor by its address${notFound ? "" : ` (the page: ${await shown()})`}`); await seen(notFound, "address");
+    ok((await body()).includes(mine.id), `${lang} the seller sees its set on the file`);
 
     // a supplier on its link, under a collection, before its documents are in
     await p.evaluate(() => localStorage.removeItem("sila_session"));
@@ -103,6 +94,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // not on the file at all
     await as("trade", "dhow", Object.values(s.people).find((x) => x.org === "dhow")?.id); await go("/trade/bank-set/?id=SF-26-0415");
     ok(new RegExp(t("Shipment not found", "الشحنة غير موجودة")).test(await body()), `${lang} another company: not found`);
+    } catch (e) { out.push(`ERROR ${lang} ${e.message.split("\n")[0]}`); await p.screenshot({ path: `${OUT}/error-${lang}.png`, fullPage: true }).catch(() => {}); }
   }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);
   console.log(out.join("\n"));

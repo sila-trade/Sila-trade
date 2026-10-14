@@ -46,7 +46,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
       await page.evaluate((p) => { const s = JSON.parse(p); localStorage.setItem("sila_session", JSON.stringify({ ...s, ws: "trade", org: "dhow", person: "p-saud" })); }, prev);
       await page.goto(base + "/trade/shipment/?id=SF-26-0398"); await page.waitForTimeout(900);
       const next = await page.locator("section[aria-label='Next step']").innerText();
-      ok(/Declared/.test(next) && /Nothing more is needed from you on Sila/.test(next) && !(await page.locator("section[aria-label='Next step'] button").count()), `round ${round}: the importer's file says declared, nothing more to do`);
+      // (PAFN decides on the spices in its own system: the card names it instead)
+      ok(/Declared/.test(next) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(next) && !(await page.locator("section[aria-label='Next step'] button").count()), `round ${round}: the importer's file says declared, nothing more to do`);
       if (round === 1) await page.screenshot({ path: "decl/3-importer.png" });
       await page.evaluate((p) => localStorage.setItem("sila_session", p), prev); await page.goto(base + "/broker/declaration/?id=SF-26-0398"); await page.waitForTimeout(900); }
     // filed in MicroClear: its number recorded, every step done

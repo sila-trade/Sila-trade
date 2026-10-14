@@ -18,23 +18,23 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // nothing is assumed before an answer: no country, no way of travelling, no terms
     let t = await need();
     ok(/Where the goods are made Added when you say where the goods are made/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/Made in|By sea|Bill of lading|terms/.test(t), `${tag} before any answer: only what every import needs`);
-    // a supplier in Thailand
-    await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.waitForTimeout(300);
+    // a supplier in Spain (a company picks among the suppliers it has shipped with: Sahara buys from Cerámica Levante)
+    await p.getByRole("button", { name: /Cerámica Levante/ }).click(); await p.waitForTimeout(300);
     t = await need();
-    ok(/Basic documents/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), transport and goods to come`);
-    ok(/Certificate of origin legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
-    if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-thailand.png`, fullPage: true });
+    ok(/Basic documents/.test(t) && /Made in Spain Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Spain: every import, made in Spain (certificate of origin), transport and goods to come`);
+    ok(/Certificate of origin: certified by the chamber of commerce and legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
+    if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-spain.png`, fullPage: true });
     // goods made somewhere else: a GCC state, an Arab state
     await p.locator("#origin").selectOption("SA"); await p.waitForTimeout(300); t = await need();
     ok(/Made in Saudi Arabia GCC certificate of origin/.test(t) && !/Certificate of origin legalised/.test(t), `${tag} Saudi origin: GCC certificate of origin`);
-    ok(/GCC origin: duty-free with a GCC certificate of origin/.test(await p.locator("main").innerText()), `${tag} the origin note: GCC duty-free`);
+    ok(/GCC certificate of origin: national product of a GCC state, for duty-free entry/.test(await p.locator("main").innerText()), `${tag} the origin note: GCC duty-free`);
     await p.locator("#origin").selectOption("EG"); await p.waitForTimeout(300); t = await need();
     ok(/Made in Egypt Arab certificate of origin \(GAFTA\)/.test(t), `${tag} Egyptian origin: Arab certificate of origin (GAFTA)`);
-    await p.locator("#origin").selectOption("TH"); await p.waitForTimeout(200);
+    await p.locator("#origin").selectOption("ES"); await p.waitForTimeout(200);
     // another supplier resets the origin to its own country
     await p.getByRole("button", { name: /Izmir Steel/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(/Made in Türkiye/.test(t) && /Izmir Steel/.test(t), `${tag} another supplier: made in Türkiye, the documents now theirs`);
-    await p.getByRole("button", { name: /Siam Tyre Industry/ }).click();
+    await p.getByRole("button", { name: /Cerámica Levante/ }).click();
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods decide the approvals
     // passenger car tyres, from Kuwait's tariff
@@ -61,8 +61,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/You book the transport[\s\S]*EXW[\s\S]*FOB[\s\S]*The supplier books the transport[\s\S]*CFR[\s\S]*CIF/.test(await main()), `${tag} terms grouped by who books the transport`);
     // paid by letter of credit: the credit joins the checklist, the importer's
     await p.getByRole("button", { name: /Letter of credit/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/Paid by letter of credit Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the credit, owed by the importer`);
-    ok(/Siam Tyre Industry books and pays the transport to Kuwait and insures the goods/.test(await main()) && /bank examines the supplier's documents/.test(await main()), `${tag} what CIF and a credit mean for the file`);
+    ok(/Paid by letter of credit Pro-forma invoice Before shipping · .*Cerámica Levante Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the supplier's pro-forma first, then the credit, owed by the importer`);
+    ok(/Cerámica Levante books and pays the transport to Kuwait and insures the goods/.test(await main()) && /banks examine the supplier's documents/.test(await main()), `${tag} what CIF and a credit mean for the file`);
     await p.getByRole("button", { name: /Pay later/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(!/Paid by letter of credit/.test(t) && /No bank handles the documents/.test(await main()), `${tag} pay later: no credit, no bank`);
     await p.getByRole("button", { name: /^FOB/ }).click(); await p.waitForTimeout(200);
@@ -76,7 +76,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(B + "/verify/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "sahara", person: "p-hamad", exp: Date.now() + 36e5 })); });
   await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
-  await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.locator("#origin").selectOption("EG");
+  await p.getByRole("button", { name: /Cerámica Levante/ }).click(); await p.locator("#origin").selectOption("EG");
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
   await pickGoods(p, ["690721000000"]); // ceramic tiles
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);

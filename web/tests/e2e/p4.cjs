@@ -48,9 +48,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     };
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412"); await send();
 
-    // nothing at the port is copied into Sila: the importer waits on the agent for the delivery order
+    // nothing at the port is copied into Sila: the importer waits on the agent for the delivery order, which it issues
+    // once the goods arrive (two days out, it is the next document)
     let c = await card(); console.log("IMPORTER waits:", c);
-    ok(/Waiting on Gulf Maritime Agencies for the delivery order/.test(c) && /original bill of lading/.test(c) && !(await next(/Mark /).count()), "the importer waits on the agent; nothing to mark");
+    ok(/^Next: the delivery order/.test(c) && /Gulf Maritime Agencies issues it into this file when the goods arrive/.test(c) && /original bill of lading/.test(c) && !(await next(/Mark /).count()), "the importer waits on the agent; nothing to mark");
     await open("broker", "mirqab", "p-khalid", "/broker/file/?id=SF-26-0412");
     c = await card(); console.log("BROKER waits:", c);
     ok(!/Pay .* charges|Hand in an original/.test(c) && !(await next(/Mark /).count()), "the broker isn't asked to record charges or originals");
@@ -79,7 +80,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(await p.locator("#filed-no").count() === 1 && !(await p.getByRole("button", { name: /Record the (result|release)/ }).count()), "only MicroClear's number is asked after the approval");
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     c = await card(); console.log("IMPORTER done:", c);
-    ok(/^Declared/.test(c) && /Nothing more is needed from you on Sila/.test(c) && !(await next(/./).count()), "declared: nothing more is asked of the importer");
+    // (PAI decides on the lamps in its own system: the card names it instead)
+    ok(/^Declared/.test(c) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(c) && !(await next(/./).count()), "declared: nothing more is asked of the importer");
     await shot("importer-done");
     // the overview drops it: Sila's part is done
     await p.goto(B + "/trade/", { waitUntil: "networkidle" });
