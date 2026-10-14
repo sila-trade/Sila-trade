@@ -21,7 +21,7 @@ function flows(k) {
     }
     // a GCC or Arab supplier's country isn't taken for the origin (that origin is a duty-free claim): the importer states
     // where the goods were made, as the pro forma does
-    if (await p.locator("#origin").count() && !(await p.locator("#origin").inputValue())) await p.selectOption("#origin", f.lines[0]?.origin ?? f.supplier.country);
+    if (await p.locator("#origin").count() && !(await p.locator("#origin").inputValue())) await p.selectOption("#origin", f.lines?.[0]?.origin ?? f.supplier.country);
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods: their lines in Kuwait's tariff, as on the supplier's pro forma (or as the importer knows them)
     await pickGoods(p, opts.codes ?? f.lines.map((l) => l.hs));

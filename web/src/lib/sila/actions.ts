@@ -679,13 +679,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number, ...(forOwner ? { issuer: it.owner } : {}) });
   if (forOwner) doc.addedFor = it.owner;
   applyEntered(doc, entered);
-  // each line is the file's goods line at its place: one the document gives no code for, or the same six-digit code,
-  // keeps the file's code from Kuwait's tariff (a supplier's paper seldom prints Kuwait's 12 digits); a different code
-  // stays, and the checks show it
-  if (entered?.lines?.length && doc.lines) doc.lines = doc.lines.map((l, i) => {
-    const f = s.lines[i]?.hs;
-    return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
-  });
+  keepFileCodes(s, doc, entered);
   if (TRANSPORT_ITEMS.includes(type)) loadedAt(s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
@@ -1472,6 +1466,18 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 }
 
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
+/**
+ * Each line is the file's goods line at its place: one the document gives no code for, or the same six-digit code, keeps
+ * the file's code from Kuwait's tariff (a supplier's paper seldom prints Kuwait's 12 digits, and the form doesn't ask it
+ * again); a different code stays, and the checks show it.
+ */
+function keepFileCodes(s: Shipment, doc: ReturnType<typeof readDocument>, entered?: Entered) {
+  if (entered?.lines?.length && doc.lines) doc.lines = doc.lines.map((l, i) => {
+    const f = s.lines[i]?.hs;
+    return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
+  });
+}
+
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string) {
   const s = ship(st, shipId);
   // past the declaration only the banks' side adds to the file, for the credit or collection it still runs
@@ -1486,6 +1492,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
   applyEntered(doc, entered);
+  keepFileCodes(s, doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   if (old) { doc.supersedes = old.id; doc.version = old.version + 1; }
   st.docs[doc.id] = doc;

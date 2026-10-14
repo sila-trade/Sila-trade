@@ -129,8 +129,10 @@ stage("breakers", async (k) => {
   // the last of them; it hands them over against payment in its own system (Sila carries the documents, not its decision)
   const SB = C.BANKS.sharq;
   await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, nameOnly: true });
-  const bm = await mail(SB.email);
-  ok(!!bm?.link, `Al-Fanar names its bank for the collection: Sila e-mails Sharq Commercial Bank its link (${bm?.subject ?? "none"})`);
+  // (the link is in the e-mail Sila queues for the bank: it goes with the file's other e-mails to that address)
+  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await k.mailTo(SB.email); if (!bankUrl) await fan.waitForTimeout(500); }
+  const bm = bankUrl ? { link: k.local(bankUrl) } : undefined;
+  ok(!!bm?.link, "Al-Fanar names its bank for the collection: Sila e-mails Sharq Commercial Bank its link");
   if (bm?.link) {
     const bk = await k.page("sharq"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
