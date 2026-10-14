@@ -109,6 +109,23 @@ describe("a file's e-mails to one address, as one", () => {
     expect(out.every((x) => x.to === shared)).toBe(true);
   });
 
+  it("sends a party named on a file its own e-mail at once, never waiting with its updates", async () => {
+    const agent = "agent@batch.example.org";
+    const ids = await queue([
+      { shipment: "SF-26-0910", subject: "Vas & co names you as the shipping agent · SF-26-0910", kind: "documents_asked", to: "qibla", email: agent, token: "t-agent" },
+      { shipment: "SF-26-0910", subject: "New dates · SF-26-0910", kind: "request", to: "qibla", email: agent, token: "t-agent" },
+    ]);
+    const r = await rows(ids);
+    // the ask goes now, alone; the news waits for its window
+    expect(r[0].payload.batch).toBeUndefined();
+    expect(r[0].due).toBeLessThanOrEqual(1);
+    expect(r[1].payload.batch).toBeDefined();
+    expect(await drainOutbox(pool, config(), quiet)).toBe(1);
+    const sent = (await rows(ids))[0].payload.rendered as { subject: string; text: string };
+    expect(sent.subject).toMatch(/^Vas & co names you as the shipping agent · SF-26-0910/);
+    expect(sent.text).not.toMatch(/New dates/);
+  });
+
   it("leaves out what the person already read in Sila, and sends a lone e-mail as it was", async () => {
     const seen = `N-BATCH-${k}`, unseen = `N-BATCH-${k + 1}`;
     for (const [id, read] of [[seen, true], [unseen, false]] as const)

@@ -46,11 +46,14 @@ export const MAIL: Record<MailKind, MailTemplate> = {
 };
 
 /**
- * E-mails about a file wait a few minutes and go out together, one to each address (server: mail/burst.ts), so a
- * supplier sending six documents makes one e-mail, not six. These go at once: what someone asked for just now (a
- * reminder), what joins companies (invitations, appointments, verification), the account's own e-mails and the day's.
+ * News about a file (a document in, an update, a message) waits a few minutes and goes out together, one e-mail to each
+ * company at an address (server: mail/burst.ts), so a supplier sending six documents makes one e-mail, not six. What
+ * asks the reader to act goes at once, each its own e-mail: a party named on a file or asked for documents (its link),
+ * a correction, a question, documents presented to a bank, a file for customs or an agency, the declaration ready; and
+ * a reminder, what joins companies (invitations, appointments, verification), the account's own e-mails and the day's.
  */
-export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest"]);
+export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["documents_asked", "correction", "question", "ready", "bank", "bank_act", "bill_of_lading", "ebl",
+  "new_file", "customs_file", "agency_file", "reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest"]);
 
 /** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
 export const LEADS: readonly MailKind[] = ["correction", "question", "documents_asked", "received", "bank_act", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
