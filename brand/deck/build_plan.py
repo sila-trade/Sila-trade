@@ -125,7 +125,7 @@ EXEC = [
     ("Sila is a trade and customs platform.", "It connects everyone around a shipment: importers, exporters, forwarders, shipping agents, brokers, banks, customs and the approving agencies. Documents are verified at their source, and customs sees each import at or before departure for Kuwait."),
     ("The problem.", "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Customs sees most files only at the declaration, after the goods have landed."),
     ("The product works end to end,", "from a company's registration to the declaration. Brokers, customs and the agencies pay nothing, and traders pay only where Sila saves them more. Once Sila is mandatory, its pricing power grows."),
-    ("The plan.", "Give customs and the agencies so much value that a customs instruction makes Sila the required pre-arrival channel for imports, as Instruction 24/2026 did for land pre-clearance. With the volume and customs agreements in place, brokerage becomes optional, and Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract. Government technology contracts are won in parallel."),
+    ("The plan.", "Give customs and the agencies so much value that a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt. With the volume and customs agreements in place, Sila files declarations itself and brokerage becomes optional; then Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract. Government technology contracts are won in parallel."),
 ]
 
 
@@ -135,8 +135,8 @@ def tile(big, text, color=NAVY):
 
 
 PATH = [("Value", "Brokers, customs and the agencies use Sila free"),
-        ("Mandate", "A customs instruction makes Sila the required channel"),
-        ("Brokerage optional", "Importers can declare through Sila directly"),
+        ("Mandate", "Sila becomes the only pre-arrival channel"),
+        ("Brokerage optional", "Sila files declarations itself"),
         ("The customs system, 2030", "Sila is chosen to run customs")]
 
 
@@ -301,7 +301,6 @@ slide(f"""
   <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
   {"".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}">{item(i, h, t, BAD, BAD_SOFT, 48, 22, 19)}</div>' for i, h, t in STATE)}
   </div>
-  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">CargoX reports Egypt&#39;s tax revenue up 13% once verified pre-arrival filing became mandatory.</p>
  </div>
 </div>
 """, src="Maersk Kuwait import tariff; RCL (8 Dec 2023) and Emirates Line local charges; NBK fee structure; broker fees: research 09 §2.3; duty and origin: research 18 §4; Egypt: CargoX governments page.")
@@ -579,22 +578,23 @@ def flywheel(cx=520, cy=620, r=300):
 
 GTM = [("file-check", "Brokers are the way in", "Every declaration passes through a licensed broker. The Desk is free, so brokers adopt it without anyone else changing anything."),
        ("link", "Each file brings its parties", "Suppliers, forwarders, shipping agents and banks join through a link on the files they are part of."),
-       ("shield-check", "Customs sees the value", "Every file reaches customs and the agencies before the goods leave; that value is what leads to the mandate.")]
+       ("shield-check", "Customs sees the value", "Every file reaches customs and the agencies before the goods leave; that value is what leads to the mandate."),
+       ("file-text", "Then Sila declares itself", "Once Sila is the only channel and may declare, it files the declarations, and the brokers' fees come to Sila.")]
 
 slide(f"""
 {title("Brokers bring the files; the files bring everyone else")}
 {flywheel()}
-{at(1100, 340, 700, "".join(f'<div style="margin-bottom:{0 if k == len(GTM) - 1 else 52}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for k, (a, b, c) in enumerate(GTM)))}
+{at(1100, 250, 700, "".join(f'<div style="margin-bottom:{0 if k == len(GTM) - 1 else 40}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for k, (a, b, c) in enumerate(GTM)))}
 """, src="research 05 §2 (the start), §5 (brokers as distribution); research 09 §4.2 (adoption).")
 
 # ================================================================================================= 16 four steps
 STEP_WHEN = ["From launch", "2028", "2029", "The 2030 decision"]
 STEP4 = [("Value", "Brokers, customs and the agencies use Sila free; traders pay where it saves them more.",
           "Brokers on Sila and a customs pilot", "Fees where Sila removes a larger cost"),
-         ("Mandate", "A customs instruction makes Sila the required pre-arrival channel, as Instruction 24/2026 did for land.",
-          "Proven value to customs and the agencies", "A filing fee on every import"),
-         ("Brokerage optional", "Importers can declare through Sila directly, with or without a broker.",
-          "A customs rule letting importers declare; today only licensed brokers may", "Declaration fees on direct filings"),
+         ("Mandate", "A customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt; Instruction 24/2026 is the route.",
+          "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter"),
+         ("Brokerage optional", "Sila files declarations itself; importers no longer need a broker.",
+          "A customs rule letting Sila declare; today only licensed brokers may", "The declaration fees brokers earn today"),
          ("The customs system", "Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract.",
           "Winning the 2030 decision", "National customs fees and the system's contract")]
 
@@ -622,40 +622,51 @@ slide(f"""
 """, src="research 05 §3 (stages), research 18 §4 (what customs gets, by level); note 13 §6.1 (pre-arrival duties come from KGAC instructions, like 24/2026); note 14 §1.3 (declarations by licensed brokers only; KGAC FAQ).")
 
 # ================================================================================================= 17 government technology contracts
-BLOCKS = [("user-check", "Verified companies", "Registration, due diligence and daily screening of every party"),
-          ("file-pen-line", "Signatures and evidence", "Signed acts, chained records, any document checked by its QR code"),
-          ("scale", "Rules written from the law", "Each check cites its article; a change in the law becomes a new version"),
-          ("monitor", "Officer desks", "Risk-ranked files, inspection plans and monthly briefs for customs and the agencies"),
-          ("database", "Customs data", "Each file's dataset on the WCO Data Model"),
-          ("plug", "Connections", "eBLs over DCSA, sanctions lists, company registries and government sources"),
-          ("languages", "Arabic first", "Every screen, message and document in Arabic and English"),
-          ("lock", "Government grade", "A full audit trail and security controls, built for a Kuwaiti host")]
-GOVK = [("Pre-arrival screening and risk analytics", "Customs", "Rules, officer desks, customs data"),
-        ("Agency release and inspection systems", "The approving agencies", "Rules, officer desks, evidence"),
-        ("Port community system", "Ports and terminals", "Delivery orders, verified companies, connections"),
-        ("E-signature and e-archiving", "In KPA's 2026–27 tender plan", "Signatures and evidence"),
-        ("Customs' links to the GCC and Saudi systems", "Customs", "Customs data, connections"),
-        ("The national single window", "At the 2030 decision", "All of them")]
-WHY = [("Proven before the tender", "Customs and the agencies use Sila free first, so a tender buys what they already know."),
-       ("The trade already on it", "Every party to the shipment is connected; a new build starts with no one."),
-       ("Assembled, not built", "Each contract reuses parts already running, so it is delivered sooner and costs less."),
-       ("Paid to build, then to run", "Each award pays for the build, then for years of running and support.")]
+RINGS = [("Customs and the agencies", "Screening, release and inspection"),
+         ("Ports and terminals", "Port community, e-signature, archiving"),
+         ("The national single window", "With customs' GCC and Saudi links")]
+OPENS = [("door-open", "Sila goes in free", "Officers use Sila before any agreement or tender."),
+         ("workflow", "The work runs on Sila", "The body's files, rules and officers live in Sila."),
+         ("landmark", "Its next system is Sila's", "Its tender is written around what it already uses."),
+         ("share-2", "Its neighbours follow", "Every body it exchanges data with joins Sila; the next ring opens.")]
+BLOCKS = [("user-check", "Verified companies"), ("file-pen-line", "Signatures and evidence"), ("scale", "Rules from the law"),
+          ("monitor", "Officer desks"), ("database", "Customs data on the WCO model"), ("plug", "Connections"),
+          ("languages", "Arabic first"), ("lock", "Government grade")]
+
+
+def roots(cx=545, cy=640, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
+    fills = [NAVY, "#cfddf1", SEA_SOFT, "#ffffff"]
+    shapes = [f'<ellipse cx="{cx}" cy="{cy}" rx="{rx[-1] + 45}" ry="{ry[-1] + 42}" fill="none" stroke="{PALE}" stroke-width="2" stroke-dasharray="9 9"/>']
+    for k in range(len(rx) - 1, -1, -1):
+        shapes.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx[k]}" ry="{ry[k]}" fill="{fills[k]}" stroke="{CARD_LINE if k else NAVY}" stroke-width="1.5"/>')
+    # the rings keep spreading: arrows out of the last one
+    for deg in (200, 340, 160, 20):
+        a = math.radians(deg)
+        x1, y1 = cx + (rx[-1] + 10) * math.cos(a), cy - (ry[-1] + 10) * math.sin(a)
+        x2, y2 = cx + (rx[-1] + 70) * math.cos(a), cy - (ry[-1] + 58) * math.sin(a)
+        shapes.append(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{SEA}" stroke-width="2.5" marker-end="url(#ahs)"/>')
+    out = [svg(ARROW_DEFS + "".join(shapes))]
+    out.append(at(cx - 100, cy - 24, 200, '<div style="text-align:center;color:#fff;font-size:34px;font-weight:600;line-height:48px">Sila</div>'))
+    for k, (name, what) in enumerate(RINGS):
+        y = cy - (ry[k] + ry[k + 1]) / 2
+        out.append(at(cx - 210, round(y - 27), 420, f'<div style="text-align:center"><div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.3">{name}</div>'
+                                                    f'<div style="font-size:16px;color:{SEA};font-weight:500;margin-top:2px">{what}</div></div>'))
+    out.append(at(cx - 360, 196, 720, f'<div style="text-align:center"><div style="font-size:21px;font-weight:600;color:{NAVY}">Then every body that licenses, inspects or taxes trade</div>'
+                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">and their neighbours: each ring opens the next</div></div>'))
+    return "".join(out)
+
 
 slide(f"""
-{title("Government technology contracts: a substantial stream of their own")}
-{at(120, 196, 900, f'<div class="card" style="padding:32px 34px;height:584px;display:flex;flex-direction:column"><div class="h3" style="font-size:24px">Already running on Sila</div>'
-    '<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);column-gap:30px;row-gap:10px;margin-top:22px;align-items:start">'
-    + "".join(item(i, h, t, size=46, hs=20, ls=17) for i, h, t in BLOCKS) + '</div></div>')}
-{at(1050, 196, 750, f'<div class="card" style="padding:32px 34px;height:584px;display:flex;flex-direction:column"><div class="h3" style="font-size:24px">The contracts they serve</div>'
-    '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:14px">'
-    + "".join(f'<div style="padding-top:12px;border-top:1px solid {LINE}"><div class="row" style="justify-content:space-between;align-items:baseline;gap:16px">'
-              f'<div style="font-size:20px;font-weight:600;line-height:1.3;color:{NAVY}">{n}</div><div style="font-size:16px;color:{MUTED};white-space:nowrap">{b}</div></div>'
-              f'<div class="row" style="margin-top:5px;gap:8px;align-items:center">{ic("arrow-right", 17, SEA, 2.2)}<p style="font-size:17px;color:{SEA};font-weight:500">{f}</p></div></div>'
-              for n, b, f in GOVK) + '</div></div>')}
-{at(120, 808, 1680, f'<div class="card dark" style="padding:30px 36px"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:34px">'
-    + "".join(f'<div><div style="font-size:21px;font-weight:600;color:#fff">{h}</div><p style="font-size:17px;line-height:1.45;color:{PALE};margin-top:8px">{t}</p></div>' for h, t in WHY)
-    + '</div></div>')}
-""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); KPA tender programme FY2026-27 (note 13 §8, [K51]); KGAC agenda (Times Kuwait, 28 Jun 2026); Public Tenders Law 49/2016.")
+{title("Government contracts: each one spreads Sila's roots to the next")}
+{roots()}
+{at(1060, 196, 740, f'<div class="card" style="padding:30px 34px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">How each contract opens the next</div>'
+    '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:18px">'
+    + "".join(item(i, h, t, size=46, hs=20, ls=17) for i, h, t in OPENS) + '</div></div>')}
+{at(1060, 690, 740, f'<div class="card" style="padding:28px 34px;height:270px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">Built from what already runs</div>'
+    '<div style="display:grid;grid-template-columns:1fr 1fr;row-gap:12px;column-gap:20px;margin-top:16px">'
+    + "".join(f'<div class="row" style="align-items:center;gap:10px">{ic(i, 20, SEA)}<span style="font-size:17px;color:{NAVY}">{t}</span></div>' for i, t in BLOCKS)
+    + f'</div><p style="font-size:17px;color:{NAVY};font-weight:600;margin-top:auto;padding-top:14px;border-top:1px solid {LINE}">Each award pays to build, then to run, for years.</p></div>')}
+""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (the bodies that license, inspect or tax imports); KPA tender programme FY2026-27 (note 13 §8).")
 
 # ================================================================================================= 17 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
@@ -665,8 +676,8 @@ def tl_point(x, year, text, color=SEA, big=False):
               f'<p style="font-size:18px;line-height:1.4;margin-top:10px;color:{INK}">{text}</p></div>')
 
 
-BRINGS = [("users", "The trade already on it", "Every import's parties and documents, in one place"),
-          ("shield-check", "Customs and the agencies already using it", "At every post, before the goods leave"),
+BRINGS = [("users", "The trade on Sila", "Every import's parties and documents, in one place"),
+          ("shield-check", "Customs and the agencies working in it", "At every post, before the goods leave"),
           ("blocks", "Verified data, ready for a customs core", "Structured on the WCO Data Model"),
           ("lock", "Built to government grade", "Audit, security controls and Arabic first, for a Kuwaiti host")]
 
@@ -681,7 +692,7 @@ slide(f"""
  {stat("KD 64.5m", "Court award to GCS, unpaid", "Since 2022; KD 30.65m of guarantees outstanding", 46)}
  {stat("3 neighbours", "Run national single windows", "Saudi FASAH, Bahrain OFOQ, the UAE&#39;s ATLP", 46)}
 </div>
-{at(120, 650, 1680, f'<div class="card dark" style="padding:32px 36px"><div style="font-size:23px;font-weight:600;color:#fff">What Sila brings to the decision</div>'
+{at(120, 650, 1680, f'<div class="card dark" style="padding:32px 36px"><div style="font-size:23px;font-weight:600;color:#fff">What Sila will bring to the 2030 decision</div>'
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:22px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
@@ -724,7 +735,7 @@ PRICE3 = [("As a complement", "Until the mandate",
            "What it replaces today", ["Delivery order: KD 40 + 13", "Bank discrepancy: KD 30", "Demurrage: KD 10–20 a box a day"]),
           ("Mandatory", "Every import through Sila",
            ["A filing fee on every import", "Pricing power: every import pays, at a fee agreed with the state"],
-           "Precedent", ["Egypt: USD 160–175 per mandated filing", "CargoX keeps USD 31–35 of it", "About 425,000 paid filings a year"]),
+           "Who pays", ["The foreign exporter, as in Egypt", "Charged only once Sila is the required channel"]),
           ("The customs system", "From 2030",
            ["National fees on every declaration", "The system's operating contract"],
            "Precedent", ["Bahrain: KD 6.5 per declaration", "Saudi Arabia: 0.15% of the CIF value", "Kenya: USD 10 per consignment"])]
@@ -759,24 +770,25 @@ slide(f"""
 {title("Egypt shows what a mandate is worth")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("Oct 2021", "Pre-arrival filing made mandatory", "By sea; by air since 1 Jan 2026", 48)}
- {stat("≈ 425k", "Paid filings a year", "All through CargoX", 48)}
+ {stat("≈ 425k", "Paid filings a year", "All through CargoX, the only channel", 48)}
  {stat("USD 31–35", "CargoX's share per filing", "Of USD 160–175 paid per filing", 48)}
  {stat("29 → 6", "Days to release, as claimed", "Tax revenue up 13%, as claimed", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Kuwait is an Egypt-sized filing market</div>'
     f'<div style="margin-top:40px"><div style="font-size:20px;color:{BODY}">Egypt: paid filings a year</div><div class="row" style="align-items:center;gap:18px;margin-top:12px"><div style="width:{425 / 490 * 620:.0f}px;height:60px;border-radius:12px;background:{FAINT}"></div><span style="font-size:26px;font-weight:600">≈ 425,000</span></div></div>'
     f'<div style="margin-top:34px"><div style="font-size:20px;color:{BODY}">Kuwait: import files a year</div><div class="row" style="align-items:center;gap:18px;margin-top:12px"><div style="width:620px;height:60px;border-radius:12px;background:{SEA}"></div><span style="font-size:26px;font-weight:600;color:{SEA}">≈ 490,000</span></div></div>'
-    f'<p style="font-size:20px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:20px;border-top:1px solid {LINE}">At CargoX&#39;s take, a mandate in Kuwait is worth <b style="font-weight:600">KD 4.7–5.3m a year</b> in filing fees alone.</p></div>')}
+    f'<p style="font-size:20px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:20px;border-top:1px solid {LINE}">The same mandate in Kuwait covers more files than Egypt&#39;s.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What made Egypt work</div>'
-    f'<p style="font-size:22px;line-height:1.5;color:#dbe7f6;margin-top:22px">The law. Customs Law 207 requires the foreign exporter to send its documents through an approved channel before the goods leave, against a reference the national single window issues.</p>'
-    f'<p style="font-size:22px;line-height:1.5;color:#dbe7f6;margin-top:18px">The state sets the fee and the foreign exporter pays it; CargoX keeps about a fifth.</p>'
-    f'<p style="font-size:22px;line-height:1.5;color:#fff;font-weight:500;margin-top:auto;padding-top:22px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
-""", src="CargoX ACI and governments pages, price list; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
+    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:20px">The law. Customs Law 207 requires the foreign exporter to send its documents through an approved channel before the goods leave, against a reference the national single window issues.</p>'
+    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">CargoX connected to NAFEZA, the state&#39;s single window, and became the channel every exporter uses.</p>'
+    f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">The state sets the fee and the foreign exporter pays it; CargoX keeps about a fifth.</p>'
+    f'<p style="font-size:20px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
+""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
 
 # ================================================================================================= 21 revenue streams
 STREAMS = [("Platform fees", "Importers, shipping agents and banks, where Sila removes a cost", "KD 11.7m a year of delivery&#8209;order and manifest charges today"),
-           ("Filing fees", "Every import filed through Sila", "KD 4.7–5.3m a year at CargoX's take"),
-           ("Declaration fees", "Importers declaring directly", "Brokers' fees today: KD 13–44m a year"),
+           ("Filing fees", "Foreign exporters, on every import filed through Sila", "New money, paid from abroad, as in Egypt"),
+           ("Declaration fees", "Declarations Sila files itself, in place of brokers", "Brokers' fees today: KD 13–44m a year"),
            ("The customs system", "National customs fees and the system's operating contract", "National fees at the Gulf norm: about KD 5.3m a year, shared with the state"),
            ("Government contracts", "Customs, the ports and the agencies, each by tender", "Paid to build, then to run")]
 SCOL = {"Platform fees": (SEA_SOFT, NAVY), "Government contracts": ("#d0def2", NAVY), "Filing fees": ("#5b86c4", "#fff"),
@@ -870,9 +882,9 @@ slide(f"""
 # ================================================================================================= 23 roadmap
 COLS = ["First month", "First year", "2028", "2029", "2030"]
 TRACKS = [("users", "Brokers and traders", ["10+ brokerages on Sila", "Their clients' imports on Sila; suppliers, agents and banks by link",
-                                            "Most brokered imports on Sila", "Importers declare directly: brokerage optional", "Every import through Sila"]),
+                                            "Most brokered imports on Sila", "Sila declares directly: brokerage optional", "Every import through Sila"]),
           ("shield-check", "Customs and agencies", ["A limited pilot with customs", "Pilot results measured; the approving agencies on Sila",
-                                                   "A data agreement; a customs instruction makes Sila mandatory", "Customs lets importers declare directly", "Kuwait chooses Sila as its customs system"]),
+                                                   "A data agreement; a customs instruction makes Sila mandatory", "Customs lets Sila declare directly", "Kuwait chooses Sila as its customs system"]),
           ("landmark", "Government contracts", ["Start securing government contracts", "First contracts around customs and the ports",
                                                "Pre-arrival analytics and agency systems", "The port community system", "The customs system"]),
           ("blocks", "Product", ["Live: documents, checks, the customs and agency desks", "Delivery orders, release and gate appointments",
@@ -896,7 +908,6 @@ def roadmap(x0=120, y0=200, lab=300, cw=268, gap=8, rh=164):
 slide(f"""
 {title("Roadmap: from launch to the 2030 customs decision")}
 {roadmap()}
-{at(120, 990, 1680, f'<p style="font-size:17px;color:{MUTED}">sila.team.kw@gmail.com</p>', "")}
 """, src="")
 
 # ================================================================================================= render
