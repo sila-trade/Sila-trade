@@ -15,6 +15,7 @@ import { useT } from "@/components/i18n-provider";
 import { ORDER, reviewed, reviewOf, reviewSummary, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
 import { papersMissing } from "@/lib/sila/policy";
 import type { State, Verification } from "@/lib/sila/types";
+import { owns } from "@/lib/i18n";
 
 /**
  * Company and broker verification (KYB), decided by Sila's reviewer. An application comes here once it is complete (a
@@ -67,7 +68,7 @@ export default function Verifications() {
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <Card key={v.id}>
-                <CardHeader title={<OrgLine org={o} />} sub={`${v.person ? `${tx(`${L(st.people[v.person]?.name ?? { en: "", ar: "" })}'s broker licence`, `رخصة ${L(st.people[v.person]?.name ?? { en: "", ar: "" })} للتخليص الجمركي`)} · ` : ""}${v.id} · ${fmtDate(v.at, lang)} · ${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
+                <CardHeader title={<OrgLine org={o} />} sub={`${v.person ? `${tx(`${owns(L(st.people[v.person]?.name ?? { en: "", ar: "" }))} broker licence`, `رخصة ${L(st.people[v.person]?.name ?? { en: "", ar: "" })} للتخليص الجمركي`)} · ` : ""}${v.id} · ${fmtDate(v.at, lang)} · ${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
                 {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} /> : <ul className="divide-y divide-line">
                   {v.evidence.map((e, i) => (
                     <li key={i} className="flex items-start gap-3 px-5 py-3">

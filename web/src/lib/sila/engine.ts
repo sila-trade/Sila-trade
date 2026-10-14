@@ -4,7 +4,7 @@ import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst, arDocs } from "../i18n";
+import { lowerFirst, arDocs, owns } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy } from "./law";
 import { eblReady } from "./kyb";
@@ -839,7 +839,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
     need: b("Not out of a free zone (goods from one count as foreign goods)", "لم تخرج من منطقة حرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
     ...(zone ? { state: "fails" as const, detail: b(`${(producer?.freeZone ? producer : exp)?.short.en ?? "The seller"} is in the ${zone.en}`, `${(producer?.freeZone ? producer : exp)?.short.ar ?? "البائع"} في ${zone.ar}`) }
-      : exp?.freeZone && producer ? { state: "open" as const, detail: b(`${exp.short.en} sells them from the ${exp.freeZone.en}: they must ship straight from ${producer.short.en}'s plant`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: يجب شحنها مباشرة من مصنع ${producer.short.ar}`) }
+      : exp?.freeZone && producer ? { state: "open" as const, detail: b(`${exp.short.en} sells them from the ${exp.freeZone.en}: they must ship straight from ${owns(producer.short.en)} plant`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: يجب شحنها مباشرة من مصنع ${producer.short.ar}`) }
         : { state: "ok" as const }) });
   const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));
   const said = (p: OriginProof): Bi => (p.detail ? b(`${lowerFirst(p.need.en)}: ${p.detail.en}`, `${p.need.ar}: ${p.detail.ar}`) : p.need);
@@ -948,7 +948,7 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
   if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join("; "), diffs.map((d) => d.ar).join("؛ ")), docs: [g.doc.id, inv.id] };
   const total = g.groups.reduce((a, x) => a + x.exportValue, 0);
   return { key: "export", label, state: "pass", docs: [g.doc.id, inv.id],
-    detail: b(`${from.en}'s export declaration ${g.doc.number}: the same goods, declared at ${money(total, g.doc.currency)}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها، بقيمة ${money(total, g.doc.currency)}`) };
+    detail: b(`${owns(from.en)} export declaration ${g.doc.number}: the same goods, declared at ${money(total, g.doc.currency)}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها، بقيمة ${money(total, g.doc.currency)}`) };
 }
 
 /** Which checklist item a failed check sends back for correction. */

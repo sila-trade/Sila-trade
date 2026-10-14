@@ -1,6 +1,6 @@
 import { fmtDate, kwDay } from "../format";
 import { isHome } from "./home";
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, owns } from "../i18n";
 import { DOC } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
@@ -107,8 +107,8 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
   const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");
   out.push(dupCr || dupLic
     ? issue("unique", unique, "high", dupCr
-      ? b(`Commercial registration ${o.ids.cr} is ${dupCr.name.en}'s on Sila`, `السجل التجاري ${o.ids.cr} لـ${dupCr.name.ar} في صلة`)
-      : b(`Licence ${o.ids.brokerLicence} is ${dupLic!.name.en}'s on Sila`, `الرخصة ${o.ids.brokerLicence} لـ${dupLic!.name.ar} في صلة`))
+      ? b(`Commercial registration ${o.ids.cr} is ${owns(dupCr.name.en)} on Sila`, `السجل التجاري ${o.ids.cr} لـ${dupCr.name.ar} في صلة`)
+      : b(`Licence ${o.ids.brokerLicence} is ${owns(dupLic!.name.en)} on Sila`, `الرخصة ${o.ids.brokerLicence} لـ${dupLic!.name.ar} في صلة`))
     : pass("unique", unique, b("No other company on Sila holds its registration or licence", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها")));
   return out;
 }

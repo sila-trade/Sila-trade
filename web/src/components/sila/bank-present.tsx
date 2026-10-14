@@ -16,6 +16,7 @@ import { btn, Card, CardHeader, cx } from "../ui";
 import { useTx } from "./bits";
 import { setStanding } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
+import { owns } from "@/lib/i18n";
 
 /** The latest set presented to the file's bank, not replaced by a later one. */
 const presentedSet = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && x.to === s.bank && !x.replacedBy)
@@ -39,7 +40,9 @@ function Calls({ s, me }: { s: Shipment; me: Me }) {
           <li key={t} className="flex items-center gap-2.5 px-5 py-2">
             {done ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
             <span className="min-w-0 flex-1 truncate">{L(DOC[t].name)}</span>
-            <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`) : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
+            <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`)
+              // in, with a read its sender still confirms: it counts once confirmed
+              : it?.state === "in_review" ? tx(`Being confirmed by ${who}`, `قيد التأكيد لدى ${who}`) : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
           </li>
         );
       })}
@@ -79,7 +82,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   return (
     <Card id="bank" className={className}>
       <CardHeader title={title}
-        sub={!s.bank ? tx(`They go to ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })}'s bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
+        sub={!s.bank ? tx(`They go to ${owns(L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" }))} bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
           : due?.held.length ? tx("Held: Sila's check found something before presenting them.", "متوقفة: وجد فحص صلة ما يستدعي المراجعة قبل تقديمها.")
           : due ? tx("All in.", "اكتملت.")
           : tx(`Each goes to ${bank} as it comes in; with the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,

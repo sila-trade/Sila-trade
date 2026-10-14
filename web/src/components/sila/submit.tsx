@@ -22,6 +22,7 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryProblem, entryOut, fileCodes, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
+import { owns } from "@/lib/i18n";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -116,7 +117,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {rule && <div className="mt-1 text-[12px]">{L(rule.note)}</div>}
             {it.reason && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(it.reason)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
-            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" })}'s document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمته خارج صلة. يُسجَّل أنك أضفته عنهم، دون توقيعهم.`)}</div>}
+            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${owns(L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" }))} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمته خارج صلة. يُسجَّل أنك أضفته عنهم، دون توقيعهم.`)}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
             {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now; the file records this.", "يمكنك إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
           </div>

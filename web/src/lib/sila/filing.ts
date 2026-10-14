@@ -1,6 +1,6 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
-import type { Bi, Lang } from "../i18n";
+import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS, agentRole } from "./catalog";
 import { docOf, hash, originClaim } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -117,14 +117,14 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       { k: tx("Country of origin", "بلد المنشأ"), v: country(s.origin.country), from: coo },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${packagesIn(n(pl.packages ?? 0), kind, L, lang)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${packagesIn(n(pl.packages ?? 0), kind, L, lang)} · ${n(pl.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(pl.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: pl },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: pl?.marks || "—", from: pl?.marks ? pl : undefined, id: !!pl?.marks },
       { k: tx("Lines", "البنود"), v: String(inv?.lines?.length ?? 0), from: inv },
     ],
     [
       { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
       { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
-      { k: tx("Terms of delivery", "شروط التسليم"), v: inv?.incoterm ?? s.incoterm ?? "—", from: inv },
+      { k: tx("Terms of delivery", "شروط التسليم"), v: termsIn(inv?.incoterm ?? s.incoterm ?? "—", lang), from: inv },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
       { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${rate.toFixed(4)} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv },
