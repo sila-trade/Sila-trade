@@ -118,7 +118,7 @@ slide(f"""
 {at(120, 380, 1000, '<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
     f'<p style="margin-top:34px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Trade and customs on one platform</p>'
     f'<p style="margin-top:16px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">The companies, brokers, banks, customs and agencies around every shipment, connected.</p>')}
-""", hero="hero-emblem-right.jpg")
+""", hero="hero-emblem-brand-right.jpg")
 
 # ================================================================================================= 2 executive summary
 EXEC = [
@@ -153,7 +153,7 @@ def path_strip(x, y, w, h=118):
         if not last:
             out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
     out.append(at(x, y + h + 16, w, f'<div style="height:48px;border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:12px;padding:0 22px">'
-                                    f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts around customs, the ports and the agencies</span></div>'))
+                                    f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, from customs to every ministry</span></div>'))
     return "".join(out)
 
 
@@ -623,18 +623,21 @@ slide(f"""
 
 # ================================================================================================= 17 government technology contracts
 RINGS = [("Customs and the agencies", "Screening, release and inspection"),
-         ("Ports and terminals", "Port community, e-signature, archiving"),
-         ("The national single window", "With customs' GCC and Saudi links")]
-OPENS = [("door-open", "Sila goes in free", "Officers use Sila before any agreement or tender."),
-         ("workflow", "The work runs on Sila", "The body's files, rules and officers live in Sila."),
-         ("landmark", "Its next system is Sila's", "Its tender is written around what it already uses."),
-         ("share-2", "Its neighbours follow", "Every body it exchanges data with joins Sila; the next ring opens.")]
-BLOCKS = [("user-check", "Verified companies"), ("file-pen-line", "Signatures and evidence"), ("scale", "Rules from the law"),
-          ("monitor", "Officer desks"), ("database", "Customs data on the WCO model"), ("plug", "Connections"),
-          ("languages", "Arabic first"), ("lock", "Government grade")]
+         ("Ports and the single window", "Port community, GCC and Saudi links"),
+         ("The 38 bodies that regulate imports", "Commerce, health, industry, environment, telecoms")]
+KINDS = [("file-check", "Licences and permits", "Applications checked by rules written from the law"),
+         ("scan-search", "Inspections and case work", "Officer desks, plans and decisions on record"),
+         ("user-check", "Registries and verification", "Companies and people verified at the source"),
+         ("file-pen-line", "E-signature and archiving", "Signed acts and records that can be proven"),
+         ("network", "Data exchange between bodies", "Connections and shared data models"),
+         ("monitor", "E-services and single windows", "Every party on one platform, Arabic first")]
+OPENS = [("door-open", "Sila goes in free", "Officers use it before any agreement or tender."),
+         ("workflow", "The work runs on Sila", "The body's files, rules and officers live in it."),
+         ("landmark", "Its next system is Sila's", "The tender is written around what it already uses."),
+         ("share-2", "Its neighbours follow", "Every body it exchanges data with joins; the next ring opens.")]
 
 
-def roots(cx=545, cy=640, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
+def roots(cx=545, cy=650, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
     fills = [NAVY, "#cfddf1", SEA_SOFT, "#ffffff"]
     shapes = [f'<ellipse cx="{cx}" cy="{cy}" rx="{rx[-1] + 45}" ry="{ry[-1] + 42}" fill="none" stroke="{PALE}" stroke-width="2" stroke-dasharray="9 9"/>']
     for k in range(len(rx) - 1, -1, -1):
@@ -651,22 +654,25 @@ def roots(cx=545, cy=640, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
         y = cy - (ry[k] + ry[k + 1]) / 2
         out.append(at(cx - 210, round(y - 27), 420, f'<div style="text-align:center"><div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.3">{name}</div>'
                                                     f'<div style="font-size:16px;color:{SEA};font-weight:500;margin-top:2px">{what}</div></div>'))
-    out.append(at(cx - 360, 196, 720, f'<div style="text-align:center"><div style="font-size:21px;font-weight:600;color:{NAVY}">Then every body that licenses, inspects or taxes trade</div>'
-                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">and their neighbours: each ring opens the next</div></div>'))
+    out.append(at(cx - 380, 196, 760, f'<div style="text-align:center"><div style="font-size:22px;font-weight:600;color:{NAVY}">Then all of government</div>'
+                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">Every ministry&#39;s next system, and the ring after it</div></div>'))
     return "".join(out)
 
 
 slide(f"""
-{title("Government contracts: each one spreads Sila's roots to the next")}
+{title("Government contracts: from customs to every government system")}
 {roots()}
-{at(1060, 196, 740, f'<div class="card" style="padding:30px 34px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">How each contract opens the next</div>'
-    '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:18px">'
-    + "".join(item(i, h, t, size=46, hs=20, ls=17) for i, h, t in OPENS) + '</div></div>')}
-{at(1060, 690, 740, f'<div class="card" style="padding:28px 34px;height:270px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">Built from what already runs</div>'
-    '<div style="display:grid;grid-template-columns:1fr 1fr;row-gap:12px;column-gap:20px;margin-top:16px">'
-    + "".join(f'<div class="row" style="align-items:center;gap:10px">{ic(i, 20, SEA)}<span style="font-size:17px;color:{NAVY}">{t}</span></div>' for i, t in BLOCKS)
-    + f'</div><p style="font-size:17px;color:{NAVY};font-weight:600;margin-top:auto;padding-top:14px;border-top:1px solid {LINE}">Each award pays to build, then to run, for years.</p></div>')}
-""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (the bodies that license, inspect or tax imports); KPA tender programme FY2026-27 (note 13 §8).")
+{at(1060, 196, 740, f'<div class="card" style="padding:28px 32px;height:452px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">Any government system, built from what already runs</div>'
+    '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:14px">'
+    + "".join(f'<div class="row" style="align-items:center;gap:14px;padding-top:10px;border-top:1px solid {LINE}">{ic(i, 24, SEA)}'
+              f'<div><div style="font-size:19px;font-weight:600;color:{NAVY}">{h}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{t}</div></div></div>' for i, h, t in KINDS)
+    + '</div></div>')}
+{at(1060, 672, 740, f'<div class="card dark" style="padding:26px 32px;height:288px;display:flex;flex-direction:column"><div style="font-size:21px;font-weight:600;color:#fff">How each contract opens the next</div>'
+    '<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:14px;margin-top:16px;align-content:space-between">'
+    + "".join(f'<div><div class="row" style="align-items:center;gap:10px">{ic(i, 20, PALE)}<span style="font-size:18px;font-weight:600;color:#fff">{h}</span></div>'
+              f'<p style="font-size:15.5px;line-height:1.4;color:{PALE};margin-top:5px">{t}</p></div>' for i, h, t in OPENS)
+    + f'</div><p style="font-size:16px;color:#fff;font-weight:500;margin-top:14px;padding-top:12px;border-top:1px solid {RULE_DARK}">Each award pays to build, then to run, for years.</p></div>')}
+""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (38 bodies that regulate imports; Cabinet Resolution 73/2015, the single window); KPA tender programme FY2026-27 (note 13 §8).")
 
 # ================================================================================================= 17 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
@@ -790,7 +796,7 @@ STREAMS = [("Platform fees", "Importers, shipping agents and banks, where Sila r
            ("Filing fees", "Foreign exporters, on every import filed through Sila", "New money, paid from abroad, as in Egypt"),
            ("Declaration fees", "Declarations Sila files itself, in place of brokers", "Brokers' fees today: KD 13–44m a year"),
            ("The customs system", "National customs fees and the system's operating contract", "National fees at the Gulf norm: about KD 5.3m a year, shared with the state"),
-           ("Government contracts", "Customs, the ports and the agencies, each by tender", "Paid to build, then to run")]
+           ("Government contracts", "Every government body, from customs to every ministry", "Paid to build, then to run")]
 SCOL = {"Platform fees": (SEA_SOFT, NAVY), "Government contracts": ("#d0def2", NAVY), "Filing fees": ("#5b86c4", "#fff"),
         "Declaration fees": (SEA, "#fff"), "The customs system": (NAVY, "#fff")}
 STACK = [("Value", "From launch", ["Platform fees", "Government contracts"]),

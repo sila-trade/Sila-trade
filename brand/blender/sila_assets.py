@@ -1347,10 +1347,41 @@ def render_emblem(w=1024, name="logo-emblem", transparent=False, viewbox=False):
     bpy.ops.render.render(write_still=True)
     print("SAVED", s.render.filepath)
 
+def render_emblem_cover(w=1920, h=1080, name="hero-emblem-brand-right", height=0.84, at_x=0.77):
+    """The brand emblem on its light ice field, framed wide for a cover: the mark on the right, room for text on the left."""
+    s = reset()
+    s.view_settings.view_transform = "Standard"
+    s.view_settings.look = "None"
+    s.cycles.max_bounces = 32
+    s.cycles.transmission_bounces = 32
+    world_bevel_light()
+    glass = mat_emblem((lin("#4f82c4"), lin("#123560")))
+    root = bpy.data.objects.new("root", None)
+    s.collection.objects.link(root)
+    for o in (cut_crescent(glass, depth=0.44, r=0.055, n=720), cut_crescent(glass, depth=0.44, r=0.055, n=720, rot=math.pi)):
+        o.parent = root
+    root.rotation_euler = (math.radians(90), 0, 0)
+    emissive_plane(40, (0, 2.5, 0), (math.radians(90), 0, 0),
+                   [(0.0, "#f7fafd"), (0.5, "#e4edf8"), (1.0, "#c6d8ef")], centre=(-3.0, 3.6), radius=10.0)
+    cam = camera((0, -40, 0), (0, 0, 0), lens=200)
+    cam.data.type = "ORTHO"
+    # the mark is 3.22 units tall (the viewBox crop of render_emblem); frame it at `height` of the picture, `at_x` across
+    frame_h = 3.22 / height
+    cam.data.ortho_scale = frame_h * w / h
+    cam.data.shift_x = -(at_x - 0.5)
+    s.render.film_transparent = False
+    s.cycles.samples = SAMPLES
+    s.render.resolution_x, s.render.resolution_y = w, h
+    s.render.filepath = f"{OUTDIR}/{name}.png"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath)
+
 if WHAT == "emblem":
     render_emblem(SIZE)
 if WHAT == "emblem-mark":
     render_emblem(SIZE, name="logo-emblem-mark", transparent=True, viewbox=True)
+if WHAT == "emblem-cover":
+    render_emblem_cover()
 
 def render_variant(name, yaw=0.0, pitch=0.0, depth=0.36, r=0.07, density=2.2, tint=(0.36, 0.58, 0.9), w=640):
     """Clean glass S on light ice. Smooth directional world only (no cards), so edges stay crisp and calm."""
