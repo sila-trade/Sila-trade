@@ -206,6 +206,29 @@ export const sessions = pgTable("sessions", {
 }, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt), index("sessions_kc_sid").on(t.kcSid)]);
 
 /**
+ * A person's API key (docs/adr/0027): it acts as that person in one seat, as they could in Sila, read-only or also to
+ * act, never to sign. Made from the account page after signing in again; Sila keeps only its hash and shows it once.
+ */
+export const apiKeys = pgTable("api_keys", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull(),
+  /** the seat it acts in: a person id, and that person's company */
+  person: text("person").notNull(),
+  org: text("org").notNull(),
+  name: text("name").notNull(),
+  /** "read" or "act" */
+  access: text("access").notNull(),
+  /** SHA-256 of the key */
+  hash: text("hash").notNull(),
+  /** its first characters, to tell keys apart */
+  hint: text("hint").notNull(),
+  createdAt: created(),
+  expiresAt: ts("expires_at").notNull(),
+  lastUsedAt: ts("last_used_at"),
+  revokedAt: ts("revoked_at"),
+}, (t) => [uniqueIndex("api_keys_hash").on(t.hash), index("api_keys_user").on(t.userId)]);
+
+/**
  * A sign-in at Keycloak in progress (docs/adr/0015): what it is for (signing in, signing a statement, a step at
  * Keycloak such as setting up the code), its nonce, the PKCE verifier sealed, where to go after. Keyed by the state's
  * hash; one use; ten minutes.

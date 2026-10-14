@@ -28,6 +28,10 @@ export const LIMITS = {
   oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 300, windowSeconds: 600 }),
   /** links that don't exist, per address */
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 30, windowSeconds: 900 }),
+  /** API keys that aren't good, per address */
+  apiKey: (ip: string): Limit => ({ key: `apikey:${ip}`, max: 30, windowSeconds: 900 }),
+  /** API keys made, per person */
+  apiKeyMade: (user: string): Limit => ({ key: `apikeymade:${user}`, max: 10, windowSeconds: 86400 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
   /** commands, per person (`user:`) or request link (`link:`): a link does one party's few acts on one file */
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: who.startsWith("link:") ? 120 : 600, windowSeconds: 60 }),

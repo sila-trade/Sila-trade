@@ -14,6 +14,7 @@ import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
+import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
@@ -211,6 +212,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       signatures: await q("select title, method, state, signed_at, ip, user_agent, digest from signatures where user_id = $1 order by created_at", [s.userId]),
       documentsSent: await q("select id, data->>'type' as type, data->>'number' as number, shipment, data->>'at' as at from docs where data->>'person' = any($1) order by created_at", [ids]),
       messagesWritten: await q("select id, data->'text' as text, from_org, to_org, shipment, at from messages where data->>'by' = any($1) order by at", [ids]),
+      // the API keys they made: which seat, what they may do, when used; never the key
+      apiKeys: await q("select id, person, org, name, access, hint, created_at, expires_at, last_used_at, revoked_at from api_keys where user_id = $1 order by created_at", [s.userId]),
       // the key each seat signs on the public chain with (only Sila holds that it is this person's)
       signingKeys: await q("select signer, org, state, at from chain_keys where person = any($1) order by at", [ids]),
       // how they sign in, as Keycloak holds it: the kinds and names, never a secret
@@ -324,6 +327,76 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const reset = await createAuthToken(pool, "reset", { userId: u.id, email: t.email });
     await queueMail(pool, t.email, "reset", { url: `${config.PUBLIC_URL}/reset-password/?token=${encodeURIComponent(reset)}` }, u.lang as "en" | "ar");
     return { ok: true, email: t.email };
+  });
+
+  // ---------------------------------------------------------------- API keys (docs/adr/0027)
+
+  const keyView = (k: KeyRow & { org_name?: unknown }) => ({
+    id: k.id, name: k.name, access: k.access, hint: k.hint, org: k.org, orgName: k.org_name ?? null,
+    createdAt: k.created_at, expiresAt: k.expires_at, lastUsedAt: k.last_used_at, revokedAt: k.revoked_at,
+    live: !k.revoked_at && Date.parse(k.expires_at) > Date.now(),
+  });
+  /** the person in a seat, while it is still theirs */
+  const ownSeatOf = async (userId: string, person: string) => (await pool.query<{ person: Person; org: Org }>(
+    "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.id = $1 and p.user_id = $2 and not p.\"left\"", [person, userId])).rows[0];
+  /** what happened to a key, on the company's history */
+  const keyAudit = async (seat: { person: Person; org: Org }, what: { en: string; ar: string }) => {
+    const id = `AU-${randomUUID()}`, at = new Date().toISOString();
+    const entry = { id, at, who: { en: seat.person.name.en, ar: seat.person.name.ar }, what, ws: wsOfKind(seat.org.kind), org: seat.org.id };
+    await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, $4, null, $5)", [id, at, seat.org.id, entry.ws, entry]);
+  };
+  const accessText = (a: string) => (a === "act" ? { en: "can act", ar: "يمكنه التصرف" } : { en: "read only", ar: "للقراءة فقط" });
+
+  /** The person's API keys: the ones in use, and those revoked or run out lately. */
+  route("GET", "/api/auth/api-keys", async (req) => {
+    const s = await sessionFor(req);
+    if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
+    return { keys: (await listApiKeys(pool, s.userId)).map(keyView), max: MAX_KEYS, days: DAYS };
+  });
+
+  /**
+   * A new key for the seat in use. Its person signs in again first (an open browser isn't them), as for a new address
+   * (routes/oidc.ts, purpose "reauth"); back on the account page, the key is made and shown once (below).
+   */
+  route("POST", "/api/auth/api-keys", async (req) => {
+    const s = await sessionFor(req);
+    if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
+    if (!s.person) throw new HttpError(403, "no_seat_chosen");
+    const b = body(z.object({ name: z.string().trim().min(1).max(60), access: z.enum(["read", "act"]), days: z.union([z.literal(DAYS[0]), z.literal(DAYS[1])]) }), req);
+    if (!(await ownSeatOf(s.userId, s.person))) throw new HttpError(403, "seat_gone");
+    if ((await liveKeyCount(pool, s.userId)) >= MAX_KEYS) throw new HttpError(409, "too_many_keys", `At most ${MAX_KEYS} keys at once: revoke one first`);
+    const pending = await createAuthToken(pool, "apikey-pending", { userId: s.userId, person: s.person, data: { session: s.id, name: b.name, access: b.access, days: b.days } });
+    return { reauth: `/api/auth/oidc/reauth?for=key&t=${encodeURIComponent(pending)}` };
+  });
+
+  /** Back from signing in again: the key is made now, and this is the only time it is shown. */
+  route("POST", "/api/auth/api-keys/issue", async (req) => {
+    const s = await sessionFor(req);
+    const b = body(z.object({ token: z.string().max(100) }), req);
+    const t = await peekAuthToken(pool, "apikey-ready", b.token);
+    if (!t?.person || t.user_id !== s.userId || t.data?.session !== s.id) throw new HttpError(410, "link_expired");
+    await limited(LIMITS.apiKeyMade(s.userId));
+    const seat = await ownSeatOf(s.userId, t.person);
+    if (!seat) throw new HttpError(403, "seat_gone");
+    if ((await liveKeyCount(pool, s.userId)) >= MAX_KEYS) throw new HttpError(409, "too_many_keys", `At most ${MAX_KEYS} keys at once: revoke one first`);
+    if (!(await useAuthToken(pool, "apikey-ready", b.token))) throw new HttpError(410, "link_expired");
+    const d = t.data as { name: string; access: "read" | "act"; days: number };
+    const { row, key } = await createApiKey(pool, { userId: s.userId, person: seat.person.id, org: seat.org.id, name: d.name, access: d.access, days: d.days });
+    const until = row.expires_at.slice(0, 10), a = accessText(d.access);
+    await keyAudit(seat, { en: `Made API key “${d.name}” (${a.en}), until ${until}`, ar: `أنشأ مفتاح API «${d.name}» (${a.ar})، حتى ${until}` });
+    return { key, ...keyView({ ...row, org_name: seat.org.short }) };
+  });
+
+  /** One of the person's own keys stops, at once. */
+  route("POST", "/api/auth/api-keys/:id/revoke", async (req) => {
+    const s = await sessionFor(req);
+    const id = (req.params as { id: string }).id;
+    if (!/^AK-[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpError(404, "not_found");
+    const r = await revokeApiKey(pool, s.userId, id);
+    if (!r) throw new HttpError(404, "not_found");
+    const seat = (await pool.query<{ person: Person; org: Org }>("select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.id = $1", [r.person])).rows[0];
+    if (seat) await keyAudit(seat, { en: `Revoked API key “${r.name}”`, ar: `ألغى مفتاح API «${r.name}»` });
+    return { ok: true };
   });
 
   // ---------------------------------------------------------------- passwords

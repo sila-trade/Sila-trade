@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Fingerprint, KeyRound, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Fingerprint, KeyRound, KeySquare, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import type { Bi } from "@/lib/i18n";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
@@ -104,6 +105,8 @@ export default function Account() {
           <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{tx("Add a passkey", "أضف مفتاح مرور")}</a>
         </Card>
 
+        {seat && <ApiKeysCard orgName={L(seat.orgName)} />}
+
         {me.mail && me.seats.length > 0 && (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
@@ -136,6 +139,136 @@ export default function Account() {
         </Card>
       </div>
     </main>
+  );
+}
+
+type ApiKey = { id: string; name: string; access: "read" | "act"; hint: string; orgName: Bi | null; createdAt: string; expiresAt: string; lastUsedAt: string | null; live: boolean };
+
+/**
+ * The person's API keys (docs/adr/0027): each acts as them in the seat it was made in, read-only or also to act, never
+ * to sign. Making one takes signing in again; back here, the key is made and shown this once.
+ */
+function ApiKeysCard({ orgName }: { orgName: string }) {
+  const tx = useTx();
+  const { L, lang } = useT();
+  const [keys, setKeys] = useState<ApiKey[] | null>(null);
+  const [max, setMax] = useState(10);
+  const [form, setForm] = useState<{ name: string; access: "read" | "act"; days: 90 | 365 } | null>(null);
+  const [fresh, setFresh] = useState<(ApiKey & { key: string }) | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // back from signing in again: a token to take the key with, or why there is none
+  const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("apikey")));
+  const taken = useRef(false);
+  const load = useCallback(() => api<{ keys: ApiKey[]; max: number }>("GET", "/api/auth/api-keys").then((r) => { setKeys(r.keys.filter((k) => k.live)); setMax(r.max); }).catch((e) => setProblem(problemText(e, tx))), [tx]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!back || taken.current || ["cancelled", "expired", "not_this_person"].includes(back)) return;
+    taken.current = true;
+    // the token leaves the address bar at once; the key is made now and shown once
+    window.history.replaceState(null, "", "/account/");
+    api<ApiKey & { key: string }>("POST", "/api/auth/api-keys/issue", { token: back })
+      .then((k) => { setFresh(k); void load(); })
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبه مجدداً.") : problemText(e, tx)));
+  }, [back, load, tx]);
+  const why = back === "cancelled" ? tx("No key was made: you didn't sign in again.", "لم يُنشأ مفتاح: لم تسجّل الدخول مجدداً.")
+    : back === "expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبه مجدداً.")
+    : back === "not_this_person" ? tx("No key was made: sign in again as yourself.", "لم يُنشأ مفتاح: سجّل الدخول مجدداً بحسابك.") : null;
+  const ask = async () => {
+    if (!form?.name.trim()) return;
+    setProblem(null);
+    try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(r.reauth); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tx(`You have ${max} keys. Revoke one first.`, `لديك ${max} مفاتيح. ألغِ أحدها أولاً.`) : problemText(e, tx)); }
+  };
+  const revoke = async (k: ApiKey) => {
+    setProblem(null);
+    try { await api("POST", `/api/auth/api-keys/${encodeURIComponent(k.id)}/revoke`); if (fresh?.id === k.id) setFresh(null); await load(); }
+    catch (e) { setProblem(problemText(e, tx)); }
+  };
+  const copy = async () => { if (!fresh) return; try { await navigator.clipboard.writeText(fresh.key); setCopied(true); } catch { setCopied(false); } };
+  const accessText = (a: ApiKey["access"]) => (a === "act" ? tx("Read and act", "قراءة وتصرّف") : tx("Read only", "قراءة فقط"));
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <KeySquare className="size-4 text-sea-600" />
+        <h2 className="text-[15px] font-semibold">{tx("API keys", "مفاتيح API")}</h2>
+      </div>
+      <p className="mt-1 text-[13px] text-muted">{tx(`Your own systems use Sila as you, at ${orgName}. A key never signs: acts that need your signature stay in Sila.`, `تستخدم أنظمتك صلة باسمك لدى ${orgName}. لا يوقّع المفتاح أبداً: الأعمال التي تحتاج توقيعك تبقى في صلة.`)}</p>
+
+      {fresh && (
+        <div className="mt-3">
+          <Done title={tx("Copy your key now: Sila shows it only this once", "انسخ مفتاحك الآن: لا تعرضه صلة إلا هذه المرة")}>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <code className="ltr min-w-0 flex-1 break-all rounded-lg border border-line bg-white px-3 py-2 font-mono text-[12.5px]">{fresh.key}</code>
+              <button type="button" onClick={() => void copy()} className={btn.secondary}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tx("Copied", "نُسخ") : tx("Copy", "انسخ")}</button>
+            </div>
+            <button type="button" onClick={() => { setFresh(null); setCopied(false); }} className={cx(btn.ghost, "mt-2")}>{tx("Done", "تم")}</button>
+          </Done>
+        </div>
+      )}
+      {why && !fresh && <div className="mt-3"><Problem text={why} /></div>}
+
+      {!!keys?.length && (
+        <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
+          {keys.map((k) => (
+            <li key={k.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{k.name}</span> <span className="ltr font-mono text-[12px] text-muted">{k.hint}…</span>
+                <span className="block text-[12px] text-muted">
+                  {accessText(k.access)}{k.orgName ? ` · ${L(k.orgName)}` : ""} · {tx(`until ${fmtDate(k.expiresAt, lang)}`, `حتى ${fmtDate(k.expiresAt, lang)}`)} · {k.lastUsedAt ? tx(`last used ${fmtDate(k.lastUsedAt, lang)}`, `آخر استخدام ${fmtDate(k.lastUsedAt, lang)}`) : tx("not used yet", "لم يُستخدم بعد")}
+                </span>
+              </span>
+              <button type="button" onClick={() => void revoke(k)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx(`Revoke ${k.name}`, `إلغاء ${k.name}`)} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {form === null ? (
+        <button type="button" disabled={(keys?.length ?? 0) >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئ مفتاحاً")}</button>
+      ) : (
+        <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
+          <label className="block text-[13px]">
+            <span className="font-medium">{tx("Name", "الاسم")}</span>
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} autoFocus placeholder={tx("e.g. Our ERP", "مثلاً: نظامنا المحاسبي")} className={cx(field, "mt-1 w-full")} />
+          </label>
+          <fieldset className="text-[13px]">
+            <legend className="font-medium">{tx("What it may do", "ما يمكنه فعله")}</legend>
+            {(["read", "act"] as const).map((a) => (
+              <label key={a} className="mt-1.5 flex cursor-pointer items-start gap-2">
+                <input type="radio" name="access" checked={form.access === a} onChange={() => setForm({ ...form, access: a })} className="mt-0.5 accent-sea-500" />
+                <span><span className="font-medium">{accessText(a)}</span><span className="block text-[12px] text-muted">{a === "read" ? tx("Reads your files and their changes, as you see them.", "يقرأ ملفاتك وتغيّراتها كما تراها.") : tx("Also does what you can do in Sila, except what you sign.", "يفعل أيضاً ما يمكنك فعله في صلة، عدا ما توقّعه.")}</span></span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="block text-[13px]">
+            <span className="font-medium">{tx("Works for", "يعمل لمدة")}</span>
+            <select value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) === 365 ? 365 : 90 })} className={cx(field, "mt-1 block")}>
+              <option value={90}>{tx("90 days", "90 يوماً")}</option>
+              <option value={365}>{tx("One year", "سنة واحدة")}</option>
+            </select>
+          </label>
+          <p className="text-[12px] text-muted">{tx("You sign in again first. Then Sila shows the key once.", "تسجّل الدخول مجدداً أولاً، ثم تعرض صلة المفتاح مرة واحدة.")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{tx("Sign in again and create", "سجّل الدخول مجدداً وأنشئه")}</button>
+            <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+      {problem && <div className="mt-3"><Problem text={problem} /></div>}
+
+      <details className="mt-3 text-[12.5px] text-muted">
+        <summary className="cursor-pointer select-none font-medium text-fg">{tx("How to use a key", "كيف تستخدم المفتاح")}</summary>
+        <div className="ltr mt-2 space-y-1 font-mono text-[12px]">
+          <div>Authorization: Bearer sila_…</div>
+          <div>GET {origin}/api/state</div>
+          <div>GET {origin}/api/events</div>
+          <div>POST {origin}/api/commands/&lt;name&gt;</div>
+        </div>
+      </details>
+    </Card>
   );
 }
 

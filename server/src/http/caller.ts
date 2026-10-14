@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import type { Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
+import { readApiKey } from "../auth/apikeys";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
 import { ownSeat, sandboxOn, silaAdminSeat } from "../auth/sandbox";
@@ -12,13 +13,15 @@ import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
 import { randomUUID } from "node:crypto";
 
-// Who is calling: a signed-in person in a seat, or a request link (`x-sila-link`). Writes from a session also carry the
-// CSRF header the session's /me answer gave out.
+// Who is calling: a signed-in person in a seat, a person through one of their API keys (`Authorization: Bearer`), or a
+// request link (`x-sila-link`). Writes from a session also carry the CSRF header the session's /me answer gave out; a
+// key is no cookie a browser sends by itself, so it needs none.
 
 export const wsOfKind = (k: Org["kind"]): Ws => (k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade");
 
 export type Who =
-  | { kind: "seat"; caller: Caller & { kind: "seat" }; viewer: Viewer; session: Session; person: Person; org: Org }
+  /** `key`: through an API key; `session` then stands for the key (its id `key:<id>`), and no session is behind it */
+  | { kind: "seat"; caller: Caller & { kind: "seat" }; viewer: Viewer; session: Session; person: Person; org: Org; key?: { id: string; name: string; access: "read" | "act" } }
   | { kind: "link"; caller: Caller & { kind: "link" }; viewer: Viewer; requestId: string; token: string };
 
 /**
@@ -48,6 +51,8 @@ export async function sessionOf(pool: Pool, req: FastifyRequest): Promise<Sessio
 
 /** The signed-in user with a seat chosen and the second factor given, or a link; else 401/403. */
 export async function who(pool: Pool, config: Config, req: FastifyRequest, opts: { write?: boolean; link?: boolean } = {}): Promise<Who> {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
+  if (bearer) return byKey(pool, req, bearer, !!opts.write);
   const linkToken = req.headers["x-sila-link"];
   if (typeof linkToken === "string" && linkToken) {
     if (opts.link === false) throw new HttpError(403, "not_from_a_link");
@@ -96,6 +101,30 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   return {
     kind: "seat", session, person, org,
     caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor },
+    viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
+  };
+}
+
+/**
+ * A person through one of their API keys (auth/apikeys.ts): the seat the key was made in, while the person is still at
+ * that company and their account is open; a read-only key reads only. Keys that aren't good are limited per address.
+ */
+async function byKey(pool: Pool, req: FastifyRequest, token: string, write: boolean): Promise<Who> {
+  if (!(await within(pool, LIMITS.apiKey(req.ip)))) throw new HttpError(429, "too_many_attempts");
+  const k = await readApiKey(pool, token);
+  if (!k) { await hit(pool, LIMITS.apiKey(req.ip)); throw new HttpError(401, "key_not_valid"); }
+  if (write && k.access !== "act") throw new HttpError(403, "read_only_key");
+  const r = (await pool.query<{ person: Person; org: Org; user_id: string; disabled: string | null }>(
+    `select p.data as person, o.data as org, p.user_id, u.disabled_at as disabled from people p join orgs o on o.id = p.org
+       join users u on u.id = p.user_id where p.id = $1`, [k.person])).rows[0];
+  if (!r || r.person.left || r.user_id !== k.user_id || r.disabled || r.org.id !== k.org) throw new HttpError(403, "seat_gone");
+  const { person, org } = r;
+  const ws = wsOfKind(org.kind);
+  const actor = { org: org.id, person: person.id };
+  const session: Session = { id: `key:${k.id}`, userId: k.user_id, person: person.id, expiresAt: k.expires_at, lastSeenAt: new Date().toISOString(), idleSeconds: 0, mfaAt: k.created_at };
+  return {
+    kind: "seat", session, person, org, key: { id: k.id, name: k.name, access: k.access },
+    caller: { kind: "seat", userId: k.user_id, sessionId: session.id, ws, actor, key: { id: k.id, name: k.name } },
     viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
   };
 }

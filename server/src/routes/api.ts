@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { lineOf } from "@core/tariff";
+import { keyHolds } from "../auth/apikeys";
 import { hit, hitBy, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
@@ -175,7 +176,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const ok = interop && (await pool.query("select 1 from docs d join dcsa_partners p on p.kind = 'carrier' and p.org = d.data->'ebl'->>'carrier' and p.base_url is not null and p.outbound_sealed is not null where d.id = $1", [args[1]])).rowCount;
       if (!ok) throw new HttpError(422, "unknown_carrier", "Sila can't reach this eBL's carrier");
     }
-    // a consequential act goes only with the signature made for it
+    // a consequential act goes only with the signature made for it, and that is made by its person in Sila
+    if (isSigned(name) && w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key");
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
@@ -231,7 +233,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // only that something it shows changed: which files and companies is for /api/state to say, as the viewer may see
     const off = bus.subscribe(w.viewer, () => send("event: changed\ndata: {}\n\n"));
     // still signed in (read without touching the session), or the link still there
-    const holds = async () => (w.kind === "seat"
+    const holds = async () => (w.kind === "seat" && w.key ? keyHolds(pool, w.key.id) : w.kind === "seat"
       ? (await pool.query(`select 1 from sessions s join people p on p.id = s.person and not p."left" where s.id = $1 and s.expires_at > now() and s.last_seen_at + make_interval(secs => s.idle_seconds) > now()`, [w.session.id])).rowCount
       : await liveLink(pool, w.token).then((r) => !!r, () => false));
     const beat = setInterval(() => { void holds().then((ok) => (ok ? send(": beat\n\n") : res.end()), () => send(": beat\n\n")); }, 25_000);

@@ -34,8 +34,11 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!r.success) throw new HttpError(422, "invalid", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     return r.data;
   };
+  // a binding act is signed by its person, in Sila: never through an API key
+  const notByKey = (w: Awaited<ReturnType<typeof who>>) => { if (w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key"); };
   route("POST", "/api/sign/begin", async (req) => {
     const w = await who(pool, config, req, { write: true });
+    notByKey(w);
     if (!(await hit(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
     const { act, ...st } = parse(statement, req);
     const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"], sitting: w.kind === "link" ? req.cookies[SITTING] : undefined });
@@ -46,6 +49,7 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   route("POST", "/api/sign/finish", async (req, reply) => {
     const w = await who(pool, config, req, { write: true });
+    notByKey(w);
     const b = parse(z.object({ id: z.string().uuid(), proof }).strict(), req);
     const { sitting, ...done } = { sitting: undefined, ...(await finishSigning(pool, config, w, b.id, b.proof as Proof)) };
     if (sitting) reply.setCookie(SITTING, sitting, { httpOnly: true, secure: config.secure, sameSite: "strict", path: "/api/sign/", maxAge: SIGNING_WINDOW * 60 });

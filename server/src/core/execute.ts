@@ -24,7 +24,8 @@ import { OPERATOR } from "@core/gov";
 
 /** Who is sending: a person in a seat, or a request link acting as its one party on its one file. */
 export type Caller =
-  | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor }
+  /** `key`: the person acts through one of their API keys (auth/apikeys.ts), recorded as such */
+  | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor; key?: { id: string; name: string } }
   /** `sandbox` and `userId`: in a sandbox, someone signed in elsewhere acting through the party's link, recorded as at the keys */
   | { kind: "link"; requestId: string; shipment: string; actor: Actor; sandbox?: { person: string; name: Bi; org: Bi }; userId?: string }
   /** the server itself, for what accounts do through the rules (a company registering) */
@@ -157,13 +158,18 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           const had = new Set(pristine.audit.map((x) => x.id));
           for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
         }
+        // a person acting through an API key: the history says which key
+        if (caller.kind === "seat" && caller.key) {
+          const had = new Set(pristine.audit.map((x) => x.id)), k = caller.key.name;
+          for (const a of work!.audit) if (!had.has(a.id)) a.who = { en: `${a.who.en} (API key “${k}”)`, ar: `${a.who.ar} (مفتاح API «${k}»)` };
+        }
         await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);
         // the signature the act was signed with, used once, here (docs/adr/0011)
         const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null, org: caller.actor.org }, cmdId, { name, subject: subjectOf(args) }) : undefined;
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
-        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "link" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}) }, changes });
+        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "link" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}), ...(caller.kind === "seat" && caller.key ? { key: caller.key.id } : {}) }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "", config: opts.config });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);

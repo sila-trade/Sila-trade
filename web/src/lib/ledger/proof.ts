@@ -21,8 +21,9 @@ export type EventBody = {
   /** the command, or `import` for rows that were there before the ledger */
   cmd: string;
   /** who: the company, the person, how they came in, and the signature the act was signed with (auth/signing.ts) */
-  /** `sandbox`: who was at the keys, when someone signed in elsewhere acted through a link in a sandbox */
-  by: { org: string; person: string; via: "seat" | "link" | "system"; sig?: { id: string; digest: string; method: string }; sandbox?: string };
+  /** `sandbox`: who was at the keys, when someone signed in elsewhere acted through a link in a sandbox; `key`: the API
+   * key the person acted through */
+  by: { org: string; person: string; via: "seat" | "link" | "system"; sig?: { id: string; digest: string; method: string }; sandbox?: string; key?: string };
   rows: RowRef[];
   docs: DocRef[];
 };

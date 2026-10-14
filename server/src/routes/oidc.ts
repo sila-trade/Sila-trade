@@ -8,6 +8,7 @@ import { kcCredentialList, kcCredentials, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
+import { apiKeyAfterReauth, KEY_RETURN } from "../auth/apikeys";
 import { emailChangeAfterReauth } from "../auth/email-change";
 import { invitationsFor } from "../auth/invitations";
 import { peekAuthToken } from "../auth/tokens";
@@ -105,13 +106,15 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
    */
   route("GET", "/api/auth/oidc/reauth", async (req, reply) => {
     on();
-    const q = req.query as { t?: string; lang?: string };
+    const q = req.query as { t?: string; lang?: string; for?: string };
     const s = await readSession(pool, req.cookies[COOKIE]);
     if (!s) return reply.redirect("/login/");
-    const t = await peekAuthToken(pool, "email-pending", q.t ?? "");
-    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) return reply.redirect("/account/?email=expired");
+    // a new address, or a new API key (routes/auth.ts /api/auth/api-keys): the same step, then each its own way
+    const forKey = q.for === "key";
+    const t = await peekAuthToken(pool, forKey ? "apikey-pending" : "email-pending", q.t ?? "");
+    if (!t || t.user_id !== s.userId || t.data?.session !== s.id) return reply.redirect(forKey ? "/account/?apikey=expired" : "/account/?email=expired");
     const u = (await pool.query<{ email: string; username: string | null }>("select email, username from users where id = $1", [s.userId])).rows[0];
-    return start(reply, { purpose: "reauth", returnTo: "/account/", signature: q.t, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
+    return start(reply, { purpose: "reauth", returnTo: forKey ? KEY_RETURN : "/account/", signature: q.t, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   route("GET", "/api/auth/oidc/callback", async (req, reply) => {
@@ -126,7 +129,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (q.error || !q.code) {
       if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${SIGN_ERRORS.has(q.error ?? "") ? q.error : "cancelled"}`);
       if (flow.purpose === "action") return reply.redirect(flow.return_to ?? "/account/");
-      if (flow.purpose === "reauth") return reply.redirect("/account/?email=cancelled");
+      if (flow.purpose === "reauth") return reply.redirect(flow.return_to === KEY_RETURN ? "/account/?apikey=cancelled" : "/account/?email=cancelled");
       return reply.redirect(`/login/?error=${encodeURIComponent(q.error ?? "cancelled")}`);
     }
     const idp = await idpOf(config);
@@ -148,9 +151,11 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       return reply.redirect(r.rowCount ? `/api/sign/idp/done?signed=${encodeURIComponent(flow.signature)}` : "/api/sign/idp/done?error=already_used");
     }
     if (flow.purpose === "reauth") {
-      // the person signed in again just now, as themselves: the address they gave gets its link
+      // the person signed in again just now, as themselves: the address they gave gets its link, or their key is made
       const fresh = typeof claims.auth_time === "number" && claims.auth_time * 1000 >= Date.parse(flow.created_at) - 5_000;
-      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect("/account/?email=not_this_person");
+      const forKey = flow.return_to === KEY_RETURN;
+      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect(forKey ? "/account/?apikey=not_this_person" : "/account/?email=not_this_person");
+      if (forKey) return reply.redirect(`/account/?apikey=${encodeURIComponent((await apiKeyAfterReauth(pool, user.id, flow.signature)) ?? "expired")}`);
       return reply.redirect(`/account/?email=${await emailChangeAfterReauth(pool, config, user.id, flow.signature)}`);
     }
     if (!user || user.disabled_at || !user.email_verified_at) {

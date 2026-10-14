@@ -226,7 +226,7 @@ jobs:
           name: zap-baseline
           path: zap/
           if-no-files-found: ignore
-      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, the regulation watcher, a whole import from an empty database, one with every kind of party from start to end, the turns a file takes when something is wrong, and every page as each of them)
+      - name: Live end-to-end (accounts, API keys, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, the regulation watcher, a whole import from an empty database, one with every kind of party from start to end, the turns a file takes when something is wrong, and every page as each of them)
         working-directory: web
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
@@ -234,6 +234,7 @@ jobs:
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
           node tests/e2e-live/live.cjs | tee live.log
+          node tests/e2e-live/apikeys.cjs | tee -a live.log
           node tests/e2e-live/ebl.cjs | tee -a live.log
           node tests/e2e-live/reader.cjs | tee -a live.log
           node tests/e2e-live/screening.cjs | tee -a live.log
