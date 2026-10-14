@@ -137,7 +137,7 @@ slide(f"""
 {at(120, 186, 860, txt(
     "<b>Sila is a trade and customs platform.</b> Every import gets one file. The supplier, forwarder, shipping agent, bank and broker send their documents into it, fixed rules check each one as it arrives, and customs and the agencies see the file before the goods do.",
     "<b>The problem.</b> Kuwait imports KD 11.7bn a year through about 490,000 brokered files, still assembled from e-mail, WhatsApp and paper. Customs sees most of them only at the declaration, after arrival. Traders pay for it in delivery-order charges, demurrage and bank discrepancy fees; the state loses duty to undervalued invoices and false origin claims.",
-    "<b>The product is live</b> end to end, from a company's registration to the licensed broker's declaration sheet. It is free for brokers and for customs. Importers, shipping agents and banks pay small per-file fees only where Sila removes a larger cost.",
+    "<b>The product is live</b> end to end, from a company's registration to the licensed broker's declaration sheet. It is free for brokers and for customs. Importers, shipping agents and banks pay small fees where Sila removes a larger cost, rising in stages: least before a customs agreement, more once release is faster, the filing fee only as the sole channel.",
     "<b>The opportunity.</b> Kuwait's customs system is a 25-year concession that ends around 2030, with no successor tendered. Sila grows from documents to data, flow and the core to be the obvious platform at that decision. We are raising a <b>KD 2–3m seed</b> to the end-2028 gate: brokers on Sila and a measured customs pilot.",
 ))}
 <div style="position:absolute;left:1040px;top:196px;width:760px;display:grid;grid-template-columns:1fr 1fr;gap:22px">
@@ -472,11 +472,11 @@ slide(f"""
 
 # ================================================================================================= value by party
 PARTIES = [
-    ("building-complex", "Importers", "Chase suppliers; learn what's missing late", "Every document in one file, checked before the goods ship", "KD 600 a year; KD 3–4 per fast-lane file"),
+    ("building-complex", "Importers", "Chase suppliers; learn what's missing late", "Every document in one file, checked before the goods ship", "KD 600 a year; KD 3–4 per fast-lane file once customs agrees"),
     ("package", "Suppliers abroad", "Documents rejected after shipping; credits paid late", "One link per shipment; paid sooner under a credit", "Free"),
     ("ship", "Lines and agents", "Delivery orders at the counter, KD 40 + 13", "Bills and delivery orders issued into the file", "KD 3–4 per electronic delivery order"),
     ("file-check", "Customs brokers", "Everything retyped into MicroClear", "A checked declaration sheet, ready before arrival", "Free"),
-    ("landmark", "Banks", "Scans nobody can verify; discrepancies found late", "Documents from the source, checked against the credit", "KD 2–3 per checked set"),
+    ("landmark", "Banks", "Scans nobody can verify; discrepancies found late", "Documents from the source, checked against the credit", "KD 1.5–3 per checked set"),
     ("shield-check", "Customs and agencies", "The goods seen only at the declaration", "Every file before arrival; values and origin checked", "Free"),
 ]
 
@@ -498,28 +498,53 @@ slide(f"""
 {at(120, 852, 1680, txt("Those whose use brings the volume (suppliers, brokers, customs and the agencies) pay nothing. Those who save money pay part of what they save, collected the way they already pay.", cls="txt sm"))}
 """, src="Prices: research 09 §3. Charges today: RCL and Emirates Line local charges. UCP 600 Art. 14 and 16.")
 
-# ================================================================================================= pricing
-PAID = [("Company plan, importer or forwarder", "KD 600 a year"), ("Fast-lane file, where release is faster", "KD 3–4"),
-        ("Electronic delivery order", "KD 3–4"), ("Bank: checked document set", "KD 2–3"),
-        ("Premium broker seats", "KD 10–15 a seat a month"), ("National single window, at the core", "45% of a KD 8 fee")]
-FREE = ["Broker Desk, every mode and origin", "Sila for Customs", "The agencies' desks", "Suppliers and exporters abroad"]
-COLLECT = [("Fast-lane fee", "Collected by the broker, who keeps 20%"), ("Delivery order", "Paid by the consignee through the shipping agent"),
-           ("Gate appointments", "Sold with a terminal, which keeps 40%"), ("Card payments", "No surcharge, as KNET's terms require"),
-           ("Exporters abroad", "Never charged")]
+# ================================================================================================= pricing, by stage
+STAGEP = [
+    ("Before a customs agreement", "Now: Sila saves time and errors, but release is no faster",
+     [("Per import file", "Nothing"), ("Company plan", "Free in 2027, then KD 600 a year"), ("Premium broker seats", "KD 10 a seat a month"),
+      ("Electronic delivery order, with willing agents", "KD 3"), ("Bank: checked document set", "KD 1.5"), ("eBL receipt and surrender", "KD 0.5")],
+     None, 3, 3, "KD 3"),
+    ("With a customs agreement", "A pilot with a paid fast lane, then accreditation as the pre&#8209;arrival channel",
+     [("Fast-lane file, where release is faster", "KD 3, then KD 4"), ("Company plan", "KD 600 a year"), ("Premium broker seats", "KD 15 a seat a month"),
+      ("Electronic delivery order", "KD 3–4"), ("Bank: checked document set", "KD 2–3"), ("Air release; gate appointment", "KD 1.5; KD 1"),
+      ("Agents, forwarders, truckers", "KD 250 a year"), ("KGAC desk and analytics", "KD 0.15–0.3m a year")],
+     None, 7, 9, "KD 7–9"),
+    ("As the sole channel", "A mandate: every import file goes through Sila before arrival",
+     [("Filing fee on every import file", "KD 5–10"), ("Fast-lane fee", "Replaced by the filing fee"), ("Every other price", "As with an agreement"),
+      ("At the core: the window role", "45% of a KD 8 fee")],
+     "CargoX keeps KD 9.5–10.8 per mandated filing in Egypt. In the plan's Aggressive case, a KD 10 mandate lifts 2035 EBITDA from KD 0.1m to KD 3.5m.",
+     10, 15, "KD 10–15"),
+]
+
+
+def stage_prices():
+    out, w, gap, x0 = [], 544, 24, 120
+    base, scale = 440, 13
+    out.append(at(120, 190, 1300, '<div class="label">What Sila charges on one sea import</div><div class="small" style="margin-top:4px">Delivery order, fast lane or filing fee, and gate appointment; today the agent and port charges alone are KD 55</div>'))
+    out.append(f'<div style="position:absolute;left:120px;top:{base}px;width:1680px;height:2px;background:{LINE}"></div>')
+    for i, (name, when, rows, note, lo, hi, lab) in enumerate(STAGEP):
+        x = x0 + i * (w + gap)
+        bx = x + w / 2 - 60
+        color = [SEA_SOFT and "#9ab6dd", SEA, NAVY][i]
+        out.append(f'<div style="position:absolute;left:{bx:.0f}px;top:{base - hi * scale:.0f}px;width:120px;height:{(hi - lo) * scale:.0f}px;background:{color};opacity:.35;border-radius:10px 10px 0 0"></div>'
+                   f'<div style="position:absolute;left:{bx:.0f}px;top:{base - lo * scale:.0f}px;width:120px;height:{lo * scale:.0f}px;background:{color};border-radius:{0 if hi > lo else 10}px {0 if hi > lo else 10}px 0 0"></div>')
+        out.append(at(int(bx) - 70, int(base - hi * scale) - 40, 260, f'<div class="num" style="font-size:28px;text-align:center;color:{color if i else SEA}">{lab}</div>'))
+        last = i == 2
+        fg, sub, ln = ("#fff", "#c5d9f1", "rgba(255,255,255,.16)") if last else (NAVY, BODY, LINE)
+        body = "".join(f'<div class="row" style="justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid {ln}"><span style="font-size:17px;color:{sub}">{a}</span><span style="font-size:17px;font-weight:600;color:{fg};text-align:right">{b}</span></div>' for a, b in rows)
+        if note:
+            body += f'<p style="font-size:17px;line-height:1.5;color:{"#9dbde6" if last else MUTED};margin-top:14px">{note}</p>'
+        out.append(at(x, 466, w, f'<div class="card" style="padding:24px 28px;height:470px;{"background:" + NAVY + ";border-color:" + NAVY if last else ""}">'
+                                  f'<div style="font-size:23px;font-weight:600;color:{fg}">{name}</div>'
+                                  f'<p style="font-size:17px;line-height:1.4;color:{"#9dbde6" if last else MUTED};margin:6px 0 8px">{when}</p>{body}</div>'))
+    return "".join(out)
+
 
 slide(f"""
-{title("Free where adoption matters, paid where Sila removes a cost")}
-{at(120, 196, 500, '<div class="card" style="padding:32px;height:620px"><div class="label" style="font-size:24px;color:' + OK + '">Free</div>'
-    + "".join(f'<div class="row" style="align-items:center;margin-top:24px">{ic("circle-check", 26, OK)}<span style="font-size:21px;color:{NAVY}">{f}</span></div>' for f in FREE)
-    + '<p style="margin-top:36px;font-size:19px;line-height:1.5;color:' + BODY + '">Brokers bring the volume; customs and the agencies give everyone else the reason to use it. Charging them would slow both.</p></div>')}
-{at(660, 196, 560, '<div class="card" style="padding:32px;height:620px"><div class="label" style="font-size:24px;color:' + SEA + '">Paid</div>'
-    + "".join(f'<div class="row" style="justify-content:space-between;align-items:baseline;margin-top:22px;padding-bottom:16px;border-bottom:1px solid {LINE}"><span style="font-size:19px;color:{BODY};max-width:300px">{n}</span><span class="label" style="font-size:19px;text-align:right">{p}</span></div>' for n, p in PAID)
-    + '</div>')}
-{at(1260, 196, 540, '<div class="card" style="padding:32px;height:620px"><div class="label" style="font-size:24px">How fees are collected</div>'
-    + "".join(f'<div style="margin-top:20px;padding-bottom:16px;border-bottom:1px solid {LINE}"><div style="font-size:19px;font-weight:600;color:{NAVY}">{a}</div><div style="font-size:18px;color:{BODY};margin-top:4px">{b}</div></div>' for a, b in COLLECT)
-    + '</div>')}
-{at(120, 856, 1680, txt("Fees that need KGAC or KPA approval stay flat; Sila's own list prices rise 2% a year from 2032. No KGAC money is assumed before 2031.", cls="txt sm"))}
-""", src="research 09 §3: price list, anchors and collection; KNET merchant terms (note 14 §5.2); CargoX price book (R1).")
+{title("Prices rise in stages, with what customs agrees")}
+{stage_prices()}
+{at(120, 950, 1680, f'<p style="font-size:18px;line-height:1.45;color:{BODY}"><b style="color:{OK};font-weight:600">Always free:</b> the Broker Desk, Sila for Customs, the agencies&#39; desks, and suppliers and exporters abroad. The broker keeps 20% of any per-file fee it collects; card payments carry no surcharge.</p>')}
+""", src="research 09 §3 (prices by scenario: Conservative before an agreement, Base and Aggressive with one), §8.2 (sole-channel mandate); KNET terms (note 14 §5.2); CargoX (R1 §2).")
 
 # ================================================================================================= payers accept
 PAIRS = [("Importer", "Fast-lane file fee", 3.5, "KD 3–4", "One day of demurrage on one box", 15, "KD 10–20"),
