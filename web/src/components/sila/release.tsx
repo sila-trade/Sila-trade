@@ -1,4 +1,5 @@
 "use client";
+import { answersCall, bankCalls, creditConfirmed } from "@/lib/sila/bank";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -35,6 +36,9 @@ export { partyLabel };
  * who. Nothing for anyone else's (it waits for the importer's release).
  */
 export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string, tx: (en: string, ar: string) => string): { label: string; value: string }[] {
+  // the seller's documents under a credit or a collection reach the buyer's bank, presented with the last of them
+  if (me.org.id === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(me.st, s) : s.payment === "cad") && bankCalls(me.st, s).some((t) => answersCall(t, type)))
+    return [{ label: tx("Also goes to", "ويصل أيضاً إلى"), value: tx(`${L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" })}, presented with the last of the ${s.payment === "lc" ? "credit's" : "collection's"} documents`, `${L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" })}، ويُقدَّم مع آخر مستندات ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}`) }];
   if (me.org.id !== s.importer) return [];
   const targets = releaseTargets(me.st, me.actor, s);
   const to = usersOf(me.st, s, type).filter((o) => targets.includes(o));

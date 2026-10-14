@@ -192,6 +192,7 @@ export const makeBankSet = (a: Actor, ...args: Args<"makeBankSet">) => command("
 export const nameBank = (a: Actor, ...args: Args<"nameBank">) => { command("nameBank", a, ...args); };
 export const replyQuestion = (a: Actor, ...args: Args<"replyQuestion">) => { command("replyQuestion", a, ...args); };
 export const presentBankSet = (a: Actor, ...args: Args<"presentBankSet">) => { command("presentBankSet", a, ...args); };
+export const presentAsTheyAre = (a: Actor, ...args: Args<"presentAsTheyAre">) => { command("presentAsTheyAre", a, ...args); };
 export const recordBankAct = (a: Actor, ...args: Args<"recordBankAct">) => { command("recordBankAct", a, ...args); };
 export const answerAmendment = (a: Actor, ...args: Args<"answerAmendment">) => { command("answerAmendment", a, ...args); };
 export const answerWaiver = (a: Actor, ...args: Args<"answerWaiver">) => { command("answerWaiver", a, ...args); };

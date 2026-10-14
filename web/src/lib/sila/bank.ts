@@ -90,6 +90,8 @@ const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
 /** Transport documents, any of which answers a credit's call for one; and an insurance policy, which answers a call for
  * a certificate, though a certificate never answers a call for the policy (UCP 600, Art. 28(d)). */
 const answers = (t: DocType, have: DocType) => have === t || (TRANSPORT.includes(t) && TRANSPORT.includes(have)) || (t === "INSCERT" && have === "INSPOL");
+/** Whether a document of type `have` answers a call for `t` (exported for the screens that list a credit's calls). */
+export const answersCall = answers;
 
 /**
  * What the credit calls for that the file's checklist doesn't hold: the seller presents it to the bank to be paid, so
@@ -131,6 +133,51 @@ export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {
 export const bankSetDefault = (st: Pick<State, "docs">, s: Shipment) => bankSetDocs(st, s).filter((d) => bankCalls(st, s).some((t) => fits(t, d))).map((d) => d.id);
 /** What is called for and not among these documents. */
 export const notIn = (st: Pick<State, "docs">, s: Shipment, ids: string[]) => bankCalls(st, s).filter((t) => !ids.some((id) => st.docs[id] && fits(t, st.docs[id])));
+
+/**
+ * The documents the credit or the collection calls for, once every one is in and confirmed (none waiting to be
+ * corrected or confirmed by its sender): what goes to the buyer's bank as the presentation. None while any is missing.
+ */
+export function readyForBank(st: Pick<State, "docs">, s: Shipment): string[] | undefined {
+  const docs = bankSetDefault(st, s);
+  if (!docs.length || notIn(st, s, docs).length) return undefined;
+  // a called document's line still with its sender (to correct, or to confirm what was read) holds it back
+  // (a copy customs or an agency asked for is between them and the importer)
+  if (s.checklist.some((i) => !i.question && bankCalls(st, s).some((t) => answers(t, i.type)) && i.state !== "checked")) return undefined;
+  return docs;
+}
+
+/**
+ * The presentation as it stands, once the documents are all in: what is presented, and what Sila's pre-check against
+ * the credit found wrong with it, if anything (the seller then decides whether to present them as they are). The bank
+ * examines the documents itself either way.
+ */
+export function presentation(st: Pick<State, "docs">, s: Shipment, at: string): { docs: string[]; held: TermRow[] } | undefined {
+  const docs = readyForBank(st, s);
+  if (!docs) return undefined;
+  return { docs, held: againstTerms(st, s, { docs, at }).filter((r) => r.ok === false) };
+}
+
+/**
+ * The presentation due on a file paid through the banks: the documents the credit (or the collection) calls for, all in,
+ * and what Sila's pre-check found wrong with them. Nothing is due before the bank is named and (under a credit) the
+ * credit is in, while a presentation waits for the bank's decision, or once the bank took the documents up. A set the
+ * bank refused is due again once every document it sent back is corrected.
+ */
+export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment, at: string) {
+  if (s.cancelled || s.bankSettled || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") || !s.bank || !st.orgs[s.bank]) return undefined;
+  const p = presentation(st, s, at);
+  if (!p) return undefined;
+  const last = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy).sort((x, y) => (x.presentedAt ?? "").localeCompare(y.presentedAt ?? "")).at(-1);
+  if (last) {
+    const acts = last.acts ?? [];
+    if (acts.some((k) => k.kind === "complying" || k.kind === "released" || k.kind === "accepted" || k.kind === "presented" || k.kind === "paid")) return undefined;
+    const refusal = [...acts].reverse().find((k) => k.kind === "discrepant");
+    // with the bank, not refused: it is examining them; refused, it is presented again once what went back is corrected
+    if (!refusal?.docs?.length || refusal.docs.some((d) => p.docs.includes(d))) return undefined;
+  }
+  return p;
+}
 
 /**
  * The documents against the credit's terms, as a bank examiner reads them: the amount, the shipment and presentation

@@ -118,36 +118,33 @@ stage("desks", async (k) => {
   ok(F.fileOf(issued, id)?.bl?.state === "issued" && F.fileOf(issued, id)?.bl?.marks === f.marks, `the house bill ${f.bl} is issued on paper with the agreed marks; its originals travel through the banks`);
   await shot(fw, "desks-bl-issued");
 
-  // ---------------------------------------------------------------- the supplier's document set for its own bank
+  // ---------------------------------------------------------------- the documents go to the importer's bank with the last of them
+  // (no set to make: once all the credit calls for is in, they are presented; held only on Sila's pre-check, when the
+  // supplier presents them as they are, signed)
   await go(sp, `/request/?t=${o.supTok}`);
-  const setBtn = sp.getByRole("link", { name: "Make a set" });
-  if (await setBtn.count()) {
-    await setBtn.first().click(); await sp.waitForTimeout(1800);
-    const bankName = sp.locator("#bs-bank, input[id*=bank]").first();
-    if (await bankName.count()) await bankName.fill("Bank of Foshan Rural Commercial, Shunde branch");
-    const ref = sp.locator("#bs-ref, input[id*=ref]").first();
-    if (await ref.count()) await ref.fill("FSRCB-EXP-26-0904");
-    await shot(sp, "desks-bank-set");
-    const make = sp.getByRole("button", { name: /Make the set|Create the set|Make a set/ });
-    if (await make.count()) {
-      await make.first().click(); await sp.waitForTimeout(400);
-      if (await sp.getByLabel("Review and sign").count()) await F.sign(sp, f.supplier.contact);
-      await sp.waitForTimeout(1500);
-      const sets = await until(col, (st) => (st.bankSets ?? []).some((x) => x.shipment === id));
-      const set = (sets.bankSets ?? []).find((x) => x.shipment === id);
-      ok(!!set, `the supplier makes the document set for its bank (${set?.ref ?? set?.id}): each document at its version, with Sila's pre-check against the credit`);
-      if (set) { const v = await k.page("verify"); await go(v, `/verify/?ref=${encodeURIComponent(set.ref ?? set.id)}`, 2000); await shot(v, "desks-bank-set-verified"); ok(/set|verified|Dasman|documents/i.test(await main(v)), "anyone can verify the set by its reference"); }
-      // the set as one PDF, made by Sila from the documents' own files and kept: verifiable by its fingerprint
-      const save = sp.getByRole("button", { name: /Save as PDF/ });
-      if (set && await save.count()) {
-        const [dl] = await Promise.all([sp.waitForEvent("download", { timeout: 60000 }).catch(() => null), save.first().click()]);
-        const bytes = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
-        const sha = require("crypto").createHash("sha256").update(bytes).digest("hex");
-        const v = await (await sp.request.get(`${k.B}/api/verify?q=${sha}`)).json().catch(() => ({}));
-        ok(bytes.subarray(0, 5).toString() === "%PDF-" && v.by === "set" && v.set?.id === set.id, `the supplier saves the set as Sila's PDF, verifiable as ${set.id} by its SHA-256`);
-      } else if (set) ok(false, `the set has no way to save it as a PDF: ${await seen(sp, 30)}`);
-    } else ok(false, `no way to make the set: ${await seen(sp, 40)}`);
-  } else ok(false, `the supplier's link has no document set for its bank: ${await seen(sp, 40)}`);
+  let sets = await until(col, (st) => (st.bankSets ?? []).some((x) => x.shipment === id && x.to), 8000);
+  if (!(sets?.bankSets ?? []).some((x) => x.shipment === id && x.to)) {
+    const asIs = sp.getByRole("button", { name: /Present them/ });
+    if (await asIs.count()) { await asIs.first().click(); await sp.waitForTimeout(400); await F.sign(sp, f.supplier.contact); }
+    sets = await until(col, (st) => (st.bankSets ?? []).some((x) => x.shipment === id && x.to));
+  }
+  await shot(sp, "desks-bank-set");
+  const set = (sets?.bankSets ?? []).find((x) => x.shipment === id && x.to);
+  if (set) {
+    ok(true, `the documents the credit calls for go to the bank with the last of them, as set ${set.id}: each at its version, with Sila's pre-check against the credit`);
+    const v = await k.page("verify"); await go(v, `/verify/?ref=${encodeURIComponent(set.ref ?? set.id)}`, 2000); await shot(v, "desks-bank-set-verified"); ok(/set|verified|Dasman|documents/i.test(await main(v)), "anyone can verify the set by its reference");
+    // the set as one PDF, made by Sila from the documents' own files and kept: verifiable by its fingerprint
+    const open = sp.getByRole("link", { name: "Open" });
+    if (await open.count()) { await open.first().click(); await sp.waitForTimeout(1800); }
+    const save = sp.getByRole("button", { name: /Save as PDF/ });
+    if (await save.count()) {
+      const [dl] = await Promise.all([sp.waitForEvent("download", { timeout: 60000 }).catch(() => null), save.first().click()]);
+      const bytes = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
+      const sha = require("crypto").createHash("sha256").update(bytes).digest("hex");
+      const vr = await (await sp.request.get(`${k.B}/api/verify?q=${sha}`)).json().catch(() => ({}));
+      ok(bytes.subarray(0, 5).toString() === "%PDF-" && vr.by === "set" && vr.set?.id === set.id, `the supplier saves the set as Sila's PDF, verifiable as ${set.id} by its SHA-256`);
+    } else ok(false, `the set has no way to save it as a PDF: ${await seen(sp, 30)}`);
+  } else ok(false, `the documents didn't go to the bank: ${await seen(sp, 40)}`);
 
   // ---------------------------------------------------------------- Rawabi shares the shipping documents with Dasman Bank
   // (the bank examines them under the credit and pays in its own system; Sila carries the documents, not its decision)

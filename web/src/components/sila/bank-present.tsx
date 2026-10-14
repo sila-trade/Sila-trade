@@ -1,0 +1,134 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { answersCall, bankCalls, creditConfirmed, creditOf, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { DOC } from "@/lib/sila/catalog";
+import { clock } from "@/lib/sila/env";
+import type { Me } from "@/lib/sila/me";
+import { canPresentNow } from "@/lib/sila/policy";
+import { presentAsTheyAre } from "@/lib/sila/store";
+import type { Shipment } from "@/lib/sila/types";
+import { SignDrawer } from "../sign-drawer";
+import { useT } from "../i18n-provider";
+import { btn, Card, CardHeader, cx } from "../ui";
+import { useTx } from "./bits";
+import { setStanding } from "./bank-acts";
+import { bankSetHref } from "@/lib/sila/plan";
+
+/** The latest set presented to the file's bank, not replaced by a later one. */
+const presentedSet = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && x.to === s.bank && !x.replacedBy)
+  .sort((a, b) => (a.presentedAt ?? "").localeCompare(b.presentedAt ?? "")).at(-1);
+
+/**
+ * Each document the credit (or the collection) calls for, in or still to come, with who sends it: what the bank is
+ * presented with once the last is in.
+ */
+function Calls({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const calls = [...new Set(bankCalls(me.st, s))];
+  return (
+    <ul className="divide-y divide-line border-t border-line text-[12.5px]">
+      {calls.map((t) => {
+        const it = s.checklist.find((i) => !i.question && answersCall(t, i.type));
+        const done = it?.state === "checked";
+        const who = it ? L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" }) : "";
+        return (
+          <li key={t} className="flex items-center gap-2.5 px-5 py-2">
+            {done ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
+            <span className="min-w-0 flex-1 truncate">{L(DOC[t].name)}</span>
+            <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`) : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The seller's view of its presentation to the buyer's bank: the documents go to the bank as they come in, and with the
+ * last one they are presented, with nothing to make or send. Held only when Sila's pre-check found something: the
+ * seller corrects the document, or presents them as they are (signed). Then where the bank stands on them.
+ */
+export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [signing, setSigning] = useState(false);
+  const st = me.st;
+  if (me.org.id !== s.exporter || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
+  const lc = s.payment === "lc";
+  const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
+  const set = presentedSet(me, s);
+  const due = s.bank ? presentationDue(st, s, new Date(clock()).toISOString()) : undefined;
+  const last = lc ? presentBy(st, s) : undefined;
+  const ref = creditOf(st, s)?.ref;
+  const can = canPresentNow(st, s, me.actor);
+  // presented: where the bank stands on them, and the set itself
+  if (set && !due) {
+    const by = lc ? examineBy(set) : undefined;
+    return (
+      <Card id="bank" className={className}>
+        <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={`${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`; it examines them by ${fmtDate(by, "en")}`, `؛ ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
+          action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتح")}</Link>} />
+      </Card>
+    );
+  }
+  const title = s.bank ? tx(`Your documents for ${bank}`, `مستنداتكم إلى ${bank}`) : tx("Your documents for the bank", "مستنداتكم إلى البنك");
+  return (
+    <Card id="bank" className={className}>
+      <CardHeader title={title}
+        sub={!s.bank ? tx(`They go to ${L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" })}'s bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
+          : due?.held.length ? tx("Held: Sila's check found something before presenting them.", "متوقفة: وجد فحص صلة ما يستدعي المراجعة قبل تقديمها.")
+          : due ? tx("All in.", "اكتملت.")
+          : tx(`Each goes to ${bank} as it comes in; with the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
+            `يصل كل مستند إلى ${bank} عند وروده، ومع آخرها تُقدَّم ${lc ? `بموجب ${ref ?? "الاعتماد"}` : "للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`)} />
+      {due?.held.length ? (
+        <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
+          <ul className="space-y-1.5">
+            {due.held.map((r, i) => <li key={i} className="flex items-start gap-2 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium">{L(r.label)}</span>: {L(r.detail)}</span></li>)}
+          </ul>
+          <p className="mt-2.5 text-muted">{tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
+          {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{tx("Present them as they are", "قدّموها كما هي")}</button>}
+        </div>
+      ) : due ? (
+        <div className="border-t border-line px-5 py-3.5">
+          {can && <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Present them to ${bank}`, `قدّموها إلى ${bank}`)}</button>}
+        </div>
+      ) : s.bank ? <Calls s={s} me={me} /> : null}
+      {due && (
+        <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }} act={{ name: "presentAsTheyAre", subject: s.id }}
+          title={due.held.length ? tx(`Present the documents to ${bank} as they are`, `تقديم المستندات إلى ${bank} كما هي`) : tx(`Present the documents to ${bank}`, `تقديم المستندات إلى ${bank}`)}
+          fields={[
+            { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
+            ...(ref ? [{ label: tx("Credit", "الاعتماد"), value: ref, mono: true }] : []),
+            { label: tx("Documents", "المستندات"), value: due.docs.map((d) => L(DOC[st.docs[d]?.type ?? "OTHER"].name)).join(tx(", ", "، ")) },
+            ...(due.held.length ? [{ label: tx("Found by Sila's check", "ما وجده فحص صلة"), value: due.held.map((r) => L(r.label)).join(tx(", ", "، ")) }] : []),
+          ]}
+          confirmLabel={tx("Sign and present", "وقّع وقدّم")}
+          onSigned={() => { presentAsTheyAre(me.actor, s.id); setSigning(false); }} />
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The buyer's bank, before anything is presented to it: the documents its credit (or the collection) calls for, as
+ * they come in. They are presented to it with the last of them, and its examination runs from then.
+ */
+export function ComingToBank({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const st = me.st;
+  if (me.org.id !== s.bank || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
+  if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id)) return null;
+  const calls = [...new Set(bankCalls(st, s))];
+  const inNow = calls.filter((t) => s.checklist.some((i) => !i.question && answersCall(t, i.type) && i.state === "checked")).length;
+  return (
+    <Card className="mt-6">
+      <CardHeader title={s.payment === "lc" ? tx("Documents under the credit", "المستندات بموجب الاعتماد") : tx("Documents for collection", "مستندات التحصيل")}
+        sub={tx(`${inNow} of ${calls.length} in. Each reaches you as it comes in; with the last, they are presented to you${s.payment === "lc" ? ", and your examination runs from then" : ""}.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم${s.payment === "lc" ? "، ويبدأ فحصكم من حينها" : ""}.`)} />
+      <Calls s={s} me={me} />
+    </Card>
+  );
+}

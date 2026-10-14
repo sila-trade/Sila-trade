@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { examineBy, presentationDue } from "@core/bank";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { seesDoc } from "@core/view";
+
+// The documents a credit calls for reach the importer's bank as they come into the file, and go to it as the
+// presentation with the last of them: the seller makes no set and takes no second step. Sila holds them only when its
+// pre-check against the credit finds something, and the seller then decides; a refused set goes again once what the
+// bank sent back is corrected. The bank's decision is its own, as before.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0415";
+const seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
+const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === FILE);
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000 });
+// the certificate of origin is in, its legalisation stamp read with low confidence: the seller confirms it, the last step
+const confirmCoo = () => COMMANDS.resolveReview(st, seller, `RV-0415-COO`);
+
+// a day after the seed: within the 21 days the documents are presented in (UCP 600 Art. 14 c)
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); });
+
+describe("the documents under a credit", () => {
+  it("reach the bank as they come in, and are presented with the last of them", () => {
+    // in already: the bank sees it; not yet confirmed by its sender, nothing is presented
+    expect(seesDoc(st, file(), "qibla", itemOf("INV").doc!)).toBe(true);
+    expect(seesDoc(st, file(), "qibla", itemOf("COO").doc!)).toBe(true);
+    expect(sets()).toHaveLength(0);
+    // the importer's own papers stay its own
+    const lic = file().checklist.find((i) => i.type === "IL")?.doc;
+    if (lic) expect(seesDoc(st, file(), "qibla", lic)).toBe(false);
+    confirmCoo();
+    const set = sets()[0];
+    expect(set).toMatchObject({ org: "siam", to: "qibla" });
+    expect(set.docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "COO", "INV", "PL"]);
+    expect(examineBy(set)).toBeTruthy();
+    expect(file().events.some((e) => /^The documents the credit calls for are all in: presented to Qibla Bank/.test(e.action.en))).toBe(true);
+    // the bank is told, and the seller
+    expect([...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))].some((m) => m.to === "siam" && /presented to Qibla Bank/.test(m.subject.en))).toBe(true);
+    // once: nothing more is due while the bank examines it
+    expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())).toBeUndefined();
+    // the bank decides
+    COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9");
+    expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
+  });
+
+  it("are held when Sila's pre-check finds something, and the seller decides to present them as they are, signed", () => {
+    // late, too: past the 21 days after shipment
+    setEnv({ now: () => Date.parse(AT) + 25 * 86_400_000 });
+    // an invoice over the credit's amount
+    const lc = st.docs[itemOf("LC").doc!];
+    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
+    confirmCoo();
+    expect(sets()).toHaveLength(0);
+    const due = presentationDue(st, file(), new Date(Date.parse(AT) + 25 * 86_400_000).toISOString())!;
+    expect(due.held.map((r) => r.label.en)).toEqual(expect.arrayContaining(["Amount", "Within 21 days of shipment"]));
+    expect(() => COMMANDS.presentAsTheyAre(st, bank, FILE)).toThrow(expect.objectContaining({ code: "not_seller" }));
+    COMMANDS.presentAsTheyAre(st, seller, FILE);
+    expect(sets()[0]).toMatchObject({ to: "qibla" });
+    // the seller's call, kept on the file with what Sila had found
+    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((o) => /Amount/.test(o.reason.en)))).toBe(true);
+  });
+
+  it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", () => {
+    confirmCoo();
+    const first = sets()[0];
+    const inv = itemOf("INV").doc!;
+    COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-3", "Invoice doesn't state the credit number", [inv], { disposal: "holding" });
+    expect(itemOf("INV").state).toBe("needs_correction");
+    expect(sets()).toHaveLength(1);
+    // the corrected invoice, stating the credit's number
+    COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2", creditRef: st.docs[itemOf("LC").doc!].number });
+    const again = sets().find((x) => x.id !== first.id)!;
+    expect(again).toMatchObject({ to: "qibla" });
+    expect(again.docs).toContain(itemOf("INV").doc!);
+    expect(sets().find((x) => x.id === first.id)!.replacedBy).toBe(again.id);
+  });
+});

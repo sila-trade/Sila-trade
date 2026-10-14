@@ -4,7 +4,7 @@ import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
-import { creditConfirmed, creditPending } from "./bank";
+import { bankSetDefault, creditConfirmed, creditPending, notForBank } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
@@ -84,6 +84,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
   // and to the seller's bank on the file, which advises it and presents under it (UCP 600, Art. 9, 12)
   if (d.type === "LC" && s.payment === "lc" && !!s.sellerBank && org === s.sellerBank && creditConfirmed(st, s)) return true;
+  // the buyer's bank sees the documents its credit (or the collection) calls for as they come into the file: they are
+  // presented to it with the last of them, and it examines them from then (UCP 600 Art. 14 b)
+  if (org === s.bank && bankRole(s, org) && (s.payment === "lc" ? creditConfirmed(st, s) : true) && !notForBank(d) && bankSetDefault(st, s).includes(id)) return true;
   // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself
   if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller

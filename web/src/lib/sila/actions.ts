@@ -15,18 +15,18 @@ import { isGov, OPERATOR } from "./gov";
 import { reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
-import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy } from "./bank";
+import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
+import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
-import type { AgencyPath, BankActKind, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2133,6 +2133,15 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   need(!set.to, "already_presented", "The set was already presented", "قُدّمت المجموعة بالفعل");
   need(!!s.bank, "no_bank", `${orgName(st, s.importer).en} hasn't named its bank yet`, `لم تسمِّ ${orgName(st, s.importer).ar} بنكها بعد`);
   need(canPresentSet(st, s, a, set), "not_seller", "Only the seller that made the set presents it", "لا يقدّم المجموعة إلا البائع الذي أعدّها");
+  presentSet(st, a, s, set, through);
+}
+
+/**
+ * A set reaches the buyer's bank: presented by the seller (under the credit) or sent for collection, through its own bank
+ * where it named one. Its documents reach the bank's link, the bank examines them or presents them to the buyer and
+ * records what it did; the buyer hears it was presented. `auto`: Sila presented it as the last document came in.
+ */
+function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: string, auto = false) {
   const bank = s.bank!, t = now();
   // a presentation the bank took up (honoured, released, or presented to the buyer) is not presented again; one it
   // refused, or hasn't looked at yet, is closed by the corrected set presented in its place
@@ -2160,14 +2169,59 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   const via = set.through ? b(` through ${set.through}`, ` عبر ${set.through}`) : b("", "");
   const kindOf = s.payment === "lc" ? b("under the letter of credit", "بموجب الاعتماد المستندي") : b("for collection", "للتحصيل");
   const instead = earlier.length ? b(`, in place of ${earlier.map((x) => x.id).join(", ")}`, `، بدلاً من ${earlier.map((x) => x.id).join("، ")}`) : b("", "");
-  addEvent(s, t, b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar}`), nameOf(st, a), "banks");
+  addEvent(s, t, auto
+    ? b(`The documents ${s.payment === "lc" ? "the credit calls for" : "the collection lists"} are all in: presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en} (set ${set.id})`, `اكتملت المستندات ${s.payment === "lc" ? "التي يطلبها الاعتماد" : "التي يذكرها التحصيل"}: قُدّمت إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar} (المجموعة ${set.id})`)
+    : b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar}`), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
   if (set.via) notify(st, wsOf(st, set.via), set.via, b(`Documents presented through you ${kindOf.en} · ${s.id}`, `مستندات مقدّمة عبركم ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en} to ${orgName(st, bank).en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar} إلى ${orgName(st, bank).ar}: ${arDocs(set.docs.length)}`), fileHref(wsOf(st, set.via), s.id), { mail: "update" });
   const examine = s.payment === "lc" ? examineBy(set) : undefined;
   notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents${examine ? `, to examine by ${fmtDate(examine, "en")}` : ""}`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}${examine ? `، للفحص بحلول ${fmtDate(examine, "ar")}` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
-  // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers)
+  // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers); the
+  // seller too, when Sila presented on its last document
+  if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), b(`All ${set.docs.length} ${kindOf.en}${examine ? `; it examines them by ${fmtDate(examine, "en")}` : ""}`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}${examine ? `؛ ويفحصها بحلول ${fmtDate(examine, "ar")}` : ""}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
     notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));
+}
+
+/**
+ * The documents the credit (or the collection) calls for go to the buyer's bank as they come into the file, and with the
+ * last of them they are presented to it: the seller's signed uploads are its presentation, with no set to make and no
+ * second step (UCP 600 Art. 14, 15; URC 522 Art. 2, 3). When Sila's pre-check against the credit finds something wrong
+ * (an amount over the credit, a late shipment), nothing is presented: the seller corrects the document, and the
+ * corrected set goes the same way, or presents the documents as they are (presentAsTheyAre). The bank decides.
+ */
+function presentWhenReady(st: State, s: Shipment) {
+  const due = presentationDue(st, s, now());
+  if (!due || due.held.length) return;
+  // in the name of whoever at the seller signed the last of its documents in it
+  const theirs = due.docs.map((id) => st.docs[id]).filter((d) => d?.submittedBy === s.exporter).sort((x, y) => x.at.localeCompare(y.at));
+  const person = [...theirs].reverse().map((d) => d.person).find((p) => st.people[p]?.org === s.exporter && !st.people[p]?.left)
+    ?? Object.keys(st.people).find((k) => st.people[k].org === s.exporter && !st.people[k].left);
+  if (!person) return;
+  presentDocs(st, { org: s.exporter, person }, s, due.docs, true);
+}
+
+/** A set of the documents presented now, in the seller's name. */
+function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boolean) {
+  const at = now();
+  let id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
+  while ((st.bankSets ?? []).some((x) => x.id === id)) id = `BDS-${s.id.slice(3)}-${uid("X").slice(2).toUpperCase()}`;
+  const set: BankSet = { id, shipment: s.id, org: s.exporter, by: a.person, at, docs, terms: againstTerms(st, s, { docs, at }) };
+  (st.bankSets ??= []).push(set);
+  presentSet(st, a, s, set, "", auto);
+}
+
+/**
+ * The seller presents the documents as they are, signed, where Sila's pre-check found something in them: its call,
+ * on the file, and the bank examines them as it would any presentation (UCP 600 Art. 14, 16).
+ */
+export function presentAsTheyAre(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canPresentNow(st, s, a), "not_seller", "Only the seller presents its documents to the bank", "لا يقدّم المستندات إلى البنك إلا البائع");
+  const due = presentationDue(st, s, now());
+  need(due, "not_due", "The documents aren't all in, or they are already with the bank", "لم تكتمل المستندات، أو هي لدى البنك بالفعل");
+  if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)), "banks");
+  presentDocs(st, a, s, due.docs, false);
 }
 
 /**
@@ -4434,7 +4488,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  */
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
-  "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
+  "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
@@ -4445,7 +4499,7 @@ const RAW = {
   cancelShipment, deleteShipment, correctDetails, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
-  makeBankSet, nameBank, presentBankSet, recordBankAct, answerAmendment, answerWaiver, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
+  makeBankSet, nameBank, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
@@ -4459,9 +4513,12 @@ const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "register
 /**
  * Every command (refused to a company Sila hasn't verified yet, but for finishing its registration), and after it the
  * files set to send automatically that it changed (a document in, a correction, the
- * broker named, the file shared with customs) send what is now waiting (distribute). A file it didn't touch is left
- * as it is: on the server it may be one the command only reads.
+ * broker named, the file shared with customs) send what is now waiting (distribute), and a file paid through a bank
+ * whose documents are now all in presents them to it (presentWhenReady). A file it didn't touch is left as it is: on
+ * the server it may be one the command only reads.
  */
+/** A file whose changes a command is followed by: one sending its documents automatically, or paid through a bank. */
+const watched = (s: Shipment) => !!s.autoRelease || (!!s.bank && (s.payment === "lc" || s.payment === "cad"));
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it
   // (its papers first: until they are in, that is what it is asked for)
@@ -4470,9 +4527,13 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     needPapers(st, a.org);
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتك: يمكنك العمل على الشحنات بعد توثيقها");
   }
-  const before = new Map(st.shipments.filter((s) => s.autoRelease).map((s) => [s.id, JSON.stringify(s)]));
+  const before = new Map(st.shipments.filter(watched).map((s) => [s.id, JSON.stringify(s)]));
   const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
-  for (const s of st.shipments) if (s.autoRelease && before.get(s.id) !== JSON.stringify(s)) distribute(st, s);
+  for (const s of st.shipments) if (watched(s) && before.get(s.id) !== JSON.stringify(s)) {
+    if (s.autoRelease) distribute(st, s);
+    // the last document the bank's presentation waited for is in: it goes to the bank
+    if (s.bank && (s.payment === "lc" || s.payment === "cad")) presentWhenReady(st, s);
+  }
   return out;
 }])) as unknown as typeof RAW;
 export type CommandName = keyof typeof COMMANDS;

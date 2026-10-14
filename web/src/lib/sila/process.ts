@@ -172,8 +172,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   payment: {
     title: b("Payment under the letter of credit", "السداد بموجب الاعتماد المستندي"),
-    detail: b("Once the goods have shipped, the supplier presents the documents the credit calls for to the importer's bank, usually through its own bank: as soon as they are ready, and at the latest by the last day the credit allows. The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
-      "بعد شحن البضاعة يقدّم المورد المستندات التي يطلبها الاعتماد إلى بنك المستورد، عادةً عبر بنكه: فور جاهزيتها، وفي موعد أقصاه آخر يوم يسمح به الاعتماد. ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
+    detail: b("The documents the credit calls for reach the importer's bank as they come into the file, and are presented to it with the last one, after the goods ship (within the last day the credit allows). The bank checks them against the credit within five banking days: if they comply, it pays the supplier and charges the importer; if not, it asks the importer whether to accept them anyway. The decision is the bank's, recorded here with its reference.",
+      "تصل المستندات التي يطلبها الاعتماد إلى بنك المستورد عند ورودها إلى الملف، وتُقدَّم إليه مع آخرها بعد شحن البضاعة (في موعد أقصاه آخر يوم يسمح به الاعتماد). ويفحصها البنك مقابل الاعتماد خلال خمسة أيام عمل مصرفية: إن طابقت سدّد للمورد وقيّد المبلغ على المستورد، وإن لم تطابق سأل المستورد إن كان يقبلها رغم ذلك. القرار للبنك، ويُسجَّل هنا بمرجعه."),
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
@@ -197,8 +197,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 const COLLECTION = {
   title: b("Payment through the banks", "السداد عبر البنوك"),
-  detail: b("The supplier sends the documents through the banks to the importer's bank, which hands them over once the importer pays, or accepts a bill of exchange. What each bank does is recorded here with its reference.",
-    "يرسل المورد المستندات عبر البنوك إلى بنك المستورد، فيسلّمها له بعد أن يسدّد، أو يقبل كمبيالة. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+  detail: b("The documents the collection lists reach the importer's bank as they come into the file, and go to it for collection with the last one. The bank hands them over once the importer pays, or accepts a bill of exchange. What each bank does is recorded here with its reference.",
+    "تصل المستندات التي يذكرها التحصيل إلى بنك المستورد عند ورودها إلى الملف، وتُرسل إليه للتحصيل مع آخرها. ويسلّمها البنك للمستورد بعد أن يسدّد، أو يقبل كمبيالة. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;

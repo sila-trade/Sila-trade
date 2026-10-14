@@ -291,6 +291,18 @@ Found and fixed on the way (deployed and checked on hosted):
   on its certificate of origin, which the issuing chamber vouches for and customs checks with it: the producer is no
   longer asked to verify its company for it, and the origin check uses only what Sila already knows of the producer
   (a producer registered to trade, not make, still fails it). Only an eBL asks a supplier to verify.
+- The owner's run, round 4. No set to make under a credit or a collection: the documents the credit calls for reach
+  the importer's bank as they come into the file (it sees them, marked as not presented yet), and with the last of
+  them, confirmed by its sender, they are presented to it in the seller's name; the bank examines them from then and
+  records its decision as before. Sila holds them only when its own pre-check against the credit finds something (an
+  amount over the credit, a late presentation, a credit number the invoice gets wrong): the seller corrects the
+  document, and the corrected set goes the same way, or presents them as they are, signed, its call kept on the file. A
+  set the bank refused goes again once every document it sent back is corrected. The seller's signing dialog names the
+  bank its document also goes to. Customs' "Goods and value" tab leads with a Value card: the customs value and the
+  duty, then what Sila compared it with, line by line (Kuwait's import prices for the product from that country, the
+  other shipments of the code at the post, the export declaration), each with what it found or why there was nothing to
+  compare with, and the duty at stake; then the officer's comparison with MicroClear. The invoice card no longer shows a
+  bare warning icon for a supplier Sila hasn't verified (not customs' concern, as the signals already held).
 
 ## Rejected or deferred
 

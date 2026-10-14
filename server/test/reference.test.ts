@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import type { State } from "@core/types";
 import { resetEnv } from "@core/env";
-import { cifUplift, signalsOf } from "@core/signals";
+import { cifUplift, signalsOf, valueReview } from "@core/signals";
 import { setRates } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -116,13 +116,21 @@ describe("valuation benchmarks from UN Comtrade", () => {
     const price = (usdKg: number) => { line.value = Math.round(line.grossKg * usdKg * 100) / 100; line.unitPrice = line.value / (line.qty || 1); inv.total = inv.lines!.reduce((n, l) => n + l.value, 0); };
     price(6.25);
     expect(cifUplift(st, s)).toBeDefined();
-    // at the benchmark's own price nothing is raised
+    // at the benchmark's own price nothing is raised; the officer still sees what it was compared with
     expect(signalsOf(st, s).some((x) => x.key === `valuation-${line.hs}`)).toBe(false);
+    const inLine = valueReview(st, s)!.lines.find((x) => x.line.hs === line.hs)!;
+    expect(inLine.bench).toMatchObject({ state: "ok", text: { en: expect.stringMatching(/Kuwait's imports from China: KWD .+ \(UN Comtrade, 20\d\d.*, CIF\), \d+%$/) } });
+    // what there was nothing to compare with says so, rather than nothing
+    expect(valueReview(st, s)!.export).toMatchObject({ state: "none", text: { en: "Not on the file" } });
     // at a sixth of it, the duty at stake is raised, to look at closely
     price(1.05);
     const sig = signalsOf(st, s).find((x) => x.key === `valuation-${line.hs}`);
     expect(sig).toMatchObject({ level: "high", stake: expect.any(Number) });
     expect(sig!.stake!).toBeGreaterThan(0);
+    // and the value card leads with the same duty at stake
+    const review = valueReview(st, s)!;
+    expect(review.lines.find((x) => x.line.hs === line.hs)!.bench).toMatchObject({ state: "bad", stake: sig!.stake });
+    expect(review.stake).toBe(sig!.stake);
   });
 
   it("stops at Comtrade's rate limit and fetches the rest on the next run, without marking them failed", async () => {

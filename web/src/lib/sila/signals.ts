@@ -1,12 +1,13 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
+import { POSTS } from "./catalog";
 import { atCustoms } from "./policy";
 import { fmtDate } from "../format";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim } from "./engine";
 import { isApproval } from "./process";
-import { toKwd } from "./tariff";
-import type { Shipment, State } from "./types";
+import { hasRate, toKwd } from "./tariff";
+import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
@@ -45,6 +46,66 @@ function perKg(st: Pick<State, "docs">, s: Shipment) {
   if (uplift === undefined) return [];
   const lines = inv?.lines ?? s.lines;
   return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: (toKwd(l.value, inv?.currency ?? s.currency) * uplift) / l.grossKg })).filter((x) => Number.isFinite(x.kwd));
+}
+
+/** One comparison of a declared value: what it found (in line, worth a check, well under), or why there was none. */
+export type ValueFinding = { state: "ok" | "warn" | "bad" | "none"; text: Bi; stake?: number };
+
+/**
+ * What Sila compared the declared value with, line by line, as customs reads it on the file: Kuwait's import prices
+ * for the product from that country (UN Comtrade), the other shipments of the same code at the post, and the export
+ * declaration. Each says what it found, or why there was nothing to compare with, so the officer sees what was checked,
+ * not only what was flagged. Advisory: the customs value is decided in MicroClear (WTO Valuation Agreement).
+ */
+export function valueReview(st: State, s: Shipment) {
+  const inv = docOf(st, s, "INV");
+  if (!inv?.lines?.length) return undefined;
+  const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s);
+  const n = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
+  const post = POSTS[s.post] ? b(`at ${POSTS[s.post].name.en}`, `في ${POSTS[s.post].name.ar}`) : b("at this post", "في هذا المركز");
+  const exported = exportGaps(st, s);
+  const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
+  // the other files at the post, per kilo, by code (another trader's file is never shown, only the median)
+  const others = st.shipments.filter((x) => x.id !== s.id && atCustoms(x) && x.post === s.post).flatMap((x) => perKg(st, x));
+  const mine = new Map(perKg(st, s).map((x) => [x.hs, x.kwd]));
+  const lines = inv.lines.map((l: Line) => {
+    const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
+    const from = land(l.origin);
+    let bench: ValueFinding;
+    if (uplift === undefined) bench = { state: "none", text: b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF") };
+    else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
+    else if (!l.netKg) bench = { state: "none", text: b("No net weight on the invoice line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة لمقارنة السعر للكيلو") };
+    else {
+      const v = valuationOf(l, { currency, uplift }, st.benchmarks);
+      if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no imports of HS ${hs6} from ${from.en}`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات من الرمز ${hs6} من ${from.ar}`) };
+      else {
+        const state = v.ratio < LOOK_CLOSELY ? "bad" as const : v.ratio < WORTH_A_CHECK ? "warn" as const : "ok" as const;
+        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${from.en}: ${money(v.benchmark).en} (UN Comtrade, ${v.years}, CIF), ${Math.round(v.ratio * 100)}%`,
+          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${from.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${v.years}، CIF)، ${Math.round(v.ratio * 100)}%`);
+        // the export declaration, when it prices the line, gives the duty at stake instead
+        const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
+        bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
+      }
+    }
+    let peers: ValueFinding;
+    const own = mine.get(hs6);
+    const same = others.filter((o) => o.hs === hs6).map((o) => o.kwd).sort((a, c) => a - c);
+    if (own === undefined) peers = { state: "none", text: uplift === undefined ? b("Compared once the freight invoice is in", "يُقارن حين تصل فاتورة الشحن") : b("No gross weight on the invoice line", "لا وزن قائماً في بند الفاتورة") };
+    else if (same.length < 2) peers = { state: "none", text: b(`Fewer than two other shipments of HS ${hs6} ${post.en} to compare with`, `أقل من شحنتين أخريين للرمز ${hs6} ${post.ar} للمقارنة`) };
+    else {
+      const median = same[Math.floor(same.length / 2)];
+      const text = b(`${money(own).en} a kilo; the middle of ${same.length} other shipments ${post.en}: ${money(median).en}`, `${money(own).ar} للكيلو؛ والوسيط في ${same.length} شحنات أخرى ${post.ar}: ${money(median).ar}`);
+      peers = { state: own < median * 0.5 ? "bad" : "ok", text };
+    }
+    return { line: l, bench, peers };
+  });
+  const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
+  const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
+    : exported.under.length ? { state: "bad", text: b(`The invoice is lower than the export declaration ${exported.doc.number}${exportStake ? `: about ${money(exportStake).en} of duty at stake` : ""}`, `الفاتورة أقل من بيان التصدير ${exported.doc.number}${exportStake ? `: نحو ${money(exportStake).ar} من الرسوم معرّضة للخطر` : ""}`), ...(exportStake ? { stake: exportStake } : {}) }
+      : { state: "ok", text: b(`Matches the invoice (${exported.doc.number})`, `يطابق الفاتورة (${exported.doc.number})`) };
+  const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
+  return { lines, export: exportFinding, stake };
 }
 
 export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {

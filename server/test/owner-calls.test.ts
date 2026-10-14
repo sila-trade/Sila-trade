@@ -53,8 +53,11 @@ describe("the importer's bank, named from the banks licensed in Kuwait", () => {
     expect(bankSpace(st, file(), bank.id)).toBeTruthy();
     // a supplier on a link hears it by e-mail
     expect(st.mails.some((m) => m.to === "jebel" && m.subject.en.includes("National Bank of Kuwait"))).toBe(true);
-    // naming it shares nothing with it
-    expect(Object.keys(viewFor(st, bank.id).docs)).toEqual([]);
+    // with every document the collection lists already in, naming it sends them for collection: it sees those, and
+    // nothing else of the file's
+    const sent = sets().find((x) => x.to === bank.id)!;
+    expect(sent.docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "COO", "INV", "PL"]);
+    expect(Object.keys(viewFor(st, bank.id).docs).sort()).toEqual([...sent.docs].sort());
   });
 
   it("isn't asked of a file paid in advance or on open account", () => {
@@ -100,9 +103,9 @@ describe("a set presented to the importer's bank, and the bank's own record of i
 
   it("under a collection: the bank only presents the documents and releases them against payment", () => {
     paidBy("cad");
+    // every document the collection lists is in: naming the bank sends them for collection
     COMMANDS.nameBank(st, imp, FILE, NBK);
-    const id = makeSet();
-    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const id = sets()[0].id;
     const desk = { org: bankOf().id, person: `p-${bankOf().id}` };
     expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));

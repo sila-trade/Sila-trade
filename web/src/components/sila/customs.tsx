@@ -5,17 +5,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
-import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, invoiceCurrency, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
+import { POSTS } from "@/lib/sila/catalog";
+import { docOf, exportGaps, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
 import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
 import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
-import { attentionOf, cifUplift, signalsOf } from "@/lib/sila/signals";
-import type { Line, Shipment, State } from "@/lib/sila/types";
-import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
-import { useMe } from "@/lib/sila/me";
+import { attentionOf, signalsOf, valueReview, type ValueFinding } from "@/lib/sila/signals";
+import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
 import { OrgLine, rel, useNow, useTx } from "./bits";
@@ -135,75 +133,68 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   );
 }
 
-/** A line's value against Kuwait's imports of the same product from the same country (UN Comtrade). */
-function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean }) {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const me = useMe();
-  const uplift = me ? cifUplift(me.st, s) : undefined;
-  // compared at the line's share of the CIF value, as the benchmark is: an FOB or EXW price waits for its freight
-  if (me && uplift === undefined && valuationOf(l, { currency: invoiceCurrency(me.st, s) }, me.st.benchmarks))
-    return <span className="block text-[12px] text-muted">{tx("Compared with Kuwait's imports once the freight invoice is in", "يُقارن بواردات الكويت حين تصل فاتورة الشحن")}</span>;
-  const v = valuationOf(l, { currency: me ? invoiceCurrency(me.st, s) : s.currency, uplift }, me?.st.benchmarks);
-  if (!v) return null;
-  const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
-  const n = (x: number) => x.toLocaleString(HOME.locale[lang as "en" | "ar"], { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
+const FOUND_ICON = { ok: CircleCheck, warn: CircleAlert, bad: CircleX, none: CircleDashed } as const;
+const FOUND_TONE = { ok: "text-ok", warn: "text-warn", bad: "text-bad", none: "text-faint" } as const;
+
+/** One comparison and what it found, with what it was compared with. */
+function Found({ name, f }: { name: string; f: ValueFinding }) {
+  const { L } = useT();
+  const Icon = FOUND_ICON[f.state];
   return (
-    <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
-      {tx(`${HOME.currency.code} ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: ${HOME.currency.code} ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} ${HOME.currency.ar} (UN Comtrade، ${v.years}، CIF) · ${Math.round(v.ratio * 100)}%`)}
-      {/* the export declaration, when it prices the line, gives the duty at stake instead */}
-      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} ${HOME.currency.ar} من الرسوم معرّضة للخطر`)}
-    </span>
+    <li className="flex items-start gap-2">
+      <Icon className={cx("mt-0.5 size-3.5 shrink-0", FOUND_TONE[f.state])} />
+      <span className="min-w-0"><span className="text-fg">{name}</span><span className={cx("block", f.state === "bad" ? "text-bad" : f.state === "warn" ? "text-warn" : "text-muted")}>{L(f.text)}</span></span>
+    </li>
   );
 }
 
 /**
- * Revenue protection (07 §8.2): the exporter's own signed invoice, next to the value declared in MicroClear.
- * A gap is the classic undervaluation signal. The comparison stays with the officer; nothing is decided in Sila.
+ * The value, as customs weighs it before arrival (07 §8.2): the customs value and the duty on the documents' figures,
+ * then what Sila compared it with, line by line, and what each comparison found (or why there was nothing to compare
+ * with); then the officer's own comparison with the value declared in MicroClear. Nothing is decided in Sila.
  */
-export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
+export function ValueCard({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [declared, setDeclared] = useState("");
-  const [showInv, setShowInv] = useState(false);
   const inv = docOf(st, s, "INV");
-  const exp = st.orgs[s.exporter];
   if (!inv) return (
     <Card>
-      <CardHeader title={tx("Exporter's invoice", "فاتورة المصدّر")} sub={tx("Not submitted yet", "لم تُقدَّم بعد")} />
+      <CardHeader title={tx("Value", "القيمة")} sub={tx("Waiting for the exporter's invoice", "بانتظار فاتورة المصدّر")} />
     </Card>
   );
+  const v = customsValue(st, s);
+  const review = valueReview(st, s);
   const total = inv.total ?? 0;
-  const priced = new Set(exportGaps(st, s)?.under.map((g) => g.hs) ?? []);
   const d = Number(declared.replace(/[^\d.]/g, ""));
-  const gap = d ? Math.round(((total - d) / total) * 1000) / 10 : null;
+  const gap = d && total ? Math.round(((total - d) / total) * 1000) / 10 : null;
+  const many = (review?.lines.length ?? 0) > 1;
   return (
     <Card>
-      <CardHeader title={<>{tx("Exporter's invoice", "فاتورة المصدّر")} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>} action={exp?.verified === "verified" ? undefined : <CircleAlert className="size-5 text-warn" />} />
-      <div className="divide-y divide-line">
-        {(inv.lines ?? []).map((l, i) => (
-          <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /><Benchmark l={l} s={s} priced={priced.has(l.hs.replace(/\D/g, "").slice(0, 6))} /></span>
-            <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
-          </div>
-        ))}
-      </div>
+      <CardHeader title={tx("Value", "القيمة")}
+        action={review?.stake ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${fmtNum(Math.round(review.stake), lang)}`, `الرسوم المعرّضة للخطر: نحو ${fmtNum(Math.round(review.stake), lang)} ${HOME.currency.ar}`)}</span> : undefined} />
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
-      {(() => {
-        const v = customsValue(st, s);
-        return <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>;
-      })()}
-      <div className="border-t border-line px-5 py-3">
-        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
-          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتح الفاتورة كما وُقّعت")}
-        </button>
-        {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
-      </div>
+      <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
+      {review && (
+        <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
+          <h3 className="font-medium text-fg">{tx("What Sila compared it with", "ما قارنته صلة به")}</h3>
+          {review.lines.map((x, i) => (
+            <div key={i} className="mt-2.5">
+              {many && <div className="mb-1 truncate font-medium text-fg">{L(x.line.desc)} <span className="ltr font-mono text-[12px] font-normal text-faint">{x.line.hs}</span></div>}
+              <ul className="space-y-1.5">
+                <Found name={tx("Kuwait's import prices for the product", "أسعار واردات الكويت من المنتج")} f={x.bench} />
+                <Found name={tx("Other shipments of the code", "شحنات أخرى بالرمز نفسه")} f={x.peers} />
+              </ul>
+            </div>
+          ))}
+          <ul className="mt-2.5"><Found name={tx("The export declaration", "بيان التصدير")} f={review.export} /></ul>
+        </div>
+      )}
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
         <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in MicroClear", "قارن بالبيان في مايكروكلير")}</label>
         {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
         <p className="mb-2.5 mt-1 text-[12px] text-muted">
-          {tx("Enter the customs value from the MicroClear declaration.", "أدخل القيمة الجمركية من البيان في مايكروكلير.")}
+          {tx("Enter the invoice value declared in MicroClear.", "أدخل قيمة الفاتورة المصرّح بها في مايكروكلير.")}
           {!(s.declaration.tempNo || s.declaration.finalNo) && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
         </p>
         <div className="flex items-center gap-2">
@@ -218,6 +209,36 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
                 : tx("Matches the exporter's invoice.", "يطابق فاتورة المصدّر.")}</span>
           </div>
         )}
+      </div>
+    </Card>
+  );
+}
+
+/** The exporter's own signed invoice: its lines, each with its code and duty, and the invoice as signed. */
+export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [showInv, setShowInv] = useState(false);
+  const inv = docOf(st, s, "INV");
+  const exp = st.orgs[s.exporter];
+  if (!inv) return null;
+  const total = inv.total ?? 0;
+  return (
+    <Card>
+      <CardHeader title={<>{tx("Exporter's invoice", "فاتورة المصدّر")} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>} />
+      <div className="divide-y divide-line">
+        {(inv.lines ?? []).map((l, i) => (
+          <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
+            <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line px-5 py-3">
+        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتح الفاتورة كما وُقّعت")}
+        </button>
+        {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
       </div>
     </Card>
   );

@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, creditPending, examineBy, presentBy } from "@/lib/sila/bank";
+import { actName, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { clock } from "@/lib/sila/env";
 import { askedAgain } from "@/lib/sila/catalog";
 import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
@@ -58,8 +59,10 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     const last = presented.at(-1);
     if (!last) {
       const by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
-      return s.payment === "lc" ? tx(`${seller} presents the documents to ${bank} now${by ? `; the last day is ${fmtDate(by, "en")}` : ""}`, `تقدّم ${seller} المستندات إلى ${bank} الآن${by ? `، وآخر يوم ${fmtDate(by, "ar")}` : ""}`)
-        : tx(`${seller} sends the documents through the banks to ${bank}`, `ترسل ${seller} المستندات عبر البنوك إلى ${bank}`);
+      const due = presentationDue(me.st, s, new Date(clock()).toISOString());
+      if (due?.held.length) return tx(`All in; held before ${bank} on Sila's check, for ${seller} to decide`, `اكتملت، وأُوقفت قبل ${bank} على فحص صلة لتقرّر ${seller}`);
+      if (due) return tx(`${seller}'s documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
+      return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);
     if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;

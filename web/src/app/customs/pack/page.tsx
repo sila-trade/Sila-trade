@@ -12,7 +12,7 @@ import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
 import { govChecks } from "@/lib/sila/filing";
-import { ExportCard, InvoiceCompare, OriginCard } from "@/components/sila/customs";
+import { ExportCard, InvoiceCompare, OriginCard, ValueCard } from "@/components/sila/customs";
 import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
@@ -90,7 +90,7 @@ function Inner() {
             <DocumentsCard s={s} me={me} onView={setView} />
           </div>
         )}
-        {tab === "goods" && <div className="max-w-[760px] space-y-4"><InvoiceCompare s={s} st={me.st} /><OriginCard s={s} st={me.st} /><ExportCard s={s} st={me.st} me={me} /></div>}
+        {tab === "goods" && <div className="max-w-[760px] space-y-4"><ValueCard s={s} st={me.st} /><InvoiceCompare s={s} st={me.st} /><OriginCard s={s} st={me.st} /><ExportCard s={s} st={me.st} me={me} /></div>}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setView} />}
         {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (

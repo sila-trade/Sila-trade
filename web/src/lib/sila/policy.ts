@@ -194,6 +194,9 @@ export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: st
 /** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
 export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
+/** Presenting the documents as they are, when Sila's pre-check found something in them: the seller, once its bank is named. */
+export const canPresentNow = (st: St, s: Shipment, a: Actor) =>
+  bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!s.bank && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */
