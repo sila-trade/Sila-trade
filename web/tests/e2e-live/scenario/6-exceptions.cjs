@@ -271,7 +271,8 @@ stage("exceptions", async (k) => {
   const pafnRow = adm.locator("li").filter({ hasText: "Procedures manual: what imported food needs" }).first();
   ok(/Read every week/.test(await main(adm)) && /changed/.test(first) && !/Couldn't be read/.test(await pafnRow.innerText()),
     `Sila reads the government sources the rules cite, from their publishers: ${first}${/couldn't be read/.test(first) ? " (customs.gov.kw refuses this network)" : ""}`);
-  const live = await (await fetch("http://127.0.0.1:8097/pafn-procedures")).text();
+  // (the publisher's page as served now; a network that can't reach it leaves nothing to add a guide to)
+  const live = await fetch("http://127.0.0.1:8097/pafn-procedures").then((r) => r.text()).catch(() => "");
   const at = live.indexOf("</tr>", live.lastIndexOf("Bytes "));
   if (at > 0) {
     const guide = "اشتراطات استيراد الألبان ومنتجاتها";
@@ -302,7 +303,7 @@ stage("exceptions", async (k) => {
       ok(d?.state === "no_change" && !!d.decided?.by && /Reviewed/.test(await main(adm)), `Sila's reviewer reads the new guide against the rules that cite it and decides, signed: no change to G-FOOD and G-HALAL (${d?.state ?? "open"})`);
       await shot(adm, "sila-regulation-reviewed");
     } else ok(false, `the change isn't put to the reviewer: ${await seen(adm, 30)}`);
-  } else ok(false, "PAFN's procedures page has no guides to add one after");
+  } else ok(false, `PAFN's procedures page has no guides to add one after${live ? "" : " (pafn.gov.kw can't be reached from this network)"}`);
 
   // ---------------------------------------------------------------- notifications read; customs looks a document up; anyone verifies one
   for (const [p, who] of [[raw, C.RAWABI.person], [brk, C.BROKER.person], [officer, C.CUSTOMS.shuwaikhOfficer.name]]) {

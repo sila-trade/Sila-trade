@@ -65,6 +65,11 @@ stage("repeat", async (k) => {
     } else ok(false, `no draft for the supplier to approve: ${await seen(sp, 30)}`);
     await go(fw, `/request/bl/?t=${fwTok}`);
     await fw.locator("label").filter({ hasText: "eBL to order" }).click();
+    // the agent at Shuwaikh, the one it named on the first file: on Sila now, picked from the list
+    if (await fw.locator("#bl-agent").count() && !(await fw.locator("#bl-agent").inputValue())) {
+      const v = await fw.locator("#bl-agent option").filter({ hasText: /Gulf Bridge/ }).first().getAttribute("value").catch(() => null);
+      if (v) await fw.selectOption("#bl-agent", v);
+    }
     const terms = fw.getByText("We accept Sila's eBL terms", { exact: false });
     if (await terms.count()) await terms.first().click();
     await fw.getByRole("button", { name: /Sign and issue/ }).click(); await fw.waitForTimeout(400);

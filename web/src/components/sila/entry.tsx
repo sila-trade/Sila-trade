@@ -279,6 +279,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
+        {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
+        {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}
         {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}

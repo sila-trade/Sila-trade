@@ -11,6 +11,13 @@ const SERVER = path.resolve(__dirname, "../../../../server");
 const { HttpsProxyAgent } = require(path.join(SERVER, "node_modules/https-proxy-agent"));
 const list = fs.readFileSync(path.join(SERVER, "src/regulation/sources.ts"), "utf8");
 const URLS = Object.fromEntries([...list.matchAll(/id: "([^"]+)",[\s\S]*?url: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+// the laws the corpus holds are watched too, each where the corpus read it (law:<id>, and law:<id>:<n> for a translation)
+const LAW = path.resolve(__dirname, "../../../public/law");
+for (const f of fs.existsSync(LAW) ? fs.readdirSync(LAW).filter((x) => x.endsWith(".json")) : []) {
+  const t = JSON.parse(fs.readFileSync(path.join(LAW, f), "utf8"));
+  if (!t?.id || !t.source?.url) continue;
+  [t.source.url, ...(t.translations ?? []).map((x) => x.url)].forEach((u, i) => { URLS[`law:${t.id}${i ? `:${i}` : ""}`] = u; });
+}
 const EDITIONS = path.resolve(__dirname, "../out/scenario/sources");
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const agent = proxy ? new HttpsProxyAgent(proxy) : undefined;

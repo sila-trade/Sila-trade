@@ -21,8 +21,9 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       // a Sila staff account, as `npm run admin:create` makes one (what production starts from with the base scenario)
       staff: z.object({ email: z.string().email(), name: z.string().min(1), username: z.string().optional(), password: z.string().min(12) }).optional(),
     }).parse(req.body ?? {});
-    // the tariff stays: it is what production starts from too, not part of a scenario
-    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename not like 'ref\\_tariff\\_%'")).rows.map((r) => r.tablename);
+    // the reference data stays (the tariff, and what the feeds brought in: exchange rates, import prices): it is what
+    // production starts from too, not part of a scenario, and a feed fills it again only on its next day
+    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename not like 'ref\\_%'")).rows.map((r) => r.tablename);
     // the evidence's guards are lifted for this one transaction
     await tx(pool, async (c) => {
       for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
