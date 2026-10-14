@@ -25,7 +25,7 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
-  await t.setDates(col, day(1), day(2));
+  await t.setDates(col, day(0), day(1)); // the flight leaves today and lands tomorrow (the forwarder brings the landing forward)
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
   const s0 = opened.shipments.find((x) => x.id === fileId);
   ok(s0?.mode === "air" && s0?.payment === "cad" && s0?.post === "airport", `the colleague opens the file (${fileId}): by air to the airport, paid cash against documents (${s0?.mode}, ${s0?.payment}, ${s0?.post})`);
@@ -67,7 +67,9 @@ let t;
   });
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
-  ok(["KTIR", "TYPE", "AGENCY"].every((ty) => s1.checklist.some((i) => i.type === ty)) && !s1.checklist.some((i) => i.type === "COC"), "the routers' tariff line brings in PAI's inspection report, CITRA's type approval and the Ministry of Information's approval (PAI's certificate comes in PAI's own system)");
+  // (the releases the tariff names, the Ministry of Information's among them, are decided on the declaration in the
+  // agencies' own systems, as PAI's certificate is: none is on the file)
+  ok(["KTIR", "TYPE"].every((ty) => s1.checklist.some((i) => i.type === ty)) && !s1.checklist.some((i) => ["COC", "AGENCY"].includes(i.type)), "the routers' tariff line brings in PAI's inspection report and CITRA's type approval (the agencies' releases come in their own systems)");
   const inv = afterInv.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
   ok(inv?.total === 46200, `the invoice states the amount the collection is for (${inv?.currency} ${inv?.total})`);
   await docOnLink("Technical inspection report", async () => {
@@ -80,7 +82,7 @@ let t;
   const fw = await page("forwarder"); fw.link = tok(fwd);
   if (await openOnLink(fw, tok(fwd), "Air waybill")) {
     await fw.fill("#e-number", "PRA-HAWB-260412"); if (await fw.locator("#e-flight").count()) await fw.fill("#e-flight", "EK 9845");
-    if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(1));
+    if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "100"); await fw.fill("#l0-grossKg", "1040"); }
     await t.pickPort(fw, "Shenzhen"); await fw.selectOption("#e-pod", "airport"); await fw.selectOption("#e-consignee", s0.importer);
     ok(await send(fw, "Li Wen", "the air waybill"), "the forwarder sends the house air waybill, signed");
@@ -91,16 +93,17 @@ let t;
   const s2 = aw.shipments.find((x) => x.id === fileId);
   ok(s2.checklist.find((i) => i.type === "AWB")?.state === "checked" && s2.checklist.find((i) => i.type === "DO")?.owner === brokerOrg.id, "the air waybill is in; the broker collects the delivery order at the airport cargo terminal");
 
-  // ================================================================ the collection: the importer shares the documents with its bank by link
-  // (the bank presents them and hands them over against payment in its own system: Sila carries the documents, not the decision)
-  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", share: ["Commercial invoice", "Packing list", "Certificate of origin", "Air waybill"] });
+  // ================================================================ the collection: the importer names its bank; the documents reach it by link
+  // (with the last of them they are presented to it in the seller's name; it hands them over against payment in its own
+  // system: Sila carries the documents, not the decision)
+  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", nameOnly: true });
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "Sila e-mails the bank its link to the documents the importer shared");
+  ok(!!bankUrl, "Sila e-mails the bank its link to the collection");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt = await main(bk);
-    ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bt) && /LW-INV-26-2210/.test(bt) && /PRA-HAWB-260412/.test(bt), "the bank sees the invoice and the air waybill the importer shared, on its link");
+    ok(/'s documentary collection/.test(bt) && /presented 4 documents/.test(bt) && /For collection/.test(bt), `the bank has the documents presented for collection, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
   }
@@ -140,13 +143,11 @@ let t;
   const papersFill = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", papersFill("CITRA-TA-26-04117", "CITRA", day(700)));
   // PAI's conformity clearance comes on the declaration (core procedure.ts): nothing to upload for it yet
-  await submitOwn(brk, PW.broker, "/broker/file/", "Release from the Ministry of Information", papersFill("MOI-ENG-26-3310", "Ministry of Information (engineering)", day(90)));
-  await submitOwn(brk, PW.broker, "/broker/file/", "Delivery order", papersFill("KWI-DO-26-88214", "Kuwait airport cargo terminal", day(5)));
 
   // the importer's own documents, released to the broker and customs (the broker's are its own)
   await release(imp, PW.imp, fileId, [/^Customs/]);
-  // ================================================================ declared
-  const before = (i) => i.type !== "COC";
+  // ================================================================ the declaration, prepared before the goods land
+  const before = (i) => i.type !== "COC" && i.type !== "DO";
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
   ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
@@ -154,6 +155,16 @@ let t;
   await clerk.getByRole("button", { name: /Prepare the declaration/ }).click().catch(() => {}); await clerk.waitForTimeout(1500);
   // a flag on the file (a sender not yet verified, say) is shown first; the broker goes ahead past it
   { const anyway = clerk.getByRole("button", { name: /Prepare it anyway/ }); if (await anyway.count()) { await anyway.click(); await clerk.waitForTimeout(1500); } }
+  const prepared = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "draft");
+  ok(prepared.shipments.find((x) => x.id === fileId)?.declaration.state === "draft", "the clerk prepares the declaration before the goods land");
+  // ================================================================ the goods land: the delivery order, then the declaration is approved against it
+  await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
+  // the flight landed today
+  await fw.getByLabel("New arrival date").fill(day(0));
+  await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
+  await submitOwn(brk, PW.broker, "/broker/file/", "Delivery order", papersFill("KWI-DO-26-88214", "Kuwait airport cargo terminal", day(5)));
+  const doIn = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
+  ok(doIn.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the goods landed, the broker collects the delivery order at the cargo terminal");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
   await brk.getByRole("button", { name: /Approve and sign/ }).click();
   await signHere(brk, PW.broker, /Approve declaration/);
@@ -170,7 +181,7 @@ let t;
   ok(/Routers/i.test(await main(officer)), "and the officer at Shuwaikh Port opens the airport's file too");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
-  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "by air: declared, nothing more asked");
+  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });
