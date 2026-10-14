@@ -1,16 +1,40 @@
-# The business plan deck's revenue lines (brand/deck/build_plan.py, "Modelled revenue"): revenue only, KD m.
-# The plan's mandate starts in 2028 (the deck's roadmap); sens2.mandate() starts it in 2031. Same phase-in, same fee.
+# The business plan deck's revenue (brand/deck/build_plan.py, "Modelled revenue"): revenue only, KD m, by stream.
+#
+# Sila works with documents and technology, so no port or terminal service earns anything here: delivery orders, air cargo
+# release, gate appointments and port-community subscriptions are out (the delivery order stays a document in the file),
+# and so is the eBL fee (the eBL is a function of the file, not a product). Customs' own desk fee is a government
+# contract, which the deck leaves unpriced. What is left, by the plan's steps:
+#   platform fees    company plans, premium broker seats, bank checks, exception fees (m2's Aggressive ramps)
+#   filing fee       the mandate (2028): KD 10 a file, CargoX's take in Egypt, paid by the foreign exporter; the broker
+#                    who files keeps 10%, and nobody does on the files Sila declares itself
+#   declarations     brokerage optional (2029): Sila declares at the bottom of today's broker fees (KD 30 by sea, KD 15 for
+#                    air, land and exports; research 09 §2.3), reaching half of all declarations by 2034
+#   customs system   chosen at the 2030 decision, awarded 2031, live 2034 (research 09 §6.1): Sila runs the national system
+#                    and keeps the national fees at the Gulf norm (KD 6 a declaration, KD 2 a permit, KD 4 a manifest) less
+#                    the state's 15% and the 2% levy. Running a full core costs about KD 7m a year (research 09 §6.3), so
+#                    at these fees it earns its position, not a profit; the operating contract is not priced here.
+# Government technology contracts are not in these figures.
 import copy
 import m2
-from m2 import ramp, RY
+from m2 import ramp, RY, vol_index
 
-AF = [.04, .14, .28, .42, .55, .66, .75, .82, .88]   # AGGR file_share
-AP = [0, 0, .10, .30, .50, .60, .68, .74, .78]       # AGGR file_paying
+AF = [.04, .14, .28, .42, .55, .66, .75, .82, .88]   # Aggressive file_share
+AP = [0, 0, .10, .30, .50, .60, .68, .74, .78]       # Aggressive file_paying
+ZERO = ramp([0] * 9)
+NO_PORTS = dict(edo_share=ZERO, air_share=ZERO, appt_share=ZERO, subs_share=ZERO, ebl_sila=ZERO, kgac_fee={2031: 0.0}, kgac_fee_after=0.0, W=None)
+DECL = [0, 0, .05, .15, .25, .35, .45, .50, .50]     # share of all declarations Sila files, 2027-35, when it declares from 2029
+SYSTEM = {2034: 0.60, 2035: 1.0}                     # the national system live: 60% of 2034, then in full
+
+
+def no_ports(p):
+    q = copy.deepcopy(p)
+    q.update(copy.deepcopy(NO_PORTS))
+    return q
 
 
 def mandate_from(p, start, fee=10.0, comm=0.10):
-    """KGAC makes the pre-arrival pack compulsory from `start`: 70%, 90%, then 95% of files, every one paying `fee`"""
-    q = copy.deepcopy(p)
+    """customs makes Sila the only pre-arrival channel from `start`: 70%, 90%, then 95% of files, every one paying `fee`"""
+    q = no_ports(p)
     k = RY.index(start)
     q["file_share"] = ramp((AF[:k] + [.70, .90] + [.95] * 9)[:9])
     q["file_paying"] = ramp((AP[:k] + [1] * 9)[:9])
@@ -19,10 +43,49 @@ def mandate_from(p, start, fee=10.0, comm=0.10):
     return q
 
 
-CASES = {"The plan": mandate_from(m2.AGGR, 2028), "Mandate in 2031": mandate_from(m2.AGGR, 2031),
-         "Accredited, no mandate": m2.AGGR, "A customs pilot": m2.BASE, "No government decision": m2.CONS}
+def declarations(p, y, share, sea=30.0, other=15.0):
+    s = share.get(y, 0.0)
+    return 1000 * vol_index(p, y) * s * (p["sea_imp"] * sea + (p["air_imp"] * p["air_brokered"] + p["land_imp"] + p["exp_decl"]) * other)
+
+
+def customs_system(p, y, live=SYSTEM, decl=6.0, permit=2.0, manifest=4.0, keep=0.83):
+    f = live.get(y, 0.0)
+    n_decl = p["sea_imp"] + p["air_imp"] * p["air_brokered"] + p["land_imp"] + p["exp_decl"]
+    return 1000 * vol_index(p, y) * f * keep * (n_decl * decl + p["permits"] * permit + p["sea_bl"] * manifest)
+
+
+def streams(p, decl_share=None, system=False):
+    """revenue by stream and year (KD)"""
+    o = m2.run(p)
+    R = o["R"]
+    out = {k: {} for k in ("Platform fees", "Filing fee", "Declarations", "Customs system")}
+    for y in RY:
+        ds = decl_share.get(y, 0.0) if decl_share else 0.0
+        out["Platform fees"][y] = sum(R[k][y] for k in ("S1 Premium broker seats", "S1 Company plans", "S1 Exception fees", "S2 Bank and insurer verification"))
+        gross = R["S2 Importer file fee (net of broker share)"][y] / (1 - p["broker_comm"]) if p["broker_comm"] < 1 else 0.0
+        out["Filing fee"][y] = gross * (1 - p["broker_comm"] * (1 - ds))
+        out["Declarations"][y] = declarations(p, y, decl_share) if decl_share else 0.0
+        out["Customs system"][y] = customs_system(p, y) if system else 0.0
+    return out
+
+
+def shift(vals, years):
+    return ramp(([0] * years + vals)[:9])
+
+
+CASES = {
+    "The plan": (mandate_from(m2.AGGR, 2028), ramp(DECL), True),
+    "Mandate in 2031": (mandate_from(m2.AGGR, 2031), shift(DECL, 3), True),
+    "Accredited, no mandate": (no_ports(m2.AGGR), None, False),
+    "A customs pilot": (no_ports(m2.BASE), None, False),
+    "No government decision": (no_ports(m2.CONS), None, False),
+}
 
 if __name__ == "__main__":
-    for name, p in CASES.items():
-        o = m2.run(p)
-        print(f"{name:24s}", " ".join(f"{o['rev'][y] / 1e6:5.2f}" for y in RY), f"| 2027-35 {sum(o['rev'][y] for y in RY) / 1e6:.1f}")
+    for name, (p, ds, sysm) in CASES.items():
+        s = streams(p, ds, sysm)
+        tot = {y: sum(s[k][y] for k in s) for y in RY}
+        print(f"{name:24s}", " ".join(f"{tot[y] / 1e6:5.2f}" for y in RY), f"| 2027-35 {sum(tot.values()) / 1e6:.1f}")
+        if name == "The plan":
+            for k in s:
+                print(f"  {k:22s}", " ".join(f"{s[k][y] / 1e6:5.2f}" for y in RY), f"| {sum(s[k].values()) / 1e6:.1f}")
