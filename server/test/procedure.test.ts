@@ -204,6 +204,8 @@ describe("the record held to the procedure", () => {
     s.etd = new Date(Date.now() + 5 * 86_400_000).toISOString(); s.eta = new Date(Date.now() + 2 * 86_400_000).toISOString();
     // PAFN's outcome noted before the goods were here
     for (const i of s.checklist) if (i.type === "DO") { i.doc = undefined; i.state = "to_submit"; }
+    // and prepared while a document it is made from was still out (the delivery order isn't one: it is filed against)
+    for (const i of s.checklist) if (i.type === "PL") { i.doc = undefined; i.state = "to_submit"; }
     s.agencies = { pafn: { views: [], outcome: { kind: "released", ref: "PAFN-REL-9", by: "p-dana", at: new Date().toISOString() } } };
     const codes = (xs: { shipment: string; code: string }[]) => [...new Set(xs.filter((x) => x.shipment === s.id).map((x) => x.code))].sort();
     // prepared while documents were still out, too
