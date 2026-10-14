@@ -19,14 +19,14 @@ SEA, SEA_SOFT, LINE = "#2b5c9e", "#e6eef9", "#d9e4f2"
 OK, OK_SOFT, BAD, BAD_SOFT, WARN = "#1b7f6b", "#e3f2ee", "#b83a48", "#fbecee", "#a86a12"
 
 CSS = """
-@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-600-static.ttf) format("truetype");font-weight:600}
 *{box-sizing:border-box;margin:0;padding:0}
 @page{size:1920px 1080px;margin:0}
 body{background:#cfd8e6}
 .slide{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Inter,sans-serif;color:%(NAVY)s;
   background:linear-gradient(180deg,#f3f7fc 0%%,#eaf1fa 100%%);page-break-after:always;break-after:page}
 .hero{position:absolute;inset:0;width:100%%;height:100%%;object-fit:cover}
-.h1{position:absolute;left:120px;top:84px;width:1680px;font-size:50px;font-weight:600;line-height:1.14;letter-spacing:-.015em}
+.h1{position:absolute;left:120px;top:84px;width:1680px;font-size:50px;font-weight:600;line-height:1.14;}
 .txt p{font-size:22px;line-height:1.5;color:%(BODY)s;margin:0 0 18px}
 .txt p:last-child{margin-bottom:0}
 .txt b{font-weight:600;color:%(NAVY)s}
@@ -34,7 +34,7 @@ body{background:#cfd8e6}
 .h3{font-size:22px;font-weight:600;color:%(NAVY)s;line-height:1.3}
 .small{font-size:18px;line-height:1.45;color:%(MUTED)s}
 .label{font-size:20px;font-weight:600;color:%(NAVY)s}
-.num{font-weight:600;letter-spacing:-.025em;color:%(NAVY)s;line-height:1}
+.num{font-weight:600;color:%(NAVY)s;line-height:1}
 .card{background:rgba(255,255,255,.94);border:1px solid %(LINE)s;border-radius:20px;
   box-shadow:0 1px 2px rgba(11,29,59,.04),0 14px 34px -20px rgba(11,29,59,.22)}
 .foot{position:absolute;left:120px;right:120px;bottom:38px;display:flex;justify-content:space-between;gap:40px;
@@ -106,8 +106,8 @@ def slide(body, src="", hero=None):
 
 # ================================================================================================= cover
 slide(f"""
-{at(120, 110, 600, f'<div style="display:flex;align-items:center;gap:16px">{mark(52)}<span style="font-size:34px;font-weight:600;letter-spacing:-.01em">Sila</span></div>')}
-{at(120, 400, 1000, '<div style="font-size:84px;font-weight:600;letter-spacing:-.025em;line-height:1.05">Business plan</div>'
+{at(120, 110, 600, f'<div style="display:flex;align-items:center;gap:16px">{mark(52)}<span style="font-size:34px;font-weight:600;">Sila</span></div>')}
+{at(120, 400, 1000, '<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
     '<p style="margin-top:28px;font-size:32px;line-height:1.42;color:' + INK + '">One verified file for every import,<br>from the supplier to customs.</p>')}
 {at(120, 950, 600, '<p class="small">October 2026 · Confidential</p>')}
 """, hero="hero-emblem-right.jpg")
