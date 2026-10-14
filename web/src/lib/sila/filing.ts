@@ -44,9 +44,11 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   if (!est.each.length) return undefined;
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
-  if (!est.rated) return undefined;
-  if (!est.each.every((x) => x.gcc)) return est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
-  const coo = docOf(st, s, "COO"), claim = originClaim(st, s), owed = claim && claim.state !== "pass" && claim.state !== "warn" ? claim.stake : 0;
+  if (!est.each.every((x) => x.gcc)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
+  // GCC goods whose certificate bears the claim out owe none, whatever the invoice's currency: no rate needed to say so
+  const coo = docOf(st, s, "COO"), claim = originClaim(st, s), met = !claim || claim.state === "pass" || claim.state === "warn";
+  if (!met && !est.rated) return undefined;
+  const owed = met ? 0 : claim!.stake;
   if (!owed) return tx(`None: GCC origin${coo ? `, certificate ${coo.number}` : ""}`, `لا رسوم: منشأ خليجي${coo ? `، الشهادة ${coo.number}` : ""}`);
   return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
     : tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(owed, "ar")} دونها`);

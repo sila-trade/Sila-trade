@@ -305,7 +305,7 @@ async function start() {
    * "Send" on the bank card (or "Send more" for one already sent to), the bank named by e-mail the first time, what
    * to ask it for and what to share, then the importer's signature.
    */
-  const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false }) => {
+  const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false, nameOnly = false }) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
     const exact = (x) => new RegExp(`^${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
     // paid through the banks with no bank named yet: the importer names it first (a credit's dialog to send follows)
@@ -323,6 +323,8 @@ async function start() {
       await nameIt.click(); await p.waitForTimeout(1500);
       named = true;
       if (asking && !share.length && ask.every((x) => x === "Letter of credit")) return true;
+      // a collection's bank: named, it has its link; the documents reach it as they come in
+      if (nameOnly) { if (await p.getByRole("dialog").count()) await p.keyboard.press("Escape"); return true; }
       if (!(await p.getByRole("dialog").count())) { const send = p.locator("#bank").getByRole("button", { name: /^Send$/ }).first(); if (await send.count()) { await send.click(); await p.waitForTimeout(500); } }
     } else {
       const open = p.locator("#bank").getByRole("button", { name: again ? /^Send more$/ : /^Send$/ }).first();

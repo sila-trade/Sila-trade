@@ -23,6 +23,8 @@ let t;
   await col.getByRole("button", { name: /^DAP|^EXW|^FCA/ }).first().click().catch(() => {});
   await col.getByRole("button", { name: /Paid in advance/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+  // by road the importer names the border post the trucks cross at
+  await col.selectOption("#post", "nuwaiseeb");
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Dammam Overland Transport"); await col.fill("#fwd-email", "ops@dammamoverland.example"); await col.selectOption("#fwd-country", "SA");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
@@ -102,8 +104,9 @@ let t;
   await signHere(brk, PW.broker, /Approve declaration/);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const est = (await main(brk)).match(/Sila's duty estimate: (none[^.]*|KWD.[\d,.]+)/)?.[1];
-  ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est})`);
+  // the estimate as the sheet's duty row states it (and the filing step's sentence, where that step is open)
+  const est = (await main(brk)).match(/Sila's duty estimate: (none[^.]*|KWD.[\d,.]+)|Duty, Sila's estimate\s+(None[^\n]*|KWD.[\d,.]+)/)?.slice(1).find(Boolean)?.replace(/^None/, "none");
+  ok(/^none|KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est ?? (await main(brk)).match(/duty[^\n]*/gi)?.slice(0, 4).join(" / ")})`);
   const sheet = await main(brk);
   ok(/SAR 38,400|Value \(SAR\)[\s\S]*38,400/.test(sheet), "the declaration sheet totals the invoice in its own currency, riyals");
   // approved: Sila's last step; the broker files it in MicroClear before the truck reaches the border

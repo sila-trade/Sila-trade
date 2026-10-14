@@ -142,19 +142,19 @@ let t;
   ok(s2.bl?.kind === "paper" && bl?.number === "OLKNB2604417" && s2.originals?.how === "bank" && s2.checklist.find((i) => i.type === "BL")?.state === "checked", `the bill of lading is issued on paper, its originals through the banks (${s2.bl?.kind}, ${bl?.number}, ${s2.originals?.how}, ${s2.checklist.find((i) => i.type === "BL")?.state})`);
   await fw.screenshot({ path: `${t.OUT}/everyone-4-bl.png`, fullPage: true });
 
-  // ================================================================ Part 4: the bank sees the shipping documents the importer shares
-  await t.shareWithBank(col, PW.colleague, fileId, { again: true, share: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
+  // ================================================================ Part 4: the documents the credit calls for reach the issuing bank as they come in,
+  // and with the last of them they are presented to it in the seller's name: nothing for the importer to send
   await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
   const bkText = await main(bk);
-  ok(/Shared with you by|'s letter of credit|'s documentary collection/.test(bkText) && /BW-INV-26-0117/.test(bkText) && /OLKNB2604417/.test(bkText), "the bank sees the documents the importer shared, on its link");
+  ok(/'s letter of credit/.test(bkText) && /presented 4 documents under BB-ILC-26-004417/.test(bkText) && /Presented under the credit/.test(bkText), `the issuing bank has the four documents the credit calls for, presented with the last of them (${bkText.split("\n").slice(0, 4).join(" / ")})`);
   await bk.screenshot({ path: `${t.OUT}/everyone-5-bank.png`, fullPage: true });
 
   // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk
   {
-    await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
-    const listed = [];
-    for (const name of ["Commercial registration", "Import licence", "Signature authentication", "Chamber membership"]) if (await col.locator("main li").filter({ hasText: name }).count()) listed.push(name);
-    ok(listed.length === 0, `the file asks for none of the company's papers ${listed.join(", ")}`);
+    // (the import licence goes to the bank with the credit's request, from the company's papers: it isn't asked on the file)
+    const papers = ["CR", "IL", "SIG", "AUTH", "KCCI", "EXTRACT"];
+    const asked = (await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.filter((i) => papers.includes(i.type)).map((i) => i.type) ?? [];
+    ok(asked.length === 0, `the file asks for none of the company's papers ${asked.join(", ")}`);
   }
   // PAI's officer sees the regulated file at the desk before arrival, checks the documents and plans the check
   await pai.goto(`${B}/agency/`); await pai.waitForTimeout(1800);
@@ -189,22 +189,25 @@ let t;
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.email === "do@oceanlink-kw.example"));
   const agentReq = named.requests.find((r) => r.shipment === fileId && named.orgs[r.to]?.email === "do@oceanlink-kw.example");
   ok(named.shipments.find((x) => x.id === fileId)?.agent === agentReq?.to, "the forwarder's agent at Shuwaikh is the file's shipping agent, with its own request link");
+  // the agent works from its own link, in its own browser
+  const ag = await page("agent"); ag.link = agentReq?.token;
   const fwdDoc = async (name, number, extra) => {
-    await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${agentReq?.token}`); await fw.waitForTimeout(1800);
-    const row = fw.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
-    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
-    await row.first().click(); await fw.waitForTimeout(500);
-    await fw.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await fw.waitForTimeout(1500);
-    await fw.fill("#e-number", number);
+    await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
+    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(ag)).split("\n").slice(0, 30).join(" / ")}`);
+    await row.first().click(); await ag.waitForTimeout(500);
+    await ag.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
+    await ag.fill("#e-number", number);
     if (extra) await extra();
-    return ok(await send(fw, "Fahad Al-Azmi", name), `the agent sends the ${name.toLowerCase()}, signed`);
+    return ok(await send(ag, "Fahad Al-Azmi", name), `the agent sends the ${name.toLowerCase()}, signed`);
   };
-  // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told
+  // the vessel berths: the forwarder updates the arrival date on its link, and everyone on the file is told (the
+  // delivery order follows the arrival)
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByLabel("New arrival date").fill(day(2));
+  await fw.getByLabel("New arrival date").fill(day(0));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
-  const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
-  ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
+  const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(0));
+  ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(0), "the forwarder updates the arrival date: the vessel berths today");
   // FOB: the freight to Kuwait is part of the customs value, so the forwarder sends its freight invoice from its link
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
   { const row = fw.locator("li").filter({ hasText: "Freight invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
@@ -263,7 +266,8 @@ let t;
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/everyone-10-done.png`, fullPage: true });
   const fin = await main(col);
-  ok(/Declared/.test(fin) && /Nothing more is needed from you on Sila/.test(fin), "declared: nothing more is asked of the importer");
+  // (the payment under the credit is the banks' to settle; the agency decides in its own system)
+  ok(/Declared/.test(fin) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(fin), "declared: nothing more is asked of the importer");
 
   module.exports.ctx = { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, sp, fw, brokerOrg, sup, fwd, bank, fileId, tok, day, main };
   await t.finish();
