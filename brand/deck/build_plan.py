@@ -19,6 +19,17 @@ NAVY, INK, BODY, MUTED, FAINT = "#0b1d3b", "#3b5275", "#2c4266", "#5d7090", "#8a
 SEA, SEA_SOFT, LINE = "#2b5c9e", "#e6eef9", "#d9e4f2"
 OK, OK_SOFT, BAD, BAD_SOFT = "#1b7f6b", "#e3f2ee", "#b83a48", "#fbecee"
 PALE = "#9dbde6"
+SLIDE_BG = "#eef3fa"
+
+
+def mix(fg, a, bg=SLIDE_BG):
+    """fg laid over bg at opacity a, as one solid colour: the PDF then needs no transparency"""
+    f, b = ([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (fg, bg))
+    return "#" + "".join(f"{round(x * a + y * (1 - a)):02x}" for x, y in zip(f, b))
+
+
+CARD_LINE = "#d2deee"
+RULE_DARK = mix("#ffffff", .17, NAVY)
 
 CSS = """
 @font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-600-static.ttf) format("truetype");font-weight:600}
@@ -36,8 +47,7 @@ body{background:#cfd8e6}
 .line{font-size:19px;line-height:1.45;color:%(BODY)s}
 .small{font-size:17px;line-height:1.45;color:%(MUTED)s}
 .num{font-weight:600;color:%(NAVY)s;line-height:1}
-.card{background:rgba(255,255,255,.95);border:1px solid %(LINE)s;border-radius:20px;
-  box-shadow:0 1px 2px rgba(11,29,59,.04),0 14px 34px -20px rgba(11,29,59,.22)}
+.card{background:#fff;border:1px solid %(CARD_LINE)s;border-radius:20px}
 .dark{background:%(NAVY)s;border-color:%(NAVY)s}
 .foot{position:absolute;left:120px;right:120px;bottom:38px;display:flex;justify-content:space-between;gap:40px;
   font-size:15px;line-height:1.4;color:%(FAINT)s}
@@ -46,7 +56,7 @@ table.t{border-collapse:collapse;width:100%%}
 table.t th{text-align:left;font-size:18px;font-weight:600;color:%(MUTED)s;padding:0 24px 14px 0;border-bottom:2px solid %(LINE)s}
 table.t td{vertical-align:top;font-size:19px;line-height:1.4;color:%(BODY)s;padding:17px 24px 17px 0;border-bottom:1px solid %(LINE)s}
 table.t td:first-child{font-weight:600;color:%(NAVY)s}
-""" % dict(NAVY=NAVY, BODY=BODY, MUTED=MUTED, FAINT=FAINT, LINE=LINE)
+""" % dict(NAVY=NAVY, BODY=BODY, MUTED=MUTED, FAINT=FAINT, LINE=LINE, CARD_LINE=CARD_LINE)
 
 
 def ic(name, size=28, color=SEA, sw=1.75):
@@ -142,7 +152,7 @@ def path_strip(x, y, w, h=118):
                                               f'<p style="font-size:17px;line-height:1.4;color:{PALE if last else BODY};margin-top:6px">{line}</p></div>'))
         if not last:
             out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
-    out.append(at(x, y + h + 16, w, f'<div style="height:48px;border-radius:14px;background:{SEA_SOFT};border:1px solid {SEA}33;display:flex;align-items:center;gap:12px;padding:0 22px">'
+    out.append(at(x, y + h + 16, w, f'<div style="height:48px;border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:12px;padding:0 22px">'
                                     f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts around customs, the ports and the agencies</span></div>'))
     return "".join(out)
 
@@ -202,7 +212,7 @@ def pool_rows(x0=120, y0=200, lab_w=560, bar_w=880, step=124):
     for i, (name, when, lo, hi, color) in enumerate(POOLS):
         y = y0 + i * step
         v = f"KD {lo:g}–{hi:g}m" if hi != lo else f"KD {lo:g}m"
-        ext = f'<div style="position:absolute;left:{lo * scale:.0f}px;width:{(hi - lo) * scale:.0f}px;top:0;height:40px;background:{color};opacity:.35;border-radius:0 10px 10px 0"></div>' if hi > lo else ""
+        ext = f'<div style="position:absolute;left:{lo * scale:.0f}px;width:{(hi - lo) * scale:.0f}px;top:0;height:40px;background:{mix(color, .35)};border-radius:0 10px 10px 0"></div>' if hi > lo else ""
         out.append(at(x0, y, lab_w, f'<div style="font-size:21px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div><p style="font-size:17px;color:{SEA};margin-top:6px;font-weight:500">Sila: {when}</p>'))
         out.append(at(x0 + lab_w + 40, y + 6, bar_w + 200, f'<div style="position:relative;height:40px"><div style="position:absolute;left:0;width:{lo * scale:.0f}px;top:0;height:40px;background:{color};border-radius:10px {0 if hi > lo else 10}px {0 if hi > lo else 10}px 10px"></div>{ext}'
                                                           f'<div style="position:absolute;left:{hi * scale + 16:.0f}px;top:6px;font-size:22px;font-weight:600;color:{color};white-space:nowrap">{v}</div></div>'))
@@ -214,7 +224,7 @@ slide(f"""
 {at(120, 196, 1000, f'<div style="font-size:18px;color:{MUTED}">Paid today, KD a year, and when Sila reaches it</div>')}
 {pool_rows(y0=250)}
 <div style="position:absolute;left:120px;top:770px;width:1680px;height:2px;background:{LINE}"></div>
-{at(120, 800, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:28px;background:{SEA_SOFT};border-color:{SEA}33">{bubble("trending-up", 60, SEA, "#fff")}'
+{at(120, 800, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:28px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("trending-up", 60, SEA, "#fff")}'
     f'<div><div style="font-size:23px;font-weight:600;color:{NAVY}">New with the mandate: a filing fee on every import</div>'
     f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:6px">At CargoX&#39;s take in Egypt, KD 9.5–10.8 per filing, 490,000 files a year are worth <b style="color:{NAVY};font-weight:600">KD 4.7–5.3m a year</b>, before the steps above.</p></div></div>')}
 """, src="research 09 §2.3: Makhazen Annual Report 2025 note 3 (GCS, 2024–25); broker fees; delivery-order and manifest charges (RCL 2023, Emirates Line); CargoX take: R1 §2.")
@@ -233,7 +243,7 @@ def messy_hub(cx=470, cy=600, r=290):
     for deg, icon_name, name, how in SPOKES:
         a = math.radians(deg)
         x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{BAD}" stroke-opacity=".45" stroke-width="2" stroke-dasharray="7 7"/>')
+        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{mix(BAD, .45)}" stroke-width="2" stroke-dasharray="7 7"/>')
         lab = (f'<div style="font-size:19px;font-weight:600;color:{NAVY}">{name}</div>'
                f'<div style="font-size:16px;color:{BAD};margin-top:3px">{how}</div>')
         bub = f'<div style="box-shadow:0 0 0 8px #f1f6fc;border-radius:50%;background:#fff">{bubble(icon_name, 72)}</div>'
@@ -330,14 +340,14 @@ def hub8(cx=520, cy=600, r=300):
     for i, (icon_name, name) in enumerate(HUB8):
         a = -math.pi / 2 + i * 2 * math.pi / len(HUB8)
         x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{SEA}" stroke-opacity=".35" stroke-width="2"/>')
+        lines.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.0f}" y2="{y:.0f}" stroke="{mix(SEA, .35)}" stroke-width="2"/>')
         lab = f'<div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.25">{name}</div>'
         bub = f'<div style="box-shadow:0 0 0 8px #f1f6fc;border-radius:50%;background:#fff">{bubble(icon_name, 76)}</div>'
         if y < cy - 10:
             nodes.append(at(x - 110, y - 74 - 26, 220, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{lab}{bub}</div>'))
         else:
             nodes.append(at(x - 110, y - 38, 220, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">{bub}{lab}</div>'))
-    centre = at(cx - 120, cy - 120, 240, f'<div style="width:240px;height:240px;border-radius:50%;background:{NAVY};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 14px {SEA_SOFT},0 30px 60px -30px rgba(11,29,59,.6)">'
+    centre = at(cx - 120, cy - 120, 240, f'<div style="width:240px;height:240px;border-radius:50%;background:{NAVY};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 14px {SEA_SOFT}">'
                 f'<div style="color:#fff;font-size:44px;font-weight:600">Sila</div><div style="color:{PALE};font-size:19px;margin-top:8px">one platform</div></div>')
     return svg("".join(lines)) + "".join(nodes) + centre
 
@@ -380,7 +390,7 @@ slide(f"""
 {flow_strip()}
 {at(120, 540, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">' + "".join(
     f'<div class="card" style="padding:32px 32px;height:170px">{item(i, h, t, size=58, hs=24, ls=19)}</div>' for i, h, t in MODE3) + '</div>')}
-{at(120, 770, 1680, f'<div class="card" style="padding:30px 34px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{SEA}33">{bubble("banknote", 56, SEA, "#fff")}'
+{at(120, 770, 1680, f'<div class="card" style="padding:30px 34px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("banknote", 56, SEA, "#fff")}'
     f'<p style="font-size:21px;line-height:1.45;color:{NAVY}">On open account, a documentary collection or a letter of credit: the file asks for that route&#39;s documents and brings in a bank only where one is involved.</p></div>')}
 """, src="The Sila platform as deployed; live end-to-end runs by sea (credit and collection), air and land (docs/build/STATUS.md, web/tests/e2e-live).")
 
@@ -403,7 +413,7 @@ slide(f"""
         ("scale", "Fixed rules, written from the law", "Each rule cites the article it comes from; the same file always gets the same answer."),
         ("scan-search", "AI only reads uploads", "It fills fields the sender reviews and confirms; it never decides anything."),
         ("refresh-cw", "Rules kept current", "Government sources are read every week; a change becomes a new version of the rule.")]) + '</div>')}
-{at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{SEA}33">{ic("circle-check", 30, OK)}'
+{at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
     f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, before the goods leave.</p></div>')}
 """, src="research 21 (AI scope), 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
 
@@ -474,11 +484,11 @@ SX = [520, 900, 1280, 1660]
 
 
 def bar(x1, x2, y, text, color, bg, icon_name):
-    return at(x1, y, x2 - x1, f'<div style="height:64px;border-radius:14px;background:{bg};border:1px solid {color}33;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:20px;font-weight:500;color:{color}">{ic(icon_name, 24, color)}{text}</div>')
+    return at(x1, y, x2 - x1, f'<div style="height:64px;border-radius:14px;background:{bg};border:1px solid {mix(color, .2, bg)};display:flex;align-items:center;gap:12px;padding:0 20px;font-size:20px;font-weight:500;color:{color}">{ic(icon_name, 24, color)}{text}</div>')
 
 
 def pin(x, y, text, color):
-    return at(x - 150, y, 300, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center"><div style="width:18px;height:18px;border-radius:50%;background:{color};box-shadow:0 0 0 6px {color}22"></div><div style="font-size:18px;font-weight:600;color:{color};margin-top:10px;line-height:1.3">{text}</div></div>')
+    return at(x - 150, y, 300, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center"><div style="width:18px;height:18px;border-radius:50%;background:{color};box-shadow:0 0 0 6px {mix(color, .13)}"></div><div style="font-size:18px;font-weight:600;color:{color};margin-top:10px;line-height:1.3">{text}</div></div>')
 
 
 axis = "".join(at(x - 80, 200, 160, f'<div style="text-align:center"><div style="width:2px;height:14px;background:{FAINT};margin:0 auto"></div><div style="margin-top:8px;font-size:19px;font-weight:600;color:{INK}">{s}</div></div>') for x, s in zip(SX, STAGES))
@@ -589,7 +599,7 @@ CONTRACTS = [("Pre-arrival and risk analytics", "Customs"), ("Agency release and
 
 def step_card(i, name, what, needs, earns):
     last = i == len(STEP4) - 1
-    fg, sub, rule, lab = ("#fff", "#dbe7f6", "rgba(255,255,255,.18)", PALE) if last else (NAVY, BODY, LINE, MUTED)
+    fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
     return (f'<div class="card{" dark" if last else ""}" style="padding:32px 30px;height:500px;display:flex;flex-direction:column">'
             f'<div style="font-size:30px;font-weight:600;line-height:1.2;color:{fg}">{name}</div>'
             f'<p style="font-size:20px;line-height:1.45;color:{sub};margin-top:14px">{what}</p>'
@@ -603,7 +613,7 @@ slide(f"""
 {"".join(step_card(i, *s) for i, s in enumerate(STEP4))}
 </div>
 {"".join(at(120 + (i + 1) * 431 - 38, 196 + 250 - 14, 32, ic("arrow-right", 30, SEA, 2.2)) for i in range(3))}
-{at(120, 730, 1680, f'<div class="card" style="padding:28px 34px;background:{SEA_SOFT};border-color:{SEA}33"><div class="row" style="align-items:center;gap:14px">{ic("landmark", 28, SEA)}<div style="font-size:23px;font-weight:600">In parallel, from launch: government technology contracts</div></div>'
+{at(120, 730, 1680, f'<div class="card" style="padding:28px 34px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}"><div class="row" style="align-items:center;gap:14px">{ic("landmark", 28, SEA)}<div style="font-size:23px;font-weight:600">In parallel, from launch: government technology contracts</div></div>'
     '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:24px;margin-top:20px">'
     + "".join(f'<div style="border-left:3px solid {SEA};padding-left:16px"><div style="font-size:19px;font-weight:600;line-height:1.3;color:{NAVY}">{a}</div><div style="font-size:17px;color:{MUTED};margin-top:6px">{b}</div></div>' for a, b in CONTRACTS)
     + '</div></div>')}
@@ -612,7 +622,7 @@ slide(f"""
 # ================================================================================================= 17 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
     return at(x - 200, 196, 400, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center">'
-              f'<div style="height:26px;display:flex;align-items:center"><div style="width:{26 if big else 18}px;height:{26 if big else 18}px;border-radius:50%;background:{color};box-shadow:0 0 0 7px {color}22"></div></div>'
+              f'<div style="height:26px;display:flex;align-items:center"><div style="width:{26 if big else 18}px;height:{26 if big else 18}px;border-radius:50%;background:{color};box-shadow:0 0 0 7px {mix(color, .13)}"></div></div>'
               f'<div class="num" style="font-size:38px;margin-top:16px;color:{color}">{year}</div>'
               f'<p style="font-size:18px;line-height:1.4;margin-top:10px;color:{INK}">{text}</p></div>')
 
@@ -687,7 +697,7 @@ def price_steps(x0=120, base=960, w=540, gap=30, h=420, rise=115):
     out = []
     for i, (name, when, lines, ref, refs) in enumerate(PRICE3):
         last = i == 2
-        fg, sub, rule, lab = ("#fff", "#dbe7f6", "rgba(255,255,255,.18)", PALE) if last else (NAVY, BODY, LINE, MUTED)
+        fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
         # the same card, a step higher each time: a staircase
         out.append(at(x0 + i * (w + gap), base - h - i * rise, w,
                       f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:32px 34px;display:flex;flex-direction:column">'
@@ -723,7 +733,7 @@ slide(f"""
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What made Egypt work</div>'
     f'<p style="font-size:22px;line-height:1.5;color:#dbe7f6;margin-top:22px">The law. Customs Law 207 requires the foreign exporter to send its documents through an approved channel before the goods leave, against a reference the national single window issues.</p>'
     f'<p style="font-size:22px;line-height:1.5;color:#dbe7f6;margin-top:18px">The state sets the fee; CargoX keeps about a fifth of it.</p>'
-    f'<p style="font-size:22px;line-height:1.5;color:#fff;font-weight:500;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
+    f'<p style="font-size:22px;line-height:1.5;color:#fff;font-weight:500;margin-top:auto;padding-top:22px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
 """, src="CargoX ACI and governments pages, price list; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
 
 # ================================================================================================= 21 revenue streams
@@ -743,7 +753,7 @@ slide(f"""
     f'<div style="font-size:30px;font-weight:600;color:#fff;margin-top:6px">Government technology contracts</div></div>{ic("landmark", 44, PALE, 1.5)}</div>'
     '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:26px;margin-top:28px">'
     + "".join(f'<div style="border-left:3px solid {PALE};padding-left:16px"><div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff">{a}</div><div style="font-size:17px;color:{PALE};margin-top:6px">{b}</div></div>' for a, b in CONTRACTS)
-    + f'</div><p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)">Won through Sila&#39;s network, with the platform already in use at customs and the agencies. Each is awarded by tender and adds to the four streams above.</p></div>')}
+    + f'</div><p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:30px;padding-top:22px;border-top:1px solid {RULE_DARK}">Won through Sila&#39;s network, with the platform already in use at customs and the agencies. Each is awarded by tender and adds to the four streams above.</p></div>')}
 {at(120, 900, 1680, f'<p style="font-size:18px;color:{MUTED}">The figures under each stream are what that money is worth today, not Sila&#39;s revenue. The modelled revenue follows.</p>')}
 """, src="research 09 §2.3 (pools today), R1 §2 (CargoX's take); Makhazen Annual Report 2025 note 3; KPA tender programme FY2026-27 (note 14, [I23]); KGAC agenda (Times Kuwait, 28 Jun 2026).")
 
