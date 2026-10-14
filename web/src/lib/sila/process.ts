@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
-import { fromFiling, isActionable, isDeclared, isOpen } from "./engine";
+import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
@@ -139,7 +139,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   let at = "";
   const steps = docs.map((x, i) => { at = x.when ? kwDay(x.when) : at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
   steps.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : docsDone || preparable(s) || d.state !== "not_ready" ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );
   return steps;
 }
@@ -190,7 +190,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     detailBy: {
       land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
     },
-    detail: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير."),
+    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. By sea and air MicroClear takes it only after arrival, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. وفي الشحن البحري والجوي لا يقبله مايكروكلير إلا بعد الوصول، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
   },
 };
 

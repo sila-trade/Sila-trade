@@ -19,7 +19,7 @@ import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { COUNTRY, DOC, packagesIn } from "@/lib/sila/catalog";
-import { docOf } from "@/lib/sila/engine";
+import { docOf, isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
@@ -103,6 +103,8 @@ function Inner() {
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
   // what holds the approval that the broker can't put right from here: the arrival date, which the transport document brings
   const noArrival = d.state === "draft" ? approveBlockers(st, s, me.actor).find((x) => x.code === "no_arrival") : undefined;
+  // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
+  const noOrder = d.state === "draft" && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 
   // where the declaration stands, in one line: who acts next
   const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
@@ -132,6 +134,7 @@ function Inner() {
         ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {noArrival && <p className="rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{L(noArrival.reason)}</p>}
+          {!noArrival && noOrder && <p className="text-muted">{tx("MicroClear files it against the delivery order, which the shipping agent issues when the goods arrive: approve it once the order is in.", "يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره الوكيل الملاحي عند وصول البضاعة: اعتمده بعد وروده.")}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
             <button disabled={!!noArrival} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>

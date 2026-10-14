@@ -308,7 +308,11 @@ Found and fixed on the way (deployed and checked on hosted):
   file there, at its seat, on the same screen as the link (the shipping line likewise); its home lists its files by
   arrival and only its own deadlines, and shows the bills and eBLs only when it has any. Under an eBL the importer
   surrenders title to the agent only once the agent has registered (Sila refuses the surrender before, and the
-  importer's step says it waits for the registration).
+  importer's step says it waits for the registration). The declaration no longer waits for the delivery order to be
+  prepared: the broker prepares it as soon as everything it is made from is in and checked, before the goods arrive. By
+  sea and air MicroClear takes it only after arrival, against the delivery order the shipping agent files then (research
+  24 §2; pre-arrival filing exists only by land, Customs Instruction 24/2026): the licensed broker approves it, and it
+  is filed, once the order is in, and the broker's step and the sheet say so.
 
 ## Rejected or deferred
 

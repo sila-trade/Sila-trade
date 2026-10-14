@@ -104,6 +104,9 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
     // what the importer's bank asked the importer for is between them: the broker doesn't see it
     if (it.askedBy) continue;
+    // the delivery order is what the declaration is filed against, after arrival: it is prepared without it (the
+    // approval waits for it, beforeGoods)
+    if (it.type === "DO" && it.state !== "needs_correction") continue;
     if (it.bankReturn && it.state === "needs_correction") continue;
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
@@ -237,7 +240,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (d.state === "draft" || d.state === "approved")
-      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !it.question && it.state === "to_submit")
+      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !it.question && it.type !== "DO" && it.state === "to_submit")
         past(["prepare"], blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
     if (d.state === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
     if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));

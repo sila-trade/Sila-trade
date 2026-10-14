@@ -314,6 +314,18 @@ export function stage(s: Shipment): Stage {
   return "collecting";
 }
 
+/**
+ * Everything the declaration is made from is in: the broker prepares it. By sea and air MicroClear takes it only after
+ * arrival, against the delivery order the shipping agent issues then (Common Customs Law Art. 30, 38–39): the
+ * declaration is prepared without it, before the goods arrive, and approved and filed once it is in.
+ */
+export function preparable(s: Shipment): boolean {
+  const k = stage(s);
+  if (k === "ready") return true;
+  if (k !== "collecting" || s.openElsewhere || s.checklist.some((i) => i.held && i.type !== "DO")) return false;
+  return s.checklist.every((i) => i.type === "DO" || i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || !!i.askedBy);
+}
+
 // ------------------------------------------------------------------ checks (07 §5.3)
 
 const TRANSPORT = TRANSPORT_ITEMS;

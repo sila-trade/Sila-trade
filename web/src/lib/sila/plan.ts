@@ -3,7 +3,7 @@ import { actName, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit,
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, DOC, hasAgent, POSTS, readField } from "./catalog";
 import { sheetFor } from "./guide";
-import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday as askedToday, stage, waitsFor } from "./engine";
+import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, preparable, remindedToday as askedToday, stage, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -259,8 +259,18 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       ? { tone: "do", title: tx(`Settle with ${bank}`, `سوِّ مع ${bank}`), body: tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank}: ${how}. The delivery order follows.`, `تصلك المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank}: ${how}. ويتبعها إذن التسليم.`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") } }
       : { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`), body: tx(`${name(s.importer)} settles with ${bank} for the original documents; the delivery order follows.`, `تسوّي ${name(s.importer)} مع ${bank} للمستندات الأصلية، ويتبعها إذن التسليم.`), primary: message(s.importer) };
   }
-  // the agent issues the delivery order in Sila: as a member, or from its request link
-  const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && isActionable(dlv, s, now);
+  // the broker prepares the declaration as soon as everything it is made from is in, before the goods arrive: by sea and
+  // air it is approved and filed against the delivery order, after arrival, but not prepared against it
+  const toPrepare = isBroker && d.state === "not_ready" && !fix && preparable(s);
+  const prepareNow = (): Plan => ({ tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"),
+    body: dlv && isOpen(dlv) && s.mode !== "land"
+      ? tx(`Everything it is made from is in and checked. It is approved and filed in MicroClear against the delivery order, which ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `اكتمل كل ما يُعدّ منه وفُحص. ويُعتمد ويُقدَّم في مايكروكلير مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`)
+      : tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."),
+    primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّ البيان") }, secondary: message(s.importer) });
+  if (toPrepare) return prepareNow();
+  // the agent issues the delivery order in Sila: as a member, or from its request link (the declaration may already be
+  // prepared: it is approved and filed against the order)
+  const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && (d.state === "not_ready" || d.state === "draft") && isActionable(dlv, s, now);
   if (agentDo && !fix && !mineNow.length) {
     const holder = bl?.ebl?.state === "active" ? bl.ebl.holder : undefined;
     // an eBL passes only between companies on Sila: the agent registers from its link before it can take it
@@ -290,20 +300,25 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (holder) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to surrender the eBL`, `بانتظار تسليم ${name(holder)} للبوليصة الإلكترونية`), body: tx(`${agentName} issues the delivery order once it is surrendered.`, `تصدر ${agentName} إذن التسليم بعد تسليمها.`), primary: message(holder) };
     // a sea waybill, like a telex release, needs no original
     const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
+    const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared: it is approved and filed in MicroClear against it.", " البيان مُعدّ: ويُعتمد ويُقدَّم في مايكروكلير مقابله.") : "";
     return { tone: "wait", title: tx(`Waiting on ${agentName} for the delivery order`, `بانتظار ${agentName} لإذن التسليم`),
-      body: paper ? tx(`They issue it into this file once their charges are settled and an endorsed original bill of lading is handed in.`, `تصدره في هذا الملف بعد تسوية رسومها وتسليم أصل بوليصة الشحن مظهّراً.`)
-        : tx("They issue it into this file once their charges are settled.", "تصدره في هذا الملف بعد تسوية رسومها."),
-      primary: message(s.agent) };
+      body: `${paper ? tx(`They issue it into this file once their charges are settled and an endorsed original bill of lading is handed in.`, `تصدره في هذا الملف بعد تسوية رسومها وتسليم أصل بوليصة الشحن مظهّراً.`)
+        : tx("They issue it into this file once their charges are settled.", "تصدره في هذا الملف بعد تسوية رسومها.")}${prepared}`,
+      primary: isBroker && d.state === "draft" ? { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتح ورقة البيان") } : message(s.agent), secondary: isBroker && d.state === "draft" ? message(s.agent) : undefined };
   }
   if (isBroker) {
     const sheet = `/broker/declaration/?id=${s.id}`;
     if (d.state === "draft") {
       const licensed = teamOf(st, me.person).find(isLicensed);
+      // prepared before the goods are in: by sea and air it is approved and filed against the delivery order
+      if (dlv && isOpen(dlv) && s.mode !== "land") return { tone: "wait", title: tx("Prepared: approved once the delivery order is in", "مُعدّ: يُعتمد بعد ورود إذن التسليم"),
+        body: tx(`MicroClear takes the declaration only after arrival, against the delivery order ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `لا يقبل مايكروكلير البيان إلا بعد الوصول، مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`),
+        primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
       return me.licensed
         ? { tone: "do", title: tx("Approve the declaration", "اعتمد البيان"), body: tx(`Prepared by ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. Check the values against the documents and sign.`, `أعدّه ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجع القيم مقابل المستندات ثم وقّع.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجع واعتمد") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     }
-    if (k === "ready") return { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: sheet, label: tx("Prepare the declaration", "أعدّ البيان") }, secondary: message(s.importer) };
+    if (d.state === "not_ready" && preparable(s)) return prepareNow();
   }
 
   // ---- a question in words from customs or an agency: answered in the file's conversation with the officer
