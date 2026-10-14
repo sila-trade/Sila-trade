@@ -113,12 +113,20 @@ def slide(body, src="", hero=None):
 
 
 # ================================================================================================= 1 cover
-slide(f"""
+COVER = os.environ.get("COVER", "film")
+COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Trade and customs on one platform</p>'
+              f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">The companies, brokers, banks, customs and agencies around every shipment, connected.</p>')
+if COVER == "film":
+    # the website's film: its glass letters stand on the sea below, so the words sit in the sky above them
+    slide(f"""
+{at(120, 64, 1100, COVER_TEXT)}
+""", hero="cover-film.jpg")
+else:
+    slide(f"""
 {at(120, 110, 600, f'<div style="display:flex;align-items:center;gap:16px">{mark(52)}<span style="font-size:34px;font-weight:600;">Sila</span></div>')}
-{at(120, 380, 1000, '<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
-    f'<p style="margin-top:34px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Trade and customs on one platform</p>'
-    f'<p style="margin-top:16px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">The companies, brokers, banks, customs and agencies around every shipment, connected.</p>')}
-""", hero="hero-emblem-brand-right.jpg")
+{at(120, 380, 1000, COVER_TEXT)}
+""", hero="hero-emblem-right.jpg")
 
 # ================================================================================================= 2 executive summary
 EXEC = [
@@ -153,7 +161,7 @@ def path_strip(x, y, w, h=118):
         if not last:
             out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
     out.append(at(x, y + h + 16, w, f'<div style="height:48px;border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:12px;padding:0 22px">'
-                                    f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, from customs to every ministry</span></div>'))
+                                    f'{ic("landmark", 22, SEA)}<span style="font-size:18px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, from customs to any government system</span></div>'))
     return "".join(out)
 
 
@@ -622,15 +630,15 @@ slide(f"""
 """, src="research 05 §3 (stages), research 18 §4 (what customs gets, by level); note 13 §6.1 (pre-arrival duties come from KGAC instructions, like 24/2026); note 14 §1.3 (declarations by licensed brokers only; KGAC FAQ).")
 
 # ================================================================================================= 17 government technology contracts
-RINGS = [("Customs and the agencies", "Screening, release and inspection"),
-         ("Ports and the single window", "Port community, GCC and Saudi links"),
-         ("The 38 bodies that regulate imports", "Commerce, health, industry, environment, telecoms")]
-KINDS = [("file-check", "Licences and permits", "Applications checked by rules written from the law"),
-         ("scan-search", "Inspections and case work", "Officer desks, plans and decisions on record"),
-         ("user-check", "Registries and verification", "Companies and people verified at the source"),
-         ("file-pen-line", "E-signature and archiving", "Signed acts and records that can be proven"),
-         ("network", "Data exchange between bodies", "Connections and shared data models"),
-         ("monitor", "E-services and single windows", "Every party on one platform, Arabic first")]
+RINGS = [("Customs and trade", "Customs, the agencies, ports, the single window"),
+         ("Every ministry and authority", "Health, interior, justice, municipality, labour, finance"),
+         ("Other governments", "The GCC next door, then further")]
+KINDS = [("file-check", "Licences, permits and approvals", "Every application checked by rules written from the law"),
+         ("scan-search", "Inspections, cases and enforcement", "Officer desks, plans and decisions on record"),
+         ("user-check", "Registries and identity", "Companies, people and assets verified at the source"),
+         ("file-pen-line", "Signatures, records and archives", "Signed acts and records that can be proven"),
+         ("scale", "Tenders and procurement", "Verified bidders, signed bids, every step on record"),
+         ("network", "Data exchange and e-services", "Bodies connected, every party on one platform, Arabic first")]
 OPENS = [("door-open", "Sila goes in free", "Officers use it before any agreement or tender."),
          ("workflow", "The work runs on Sila", "The body's files, rules and officers live in it."),
          ("landmark", "Its next system is Sila's", "The tender is written around what it already uses."),
@@ -654,15 +662,15 @@ def roots(cx=545, cy=650, rx=(125, 235, 345, 425), ry=(80, 160, 240, 300)):
         y = cy - (ry[k] + ry[k + 1]) / 2
         out.append(at(cx - 210, round(y - 27), 420, f'<div style="text-align:center"><div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.3">{name}</div>'
                                                     f'<div style="font-size:16px;color:{SEA};font-weight:500;margin-top:2px">{what}</div></div>'))
-    out.append(at(cx - 380, 196, 760, f'<div style="text-align:center"><div style="font-size:22px;font-weight:600;color:{NAVY}">Then all of government</div>'
-                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">Every ministry&#39;s next system, and the ring after it</div></div>'))
+    out.append(at(cx - 380, 196, 760, f'<div style="text-align:center"><div style="font-size:22px;font-weight:600;color:{NAVY}">Then any government, any system</div>'
+                                      f'<div style="font-size:17px;color:{SEA};font-weight:500;margin-top:4px">Each ring opens the next; there is no last one</div></div>'))
     return "".join(out)
 
 
 slide(f"""
-{title("Government contracts: from customs to every government system")}
+{title("Government contracts: from customs to any government system")}
 {roots()}
-{at(1060, 196, 740, f'<div class="card" style="padding:28px 32px;height:452px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">Any government system, built from what already runs</div>'
+{at(1060, 196, 740, f'<div class="card" style="padding:28px 32px;height:452px;display:flex;flex-direction:column"><div class="h3" style="font-size:23px">What any government buys, built from what already runs</div>'
     '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:14px">'
     + "".join(f'<div class="row" style="align-items:center;gap:14px;padding-top:10px;border-top:1px solid {LINE}">{ic(i, 24, SEA)}'
               f'<div><div style="font-size:19px;font-weight:600;color:{NAVY}">{h}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{t}</div></div></div>' for i, h, t in KINDS)
@@ -672,7 +680,7 @@ slide(f"""
     + "".join(f'<div><div class="row" style="align-items:center;gap:10px">{ic(i, 20, PALE)}<span style="font-size:18px;font-weight:600;color:#fff">{h}</span></div>'
               f'<p style="font-size:15.5px;line-height:1.4;color:{PALE};margin-top:5px">{t}</p></div>' for i, h, t in OPENS)
     + f'</div><p style="font-size:16px;color:#fff;font-weight:500;margin-top:14px;padding-top:12px;border-top:1px solid {RULE_DARK}">Each award pays to build, then to run, for years.</p></div>')}
-""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (38 bodies that regulate imports; Cabinet Resolution 73/2015, the single window); KPA tender programme FY2026-27 (note 13 §8).")
+""", src="The Sila platform as deployed (docs/build/STATUS.md; research 22); research 25 (the bodies that regulate imports; Cabinet Resolution 73/2015, the single window); KPA tender programme FY2026-27 (note 13 §8).")
 
 # ================================================================================================= 17 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
@@ -796,7 +804,7 @@ STREAMS = [("Platform fees", "Importers, shipping agents and banks, where Sila r
            ("Filing fees", "Foreign exporters, on every import filed through Sila", "New money, paid from abroad, as in Egypt"),
            ("Declaration fees", "Declarations Sila files itself, in place of brokers", "Brokers' fees today: KD 13–44m a year"),
            ("The customs system", "National customs fees and the system's operating contract", "National fees at the Gulf norm: about KD 5.3m a year, shared with the state"),
-           ("Government contracts", "Every government body, from customs to every ministry", "Paid to build, then to run")]
+           ("Government contracts", "Any government system, from customs outward, in Kuwait and beyond", "Paid to build, then to run")]
 SCOL = {"Platform fees": (SEA_SOFT, NAVY), "Government contracts": ("#d0def2", NAVY), "Filing fees": ("#5b86c4", "#fff"),
         "Declaration fees": (SEA, "#fff"), "The customs system": (NAVY, "#fff")}
 STACK = [("Value", "From launch", ["Platform fees", "Government contracts"]),
