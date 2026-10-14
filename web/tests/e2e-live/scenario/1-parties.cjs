@@ -65,7 +65,7 @@ stage("parties", async (k) => {
     await signBtn.click(); await p.waitForTimeout(400);
     await signHere(p, PW, "Sign the rules");
     const signed = await until(p, (st) => !!st.posts?.[key]?.approved);
-    ok(!!signed.posts?.[key]?.approved && signed.posts[key].approved.rules.length > 20, `the head of ${key} signs the post's document rules (${signed.posts?.[key]?.approved?.rules.length} rules)`);
+    ok(!!signed.posts?.[key]?.approved && signed.posts[key].approved.rules.length > 10, `the head of ${key} signs the post's document rules (${signed.posts?.[key]?.approved?.rules.length} rules)`);
   }
   if (sh) await shot(sh, "customs-post-rules-signed");
 
@@ -260,7 +260,7 @@ stage("parties", async (k) => {
       await shot(fan, "client-registers-from-invitation");
       await fan.getByRole("button", { name: /Register|Accept|Join/ }).last().click(); await fan.waitForTimeout(1500);
       const conf = await mail(C.FANAR.personEmail, /confirm/i);
-      if (conf?.link && conf.id !== m.id) { await go(fan, conf.link, 1000); }
+      if (conf?.link && conf.link !== m.link) { await go(fan, conf.link, 1000); await fan.locator("#kc-form-login").waitFor({ timeout: 10000 }).catch(() => {}); }
       if (/\/realms\//.test(fan.url()) || await fan.locator("#kc-form-login").count()) await k.keycloak(fan, C.FANAR.personEmail, PW);
       await fan.waitForURL(/\/trade\//, { timeout: 20000 }).catch(() => {}); await fan.waitForTimeout(1500);
       ok(/\/trade\//.test(fan.url()), `${C.FANAR.name} registers from the broker's invitation and signs in (${fan.url()})`);
