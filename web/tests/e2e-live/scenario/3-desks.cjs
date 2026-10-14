@@ -86,7 +86,7 @@ stage("desks", async (k) => {
     // the form states no container until someone does: the forwarder adds its own
     if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
     const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-    for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"], ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v); await k.blPort(fw, f.pol);
+    for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ...(ids.includes("bl-p1") ? [["#bl-p0", "120"], ["#bl-w0", "4440"], ["#bl-m0", "30"], ["#bl-p1", "240"], ["#bl-w1", "3216"], ["#bl-m1", "28.2"]] : [["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"]]), ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v); await k.blPort(fw, f.pol);
     const go2 = fw.getByRole("button", { name: /Send to Foshan Jiaxin/ });
     if (!(await go2.count()) || await go2.isDisabled()) return ok(false, `the forwarder can't send the draft: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
     await go2.click(); await fw.waitForTimeout(1200); return true;
@@ -188,6 +188,10 @@ stage("desks", async (k) => {
   await go(fw, `/request/?t=${o.fwdTok}`);
   await fw.getByLabel("New arrival date").fill(day(0));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
+  // FOB: the ocean freight is part of the customs value; the forwarder sends its freight invoice once the goods are loaded
+  await k.freightOnLink(fw, o.fwdTok, f.forwarder.contact, { number: "PDL-FI-26-0731", issuer: f.forwarder.name, currency: "USD", total: 1650 });
+  const fr = await until(col, (st) => !!F.item(st, id, "FREIGHT")?.doc);
+  ok(!!F.item(fr, id, "FREIGHT")?.doc, "FOB: the forwarder sends its freight invoice from its link, signed; the freight is part of the customs value");
   // the agent at Shuwaikh the forwarder named: the delivery order, from its own link
   const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === ctx.orgs.shamiya));
   const agReq = named.requests.find((r) => r.shipment === id && r.to === ctx.orgs.shamiya);

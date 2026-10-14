@@ -65,29 +65,46 @@ stage("breakers", async (k) => {
     for (const [sel, v] of [["#e-packages", "70"], ["#e-grossKg", "2070"]]) if (await p.locator(sel).count()) await p.fill(sel, v);
     if (await p.locator("#e-consignee").count()) await p.locator("#e-consignee").selectOption({ label: C.FANAR.name }).catch(() => {});
   }, f.forwarder.contact);
+  // FCA: the air freight to Kuwait is part of the customs value; the forwarder sends its freight invoice from its link
+  await k.freightOnLink(fw, o.fwdTok, f.forwarder.contact, { number: "HAF-FI-26-118204", issuer: f.forwarder.name, currency: "EUR", total: 2380 });
+  const frt = await until(fan, (st) => !!F.item(st, id, "FREIGHT")?.doc);
+  ok(!!F.item(frt, id, "FREIGHT")?.doc, "FCA: the forwarder sends its freight invoice, signed; the freight is part of the customs value");
   const sent = await until(fan, (st) => ["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(st, id, t)?.doc));
   ok(["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(sent, id, t)?.doc), `the supplier's documents and the air waybill are in (${["INV", "PL", "COO", "KTIR", "AWB"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
   await F.release(fan, id, [/^Customs/, /^PAI$/]);
 
-  // ---------------------------------------------------------------- customs at the airport asks the exporter for its export declaration
+  // ---------------------------------------------------------------- customs at the airport asks, in words, for the export declaration
+  // (a question is a conversation with the importer and its broker: the supplier adds the document from its link)
   await go(air, `/customs/pack/?id=${id}#questions`, 2200);
   await shot(air, "breakers-customs-pack");
   const q = air.locator("main textarea").first();
   if (await q.count()) {
     await q.fill("Please provide the German export declaration (ABD) for this consignment.");
-    const about = air.getByLabel("About");
-    if (await about.count()) await about.selectOption({ label: "Export declaration" }).catch(() => {});
     await air.getByRole("button", { name: "Send", exact: true }).last().click(); await air.waitForTimeout(1200);
   } else ok(false, `the airport officer can't ask: ${await seen(air)}`);
-  const exItem = await until(fan, (st) => !!F.item(st, id, "EXPORTDECL"));
-  ok(F.item(exItem, id, "EXPORTDECL")?.owner === o.sup?.id, "the question becomes an item for the exporter: its export declaration");
+  const exAsked = await until(fan, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en)));
+  ok((F.fileOf(exAsked, id)?.customs?.questions ?? []).some((x) => /export declaration/i.test(x.text.en)), "the airport officer asks for the export declaration on the file, in words, to the importer and its broker");
+  // the supplier adds its export declaration from the document library on its link
   const abd = { ...f, supplier: f.supplier };
-  await F.onLink(sp, o.supTok, "Export declaration", await k.pdf("breakers-abd.pdf", { ...C.invoice(abd, { number: "26DE355004417A1B2", date: D.inv, payment: "—" }), title: "Export accompanying document (Ausfuhrbegleitdokument)", issuer: { name: "Zollamt Köln-Niehl, German customs", lines: ["ATLAS export, MRN 26DE355004417A1B2"], color: "#3a3a3a", mark: "DE" } }),
-    F.invoiceFields(f, "26DE355004417A1B2", D.inv, "EUR"), f.supplier.contact);
+  await go(sp, `/request/?t=${o.supTok}`, 1500);
+  const addDoc = sp.getByRole("button", { name: "Add a document" });
+  if (await addDoc.count()) {
+    await addDoc.first().click(); await sp.waitForTimeout(600);
+    const dlg = sp.getByRole("dialog");
+    await dlg.getByRole("button", { name: /Export declaration/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
+    const file = await k.pdf("breakers-abd.pdf", { ...C.invoice(abd, { number: "26DE355004417A1B2", date: D.inv, payment: "—" }), title: "Export accompanying document (Ausfuhrbegleitdokument)" });
+    const input = dlg.locator("input[type=file]");
+    if (await input.count()) { await input.first().setInputFiles(file); await sp.locator("#e-number").waitFor({ timeout: 20000 }).catch(() => {}); }
+    if (await sp.locator("#e-number").count()) await F.invoiceFields(f, "26DE355004417A1B2", D.inv, "EUR")(sp);
+    const signAdd = dlg.getByRole("button", { name: /Sign and add/ });
+    if (await signAdd.count() && await signAdd.isEnabled()) { await signAdd.click(); await sp.waitForTimeout(400); await F.sign(sp, f.supplier.contact); }
+    else ok(false, `the export declaration can't be added: ${(await dlg.innerText().catch(() => "")).split("\n").slice(-8).join(" / ")}`);
+  } else ok(false, `no way to add a document from the supplier's link: ${await seen(sp, 30)}`);
+  await until(fan, (st) => Object.values(st.docs).some((d) => d.shipment === id && d.type === "EXPORTDECL"));
   await F.release(fan, id, [/^Customs/]);
-  const answered = await until(air, (st) => !!F.item(st, id, "EXPORTDECL")?.doc);
+  const answered = await until(air, (st) => Object.values(st.docs).some((d) => d.shipment === id && d.type === "EXPORTDECL"));
   const s2 = F.fileOf(answered, id);
-  ok(!!F.item(answered, id, "EXPORTDECL")?.doc, "the export declaration comes in; released to customs, the question is answered");
+  ok(Object.values(answered.docs).some((d) => d.shipment === id && d.type === "EXPORTDECL" && d.number === "26DE355004417A1B2"), "the supplier adds its export declaration from its link, signed; released, customs has it");
   ok(s2?.checks?.some((c) => /export/i.test(c.label?.en ?? c.key)), `Sila compares the invoice with the export declaration (${s2?.checks?.filter((c) => /export/i.test(c.label?.en ?? c.key)).map((c) => `${c.state}: ${c.detail?.en}`).join("; ")})`);
 
   // ---------------------------------------------------------------- PAI, the bank, the approvals, the declaration

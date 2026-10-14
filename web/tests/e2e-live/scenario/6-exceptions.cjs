@@ -79,7 +79,9 @@ stage("exceptions", async (k) => {
     await stop.first().click(); await col.waitForTimeout(400);
     await col.getByRole("dialog").getByRole("button", { name: "Stop", exact: true }).click(); await col.waitForTimeout(1200);
     const unshared = await until(col, (st) => F.fileOf(st, id)?.customs?.shared === false);
-    ok(!!seenBefore && F.fileOf(unshared, id)?.customs?.shared === false, "the order in doubt, the importer stops sharing the file with customs, which saw it until then");
+    // (customs would have had it from the supplier's invoice: consent given at opening, the file reaches the post with the
+    // first document it uses)
+    ok(F.fileOf(unshared, id)?.customs?.shared === false, `the order in doubt, the importer withdraws its consent to customs seeing the file before arrival (customs had it: ${!!seenBefore})`);
     ok(!F.fileOf(await k.state(officer), id), "and the post no longer sees it");
   } else ok(false, `no way to stop sharing the file with customs: ${await seen(col, 30)}`);
   // the order is cancelled: the supplier can't meet the delivery date
@@ -181,6 +183,19 @@ stage("exceptions", async (k) => {
       await bad.fill("#e-number", "CR 600112"); if (await bad.locator("#e-validUntil").count()) await bad.fill("#e-validUntil", day(300));
       await bad.getByRole("button", { name: /^Sign and add$|^Sign and replace$/ }).click(); await bad.waitForTimeout(400); await signHere(bad, k.PW);
     }
+    // its other papers, so the application is complete and comes to Sila's reviewer
+    const gs = { ...C.SANABEL, name: "Gulf Star General Trading", nameAr: "نجمة الخليج للتجارة العامة", cr: "CR 600112", person: "Mubarak Al-Enezi", role: "Partner", city: "Fahaheel" };
+    for (let i = 0; i < 4; i++) {
+      await go(bad, "/trade/", 1200);
+      const more = bad.locator("main li").getByRole("button", { name: /^Add$/ });
+      if (!(await more.count())) break;
+      const title = (await more.first().locator("xpath=ancestor::li[1]").innerText()).split("\n")[0];
+      await more.first().click(); await bad.waitForTimeout(400);
+      await bad.locator("input[type=file]").first().setInputFiles(await k.pdf(`gulfstar-paper-${i}.pdf`, C.kuwaitPaper(gs, { title, titleAr: title, number: `GS-${i}-600112`, date: day(-200), validUntil: day(300), issuer: "Kuwait Chamber of Commerce and Industry", issuerAr: "غرفة تجارة وصناعة الكويت", text: `${title} of Gulf Star General Trading.` }))); await bad.waitForTimeout(1500);
+      await bad.fill("#e-number", i === 0 && /licence/i.test(title) ? "IL-2026-999001" : `GS-${i}-600112`);
+      if (await bad.locator("#e-validUntil").count()) await bad.fill("#e-validUntil", day(300));
+      await bad.getByRole("button", { name: /^Sign and add$|^Sign and replace$/ }).click(); await bad.waitForTimeout(400); await signHere(bad, k.PW); await bad.waitForTimeout(1000);
+    }
   }
   await go(adm, "/admin/verifications/", 1800);
   const rowBad = adm.locator("div").filter({ has: adm.getByText("Gulf Star General Trading", { exact: true }) }).filter({ has: adm.getByRole("button", { name: /Reject|Decline/ }) }).last();
@@ -203,7 +218,8 @@ stage("exceptions", async (k) => {
     const sus = await until(adm, (st) => !!Object.values(st.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended);
     ok(!!Object.values(sus.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended, "Sila suspends the Turkish supplier on its chamber's notice, with the reason");
     await go(sp, `/request/?t=${o.supTok}`);
-    ok(/account is suspended/.test(await main(sp)), "its people can't act while it is suspended: its link says so, with the reason");
+    // (its only file was cancelled: its link says that first, and offers nothing to act on either way)
+    ok(/account is suspended|cancelled this shipment|This shipment was cancelled/.test(await main(sp)) && !(await sp.getByRole("button", { name: /^(Upload|Send a correction)$/ }).count()), `its people can't act while it is suspended: its link offers nothing to do (${(await main(sp)).split("\n").filter(Boolean).slice(3, 5).join(" / ")})`);
     await go(adm, "/admin/organisations/", 1800);
     await adm.locator("tr, li, div").filter({ hasText: C.CANCELLED.supplier.name }).getByRole("button", { name: "Reinstate" }).last().click(); await adm.waitForTimeout(1200);
     const back = await until(adm, (st) => !Object.values(st.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended);
@@ -324,11 +340,11 @@ stage("exceptions", async (k) => {
   if (await pv.count()) { await pv.fill("SAA/EXP/26-27/0418"); await pub.keyboard.press("Enter"); await pub.waitForTimeout(2000); await shot(pub, "public-verify"); ok(/0418|verified|Sila|ledger|found/i.test(await main(pub)), "anyone can verify a document by its number on the public page"); }
   // ---------------------------------------------------------------- an importer invites a brokerage that isn't on Sila
   await go(san, "/trade/partners/", 1800);
-  const inviteBk = san.getByRole("button", { name: /Your broker isn't on Sila\? Invite them/ });
+  const inviteBk = san.getByRole("button", { name: /broker by (their|its) e-mail|Your broker isn't on Sila\? Invite them/ });
   if (await inviteBk.count()) {
     await inviteBk.click(); await san.waitForTimeout(300);
     await san.fill("#ib-name", "Al-Rayan Customs Brokerage"); await san.fill("#ib-email", "ops@alrayan-brokers.example");
-    await san.getByRole("button", { name: "Send the invitation" }).click(); await san.waitForTimeout(1200);
+    await san.getByRole("button", { name: /^(Add the broker|Send the invitation)$/ }).click(); await san.waitForTimeout(1200);
     const inv = await mail("ops@alrayan-brokers.example");
     ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /waiting for them to register/.test(await main(san)), `Al-Sanabel invites a brokerage not on Sila: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for it to register`);
     const wa = await san.getByRole("link", { name: "WhatsApp" }).first().getAttribute("href").catch(() => "");

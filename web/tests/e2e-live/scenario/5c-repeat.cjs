@@ -27,16 +27,21 @@ stage("repeat", async (k) => {
   // each is e-mailed the link to its part of this file
   const sm = await mail(f.supplier.email, new RegExp(id)), fm = await mail(f.forwarder.email, new RegExp(id));
   ok(!!sm?.link && !!fm?.link, `the supplier and the forwarder are each e-mailed the link to this file (${sm?.subject ?? "none"} / ${fm?.subject ?? "none"})`);
-  const supTok = sm?.link ? new URL(sm.link).searchParams.get("t") : undefined, fwTok = fm?.link ? new URL(fm.link).searchParams.get("t") : undefined;
-  // both have their accounts on Sila (from the first file): their links open this file there, signed in
-  const sp = await k.as(f.supplier.email, /\/trade\//); sp.link = supTok;
-  const fw = await k.as(f.forwarder.email, /\/trade\//); fw.link = fwTok;
-  await go(sp, `/request/?t=${supTok}`);
+  // both have their accounts on Sila (from the first file): their e-mails carry the file's address, and their links
+  // (each in its own account) open the file there
+  const sp = await k.as(f.supplier.email, /\/trade\//);
+  const fw = await k.as(f.forwarder.email, /\/trade\//);
+  const tokOf = async (p, org) => (await until(p, (st) => st.requests.some((r) => r.shipment === id && r.to === org && r.token))).requests.find((r) => r.shipment === id && r.to === org)?.token;
+  const supTok = await tokOf(sp, ctx.rice?.sup), fwTok = await tokOf(fw, ctx.rice?.fwd);
+  sp.link = supTok; fw.link = fwTok;
+  // a link held by a company with its account opens the file there
+  const open = async (p, t) => { await go(p, `/request/?t=${t}`); await p.waitForURL(/\/trade\/shipment\//, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500); };
+  await open(sp, supTok);
   ok(!/Verify your company \(optional\)/.test(await main(sp)) && (await main(sp)).includes(F.fileOf(st0, id)?.goods?.en ?? "∅"), "the supplier's link knows it is verified: nothing asked again");
   await shot(sp, "repeat-supplier-link");
 
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order
-  await go(fw, `/request/?t=${fwTok}`);
+  await open(fw, fwTok);
   const issueLink = fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ });
   if (await issueLink.count()) {
     await issueLink.click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
@@ -51,7 +56,7 @@ stage("repeat", async (k) => {
     await fw.getByRole("button", { name: /Send to Shree Annapurna/ }).click(); await fw.waitForTimeout(1500);
     const sent = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "checking");
     ok(F.fileOf(sent, id)?.bl?.state === "checking", "the forwarder drafts the bill of lading in Sila and sends it to the supplier to check");
-    await go(sp, `/request/?t=${supTok}`);
+    await open(sp, supTok);
     const approve = sp.getByRole("button", { name: "Approve the draft" });
     if (await approve.count()) {
       await approve.click(); await sp.waitForTimeout(1200);
@@ -70,7 +75,7 @@ stage("repeat", async (k) => {
   } else ok(false, `the forwarder's link has no way to issue the bill of lading: ${await seen(fw, 30)}`);
 
   // ---------------------------------------------------------------- paid: the supplier transfers it to Al-Sanabel
-  await go(sp, `/request/?t=${supTok}`);
+  await open(sp, supTok);
   const transfer = sp.getByRole("button", { name: /^Endorse to Al-Sanabel/ });
   if (await transfer.count() && await transfer.isEnabled()) {
     await transfer.click(); await sp.waitForTimeout(400);
