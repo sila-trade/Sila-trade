@@ -90,7 +90,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // post settings: one count for the rules that apply here
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   const ps = await p.locator("main").innerText();
-  ok(/Rules at this post\s*19/.test(ps) && /: 19 rules\./.test(ps), "post settings: 19 rules apply, 19 signed (the freight invoice under E and F terms; no insurance certificate)");
+  ok(/Rules at this post\s*20/.test(ps) && /: 20 rules\./.test(ps), "post settings: 20 rules apply, 20 signed (the freight invoice under E and F terms; the seller's insurance certificate under CIF and CIP)");
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none");
   await browser.close(); srv.close();
 })();
