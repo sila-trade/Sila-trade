@@ -136,7 +136,7 @@ export const PROFILE: Record<Profile, Bi> = {
 };
 
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
-import { BUYER_CARRIES } from "./incoterms";
+import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS } from "./incoterms";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
@@ -291,11 +291,16 @@ export const RULES: Rule[] = [
     note: b("Issued by the carrier's agent after arrival; the declaration is made against it", "يصدره وكيل الناقل بعد الوصول؛ يُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
-  // and F terms the buyer pays the freight: its forwarder's freight invoice. No insurance certificate on the checklist:
-  // a buyer that insured adds its certificate with the premium; one that didn't has nothing to add
+  // and F terms the buyer pays the freight: its forwarder's freight invoice. Where the buyer insures there's no insurance
+  // certificate on the checklist: a buyer that insured adds its certificate with the premium; one that didn't has nothing to add
   { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "freight", due: "before_declaration", when: { incoterms: [...BUYER_CARRIES] }, active: true,
     source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
     note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
+  // under CIF and CIP the seller insures the goods and gives the buyer the insurance document (Incoterms 2020, A5),
+  // covering them from shipment (UCP 600 Art. 28): the seller's certificate, whatever the payment
+  { id: "T-INSCERT", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: INCOTERMS.filter((r) => INCOTERM_RULES[r].insures === "seller") }, active: true,
+    source: b("Incoterms 2020, CIF and CIP, article A5: the seller insures and provides the buyer with the insurance document", "قواعد إنكوترمز 2020، CIF وCIP، البند A5: يؤمّن البائع ويقدّم إلى المشتري مستند التأمين"),
+    note: b("The cover the seller takes out under the terms, from shipment to the destination", "التغطية التي يبرمها البائع بموجب شروط التسليم، من الشحن حتى الوجهة") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
   // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma
   { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600); Kuwaiti banks' credit application forms", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600)؛ نماذج طلب فتح الاعتماد لدى البنوك الكويتية"),

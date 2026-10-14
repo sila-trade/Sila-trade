@@ -124,10 +124,10 @@ export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[
 
 /**
  * A rule a customs post's head may turn off or sign: not the baseline the law requires everywhere, not the payment's
- * documents, which are the parties' contract rather than customs', and not another body's requirement (a health
+ * documents or the insurance the terms put on the seller, which are the parties' contract rather than customs', and not another body's requirement (a health
  * certificate is PAFN's, a permit PAAF's, a conformity report PAI's): customs has no authority over those.
  */
-export const postRule = (r: Pick<Rule, "layer" | "when">) => r.layer !== "baseline" && r.layer !== "payment"
+export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !== "baseline" && r.layer !== "payment" && r.type !== "INSCERT"
   && !(r.when.agencies ?? []).some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */

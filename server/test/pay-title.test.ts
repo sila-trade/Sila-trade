@@ -30,7 +30,7 @@ const FORMS: Record<Form, Partial<NewShipment>> = {
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
-const BANK_PAPERS = ["LC", "BOE"], SELLERS = ["INV", "PL", "COO", "BOE"], TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR"];
+const BANK_PAPERS = ["LC", "BOE"], SELLERS = ["INV", "PL", "COO", "INSCERT", "BOE"], TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR"];
 
 let st: State, now = AT, n = 1, id = "", problems: string[] = [];
 const file = () => st.shipments.find((x) => x.id === id)!;
@@ -159,7 +159,10 @@ describe("payment and title, every combination", () => {
       COMMANDS.nameBank(st, actor("gulf"), id, "qibla");
       check("bank named");
     }
-    const expected = ["INV", "PL", "COO", st.docs[item("BL").doc!].type, ...(pay === "da" ? ["BOE"] : [])].sort();
+    // under CIF and CIP the seller's insurance certificate is on the file, and goes with the documents to the bank
+    const insured = /^(CIF|CIP)\b/.test(file().incoterm ?? "");
+    if (insured !== file().checklist.some((i) => i.type === "INSCERT")) fail("opened", `insurance certificate on the file: ${!insured}, terms ${file().incoterm}`);
+    const expected = ["INV", "PL", "COO", st.docs[item("BL").doc!].type, ...(insured ? ["INSCERT"] : []), ...(pay === "da" ? ["BOE"] : [])].sort();
     if (short) {
       // Sila's pre-check finds the invoice over the credit: held for the seller to decide, never by anyone else
       if (sets().length || !due()?.held.some((r) => r.label.en === "Amount")) fail("short credit", "not held by the pre-check");
@@ -190,11 +193,14 @@ describe("payment and title, every combination", () => {
     // bank's release; it is approved against the delivery order, after arrival
     plan("mirqab", "all in", /^Prepare the declaration$/, "do");
     if (refusals(prepareBlockers(st, file(), actor("mirqab"))).length) fail("all in", "the declaration can't be prepared");
-    if (d.mode === "land" && held && !prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, goods consigned to the bank aren't flagged before the declaration");
+    // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
+    if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");
     COMMANDS.prepareDeclaration(st, actor("mirqab"), id);
     const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code);
     if (d.mode !== "land" && (!before.includes("no_delivery_order") || !before.includes("not_arrived"))) fail("prepared", `approval before arrival: ${before}`);
-    if (d.mode === "land" && before.length) fail("prepared", `approval by road: ${before}`);
+    // by road the goods are declared in the importer's name once the bank that holds them releases them
+    if (d.mode === "land" && JSON.stringify(before) !== JSON.stringify(held ? ["bank_release"] : [])) fail("prepared", `approval by road: ${before}`);
+    if (d.mode === "land" && held && !refusals(approveBlockers(st, file(), actor("mirqab"))).length) fail("prepared", "by road, approval isn't refused while the bank holds the goods");
     check("prepared");
     // a credit's documents refused once: they go again only once what the bank sent back is corrected
     if (refuse) {
@@ -252,6 +258,8 @@ describe("payment and title, every combination", () => {
         if (r) fail("agent not registered", r);
         st.orgs.gma.member = true;
       }
+      // the delivery order follows the eBL's surrender for delivery, never comes before it
+      if (agent) { const r = refused(() => send("DO"), "ebl_not_surrendered"); if (r) fail("before surrender", r); }
       plan("gulf", "surrender", /^Surrender the eBL for the delivery order$/, "do");
       COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id);
       if (ebl()!.ebl!.state !== "surrendered" || ebl()!.ebl!.holder !== (agent ? "gma" : "pearl")) fail("surrendered", `${ebl()!.ebl!.state} with ${ebl()!.ebl!.holder}`);

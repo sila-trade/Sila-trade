@@ -84,9 +84,22 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (pre) out.push(flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   // the delivery order is the shipping agent's to give, against its charges and the bill as it decides; Sila holds it
   // back for nothing but a bank the goods are consigned to
-  if (it.type === "DO") out.push(...bankHolds(st, s));
+  if (it.type === "DO") out.push(...bankHolds(st, s), ...eblHeld(st, s));
   return out;
 }
+
+/**
+ * Under an eBL the goods are released against its surrender for delivery: the holder surrenders it, the carrier's agent
+ * accepts it, and then releases the goods (CargoX: "surrender for delivery accepted" is what allows the release; DCSA
+ * eBL surrender). The delivery order follows the surrender, never comes before it.
+ */
+const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
+  const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
+  if (!e) return [];
+  const holder = short(st, e.holder, { en: "the holder", ar: "حاملها" });
+  return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery: ${holder.en} still holds it`,
+    `يصدر إذن التسليم مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
+};
 
 // ------------------------------------------------------------------ the declaration
 
@@ -96,8 +109,6 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
-  // by road, goods consigned to a bank reach the importer only on its release
-  if (s.mode === "land") out.push(...bankHolds(st, s));
   for (const it of s.checklist) {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
@@ -142,8 +153,20 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في مايكروكلير على الوصول`
       : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في مايكروكلير على الوصول`));
   }
-  out.push(...beforeGoods(s));
+  out.push(...beforeGoods(s), ...ownedByBank(st, s));
   return out;
+}
+
+/**
+ * By road there is no delivery order to wait for: goods consigned to a bank are declared in the importer's name only
+ * once the bank releases them to it, on payment or acceptance (URC 522 Art. 10). The owner of the goods or its
+ * representative declares them (GCC Common Customs Law, Art. 1 and 108–110), and until then the bank owns them.
+ */
+function ownedByBank(st: Pick<State, "orgs">, s: Shipment): Blocker[] {
+  if (s.mode !== "land" || !s.bankHold || !heldByBank(s)) return [];
+  const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
+  return [blocker("bank_release", `The goods are consigned to ${bank.en}: they are declared in ${owns(imp.en)} name once ${bank.en} releases them`,
+    `البضاعة مرسلة إلى ${bank.ar}: يُصرَّح بها باسم ${imp.ar} بعد أن يُفرج عنها ${bank.ar}`)];
 }
 
 /** A broker files under the importer's appointment only (Common Customs Law, Art. 108–110): one ended or expired authorises nothing. */
@@ -172,7 +195,7 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
-  out.push(...beforeGoods(s));
+  out.push(...beforeGoods(s), ...ownedByBank(st, s));
   if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number MicroClear shows", "أدخل رقم البيان كما يظهر في مايكروكلير"));

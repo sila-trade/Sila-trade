@@ -365,6 +365,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (dlv && isOpen(dlv) && s.mode !== "land" && !mineNow.includes(dlv)) return { tone: "wait", title: tx("Prepared: approved once the delivery order is in", "مُعدّ: يُعتمد بعد ورود إذن التسليم"),
         body: tx(`MicroClear takes the declaration only after arrival, against the delivery order ${agentName} issues when the goods arrive${s.eta && !hasArrived(s, now) ? ` on ${fmtDate(s.eta, "en")}` : ""}.`, `لا يقبل مايكروكلير البيان إلا بعد الوصول، مقابل إذن التسليم الذي تصدره ${agentName} عند وصول البضاعة${s.eta && !hasArrived(s, now) ? ` في ${fmtDate(s.eta, "ar")}` : ""}.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
+      // by road, goods consigned to a bank are declared in the importer's name once the bank releases them
+      if (s.mode === "land" && heldByBank(s)) {
+        const bank = name(s.bankHold!.bank);
+        return { tone: "wait", title: tx(`Prepared: approved once ${bank} releases the goods`, `مُعدّ: يُعتمد بعد إفراج ${bank} عن البضاعة`),
+          body: tx(`The CMR names ${bank} as consignee. The goods are declared in ${owns(name(s.importer))} name once the bank releases them, after ${name(s.importer)} ${s.payment === "lc" ? "settles under the credit" : s.collection === "da" ? "accepts the bill of exchange" : "pays against the documents"}.`,
+            `تذكر وثيقة النقل البري ${bank} مرسلاً إليه. يُصرَّح بالبضاعة باسم ${name(s.importer)} بعد أن يُفرج عنها البنك، إثر ${s.payment === "lc" ? "السداد بموجب الاعتماد" : s.collection === "da" ? "قبول الكمبيالة" : "الدفع مقابل المستندات"}.`),
+          primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") }, secondary: message(s.importer) };
+      }
       return me.licensed
         ? { tone: "do", title: tx("Approve the declaration", "اعتمد البيان"), body: tx(`Prepared by ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. Check the values against the documents and sign.`, `أعدّه ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجع القيم مقابل المستندات ثم وقّع.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجع واعتمد") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };

@@ -119,8 +119,8 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
 
 /**
  * What a set for the bank calls for: the credit's list (what the checklist doesn't hold goes on the seller's list,
- * applyCredit), or, of what a credit or a collection usually lists, what the file asks for or holds. Nobody is asked for
- * an insurance certificate under CIF or CIP unless the credit calls for it: a presentation never waits for one.
+ * applyCredit), or, of what a credit or a collection usually lists, what the file asks for or holds (the seller's
+ * insurance certificate under CIF and CIP): a presentation never waits for a document nobody is asked for.
  */
 export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls
   ?? bankDocsFor(s).filter((t) => s.checklist.some((i) => answers(t, i.type)) || s.docs.some((id) => !!st.docs[id] && answers(t, st.docs[id].type)));
