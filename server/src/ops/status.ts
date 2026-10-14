@@ -19,13 +19,15 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
 
   // the outbox: anything due for more than a quarter of an hour means a worker isn't draining it
   const box = (await pool.query<{ kind: string; status: string; n: number; due: string | null }>(
-    "select kind, status, count(*)::int as n, min(next_at) filter (where status in ('pending', 'working')) as due from outbox where status in ('pending', 'working', 'failed') group by kind, status")).rows;
+    "select kind, status, count(*)::int as n, min(next_at) filter (where status in ('pending', 'working')) as due from outbox where status in ('pending', 'working', 'sending', 'failed', 'unsure') group by kind, status")).rows;
   for (const kind of [...new Set(box.map((r) => r.kind))].sort()) {
-    const waiting = box.filter((r) => r.kind === kind && r.status !== "failed");
+    const waiting = box.filter((r) => r.kind === kind && r.status !== "failed" && r.status !== "unsure");
     const failed = box.find((r) => r.kind === kind && r.status === "failed")?.n ?? 0;
+    // e-mail the provider may have taken without answering: not sent again (mail/once.ts)
+    const unsure = box.find((r) => r.kind === kind && r.status === "unsure")?.n ?? 0;
     const due = waiting.map((r) => r.due).filter(Boolean).sort()[0] ?? null;
     const late = due ? ago(due)! : 0;
-    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}` });
+    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}` });
   }
 
   // the ledger: events wait for a batch at most a few batch intervals; a batch waits for its anchor a few intervals

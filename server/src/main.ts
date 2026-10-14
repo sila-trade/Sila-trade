@@ -83,6 +83,8 @@ restAfter(config.IDLE_AFTER_MINUTES);
 // changes travel between the instances through Postgres, when there is more than one
 if (config.BUS === "pg") await bus.overPostgres(pool, log);
 let stopping = false;
+// the e-mail being sent when Sila is told to stop: it finishes, and is recorded, before the database closes
+let sending: Promise<void> = Promise.resolve();
 
 if (config.ROLE !== "worker") await app.listen({ port: config.PORT, host: config.HOST });
 
@@ -91,9 +93,11 @@ if (config.ROLE !== "web") {
   const work = async () => {
     if (running) { again = true; return; }
     running = true;
-    try { do { again = false; while ((await drainOutbox(pool, config, log)) > 0 && !stopping); } while (again && !stopping); }
+    let finished = () => {};
+    sending = new Promise((r) => { finished = r; });
+    try { do { again = false; while ((await drainOutbox(pool, config, log, 20, () => stopping)) > 0 && !stopping); } while (again && !stopping); }
     catch (e) { log.error({ err: (e as Error).message }, "outbox"); }
-    finally { running = false; }
+    finally { running = false; finished(); }
   };
   // eBLs on their way to other platforms, beside the e-mail so a slow platform never holds up a message
   let moving = false, more = false;
@@ -276,6 +280,8 @@ if (config.ROLE !== "web") {
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {
   stopping = true;
   log.info({ sig }, "stopping");
+  // at most one e-mail is in flight (each is claimed on its own): it goes and is recorded, within the host's grace period
+  await Promise.race([sending, new Promise((r) => setTimeout(r, 25_000))]);
   await app.close().catch(() => {});
   bus.stop();
   await close().catch(() => {});

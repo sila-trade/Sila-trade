@@ -49,7 +49,7 @@ hosting accounts.
 | The database host (Neon) | Product down | The independent export restored to another PostgreSQL 16 |
 | Keycloak | No one signs in; links still work | Keycloak from `infra/keycloak` on another host with its database restored |
 | The chain or its RPC | Records keep being kept and signed; publishing waits and catches up (ADR 0022) | Another RPC endpoint (`ANCHOR_RPC_URL`); nothing lost |
-| E-mail (Gmail API) | Notices queue in the outbox and are retried | Another sender; the outbox delivers the backlog |
+| E-mail (Gmail API) | Notices queue in the outbox and are retried while Gmail refuses them or can't be reached; one Gmail may have taken without answering is never sent twice | Another sender; the outbox delivers the backlog |
 
 ## Drill record
 

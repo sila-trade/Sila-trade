@@ -179,7 +179,10 @@ agencies change through commands, each change in the audit log.
 
 Notices are rows the rules write for organisations (and posts or people at customs). E-mails go into the outbox in the
 same transaction as the change; the worker sends them through the provider adapter (`log` until a provider is chosen,
-then SMTP or an API with delivery records). Open screens hear `changed` over SSE and refresh their slice.
+then SMTP or an API with delivery records), once: each is claimed (`sending`) and committed before it goes and marked as
+soon as it went, so a stop or a restart never sends it twice. Only one that surely didn't go (refused, or the connection
+never opened) is tried again; one the provider may have taken without answering is kept as `unsure`, shown to Sila's
+admin and not sent again (`server/src/mail/once.ts`). Open screens hear `changed` over SSE and refresh their slice.
 
 ## 10. Environments
 

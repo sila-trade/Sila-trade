@@ -10,10 +10,12 @@ import { arDocs, arN } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 import { fmtDate } from "../../../web/src/lib/format";
 import { gmailLink, gmailSender } from "./gmail";
+import { MaybeSent, sendOnce } from "./once";
 import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 
-// The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here
-// with retries. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it through
+// The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here,
+// once: claimed before it goes and marked as soon as it went, each in its own step, so a stop, a restart or a lost
+// answer never sends it a second time (once.ts); only one that surely didn't go is tried again. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it through
 // an SMTP account; `brevo` through Brevo's HTTPS API and `gmail` through a Gmail account's, for hosts that block
 // outbound SMTP.
 
@@ -39,12 +41,23 @@ function transport(c: Config, q: Pool | PoolClient): Send | null {
   if (c.MAIL_TRANSPORT === "gmail") return gmailSender(q, c, addressOf(c.MAIL_FROM).name ?? "Sila");
   if (c.MAIL_TRANSPORT === "smtp" && c.SMTP_URL) {
     const smtp = nodemailer.createTransport(c.SMTP_URL);
-    return async (m) => { await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...m }); };
+    return async (m) => {
+      // reaching the server and signing in first: a failure there sent nothing. The mail library reports a broken
+      // connection the same way before the message and during it, so once past here only the server's refusal is sure
+      await smtp.verify();
+      try {
+        await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...m });
+      } catch (e) {
+        const err = e as Error & { responseCode?: number; code?: string };
+        if (err.responseCode || ["EENVELOPE", "EMESSAGE", "EAUTH"].includes(err.code ?? "")) throw e;
+        throw new MaybeSent(`No answer from the mail server (${err.code ?? err.message}): it may have gone, so it isn't sent again`);
+      }
+    };
   }
   if (c.MAIL_TRANSPORT === "brevo" && c.BREVO_API_KEY) {
     const sender = addressOf(c.MAIL_FROM), replyTo = c.MAIL_REPLY_TO ? addressOf(c.MAIL_REPLY_TO) : undefined;
     return async (m) => {
-      const r = await fetch(`${c.BREVO_BASE.replace(/\/$/, "")}/v3/smtp/email`, {
+      const r = await sendOnce(`${c.BREVO_BASE.replace(/\/$/, "")}/v3/smtp/email`, {
         method: "POST", signal: AbortSignal.timeout(30_000),
         headers: { "api-key": c.BREVO_API_KEY!, "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({ sender, to: [{ email: m.to }], subject: m.subject, textContent: m.text, htmlContent: m.html, ...(replyTo ? { replyTo } : {}) }),
@@ -119,103 +132,127 @@ export const reserved = reservedEmail;
  */
 export const FRESH_FOR = "2 hours";
 
-/** Send what is due. Returns how many went out. */
-export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
+/** How long a claimed e-mail may take to go: one still claimed after it, Sila stopped while sending it. */
+const LEASE = "10 minutes";
+
+/**
+ * Send what is due, one e-mail at a time, until `max` or `stop()`. Returns how many went out. Each is claimed
+ * (`sending`) and committed before it goes, and marked as soon as it went: one Sila stopped in the middle of is never
+ * sent again (`unsure`), nor is one the provider may have taken without answering (MaybeSent). A refusal, or one that
+ * never reached the provider, waits and is tried again, eight times at most.
+ */
+export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20, stop: () => boolean = () => false): Promise<number> {
   await pool.query(`update outbox set status = 'expired', payload = case when kind = 'account' and not $1 then payload - 'data' else payload end where status = 'pending' and kind in ('account', 'mail') and created_at < now() - interval '${FRESH_FOR}'`, [c.SANDBOX === "on" || c.TEST_ROUTES]);
+  await pool.query("update outbox set status = 'unsure', last_error = 'Sila stopped while sending it: it may have gone, so it isn''t sent again' where status = 'sending' and kind in ('account', 'mail') and next_at < now()");
   // Gmail without an account connected yet: the e-mail waits, untouched, rather than spending its tries
   if (c.MAIL_TRANSPORT === "gmail" && !(await gmailLink(pool))) return 0;
-  const client = await pool.connect();
+  const send = transport(c, pool);
+  // once an e-mail is out, its links (one-time tokens) aren't kept with it, but where something reads them back: the
+  // sandbox's mail view, and the test routes
+  const keepLinks = c.SANDBOX === "on" || c.TEST_ROUTES;
+  const kept = (text: string) => (keepLinks ? text : text.replace(/https?:\/\/\S+/g, "[link]"));
+  const done = async (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => {
+    const drop = !keepLinks && r.kind === "account" ? " - 'data'" : "";
+    await pool.query(`update outbox set status = $2, sent_at = now()${status === "sent" ? ", attempts = attempts + 1" : ""}, payload = (payload${drop}) || $3 where id = $1`, [r.id, status, rendered ?? {}]);
+    // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
+    if (!keepLinks && r.kind === "mail" && r.ref) await pool.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"') where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
+  };
   let sent = 0;
+  for (let n = 0; n < max && !stop(); n++) {
+    const claim = await claimNext(pool);
+    if (!claim) break;
+    const out = { gone: false };
+    try {
+      if (await deliver(pool, c, send, claim, kept, done, log, out)) sent++;
+    } catch (e) {
+      // gone, or perhaps gone: never again; refused or never sent: again later
+      const why = e instanceof MaybeSent ? "unsure" : undefined;
+      for (const g of claim) {
+        const attempts = g.attempts + 1;
+        await pool.query("update outbox set attempts = $2, last_error = $3, status = $4, next_at = now() + ($5 || ' seconds')::interval where id = $1 and status = 'sending'",
+          [g.id, attempts, String((e as Error).message).slice(0, 500), out.gone ? "sent" : why ?? (attempts >= 8 ? "failed" : "pending"), String(Math.min(3600, 2 ** attempts * 15))])
+          // the database itself failing: the claim stays, and runs out as unsure
+          .catch(() => {});
+      }
+      log.warn({ outbox: claim[0].id, err: (e as Error).message }, out.gone ? "e-mail sent; recording it failed" : "e-mail failed");
+    }
+  }
+  return sent;
+}
+
+/**
+ * The next e-mail due, claimed in its own committed step before anything goes: with a file's others to the same
+ * company at the same address that waited with it (burst.ts), all of them, to go as one.
+ */
+async function claimNext(pool: Pool): Promise<Row[] | null> {
+  const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit $1 for update skip locked", [max]);
-    const send = transport(c, pool);
-    // once an e-mail is out, its links (one-time tokens) aren't kept with it, but where something reads them back: the
-    // sandbox's mail view, and the test routes
-    const keepLinks = c.SANDBOX === "on" || c.TEST_ROUTES;
-    const kept = (text: string) => (keepLinks ? text : text.replace(/https?:\/\/\S+/g, "[link]"));
-    const done = async (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => {
-      const drop = !keepLinks && r.kind === "account" ? " - 'data'" : "";
-      await client.query(`update outbox set status = $2, sent_at = now()${status === "sent" ? ", attempts = attempts + 1" : ""}, payload = (payload${drop}) || $3 where id = $1`, [r.id, status, rendered ?? {}]);
-      // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
-      if (!keepLinks && r.kind === "mail" && r.ref) await client.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"') where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
-    };
-    const handled = new Set<number>();
-    for (const r of rows) {
-      if (handled.has(r.id)) continue;
-      // a file's e-mails to one address that waited together (burst.ts): all of them, as one
-      const batch = r.kind === "mail" && typeof r.payload.batch === "string" ? r.payload.batch : undefined;
-      if (batch) {
-        const group = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind = 'mail' and payload->>'batch' = $1 order by id for update skip locked", [batch])).rows;
-        for (const g of group) handled.add(g.id);
-        try {
-          if (await sendGroup(client, c, send, group, kept, done, log)) sent++;
-        } catch (e) {
-          for (const g of group) {
-            const attempts = g.attempts + 1;
-            await client.query("update outbox set attempts = $2, last_error = $3, status = $4, next_at = now() + ($5 || ' seconds')::interval where id = $1",
-              [g.id, attempts, String((e as Error).message).slice(0, 500), attempts >= 8 ? "failed" : "pending", String(Math.min(3600, 2 ** attempts * 15))]);
-          }
-          log.warn({ outbox: r.id, err: (e as Error).message }, "e-mail failed");
-        }
-        continue;
-      }
-      try {
-        const out = await renderRow(client, c, r);
-        if (!out) { await done(r, "skipped", null); continue; }
-        const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: kept(out.mail.text) } };
-        // an address no mailbox can have (example.com, .example, .test): kept, for the sandbox's mail view, never sent
-        if (send && reserved(out.to)) { await done(r, "skipped", rendered); continue; }
-        // one recipient, exactly the address on record: never a list a mail library could read as several
-        if (!/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(out.to.trim())) { await done(r, "skipped", rendered); continue; }
-        if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
-        else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
-        await done(r, "sent", rendered);
-        sent++;
-      } catch (e) {
-        const attempts = r.attempts + 1;
-        await client.query("update outbox set attempts = $2, last_error = $3, status = $4, next_at = now() + ($5 || ' seconds')::interval where id = $1",
-          [r.id, attempts, String((e as Error).message).slice(0, 500), attempts >= 8 ? "failed" : "pending", String(Math.min(3600, 2 ** attempts * 15))]);
-        log.warn({ outbox: r.id, err: (e as Error).message }, "e-mail failed");
-      }
+    const first = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit 1 for update skip locked")).rows[0];
+    let rows = first ? [first] : [];
+    const batch = first?.kind === "mail" && typeof first.payload.batch === "string" ? first.payload.batch : undefined;
+    if (batch) {
+      rows = (await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind = 'mail' and payload->>'batch' = $1 order by id for update skip locked", [batch])).rows;
+      if (!rows.some((x) => x.id === first!.id)) rows.unshift(first!);
     }
+    if (rows.length) await client.query(`update outbox set status = 'sending', next_at = now() + interval '${LEASE}' where id = any($1)`, [rows.map((x) => x.id)]);
     await client.query("COMMIT");
+    return rows.length ? rows : null;
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
     throw e;
   } finally {
     client.release();
   }
-  return sent;
+}
+
+type Done = (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => Promise<void>;
+
+/** One claimed e-mail (or a file's that waited together) out; `out.gone` once the provider took it. Whether it went. */
+async function deliver(pool: Pool, c: Config, send: Send | null, rows: Row[], kept: (t: string) => string, done: Done, log: Log, out: { gone: boolean }): Promise<boolean> {
+  const r = rows[0];
+  if (r.kind === "mail" && typeof r.payload.batch === "string") return sendGroup(pool, c, send, rows, kept, done, log, out);
+  const o = await renderRow(pool, c, r);
+  if (!o) { await done(r, "skipped", null); return false; }
+  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text) } };
+  // an address no mailbox can have (example.com, .example, .test): kept, for the sandbox's mail view, never sent
+  if (send && reserved(o.to)) { await done(r, "skipped", rendered); return false; }
+  // one recipient, exactly the address on record: never a list a mail library could read as several
+  if (!/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(o.to.trim())) { await done(r, "skipped", rendered); return false; }
+  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html });
+  else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
+  out.gone = true;
+  await done(r, "sent", rendered);
+  return true;
 }
 
 /**
  * A file's e-mails to one address sent as one. Those whose notice the person has read in Sila meanwhile are left out
  * (they saw it); the rest go in one e-mail, kept on the newest's row, the others marked as sent in it. Whether it went.
  */
-async function sendGroup(client: PoolClient, c: Config, send: Send | null, group: Row[], kept: (t: string) => string,
-  done: (r: Row, status: "sent" | "skipped", rendered: Record<string, unknown> | null) => Promise<void>, log: Log): Promise<boolean> {
-  const { rows } = await client.query<{ id: string; data: Mail }>("select id, data from mails where id = any($1)", [group.map((g) => g.ref)]);
+async function sendGroup(q: Pool, c: Config, send: Send | null, group: Row[], kept: (t: string) => string, done: Done, log: Log, out: { gone: boolean }): Promise<boolean> {
+  const { rows } = await q.query<{ id: string; data: Mail }>("select id, data from mails where id = any($1)", [group.map((g) => g.ref)]);
   const mail = new Map(rows.map((x) => [x.id, x.data]));
   const notices = [...mail.values()].map((m) => m.notice).filter((x): x is string => !!x);
-  const seen = new Set((await client.query<{ id: string }>("select id from notices where id = any($1) and (data->>'read')::boolean", [notices])).rows.map((x) => x.id));
+  const seen = new Set((await q.query<{ id: string }>("select id from notices where id = any($1) and (data->>'read')::boolean", [notices])).rows.map((x) => x.id));
   const live = group.filter((g) => { const m = mail.get(g.ref ?? ""); return !!m?.email && !(m.notice && seen.has(m.notice)); });
-  const leave = async (g: Row, extra: Record<string, unknown>) => client.query("update outbox set status = $2, sent_at = now(), payload = payload || $3 where id = $1", [g.id, extra.into ? "sent" : "skipped", extra]);
+  const leave = async (g: Row, extra: Record<string, unknown>) => q.query("update outbox set status = $2, sent_at = now(), payload = payload || $3 where id = $1", [g.id, extra.into ? "sent" : "skipped", extra]);
   for (const g of group) if (!live.includes(g)) await leave(g, mail.get(g.ref ?? "")?.email ? { seen: true } : {});
   if (!live.length) return false;
   const lead = live[live.length - 1];
-  const out = await renderMails(client, c, [...live].reverse().map((g) => mail.get(g.ref!)!));
-  if (!out) { for (const g of live) await done(g, "skipped", null); return false; }
-  const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: kept(out.mail.text) }, ...(live.length > 1 ? { together: live.length } : {}) };
+  const o = await renderMails(q, c, [...live].reverse().map((g) => mail.get(g.ref!)!));
+  if (!o) { for (const g of live) await done(g, "skipped", null); return false; }
+  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text) }, ...(live.length > 1 ? { together: live.length } : {}) };
   const others = live.filter((g) => g !== lead);
   // an address no mailbox can have, or not exactly one address: kept for the sandbox's mail view, never sent
-  if ((send && reserved(out.to)) || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(out.to.trim())) {
+  if ((send && reserved(o.to)) || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(o.to.trim())) {
     await done(lead, "skipped", rendered);
-    for (const g of others) await client.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [g.id, { into: lead.id }]);
+    for (const g of others) await q.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [g.id, { into: lead.id }]);
     return false;
   }
-  if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
-  else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
+  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html });
+  else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
+  out.gone = true;
   await done(lead, "sent", rendered);
   for (const g of others) await leave(g, { into: lead.id });
   return true;

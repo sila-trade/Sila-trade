@@ -30,7 +30,9 @@ function MailCard() {
   }, []);
   if (!LIVE || !m) return null;
   const account = m.gmail?.account;
-  const waiting = (m.counts.pending ?? 0) + (m.counts.failed ?? 0);
+  const waiting = (m.counts.pending ?? 0) + (m.counts.sending ?? 0) + (m.counts.failed ?? 0);
+  // taken by the provider, perhaps, without an answer: not sent again, so nobody gets it twice
+  const unsure = m.counts.unsure ?? 0;
   return (
     <Card>
       <CardHeader title={tx("E-mail", "البريد الإلكتروني")}
@@ -40,6 +42,7 @@ function MailCard() {
         action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? tx("Connect another", "اربط حساباً آخر") : tx("Connect Gmail", "اربط Gmail")}</a> : undefined} />
       <div className="px-5 py-3.5 text-[12.5px] text-muted">
         {tx(`${m.counts.sent ?? 0} sent · ${waiting} waiting`, `${m.counts.sent ?? 0} أُرسلت · ${waiting} بالانتظار`)}
+        {unsure > 0 && tx(` · ${unsure} not confirmed by the provider, not sent again`, ` · ${unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً`)}
         {account && <span className="text-faint"> · {tx(`connected ${fmtDate(account.at, "en")}`, `رُبط ${fmtDate(account.at, lang)}`)}</span>}
         {m.lastError && waiting > 0 && !account && <div className="mt-1 text-bad">{m.lastError}</div>}
         {result === "connected" && account && <div role="status" className="mt-1 text-ok">{tx(`Connected: Sila now sends from ${account.email}, starting with the ${waiting} waiting.`, `تم الربط: تُرسل صلة الآن من ${account.email}، بدءاً بالرسائل المنتظرة (${waiting}).`)}</div>}

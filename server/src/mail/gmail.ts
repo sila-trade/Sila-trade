@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { Pool, PoolClient } from "pg";
 import type { Config } from "../config";
+import { sendOnce } from "./once";
 
 // Sila's e-mail through a Gmail account, over Gmail's HTTPS API (Render's free plan blocks outbound SMTP). Sila's admin
 // connects the account once, on Google's consent page; the refresh token Google hands back is kept in `settings`,
@@ -102,15 +103,19 @@ async function accessToken(c: Config, refresh: string) {
   return access.token;
 }
 
-/** One message out through the connected account. A refusal is thrown, and the outbox tries again later. */
+/**
+ * One message out through the connected account. A refusal is thrown, and the outbox tries again later; no answer once
+ * the request went out is MaybeSent (once.ts), and the message isn't sent again.
+ */
 export function gmailSender(q: Q, c: Config, name: string) {
   return async (m: Out) => {
     const [link, refresh] = [await gmailLink(q), await refreshToken(q, c)];
     if (!link || !refresh) throw new Error("No Gmail account is connected yet: Sila's admin connects one on the admin home page (E-mail)");
     const raw = await new MailComposer({ from: { name, address: link.email }, to: m.to, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), subject: m.subject, text: m.text, html: m.html }).compile().build();
-    const r = await fetch(`${c.GMAIL_API_BASE.replace(/\/$/, "")}/gmail/v1/users/me/messages/send`, {
+    const token = await accessToken(c, refresh);
+    const r = await sendOnce(`${c.GMAIL_API_BASE.replace(/\/$/, "")}/gmail/v1/users/me/messages/send`, {
       method: "POST", signal: AbortSignal.timeout(30_000),
-      headers: { authorization: `Bearer ${await accessToken(c, refresh)}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify({ raw: raw.toString("base64url") }),
     });
     if (r.status === 401) access = null;
