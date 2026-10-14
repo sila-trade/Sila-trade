@@ -242,6 +242,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const ship = st.shipments.find((s) => s.id === doc.shipment);
   /** the carrier's agent in Kuwait who takes a surrender in Sila and issues the delivery order */
   const agent = ship?.agent ?? (LIVE ? undefined : AGENT);
+  // an eBL passes only between companies on Sila: the file's agent takes it once it has registered from its link
+  const unregistered = !!ship?.agent && !st.orgs[ship.agent]?.member;
   return (
     <div data-show="ebl-title" className="mt-4 rounded-xl border border-line bg-surface-solid">
       <div className="border-b border-line px-4 py-3">
@@ -279,8 +281,9 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           </> : <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p>) : <>
           {/* a holder before the buyer passes title on first; the buyer surrenders it */}
           {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
-          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
+          <button disabled={(!agent || unregistered) && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
+            : agent && unregistered ? tx(`${name(agent)}, the carrier's agent in Kuwait, registers on Sila from its link first: an eBL passes only between companies on Sila.`, `يسجّل ${name(agent)} وكيل الناقل في الكويت في صلة من رابطه أولاً: لا تنتقل البوليصة الإلكترونية إلا بين شركات مسجّلة في صلة.`)
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(agent)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}

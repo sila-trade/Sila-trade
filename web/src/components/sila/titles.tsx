@@ -133,7 +133,8 @@ export function TitlesDesk({ me }: { me: Me }) {
           </ul>
         </Card>
       )}
-      <Card id="titles">
+      {/* the eBLs with this company now; an empty card only when the desk has nothing else to show */}
+      {(held.length > 0 || (!toIssue.length && !rest.length)) && <Card id="titles">
         <CardHeader title={tx("eBLs you hold", "البوالص الإلكترونية لديكم")} count={held.length} />
         {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
           <ul className="divide-y divide-line">
@@ -157,7 +158,7 @@ export function TitlesDesk({ me }: { me: Me }) {
             })}
           </ul>
         )}
-      </Card>
+      </Card>}
       {rest.length > 0 && (
         <Card>
           <button onClick={() => setPast(!past)} className="flex w-full items-center justify-between px-5 py-4 text-start">

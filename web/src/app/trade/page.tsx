@@ -41,15 +41,23 @@ export default function TradeHome() {
       </>
     );
   }
-  // a carrier or a ship agent: the eBLs it holds and passes on come first
+  // a shipping line or a shipping agent: what needs it now and its files by arrival, as a supplier has them; the bills
+  // it issues and the eBLs that pass through it when there are any; only its own deadlines
   if (me.org.kind === "carrier") {
     const files = liveFiles(me);
+    const titles = me.st.shipments.some((s) => (s.line === me.org.id || s.bl?.issuer === me.org.id) && !s.cancelled)
+      || me.st.shipments.some((s) => docsOn(s).some((id) => { const e = me.st.docs[id]?.ebl; return !!e && (e.holder === me.org.id || e.carrier === me.org.id || e.steps.some((x) => x.by === me.org.id || x.to === me.org.id)); }));
     return (
       <>
-        <PageHeader title={tx("Bills of lading", "بوالص الشحن")} />
+        <PageHeader title={tx("Your files", "ملفاتكم")} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="space-y-6"><PapersNeeded me={me} /><TitlesDesk me={me} /></div>
-          {files.length > 0 && <div className="space-y-6"><NeedsYou me={me} files={files} /><DueSoon me={me} files={files} /></div>}
+          <div className="min-w-0 space-y-6">
+            <PapersNeeded me={me} />
+            <NeedsYou me={me} files={files} />
+            {titles && <TitlesDesk me={me} />}
+            <Arriving me={me} files={files} title={tx("Your files, by arrival", "ملفاتكم حسب الوصول")} />
+          </div>
+          <div className="space-y-6"><DueSoon me={me} files={files} own /></div>
         </div>
       </>
     );

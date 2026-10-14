@@ -828,6 +828,8 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   // it, which gives the delivery order through its agent outside Sila (the demo has its own agent)
   const to = s.agent ?? (fabricating() ? AGENT : st.orgs[doc.ebl.carrier] ? doc.ebl.carrier : undefined);
   need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
+  // an eBL passes only between companies on Sila: the shipping agent takes it once it has registered from its link
+  need(to !== s.agent || !!st.orgs[to]?.member, "agent_not_registered", `${orgName(st, to).en} registers on Sila from its link before the eBL can be surrendered to it`, `تسجّل ${orgName(st, to).ar} في صلة من رابطها قبل أن تُسلَّم إليها البوليصة الإلكترونية`);
   doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to, person: a.person });
   doc.ebl.state = "surrendered";
   doc.ebl.holder = to;

@@ -135,13 +135,13 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
 
 /**
  * Documents due in the next two weeks across every file, from anyone: the deadlines to keep an eye on, one line per file
- * and party, so a supplier owing four documents is one line, not four.
+ * and party, so a supplier owing four documents is one line, not four. A shipping line or agent sees only its own.
  */
-export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
+export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {

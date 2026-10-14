@@ -222,7 +222,7 @@ let t;
   ok(steps.map((x) => x.kind).join(",") === "issued,endorsed,endorsed,returned,endorsed,endorsed", `title went: shipper, nominated bank, issuing bank, back, again, then the importer (${steps.map((x) => x.kind).join(", ")})`);
   ok(steps.filter((x) => atImp.orgs[x.by]?.kind === "bank").every((x) => !!x.ref), "every bank's step carries its own reference");
   await ib.goto("about:blank"); await ib.goto(`${B}/trade/`); await ib.waitForTimeout(1800);
-  ok(/eBLs you hold\s*0/.test(await main(ib)), "the issuing bank holds nothing now; the bill is one line among those it passed on");
+  ok(!/eBLs you hold/.test(await main(ib)) && /Passed on\s*1/.test(await main(ib)), "the issuing bank holds nothing now; the bill is one line among those it passed on");
   await ib.screenshot({ path: `${t.OUT}/credit-5-issuing-desk.png`, fullPage: true });
 
   // ================================================================ the freight, the release, arrival and the delivery order
@@ -249,7 +249,7 @@ let t;
     await row.first().click(); await ag.waitForTimeout(500);
     await ag.locator("input[type=file]").first().setInputFiles(t.file("Delivery-order.pdf", "Delivery order")); await ag.waitForTimeout(1500);
     await ag.fill("#e-number", "GGSA-DO-26-0412");
-    ok(await send(ag, "Khaled Al-Enezi", "Delivery order"), "the agent issues the delivery order on the surrendered eBL, signed");
+    ok(await send(ag, "gulf-gateway-2026-q", "Delivery order"), "the agent issues the delivery order on the surrendered eBL, signed, in its account");
   } else ok(false, `the agent's link has no delivery order to send: ${(await main(ag)).split("\n").slice(0, 20).join(" / ")}`);
   await release(col, PW.colleague, fileId, [/^Customs/]);
 

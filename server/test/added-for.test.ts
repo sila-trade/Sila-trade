@@ -70,4 +70,24 @@ describe("an eBL with no shipping agent on the file", () => {
     COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id);
     expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendered", holder: "pearl" });
   });
+
+  it("goes to the file's shipping agent only once the agent has registered on Sila from its link", () => {
+    const FILE = "SF-26-0415";
+    const f = st.shipments.find((x) => x.id === FILE)!;
+    for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
+    const base = st.docs[f.checklist.find((i) => i.type === "BL")!.doc!];
+    const doc: Doc = { ...base, id: "d-ebl-y", type: "EBL", number: "PGL-EBL-Y" };
+    doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: "kap", platform: { en: "Sila", ar: "صلة" }, steps: [{ at: AT, kind: "issued", by: "pearl", to: "kap" }] };
+    st.docs[doc.id] = doc; f.docs.push(doc.id);
+    // an agent named by e-mail, working from its link: not on Sila yet
+    st.orgs["gga"] = { ...st.orgs.gma, id: "gga", member: false };
+    f.agent = "gga";
+    setEnv({ fabricate: false });
+    expect(() => COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id)).toThrow(expect.objectContaining({ code: "agent_not_registered" }));
+    expect(st.docs[doc.id].ebl).toMatchObject({ state: "active", holder: "kap" });
+    // registered: the importer surrenders it to the agent, which issues the delivery order on it
+    st.orgs.gga.member = true;
+    COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id);
+    expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendered", holder: "gga" });
+  });
 });

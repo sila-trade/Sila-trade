@@ -263,6 +263,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && isActionable(dlv, s, now);
   if (agentDo && !fix && !mineNow.length) {
     const holder = bl?.ebl?.state === "active" ? bl.ebl.holder : undefined;
+    // an eBL passes only between companies on Sila: the agent registers from its link before it can take it
+    if (holder === me.org.id && !st.orgs[s.agent ?? ""]?.member) return {
+      tone: "wait", title: tx(`Waiting for ${agentName} to register on Sila`, `بانتظار تسجيل ${agentName} في صلة`),
+      body: tx(`You hold title. An eBL passes only between companies on Sila: once ${agentName} registers from its link, you surrender it to them for the delivery order.`, `الملكية لديك. لا تنتقل البوليصة الإلكترونية إلا بين شركات مسجّلة في صلة: بعد أن تسجّل ${agentName} من رابطها تسلّمها إليها لإذن التسليم.`),
+      primary: message(s.agent),
+    };
     if (holder === me.org.id) return {
       tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
       body: tx(`You hold title. Surrender it to ${agentName}; they issue the delivery order into this file once their charges are settled.`, `الملكية لديك. سلّمها إلى ${agentName}، وتصدر إذن التسليم في هذا الملف بعد تسوية رسومها.`),

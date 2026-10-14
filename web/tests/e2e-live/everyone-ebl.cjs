@@ -229,7 +229,7 @@ let t;
     if (extra) await extra();
     const b = ag.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await ag.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-    await b.click(); await ag.waitForTimeout(400); await signHere(ag, "Khaled Al-Enezi");
+    await b.click(); await ag.waitForTimeout(400); await signHere(ag, "gulf-gateway-2026-q");
     return ok(true, `the agent sends the ${name.toLowerCase()}, signed`);
   };
   // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told

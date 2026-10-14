@@ -303,6 +303,12 @@ Found and fixed on the way (deployed and checked on hosted):
   other shipments of the code at the post, the export declaration), each with what it found or why there was nothing to
   compare with, and the duty at stake; then the officer's comparison with MicroClear. The invoice card no longer shows a
   bare warning icon for a supplier Sila hasn't verified (not customs' concern, as the signals already held).
+- The owner's run, round 5. The shipping agent works as the supplier does: from its link, or from an account if it
+  chooses one; registering is required only when the file's eBL passes through it. With an account, its link opens the
+  file there, at its seat, on the same screen as the link (the shipping line likewise); its home lists its files by
+  arrival and only its own deadlines, and shows the bills and eBLs only when it has any. Under an eBL the importer
+  surrenders title to the agent only once the agent has registered (Sila refuses the surrender before, and the
+  importer's step says it waits for the registration).
 
 ## Rejected or deferred
 

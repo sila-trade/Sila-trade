@@ -76,9 +76,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const elsewhere = !seat && !!session?.org && !!req && session.org !== req.to && session.ws !== "admin";
   const preview = elsewhere && !inSandbox();
   useEffect(() => { if (req && !req.opened && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
-  // a supplier or forwarder with an account works in it: its link signs in there and opens the file in the account,
-  // at its seat at the company (the request's e-mails since its account went to its people, with the file's address)
-  const inAccount = LIVE && !seat && !!org?.member && org.kind === "trading";
+  // a supplier, forwarder, shipping line or shipping agent with an account works in it: its link signs in there and
+  // opens the file in the account, at its seat at the company (the request's e-mails since its account went to its
+  // people, with the file's address)
+  const inAccount = LIVE && !seat && !!org?.member && (org.kind === "trading" || org.kind === "carrier");
   const mine = inAccount && session ? currentMe()?.seats.find((x) => x.org === org!.id) : undefined;
   useEffect(() => {
     if (!mine || !s) return;
