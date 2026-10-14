@@ -347,7 +347,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} asker={req.from} />
-      {org.member && <OwnChecks me={me} onLink />}
+      {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
+      {org.member && <OwnChecks me={me} onLink={!seat} />}
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}

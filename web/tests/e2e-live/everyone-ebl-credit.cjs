@@ -188,7 +188,7 @@ let t;
   // ================================================================ title follows the credit
   // the supplier's next step is its own bank: one click, its signature with the code Sila e-mails it
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
-  ok(/Pass it to the bank for the documents/.test(await main(sp)), "the supplier's link says the eBL goes to the bank with the documents");
+  ok(/Pass it to the bank with the documents/.test(await main(sp)), "the supplier's file says the eBL goes to the bank with the documents");
   { const terms = sp.getByText("We accept Sila's eBL terms", { exact: false }); if (await terms.count()) await terms.first().click(); }
   await sp.screenshot({ path: `${t.OUT}/credit-3-supplier-holds.png`, fullPage: true });
   await sp.getByRole("button", { name: /^Endorse to Bank of China/ }).click(); await sp.waitForTimeout(400);
