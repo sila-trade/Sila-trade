@@ -8,7 +8,7 @@ import { termsIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
+import { Parties, rel, useNow, useTx, WithRefs } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
 import { govChecks } from "@/lib/sila/filing";
@@ -193,7 +193,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
               <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
                 <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق المراجعة") : tx("Minor", "طفيف")}</Badge>
                 {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
-                <span className="min-w-0 flex-1">{L(x.text)}{x.stake && sig.filter((y) => y.stake).length > 1 ? tx(` · about ${HOME.currency.code} ${Math.round(x.stake).toLocaleString("en-GB")}`, ` · نحو ${Math.round(x.stake).toLocaleString("en-GB")} ${HOME.currency.ar}`) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}</span>
+                <span className="min-w-0 flex-1"><WithRefs text={L(x.text)} />{x.stake && sig.filter((y) => y.stake).length > 1 ? tx(` · about ${HOME.currency.code} ${Math.round(x.stake).toLocaleString("en-GB")}`, ` · نحو ${Math.round(x.stake).toLocaleString("en-GB")} ${HOME.currency.ar}`) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}</span>
               </li>
             );
           })}

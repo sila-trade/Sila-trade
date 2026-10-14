@@ -86,7 +86,8 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
 /** Where the goods are: the journey step a file is at, in a word or two. */
 function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => string) {
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  const shipped = transport ? !!transport.doc : !!s.etd && kwDay(s.etd) <= kwDay(now);
+  // (in, whether this party sees the document or not: the journey bar reads it the same way)
+  const shipped = transport ? !!transport.doc || (transport.state !== "to_submit" && transport.state !== "needs_correction") : !!s.etd && kwDay(s.etd) <= kwDay(now);
   if (s.eta && kwDay(s.eta) <= kwDay(now)) return tx("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? tx("At sea", "في البحر") : s.mode === "air" ? tx("In the air", "في الجو") : tx("On the road", "على الطريق");
   if (!s.etd) return tx("Not booked yet", "لم تُحجز بعد");

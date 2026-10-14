@@ -1,6 +1,6 @@
 import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
-import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays } from "../i18n";
+import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, paperOf, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
@@ -2119,7 +2119,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   // presentBankSet), which is what naming it goes on to; a bank on its link hears nothing until then
   if (!byLink(st, id)) notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
-  if (s.payment !== "lc") notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en}'s bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+  if (s.payment !== "lc") notify(st, wsOf(st, s.exporter), s.exporter, b(`${owns(orgName(st, a.org).en)} bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Named ${orgName(st, id).en} as the bank on ${s.id}`, `سمّى ${orgName(st, id).ar} بنكاً في ${s.id}`));
 }
 
@@ -2368,7 +2368,7 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
   for (const r of s.releases ?? []) if (r.to.includes(bank)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
   for (const i of owed) i.owner = s.importer;
   addEvent(s, t, b(`Closed the space opened for ${orgName(st, bank).en}`, `أُغلقت المساحة المفتوحة ${arFor(orgName(st, bank).ar)}`), nameOf(st, a), "applicant");
-  audit(st, a, "trade", b(`Closed ${orgName(st, bank).en}'s space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
+  audit(st, a, "trade", b(`Closed ${owns(orgName(st, bank).en)} space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
 }
 
 /**
@@ -2449,7 +2449,7 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
     if (s.customs.shareOnAccept) { if (m.shareWithCustoms && !s.customs.shared) shareOpened(st, s, a); else delete s.customs.shareOnAccept; }
     recheck(st, s);
   }
-  audit(st, a, "broker", b(`Accepted ${orgName(st, importer).en}'s appointment`, `قبل تفويض ${orgName(st, importer).ar}`));
+  audit(st, a, "broker", b(`Accepted ${owns(orgName(st, importer).en)} appointment`, `قبل تفويض ${orgName(st, importer).ar}`));
   const ids = files.map((s) => s.id).join(", ");
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} accepted your appointment`, `قبلت ${orgName(st, a.org).ar} تفويضكم`),
     files.length ? b(`${files.length === 1 ? "Shipment" : "Shipments"} ${ids} ${files.length === 1 ? "is" : "are"} with them now.`, `${files.length === 1 ? "الشحنة" : "الشحنات"} ${ids} لديهم الآن.`) : b("Your shipments reach them from now.", "تصلهم شحناتكم من الآن."),
@@ -2468,7 +2468,7 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
     delete s.awaitingBroker;
     addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذرت ${orgName(st, a.org).ar} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
   }
-  audit(st, a, "broker", b(`Declined ${orgName(st, importer).en}'s appointment`, `اعتذر عن تفويض ${orgName(st, importer).ar}`));
+  audit(st, a, "broker", b(`Declined ${owns(orgName(st, importer).en)} appointment`, `اعتذر عن تفويض ${orgName(st, importer).ar}`));
   const ids = files.map((s) => s.id).join(", ");
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} declined your appointment`, `اعتذرت ${orgName(st, a.org).ar} عن تفويضكم`),
     files.length ? b(`Choose another broker for ${files.length === 1 ? "shipment" : "shipments"} ${ids}.`, `اختر مخلّصاً آخر ${files.length === 1 ? "للشحنة" : "للشحنات"} ${ids}.`) : b("Choose another broker when you need one.", "اختر مخلّصاً آخر حين تحتاج."),
@@ -2732,7 +2732,7 @@ function brokerOff(st: State, importer: string, broker: string) {
     delete s.broker;
     addEvent(s, now(), b(`${orgName(st, broker).en} is no longer the file's broker: its appointment ended`, `لم يعد ${orgName(st, broker).ar} مخلّص الملف: انتهى تفويضه`), b("Sila", "صلة"));
     notify(st, "trade", importer, b(`Choose a broker for ${s.id}`, `اختر مخلّصاً للملف ${s.id}`),
-      b(`${orgName(st, broker).en}'s appointment ended`, `انتهى تفويض ${orgName(st, broker).ar}`), fileHref("trade", s.id), { mail: "update" });
+      b(`${owns(orgName(st, broker).en)} appointment ended`, `انتهى تفويض ${orgName(st, broker).ar}`), fileHref("trade", s.id), { mail: "update" });
   }
 }
 
@@ -2833,7 +2833,7 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
     const s = st.shipments.find((x) => x.id === r.shipment);
     if (!s || s.cancelled) continue;
     r.token = newToken(); delete r.opened; delete r.sent;
-    addEvent(s, now(), b(`${o.short.en}'s e-mail corrected to ${e}`, `صُحّح بريد ${o.short.ar} إلى ${e}`), nameOf(st, a));
+    addEvent(s, now(), b(`${owns(o.short.en)} e-mail corrected to ${e}`, `صُحّح بريد ${o.short.ar} إلى ${e}`), nameOf(st, a));
   }
   const invited = st.mandates.some((x) => x.state === "pending" && (x.broker === org || x.importer === org)) ? org : undefined;
   audit(st, a, wsOf(st, a.org), b(`Corrected the e-mail of ${o.short.en} from ${was} to ${e}`, `صحّح بريد ${o.short.ar} من ${was} إلى ${e}`));
@@ -2965,7 +2965,7 @@ function checkLicence(st: State, p: Person) {
     { label: b("Added by", "أضافه"), ok: true, note: b(`An admin of ${o.short.en}`, `مسؤول في ${o.short.ar}`) },
   ] });
   p.checking = id;
-  notify(st, "admin", OPERATOR, b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en}: ${p.name.en}'s broker licence`, `${o.short.ar}: رخصة ${p.name.ar} للتخليص الجمركي`), "/admin/verifications/");
+  notify(st, "admin", OPERATOR, b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en}: ${owns(p.name.en)} broker licence`, `${o.short.ar}: رخصة ${p.name.ar} للتخليص الجمركي`), "/admin/verifications/");
 }
 /** Drop a licence check that no longer applies. */
 function dropCheck(st: State, p: Person) {
@@ -3023,7 +3023,7 @@ export function removePersonAt(st: State, a: Actor, org: string, personId: strin
   const p = st.people[personId], o = st.orgs[org];
   p.left = now();
   dropCheck(st, p);
-  audit(st, a, "admin", b(`Removed ${p.name.en}'s access at ${o.short.en}`, `ألغى صلاحية ${p.name.ar} في ${o.short.ar}`), p.post);
+  audit(st, a, "admin", b(`Removed ${owns(p.name.en)} access at ${o.short.en}`, `ألغى صلاحية ${p.name.ar} في ${o.short.ar}`), p.post);
 }
 
 /** Sila corrects the name of someone at customs, an agency, a line or a bank. */
@@ -3087,7 +3087,7 @@ export function setAccess(st: State, a: Actor, personId: string, change: { admin
     dropCheck(st, p);
     p.licence = change.licence?.trim() || undefined;
     if (p.licence) checkLicence(st, p);
-    audit(st, a, ws, p.licence ? b(`Added ${p.name.en}'s broker licence ${p.licence}`, `أضاف رخصة ${p.name.ar} للتخليص الجمركي ${p.licence}`) : b(`${p.name.en} no longer approves declarations`, `لم يعد ${p.name.ar} يعتمد البيانات`));
+    audit(st, a, ws, p.licence ? b(`Added ${owns(p.name.en)} broker licence ${p.licence}`, `أضاف رخصة ${p.name.ar} للتخليص الجمركي ${p.licence}`) : b(`${p.name.en} no longer approves declarations`, `لم يعد ${p.name.ar} يعتمد البيانات`));
   }
 }
 
@@ -3101,7 +3101,7 @@ export function removeMember(st: State, a: Actor, personId: string) {
   need(ws !== "customs" || (p.post === by.post && !p.admin), "other_post", "A head of post removes officers of that post only", "لا يزيل رئيس المركز إلا موظفي مركزه");
   p.left = now();
   dropCheck(st, p);
-  audit(st, a, ws, b(`Removed ${p.name.en}'s access`, `ألغى صلاحية ${p.name.ar}`), p.post);
+  audit(st, a, ws, b(`Removed ${owns(p.name.en)} access`, `ألغى صلاحية ${p.name.ar}`), p.post);
 }
 
 /** An invited colleague signing in for the first time. */
@@ -3785,7 +3785,7 @@ function toldOfKybChange(st: State, o: Org) {
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: b(`Your company's ${list("en")} changed on Sila`, `تغيّرت ${list("ar")} لشركتكم في صلة`),
     body: b(`Changed ${from.en} on ${on.en}. If your company didn't make this change, write to sila.team.kw@gmail.com.`, `غُيّرت ${from.ar} في ${on.ar}. إن لم تُجرِ شركتكم هذا التغيير فراسلونا على sila.team.kw@gmail.com.`), kind: "verification" });
-  st.audit.unshift({ at: now(), who: AUTO, what: b(`Told ${o.short.en}'s buyers that its ${list("en")} changed`, `أبلغت مشتري ${o.short.ar} بتغيّر ${list("ar")}`), ws: "admin", org: OPERATOR, id: uid("AU") });
+  st.audit.unshift({ at: now(), who: AUTO, what: b(`Told ${owns(o.short.en)} buyers that its ${list("en")} changed`, `أبلغت مشتري ${o.short.ar} بتغيّر ${list("ar")}`), ws: "admin", org: OPERATOR, id: uid("AU") });
 }
 
 /** The letter from a supplier's bank, kept as a document of the company's, for the bank account check to read. */
@@ -4182,8 +4182,8 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     // not confirmed: they keep working on files, without approving declarations
     if (!approve) p.licence = undefined;
     const ws = wsOf(st, v.org);
-    notify(st, ws, v.org, approve ? b(`${p.name.en}'s broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar} للتخليص الجمركي`) : b(`${p.name.en}'s broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar} للتخليص الجمركي`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
-    audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en}'s licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
+    notify(st, ws, v.org, approve ? b(`${owns(p.name.en)} broker licence is confirmed`, `أُكّدت رخصة ${p.name.ar} للتخليص الجمركي`) : b(`${owns(p.name.en)} broker licence was not confirmed`, `لم تُؤكَّد رخصة ${p.name.ar} للتخليص الجمركي`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
+    audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${owns(p.name.en)} licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
     return;
   }
   // a foreign supplier: verified (and monitored) from now, or rejected with the reviewer's reason, on every file it is on

@@ -10,6 +10,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
 import { DOC, TRANSPORT_ITEMS } from "./catalog";
+import { owns } from "../i18n";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -65,7 +66,7 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
-  if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en}'s to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
+  if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
   if (!isOpen(it) && !amending) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
-import { type Bi, arSteps } from "@/lib/i18n";
+import { type Bi, arSteps, owns } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
@@ -220,7 +220,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     paper: (x: EblStep) => x.code === "AREQ" ? tx(`Paper originals asked of ${name(x.to)}`, `طُلبت أصول ورقية من ${name(x.to)}`)
       : x.code === "SURR" ? tx(`${name(x.by)} took it back; paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
       : x.code === "SREJ" ? tx(`${name(x.by)} kept it electronic${x.note ? `: ${x.note}` : ""}`, `أبقاها ${name(x.by)} إلكترونية${x.note ? `: ${x.note}` : ""}`)
-      : tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
+      : tx(`Switched to paper at ${owns(name(x.by))} request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
     amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),
     received: (x: EblStep) => tx(`Received by ${name(x.to)} from ${x.platform ?? "another platform"}`, `استلمها ${name(x.to)} من ${x.platform ?? "منصة أخرى"}`),
     transferred: (x: EblStep) => !x.code ? tx(`Sent by ${name(x.by)} to ${x.party ?? ""} on ${x.platform ?? ""}`, `أرسلها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform ?? ""}`)

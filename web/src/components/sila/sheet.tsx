@@ -16,6 +16,7 @@ import { ItemBadge, laterText, OrgLine, submitOpen, submitWhy, useNow, useTx } f
 import { AgencyNote } from "./agency";
 import { APPROVED_BODIES, sidesFor } from "@/lib/sila/agency";
 import { appointStage } from "./appoint";
+import { owns } from "@/lib/i18n";
 
 type StepState = "done" | "now" | "next" | "problem";
 
@@ -116,8 +117,8 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   ];
   const appointNow = appoint === "in" ? tx(`Signed ${day(doc?.at)}; ${bName} accepted it. Nothing to do.`, `وُقّع ${day(doc?.at)} وقبله ${bName}. لا شيء مطلوب.`)
     : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when they answer" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
-    : appoint === "sign" ? isImporter ? tx(`Your step: sign ${bName}'s appointment. ${theyAsked ? "It takes effect as you sign, as they invited you." : "They accept or decline it in Sila."}`, `خطوتك: وقّع تفويض ${bName}. ${theyAsked ? "يسري عند توقيعك، فهم من دعاك." : "يقبلونه أو يعتذرون عنه في صلة."}`)
-      : tx(`Waiting for ${impName} to sign ${bName}'s appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
+    : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. ${theyAsked ? "It takes effect as you sign, as they invited you." : "They accept or decline it in Sila."}`, `خطوتك: وقّع تفويض ${bName}. ${theyAsked ? "يسري عند توقيعك، فهم من دعاك." : "يقبلونه أو يعتذرون عنه في صلة."}`)
+      : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
     : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign their appointment once they have." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
     : isImporter ? tx("Your step: choose your broker. You sign their appointment in Sila as you do; there is nothing to upload.", "خطوتك: اختر مخلّصك، وتوقّع تفويضه في صلة عند اختياره، دون رفع أي مستند.")
       : tx(`Waiting for ${impName} to choose the broker.`, `بانتظار أن تختار ${impName} المخلّص.`);

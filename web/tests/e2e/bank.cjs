@@ -24,8 +24,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the importer: its space with its bank on the letter of credit's file
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");
     let b = await body();
-    ok(new RegExp(t("Your bank", "بنكك")).test(b) && /Qibla Bank|بنك القبلة/.test(b) && new RegExp(t("Open until", "مفتوحة حتى")).test(b) && new RegExp(t("3 sent", "3 مرسلة")).test(b), `${lang} importer: its bank's space, open, three documents sent`);
-    ok(/LC-26-QB-01188/.test(b), `${lang} importer: the credit the bank sent is in the file`);
+    ok(new RegExp(t("Your bank", "بنكك")).test(b) && /Qibla Bank|بنك القبلة/.test(b) && new RegExp(t("Open", "مفتوحة")).test(b) && new RegExp(t("3 sent", "3 مرسلة")).test(b), `${lang} importer: its bank's space, open, three documents sent`);
+    // (open while its credit runs: no closing date; the credit itself is with the done documents, and in the key facts)
+    await go("/trade/shipment/?id=SF-26-0415");
+    ok(/LC-26-QB-01188/.test(await body()), `${lang} importer: the credit the bank sent is in the file`);
+    await go("/trade/shipment/?id=SF-26-0415#documents");
     ok(await flat(), `${lang} importer: no sideways scroll`);
     await p.screenshot({ path: `${OUT}/${lang}-1-importer.png`, fullPage: true });
 
@@ -33,8 +36,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.evaluate(() => localStorage.removeItem("sila_session"));
     await go("/request/?t=t-0415-bank");
     b = await body();
-    ok(new RegExp(t("Kuwait Auto Parts's letter of credit", "الاعتماد المستندي لـالكويت لقطع الغيار")).test(b) && new RegExp(t("From Kuwait Auto Parts", "من الكويت لقطع الغيار")).test(b), `${lang} bank link: the importer's credit, and what it sent`);
-    ok(new RegExp(t("Commercial invoice", "الفاتورة التجارية")).test(b) && new RegExp(t("Packing list", "قائمة التعبئة")).test(b) && !new RegExp(t("Certificate of origin", "شهادة المنشأ")).test(b), `${lang} bank link: the shared documents and no others`);
+    ok(new RegExp(t("Kuwait Auto Parts' letter of credit", "الاعتماد المستندي للكويت لقطع الغيار")).test(b) && new RegExp(t("From Kuwait Auto Parts", "من الكويت لقطع الغيار")).test(b), `${lang} bank link: the importer's credit, and what it sent`);
+    ok(new RegExp(t("Commercial invoice", "الفاتورة التجارية")).test(b) && new RegExp(t("Packing list", "قائمة التعبئة")).test(b) && new RegExp(t("Certificate of origin", "شهادة المنشأ")).test(b), `${lang} bank link: the shared documents, and the credit's own as they come in`);
     ok(new RegExp(t("Asked of you by Kuwait Auto Parts", "المطلوب منكم من الكويت لقطع الغيار")).test(b) && new RegExp(t("Letter of credit", "الاعتماد المستندي")).test(b), `${lang} bank link: the letter of credit asked of it, by whom`);
     ok(!new RegExp(t("Verify your company", "وثّق شركتك")).test(b), `${lang} bank link: no account to make`);
     ok(await flat(), `${lang} bank link: no sideways scroll`);
@@ -52,15 +55,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await go("/request/?t=t-0415-bank");
     ok(new RegExp(t("Certificate of origin", "شهادة المنشأ")).test(await body()), `${lang} bank link: now with the certificate of origin`);
 
-    // the importer closes the space: the link shows nothing any more
+    // the importer can't close the space while the bank's credit runs: the link stays open (a2-04)
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");
-    await p.getByRole("button", { name: t("Close the space", "أغلق المساحة") }).click(); await p.waitForTimeout(600);
-    s = await file();
-    ok((await st()).requests.find((r) => r.token === "t-0415-bank").state === "done", `${lang} closed`);
-    await p.evaluate(() => localStorage.removeItem("sila_session"));
-    await go("/request/?t=t-0415-bank");
-    b = await body();
-    ok(new RegExp(t("This space is closed", "هذه المساحة مغلقة")).test(b) && !new RegExp(t("Commercial invoice", "الفاتورة التجارية")).test(b), `${lang} bank link: closed, nothing to see`);
+    ok(!(await p.getByRole("button", { name: t("Close the space", "أغلق المساحة") }).count()), `${lang} importer: no closing the space while the credit runs`);
+    ok((await st()).requests.find((r) => r.token === "t-0415-bank").state === "open", `${lang} the bank's link stays open`);
 
     // another bank, named by its e-mail: Sila e-mails it the link
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");

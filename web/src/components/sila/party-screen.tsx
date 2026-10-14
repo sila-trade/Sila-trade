@@ -42,7 +42,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { tidy, arDocs, lowerFirst } from "@/lib/i18n";
+import { tidy, arDocs, lowerFirst, owns } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 import { isHome } from "@/lib/sila/home";
 
@@ -136,11 +136,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
     // asked to issue: by whom, when, for how much and for whom; then what is still out, or the choice before it
     : credit && isOpen(credit) ? `${tx(`${buyer} asked you${space ? ` on ${fmtDate(space.at, "en")}` : ""} to issue a letter of credit${pf?.total !== undefined ? ` for ${pf.currency ?? s.currency} ${fmtNum(pf.total, "en")}` : ""} in favour of ${seller}.`,
         `طلبت ${buyer}${space ? ` في ${fmtDate(space.at, "ar")}` : ""} أن تُصدروا اعتماداً مستندياً${pf?.total !== undefined ? ` بمبلغ ${pf.currency ?? s.currency} ${fmtNum(pf.total, "ar")}` : ""} لصالح ${seller}.`)}${waitingFor || tx(" Issue it here, or ask for documents first.", " أصدروه هنا، أو اطلبوا مستندات أولاً.")}`
-    : credit ? `${tx(`You issued ${ref ?? "the credit"}${issued ? ` on ${fmtDate(issued.at, "en")}` : ""}. ${seller}'s documents under it come here as they come in, and are presented with the last.`, `أصدرتم ${ref ?? "الاعتماد"}${issued ? ` في ${fmtDate(issued.at, "ar")}` : ""}. وتصل مستندات ${seller} بموجبه إلى هنا عند ورودها، وتُقدَّم مع آخرها.`)}${waitingFor}`
-    : s.payment === "cad" ? tx(`${seller}'s documents for collection come here as they come in, and go for collection with the last.`, `تصل مستندات ${seller} للتحصيل إلى هنا عند ورودها، وتُرسل للتحصيل مع آخرها.`) : "";
+    : credit ? `${tx(`You issued ${ref ?? "the credit"}${issued ? ` on ${fmtDate(issued.at, "en")}` : ""}. ${owns(seller)} documents under it come here as they come in, and are presented with the last.`, `أصدرتم ${ref ?? "الاعتماد"}${issued ? ` في ${fmtDate(issued.at, "ar")}` : ""}. وتصل مستندات ${seller} بموجبه إلى هنا عند ورودها، وتُقدَّم مع آخرها.`)}${waitingFor}`
+    : s.payment === "cad" ? tx(`${owns(seller)} documents for collection come here as they come in, and go for collection with the last.`, `تصل مستندات ${seller} للتحصيل إلى هنا عند ورودها، وتُرسل للتحصيل مع آخرها.`) : "";
   // the bank's page is named for the customer and what it runs for it
-  const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${buyer}'s letter of credit`, `الاعتماد المستندي لـ${buyer}`)
-    : org.id === s.bank && s.payment === "cad" ? tx(`${buyer}'s documentary collection`, `التحصيل المستندي لـ${buyer}`)
+  const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${owns(buyer)} letter of credit`, `الاعتماد المستندي لـ${buyer}`)
+    : org.id === s.bank && s.payment === "cad" ? tx(`${owns(buyer)} documentary collection`, `التحصيل المستندي لـ${buyer}`)
     : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer].short)}`);
   // a bank the goods are consigned to still releases them after its space closed
   // and a bank holding the file's eBL still passes it on
@@ -220,7 +220,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               : presentFirst && heldAtBank
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
               : presentFirst
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.${s.bank ? " The documents for the bank are below." : ` They go to ${L(st.orgs[s.importer].short)}'s bank once it names it.`}`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.${s.bank ? " مستندات البنك أدناه." : ` وتُرسل إلى بنك ${L(st.orgs[s.importer].short)} بعد أن يسمّيه.`}`)
+              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.${s.bank ? " The documents for the bank are below." : ` They go to ${owns(L(st.orgs[s.importer].short))} bank once it names it.`}`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.${s.bank ? " مستندات البنك أدناه." : ` وتُرسل إلى بنك ${L(st.orgs[s.importer].short)} بعد أن يسمّيه.`}`)
               : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the ${lowerFirst(transportName.en)} is issued, the documents go to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار ${transportName.ar} تُرسل المستندات إلى البنك.`)
               : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))

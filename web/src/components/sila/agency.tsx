@@ -1,6 +1,6 @@
 "use client";
 import { atCustoms } from "@/lib/sila/policy";
-import { lowerFirst, arDays, arDocsOf, arN, arProblems, enDays } from "@/lib/i18n";
+import { lowerFirst, arDays, arDocsOf, arN, arProblems, enDays, owns } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
@@ -24,7 +24,7 @@ import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipmen
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
-import { useNow, useTx } from "./bits";
+import { useNow, useTx, WithRefs } from "./bits";
 import { StepList, type Step } from "./steps";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
@@ -41,9 +41,6 @@ export const placesFor = (s: Shipment): Bi[] => [
   { en: `Inspection yard, ${POSTS[s.post].name.en}`, ar: `ساحة المعاينة، ${POSTS[s.post].name.ar}` },
   PLACES[1],
 ];
-
-/** Arabic text with codes in it (batches, certificate numbers): each code kept left to right, in one piece. */
-const isolate = (t: string, lang: string) => (lang === "ar" ? t.replace(/[A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9]/g, "\u2066$&\u2069") : t);
 
 /**
  * A file as a row in the agency's lists, in three lines: the goods and when they land; who sends them and where they
@@ -97,7 +94,7 @@ function CheckRows({ checks }: { checks: AgencyCheck[] }) {
             <Icon className={cx("mt-0.5 size-4 shrink-0", MARK_TONE[c.state])} />
             <div className="min-w-0 flex-1">
               <div className="font-medium text-fg">{L(c.label)}</div>
-              <div className={c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted"}>{isolate(L(c.detail), lang)}</div>
+              <div className={c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted"}><WithRefs text={L(c.detail)} /></div>
               <Cites cs={c.cite} />
             </div>
           </li>
@@ -167,7 +164,7 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
                     : !g.doc && <span className="shrink-0 text-[12px] text-muted">{tx("Can't be corrected on paper", "لا يُصحَّح بمستند")}</span>}
                 </div>
                 <ul className="mt-1 space-y-0.5 ps-6">
-                  {g.checks.filter((c) => c.state === "fail" || c.state === "warn").map((c) => <li key={c.key} className={c.state === "fail" ? "text-bad" : "text-warn"}>{isolate(L(c.detail), lang)}</li>)}
+                  {g.checks.filter((c) => c.state === "fail" || c.state === "warn").map((c) => <li key={c.key} className={c.state === "fail" ? "text-bad" : "text-warn"}><WithRefs text={L(c.detail)} /></li>)}
                 </ul>
               </li>
             );
@@ -641,8 +638,8 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       <div><label htmlFor="out-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{tx("Reason", "السبب")}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد")} /></div>}
       {refused && <p className="text-muted">{regimeOf(me.org)?.scheme === "food"
-        ? tx(`A refusal goes on ${exp.en}'s record: two within ${enDays(PERIODS.refusalLookbackDays)} make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان خلال ${arDays(PERIODS.refusalLookbackDays)} يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
-        : tx(`A refusal goes on ${exp.en}'s record, shown on its next files for ${enDays(PERIODS.refusalLookbackDays)}.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية لمدة ${arDays(PERIODS.refusalLookbackDays)}.`)}</p>}
+        ? tx(`A refusal goes on ${owns(exp.en)} record: two within ${enDays(PERIODS.refusalLookbackDays)} make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان خلال ${arDays(PERIODS.refusalLookbackDays)} يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
+        : tx(`A refusal goes on ${owns(exp.en)} record, shown on its next files for ${enDays(PERIODS.refusalLookbackDays)}.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية لمدة ${arDays(PERIODS.refusalLookbackDays)}.`)}</p>}
       <GoAhead disabled={!ready} open={open} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
     </div>
   );

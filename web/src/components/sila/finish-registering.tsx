@@ -11,6 +11,7 @@ import { PAPER_BASIS } from "@/lib/sila/parties";
 import { papersMissing } from "@/lib/sila/policy";
 import { Cites } from "./law";
 import type { DocType } from "@/lib/sila/types";
+import { owns } from "@/lib/i18n";
 
 /**
  * Registering's second step, for an importer, a brokerage, and a carrier, ship agent or bank that took an account: the
@@ -29,10 +30,10 @@ export function FinishRegistering({ me }: { me: Me }) {
     <div className="mx-auto max-w-[760px]">
       <PageHeader title={tx("Finish registering", "أكمل التسجيل")}
         sub={me.org.kind === "bank" || me.org.kind === "carrier"
-          ? tx(`${L(me.org.name)}'s papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.`)
+          ? tx(`${owns(L(me.org.name))} papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة.`)
           : me.org.kind === "broker"
-          ? tx(`${L(me.org.name)}'s papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلك تفويضات عملائك وملفاتهم بعد إضافتها.`)
-          : tx(`${L(me.org.name)}'s papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصك والجمارك من حسابك.`)} />
+          ? tx(`${owns(L(me.org.name))} papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلك تفويضات عملائك وملفاتهم بعد إضافتها.`)
+          : tx(`${owns(L(me.org.name))} papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصك والجمارك من حسابك.`)} />
       <Card>
         <CardHeader title={tx("Your company's papers", "أوراق شركتك")} count={missing.length || undefined} sub={tx("Sila's reviewer checks each one.", "يراجع مراجع صلة كل واحدة منها.")} />
         <ul className="divide-y divide-line">

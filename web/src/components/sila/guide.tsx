@@ -12,7 +12,7 @@ import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
-import { arDocs } from "@/lib/i18n";
+import { arDocs, owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, useNow, useTx } from "./bits";
@@ -61,7 +61,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       const by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
       const due = presentationDue(me.st, s, new Date(clock()).toISOString());
       if (due?.held.length) return tx(`All in; held before ${bank} on Sila's check, for ${seller} to decide`, `اكتملت، وأُوقفت قبل ${bank} على فحص صلة لتقرّر ${seller}`);
-      if (due) return tx(`${seller}'s documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
+      if (due) return tx(`${owns(seller)} documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);
