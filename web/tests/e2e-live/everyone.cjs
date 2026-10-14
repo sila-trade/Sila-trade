@@ -44,13 +44,15 @@ let t;
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   await t.setDates(col, day(0), day(14));
-  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
+  // under a credit the supplier is asked for its proforma first; the forwarder, once the credit is in (it sets what it issues)
+  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
   const s0 = opened.shipments.find((x) => x.id === fileId);
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Ningbo Brightway"), fwd = orgNamed("Ningbo Ocean Link");
-  const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
+  let asked = opened;
+  const tok = (org) => asked.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
   ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? "") && s0?.payment === "lc" && s0?.checklist.some((i) => i.type === "LC" && i.owner === s0.importer) && s0?.forwarder === fwd?.id, `the colleague opens the file (${fileId}): paid by letter of credit, the credit on the importer's checklist, the forwarder named`);
-  ok(!!tok(sup) && !!tok(fwd), "the supplier and the forwarder each get their own request link");
+  ok(!!tok(sup) && !tok(fwd), "the supplier gets its request link for the proforma invoice; the forwarder waits for the credit");
   await col.screenshot({ path: `${t.OUT}/everyone-2-file.png`, fullPage: true });
 
   // the importer asks its bank for the credit, through a link: Sila e-mails Burgan Bank, which uploads it there
@@ -65,12 +67,14 @@ let t;
   const bank = Object.values(credited.orgs).find((o) => o.kind === "bank" && o.email === "tradefinance@burgan.example");
   ok(lcDoc?.number === "BB-ILC-26-004417" && lcDoc?.total === 23520 && !!lcDoc?.validUntil && lcDoc?.calls?.length === 4 && lcDoc?.submittedBy === bank?.id, `the bank uploads the credit from its link: ${lcDoc?.number} for ${lcDoc?.currency} ${lcDoc?.total}, the four documents it calls for`);
   await bk.screenshot({ path: `${t.OUT}/everyone-2b-bank.png`, fullPage: true });
+  asked = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && r.to === fwd?.id));
+  ok(!!tok(sup) && !!tok(fwd), "the credit in, the supplier and the forwarder each have their own request link");
 
   // the supplier's documents, from its link, signed with its name
   const sp = await page("supplier"); sp.link = tok(sup);
   if (await openOnLink(sp, tok(sup), "Commercial invoice")) {
     await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
-    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
+    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
     // under a credit, the invoice states it, as the bank will check
     if (await sp.locator("#e-creditRef").count()) await sp.fill("#e-creditRef", "BB-ILC-26-004417");
@@ -84,7 +88,7 @@ let t;
   if (await openOnLink(sp, tok(sup), "Certificate of origin")) {
     await sp.fill("#e-number", "CCPIT-NB-26-77310"); await sp.selectOption("#e-issuedIn", "CN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Ningbo");
-    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
+    await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542"); await sp.selectOption("#l0-origin", "CN");
     ok(await send(sp, "Wang Lei", "the certificate of origin"), "the certificate of origin");
   } else ok(false, "the supplier's link has no certificate of origin to upload");
   if (await openOnLink(sp, tok(sup), "Technical inspection report")) {

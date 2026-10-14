@@ -19,6 +19,9 @@ function flows(k) {
       await p.getByRole("button", { name: /A new supplier/ }).click();
       await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
     }
+    // a GCC or Arab supplier's country isn't taken for the origin (that origin is a duty-free claim): the importer states
+    // where the goods were made, as the pro forma does
+    if (await p.locator("#origin").count() && !(await p.locator("#origin").inputValue())) await p.selectOption("#origin", f.lines[0]?.origin ?? f.supplier.country);
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods: their lines in Kuwait's tariff, as on the supplier's pro forma (or as the importer knows them)
     await pickGoods(p, opts.codes ?? f.lines.map((l) => l.hs));
@@ -170,7 +173,7 @@ function flows(k) {
     for (let i = 0; i < f.lines.length; i++) {
       if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
       const l = f.lines[i];
-      await p.fill(`#l${i}-desc`, l.desc); await p.fill(`#l${i}-hs`, l.hs); await p.fill(`#l${i}-qty`, String(l.qty)); await p.fill(`#l${i}-unitPrice`, String(l.price));
+      await p.fill(`#l${i}-desc`, l.desc); if (await p.locator(`#l${i}-hs`).count()) await p.fill(`#l${i}-hs`, l.hs); await p.fill(`#l${i}-qty`, String(l.qty)); await p.fill(`#l${i}-unitPrice`, String(l.price));
       if (l.unit && (await p.locator(`#l${i}-unit`).count())) await p.fill(`#l${i}-unit`, l.unit);
       if (l.model && (await p.locator(`#l${i}-model`).count())) await p.fill(`#l${i}-model`, l.model);
       if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin).catch(() => {});
@@ -181,7 +184,7 @@ function flows(k) {
     for (let i = 0; i < f.lines.length; i++) {
       const l = f.lines[i];
       if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
-      await p.fill(`#l${i}-desc`, l.desc); await p.fill(`#l${i}-hs`, l.hs.slice(0, 6));
+      await p.fill(`#l${i}-desc`, l.desc); if (await p.locator(`#l${i}-hs`).count()) await p.fill(`#l${i}-hs`, l.hs.slice(0, 6));
       if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin);
     }
   };

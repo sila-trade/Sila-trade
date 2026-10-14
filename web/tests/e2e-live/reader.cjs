@@ -55,9 +55,9 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   const lines = await nb.locator("[id^=l][id$=-desc]").count();
   const typed = [];
   for (let i = 0; i < lines; i++) {
-    await nb.fill(`#l${i}-desc`, "LED panel lights 600x600 mm, 40 W"); await nb.fill(`#l${i}-hs`, "940542000000");
+    await nb.fill(`#l${i}-desc`, "LED panel lights 600x600 mm, 40 W"); const askCode = (await nb.locator(`#l${i}-hs`).count()) > 0; if (askCode) await nb.fill(`#l${i}-hs`, "940542000000");
     await nb.fill(`#l${i}-packages`, String(40 + i)); await nb.fill(`#l${i}-netKg`, String(900 + i)); await nb.fill(`#l${i}-grossKg`, String(1000 + i));
-    typed.push({ desc: await nb.locator(`#l${i}-desc`).inputValue(), hs: await nb.locator(`#l${i}-hs`).inputValue(), packages: 40 + i, netKg: 900 + i, grossKg: 1000 + i });
+    typed.push({ desc: await nb.locator(`#l${i}-desc`).inputValue(), ...(askCode ? { hs: await nb.locator(`#l${i}-hs`).inputValue() } : {}), packages: 40 + i, netKg: 900 + i, grossKg: 1000 + i });
   }
   // what the model will read from this file once it's signed: what the sender typed
   const sum = (k) => typed.reduce((n, l) => n + l[k], 0);

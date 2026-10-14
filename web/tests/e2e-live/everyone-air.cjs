@@ -52,7 +52,7 @@ let t;
   };
   await docOnLink("Commercial invoice", async () => {
     await sp.fill("#e-number", "LW-INV-26-2210"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
-    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); await sp.fill("#l0-hs", "851762200004"); await sp.fill("#l0-qty", "1200"); await sp.fill("#l0-unitPrice", "38.50");
+    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "851762200004"); await sp.fill("#l0-qty", "1200"); await sp.fill("#l0-unitPrice", "38.50");
     if (await sp.locator("#l0-model").count()) await sp.fill("#l0-model", "LW-AX3000");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
   });
@@ -63,7 +63,7 @@ let t;
   await docOnLink("Certificate of origin", async () => {
     await sp.fill("#e-number", "CCPIT-SZ-26-90314"); await sp.selectOption("#e-issuedIn", "CN");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Shenzhen");
-    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); await sp.fill("#l0-hs", "851762"); await sp.selectOption("#l0-origin", "CN");
+    await sp.fill("#l0-desc", "Wi-Fi 6 routers, model LW-AX3000"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "851762"); await sp.selectOption("#l0-origin", "CN");
   });
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);

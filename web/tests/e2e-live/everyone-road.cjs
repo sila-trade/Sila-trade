@@ -8,12 +8,14 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send, giveChecklist, verifyApp, release } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
   const { adm, brk, clerk, imp, col, desk, brokerOrg } = await parties(t);
 
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Al-Jazeera Steel Furniture Factory"); await col.fill("#new-email", "sales@jazeerasteel.example"); await col.selectOption("#new-country", "SA");
+  // a GCC supplier's country isn't assumed to be the origin (that origin is a duty-free claim): the importer states it
+  await col.selectOption("#origin", "SA");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["940310100000"]); // metal office desks
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
@@ -35,13 +37,11 @@ let t;
   const sup = orgNamed("Al-Jazeera Steel"), fwd = orgNamed("Dammam Overland");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
 
-  // the supplier verifies its company once from its link; Sila's reviewer verifies it, its extract showing it makes the goods
+  // a duty-free GCC origin rests on the certificate of origin its chamber vouches for: the supplier, the producer, isn't
+  // asked to verify its company for it (only an eBL passing through it would)
   const sp = await page("supplier"); sp.link = tok(sup);
-  ok(await giveChecklist(sp, `/request/?t=${tok(sup)}`, "Faisal Al-Qahtani", { registryNo: "2050118870", authority: "Ministry of Commerce, Saudi Arabia", issued: day(-40),
-    signatory: "Faisal Al-Qahtani", title: "General manager", iban: "SA03 8000 0000 6080 1016 7519", bank: "Al Rajhi Bank, RJHISARI" }), "the supplier gives its registry extract, signatory and account from its link, signed");
-  await verifyApp(adm, "Al-Jazeera Steel Furniture Factory", "Extract: CR 2050118870, manufacture of metal office furniture", "maker");
-  const kybd = await until(col, (st) => st.orgs[sup.id]?.verified === "verified" && st.orgs[sup.id]?.activity === "maker");
-  ok(kybd.orgs[sup.id]?.verified === "verified" && kybd.orgs[sup.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");
+  await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  ok(/Commercial invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its documents, not its company's details");
 
   // the supplier's documents: a GCC certificate of origin makes the goods duty-free
   const docOnLink = async (who, token, signer, name, fill) => {
@@ -53,7 +53,7 @@ let t;
     await sp.fill("#e-number", "JSF-INV-26-0814"); await sp.fill("#e-date", day(0));
     // a Saudi supplier invoices in riyals, whatever currency the importer opened the file in
     await sp.locator("#e-currency").selectOption("SAR");
-    await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "60"); await sp.fill("#l0-unitPrice", "640");
+    await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "60"); await sp.fill("#l0-unitPrice", "640");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
   });
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Packing list", async () => {
@@ -64,8 +64,8 @@ let t;
     await sp.fill("#e-number", "SCC-GCC-26-118870");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Asharqia Chamber");
     await sp.selectOption("#e-form", "gcc"); await sp.selectOption("#e-issuedIn", "SA");
-    await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "SA");
-    await sp.getByText("as the producer", { exact: false }).click();
+    await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "SA");
+    { const producer = sp.getByText("as the producer", { exact: false }); if (await producer.count()) await producer.first().click(); }
   });
   // the forwarder's CMR consignment note, with the truck
   const fw = await page("forwarder"); fw.link = tok(fwd);

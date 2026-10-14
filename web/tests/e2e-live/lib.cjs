@@ -317,8 +317,12 @@ async function start() {
       if (await nd.locator("#nb-which").count()) await nd.locator("#nb-which").selectOption("__new");
       if (await nd.locator("#nb-name option").filter({ hasText: exact(name) }).count()) await nd.locator("#nb-name").selectOption({ label: name }); else await nd.locator("#nb-name").selectOption({ index: 1 });
       await nd.locator("#nb-email").fill(email);
-      await nd.getByRole("button", { name: /^Name (it and ask for the credit|the bank)$/ }).click(); await p.waitForTimeout(1500);
+      const nameIt = nd.getByRole("button", { name: /^Name (it and ask for the credit|the bank)$/ });
+      // under a credit still to come, naming the bank asks it for the credit in the same act
+      const asking = /ask for the credit/.test(await nameIt.innerText());
+      await nameIt.click(); await p.waitForTimeout(1500);
       named = true;
+      if (asking && !share.length && ask.every((x) => x === "Letter of credit")) return true;
       if (!(await p.getByRole("dialog").count())) { const send = p.locator("#bank").getByRole("button", { name: /^Send$/ }).first(); if (await send.count()) { await send.click(); await p.waitForTimeout(500); } }
     } else {
       const open = p.locator("#bank").getByRole("button", { name: again ? /^Send more$/ : /^Send$/ }).first();

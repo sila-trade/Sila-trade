@@ -33,18 +33,32 @@ let t;
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   await t.setDates(col, day(0), day(16));
-  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
+  // under a credit the supplier is asked for its proforma first; the rest, and the forwarder, once the credit is in
+  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
   const orgNamed = (st, n) => Object.values(st.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed(opened, "Foshan Hongda"), fwd = orgNamed(opened, "Shunde Pearl River");
   const tok = (st, org, file = fileId) => st.requests.find((r) => r.shipment === file && r.to === org?.id)?.token;
-  ok(!!fileId && opened.shipments.find((x) => x.id === fileId)?.payment === "lc" && !!tok(opened, sup) && !!tok(opened, fwd), `the colleague opens ${fileId}, paid by letter of credit, with a supplier and a forwarder on links`);
+  ok(!!fileId && opened.shipments.find((x) => x.id === fileId)?.payment === "lc" && !!tok(opened, sup) && !tok(opened, fwd), `the colleague opens ${fileId}, paid by letter of credit: the supplier on a link for its proforma, the forwarder once the credit is in`);
   const fileOf = (st) => st.shipments.find((x) => x.id === fileId);
+
+  // ================================================================ the credit through the bank's link, which stays open while the credit runs
+  // (the bank examines the documents and pays in its own system: Sila carries the exchange, not the bank's decision)
+  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
+  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
+  ok(!!bankUrl, "Sila e-mails the bank its link");
+  const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
+  if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 18000, latest: day(10), expiry: day(30),
+    calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
+  const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc && !!tok(st, fwd));
+  ok(credited.docs[fileOf(credited)?.checklist.find((i) => i.type === "LC")?.doc]?.total === 18000 && !!tok(credited, fwd), "the bank uploads the credit for USD 18,000 from its link; the supplier and the forwarder are asked under it");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  ok(!(await col.getByRole("button", { name: "Close the space" }).count()), "the issuing bank's space stays open while its credit runs: the importer has no way to close it");
 
   // ================================================================ the invoice, sent back and corrected
   const sp = await page("supplier"); sp.link = tok(opened, sup);
   const invoice = async (number, price) => {
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
-    await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", price);
+    await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "150"); await sp.fill("#l0-unitPrice", price);
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
   };
   if (await openOnLink(sp, sp.link, "Commercial invoice")) { await invoice("HD-INV-26-0311", "128"); ok(await send(sp, "Chen Jie", "the invoice"), "the supplier sends its commercial invoice (USD 19,200)"); }
@@ -52,7 +66,7 @@ let t;
   for (const [name, fill] of [
     ["Packing list", async () => { await sp.fill("#e-number", "HD-PL-26-0311"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-packages", "150"); await sp.fill("#l0-netKg", "5250"); await sp.fill("#l0-grossKg", "5700"); }],
     ["Certificate of origin", async () => { await sp.fill("#e-number", "CCPIT-FS-26-40177"); await sp.selectOption("#e-issuedIn", "CN"); if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Foshan");
-      await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "CN"); }],
+      await sp.fill("#l0-desc", "Steel office desks, 140 x 70 cm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940310"); await sp.selectOption("#l0-origin", "CN"); }],
   ]) {
     if (await openOnLink(sp, sp.link, name)) { await fill(); ok(await send(sp, "Chen Jie", name), `the supplier sends the ${name.toLowerCase()}`); }
     else ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
@@ -97,7 +111,7 @@ let t;
   ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");
 
   // ================================================================ the draft bill, changed once before it is approved
-  const fw = await page("forwarder"); fw.link = tok(opened, fwd);
+  const fw = await page("forwarder"); fw.link = tok(credited, fwd);
   const draft = async (marks) => {
     await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
     const fill = fw.getByRole("button", { name: /Fill in the form/ });
@@ -135,24 +149,6 @@ let t;
   const issued = await until(col, (st) => fileOf(st)?.bl?.state === "issued" && fileOf(st)?.checklist.find((i) => i.type === "BL")?.state === "checked", 30000);
   const bl = issued.docs[fileOf(issued)?.bl?.doc];
   ok(fileOf(issued)?.bl?.state === "issued" && fileOf(issued)?.bl?.marks === "BAYAN / SHUWAIKH", `the bill of lading is issued with the corrected marks (${bl?.number}: ${fileOf(issued)?.bl?.marks})`);
-
-  // ================================================================ the credit through the bank's link; then the importer closes the space
-  // (the bank examines the documents and pays in its own system: Sila carries the exchange, not the bank's decision)
-  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "Sila e-mails the bank its link");
-  const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
-  if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 18000, latest: day(10), expiry: day(30),
-    calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
-  const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc);
-  ok(credited.docs[fileOf(credited)?.checklist.find((i) => i.type === "LC")?.doc]?.total === 18000, "the bank uploads the credit for USD 18,000 from its link");
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
-  const close = col.getByRole("button", { name: "Close the space" });
-  if (await close.count()) {
-    await close.first().click(); await col.waitForTimeout(1200);
-    await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-    ok(/This space is closed|This link no longer works/.test(await main(bk)), "the importer closes the bank's space: its link shows nothing of the file");
-  } else ok(false, `the importer can't close the bank's space: ${(await main(col)).slice(0, 300)}`);
 
   // ================================================================ customs asks the broker a question before arrival
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);

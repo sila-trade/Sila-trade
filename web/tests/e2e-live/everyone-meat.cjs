@@ -58,7 +58,7 @@ let t;
   const fillIf = async (pairs) => { for (const [id, v] of pairs) if (await sp.locator(id).count()) await sp.fill(id, v); };
   await docOnLink("Commercial invoice", async () => {
     await sp.fill("#e-number", "ASM-INV-26-1207"); await sp.fill("#e-date", day(0)); await sp.locator("#e-currency").selectOption("SAR");
-    await sp.fill("#l0-desc", "Frozen bovine half-carcasses, halal slaughtered"); await sp.fill("#l0-hs", "020210000002"); await sp.fill("#l0-qty", "120"); await sp.fill("#l0-unitPrice", "1450");
+    await sp.fill("#l0-desc", "Frozen bovine half-carcasses, halal slaughtered"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "020210000002"); await sp.fill("#l0-qty", "120"); await sp.fill("#l0-unitPrice", "1450");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
   });
   // the packing list: Kuwait's food rules require each item's batch and expiry, so the form won't sign without them
@@ -82,7 +82,7 @@ let t;
     await sp.fill("#e-number", "RCC-GCC-26-44190");
     if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Riyadh Chamber");
     await sp.selectOption("#e-form", "gcc"); await sp.selectOption("#e-issuedIn", "SA");
-    await sp.fill("#l0-desc", "Frozen bovine half-carcasses"); await sp.fill("#l0-hs", "020210"); await sp.selectOption("#l0-origin", "SA");
+    await sp.fill("#l0-desc", "Frozen bovine half-carcasses"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "020210"); await sp.selectOption("#l0-origin", "SA");
     const producer = sp.getByText("as the producer", { exact: false }); if (await producer.count()) await producer.click();
   });
   // the health certificate: its reference is required to verify it; the batches it covers are good to add. It names the

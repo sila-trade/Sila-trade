@@ -57,11 +57,15 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await imp.waitForTimeout(800);
   const before = inCount(await main(imp));
 
-  // ---- the supplier works from its link, in another browser
+  // ---- the supplier has its account on Sila: its link signs it in and opens the file there, in another browser
   const sup = await page();
   await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800);
+  ok(/works in its Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: it works in its account, where the link opens the file");
+  await sup.getByRole("link", { name: "Sign in" }).click();
+  await keycloak(sup, "chen.wei@everbright-light.cn", PW);
+  await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800);
   t = await main(sup);
-  ok(/SF-26-0412/.test(t) && /Certificate of origin/.test(t), "the supplier's link shows its request");
+  ok(/SF-26-0412/.test(t) && /Certificate of origin/.test(t), "signed in, the supplier sees what it is asked for on the file, in its account");
   const row = sup.locator("li").filter({ hasText: "Certificate of origin" }).getByRole("button", { name: "Upload" });
   await ((await row.count()) ? row.first() : sup.getByRole("button", { name: "Upload" }).first()).click(); await sup.waitForTimeout(500);
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
@@ -69,25 +73,25 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   // the certificate lists the file's three lines, as the chamber certified them
   for (const [i, [desc, hs]] of [["LED panel lights 600x600 mm, 40 W", "940542"], ["LED bulbs E27, 12 W", "853952"], ["Aluminium fittings and drivers", "940599"]].entries()) {
     if (i > 0) await sup.getByRole("button", { name: "Add a line" }).click();
-    await sup.fill(`#l${i}-desc`, desc); await sup.fill(`#l${i}-hs`, hs); await sup.selectOption(`#l${i}-origin`, "CN");
+    await sup.fill(`#l${i}-desc`, desc); if (await sup.locator(`#l${i}-hs`).count()) await sup.fill(`#l${i}-hs`, hs); await sup.selectOption(`#l${i}-origin`, "CN");
   }
   const signCoo = sup.getByRole("button", { name: /Sign and send into the file/ });
   if (await signCoo.isDisabled()) throw new Error(`the certificate can't be signed: ${(await sup.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
   await signCoo.click(); await sup.waitForTimeout(400);
-  await signHere(sup, "Chen Wei", /Sign and send/);
+  await signHere(sup, PW, /Sign and send/);
   await sup.waitForTimeout(3500);
   await sup.screenshot({ path: `${OUT}/2-supplier.png`, fullPage: true });
 
   // ---- and the commercial invoice, line by line: nothing is signed with a line missing its code, quantity or value
-  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800);
+  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForURL(/\/trade\/shipment\//, { timeout: 15000 }).catch(() => {}); await sup.waitForTimeout(1800);
   const invRow = sup.locator("li").filter({ hasText: "Commercial invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
   ok(await invRow.count() > 0, "the supplier's link asks for the commercial invoice");
   await invRow.first().click(); await sup.waitForTimeout(500);
   fs.writeFileSync(path.join(OUT, "inv.pdf"), Buffer.concat([PDF, Buffer.from("% inv\n")]));
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "inv.pdf")); await sup.waitForTimeout(1500);
-  ok(await sup.locator("#l0-hs").isVisible(), "the invoice asks for its goods lines");
+  ok(await sup.locator("#l0-desc").isVisible(), "the invoice asks for its goods lines");
   await sup.fill("#e-number", "NB-INV-26-0091"); await sup.selectOption("#e-currency", "USD");
-  await sup.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sup.fill("#l0-hs", "940542000000"); await sup.fill("#l0-qty", "2400"); await sup.fill("#l0-unitPrice", "9.80"); await sup.selectOption("#l0-origin", "CN");
+  await sup.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sup.locator("#l0-hs").count()) await sup.fill("#l0-hs", "940542000000"); await sup.fill("#l0-qty", "2400"); await sup.fill("#l0-unitPrice", "9.80"); await sup.selectOption("#l0-origin", "CN");
   const lines = await sup.locator("[id^=l][id$=-desc]").count();
   await sup.getByRole("button", { name: "Add a line" }).click();
   const signInv = sup.getByRole("button", { name: /Sign and send into the file/ });
@@ -98,7 +102,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
   await signInv.click(); await sup.waitForTimeout(400);
-  await signHere(sup, "Chen Wei", /Sign and send/);
+  await signHere(sup, PW, /Sign and send/);
   const st3 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "NB-INV-26-0091"));
   const inv = Object.values(st3.docs).find((d) => d.number === "NB-INV-26-0091");
   const added = inv?.lines?.find((l) => l.hs === "850440900000");
