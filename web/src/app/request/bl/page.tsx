@@ -17,7 +17,7 @@ import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { paymentOf } from "@/lib/sila/catalog";
+import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
@@ -82,12 +82,12 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
   }, [reading, org, person.id, s.id]);
   return (
     <div className="mx-auto max-w-[760px]">
-      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدروا بوليصة الشحن لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
+      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the ${billOn(s).en} for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدروا ${billOn(s).ar} لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
       {reading ? (
         <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">
           <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
-          <div className="text-[13.5px] font-semibold">{tx("Reading your bill of lading…", "جارٍ قراءة بوليصتكم…")}</div>
+          <div className="text-[13.5px] font-semibold">{tx(`Reading your ${billOn(s).en}…`, "جارٍ قراءة بوليصتكم…")}</div>
           <LoaderCircle className="size-4 animate-spin text-faint" />
         </Card>
       ) : (
@@ -160,7 +160,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
 
   return (
     <>
-      <h1 className="title text-[22px] sm:text-[26px]">{amending ? tx("Amend the bill of lading", "عدّلوا بوليصة الشحن") : tx("Bill of lading", "بوليصة الشحن")} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
+      <h1 className="title text-[22px] sm:text-[26px]">{amending ? tx(`Amend the ${billOn(s).en}`, `عدّلوا ${billOn(s).ar}`) : L(docOn(s, "BL"))} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
       <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div className="min-w-0 space-y-5">

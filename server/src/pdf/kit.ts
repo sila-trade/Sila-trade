@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { DOC } from "@core/catalog";
+import { docOn } from "@core/catalog";
 import type { Doc, State } from "@core/types";
 import { pdfExpands } from "../lib/scan";
 import { forPdf } from "../lib/image";
@@ -104,7 +104,7 @@ export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Do
     } catch { /* its details instead */ }
   }
   const w = writer(out, f);
-  w.text(DOC[d.type]?.name.en ?? d.type, { size: 15, font: f.b, gap: 4 });
+  w.text(docOn(st.shipments.find((x) => x.id === d.shipment), d.type).en, { size: 15, font: f.b, gap: 4 });
   w.text(file ? "The file of this document is an image a PDF can't carry (TIFF or WebP): open it in Sila by its number or fingerprint." : "This document has no uploaded file in Sila (an electronic record): its details as Sila holds them.", { size: 9, color: MUTED, gap: 6 });
   const rows: [string, string][] = [["Number", d.number || "-"], ["Dated", day(d.date)], ["Issued by", st.orgs[d.issuer]?.name.en ?? d.issuingBody?.en ?? "-"],
     ["Sent by", st.orgs[d.submittedBy]?.name.en ?? "-"], ["Fingerprint (SHA-256)", d.file?.sha256 ?? d.fingerprint ?? "-"]];

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, Search, X } from "lucide-react";
 import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { DOC, agentRole } from "@/lib/sila/catalog";
+import { agentRole, docOn } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
 import { isLive } from "@/lib/sila/policy";
@@ -88,7 +88,7 @@ function dayLabel(day: string, lang: "en" | "ar", now: number) {
 function CtxChip({ ctx, me }: { ctx: Ctx; me: Me }) {
   const { L } = useT();
   const s = ctx.shipment ? me.st.shipments.find((x) => x.id === ctx.shipment) : undefined;
-  const body = <><FileText className="size-3.5 shrink-0" />{s && <><span className="ltr shrink-0 whitespace-nowrap font-mono">{s.id}</span><span className="truncate">{L(s.goods)}</span></>}{s && ctx.type && <span aria-hidden className="shrink-0">·</span>}{ctx.type && <span className="min-w-0 truncate">{L(s ? DOC[ctx.type].short : DOC[ctx.type].name)}</span>}</>;
+  const body = <><FileText className="size-3.5 shrink-0" />{s && <><span className="ltr shrink-0 whitespace-nowrap font-mono">{s.id}</span><span className="truncate">{L(s.goods)}</span></>}{s && ctx.type && <span aria-hidden className="shrink-0">·</span>}{ctx.type && <span className="min-w-0 truncate">{L(s ? docOn(s, ctx.type, "short") : docOn(s, ctx.type))}</span>}</>;
   const cls = "mb-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-solid px-2.5 py-1 text-[12px] text-muted";
   return s ? <Link href={fileHref(me, s.id)} className={cx(cls, "hover:border-sea-300 hover:text-fg")}>{body}</Link> : <span className={cls}>{body}</span>;
 }
@@ -132,7 +132,7 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
               <div className="px-2.5 pb-1 pt-2 text-[12px] font-medium text-muted">{tx("Documents in this file", "مستندات هذا الملف")}</div>
               {types.map((t) => (
                 <button key={t} type="button" onClick={() => { setType(t); setOpen(false); }} className={item}>
-                  <span className="min-w-0 flex-1 truncate">{L(DOC[t].name)}</span>
+                  <span className="min-w-0 flex-1 truncate">{L(docOn(files.find((x) => x.id === file), t))}</span>
                 </button>
               ))}
             </>
@@ -242,7 +242,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
               )}
               {type && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
-                  <span className="truncate">{L(DOC[type].name)}</span>
+                  <span className="truncate">{L(docOn(linkedFile, type))}</span>
                   <button type="button" onClick={() => setType("")} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={tx("Remove", "إزالة")}><X className="size-3.5" /></button>
                 </span>
               )}

@@ -29,7 +29,7 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   released: { ask: b("The documents are in the file for you now.", "المستندات في الملف لكم الآن."), cta: b("Open the documents", "افتحوا المستندات") },
   correction: { ask: b("Send a corrected version to the file. The earlier one stays on the record.", "أرسلوا نسخة مصححة إلى الملف، وتبقى السابقة في السجل."), cta: b("Send the correction", "أرسلوا التصحيح") },
   ready: { ask: b("Prepare the declaration from the file's declaration sheet, then file it in MicroClear.", "أعدّوا البيان من ورقة البيان في الملف، ثم قدّموه في مايكروكلير."), cta: b("Open the declaration sheet", "افتحوا ورقة البيان") },
-  bill_of_lading: { ask: b("Open the bill of lading in the file to see what is asked.", "افتحوا بوليصة الشحن في الملف لتروا المطلوب."), cta: b("Open the bill of lading", "افتحوا بوليصة الشحن") },
+  bill_of_lading: { ask: b("Open the transport document in the file to see what is asked.", "افتحوا مستند النقل في الملف لتروا المطلوب."), cta: b("Open the transport document", "افتحوا مستند النقل") },
   ebl: { ask: b("Open it in Sila to see the title, its holder and what you can do with it.", "افتحوها في صلة لتروا الملكية وحائزها وما يمكنكم فعله بها."), cta: b("Open the eBL", "افتحوا البوليصة الإلكترونية") },
   bank: { ask: b("Open the exchange space to see what was shared with you and upload what is asked.", "افتحوا مساحة التبادل لتروا ما أُرسل إليكم وترفعوا المطلوب."), cta: b("Open the exchange space", "افتحوا مساحة التبادل"),
     seat: { ask: b("Open the file in Sila to see the documents and record what you do, with your reference.", "افتحوا الملف في صلة لتروا المستندات وتسجّلوا ما تقومون به مع مرجعكم."), cta: b("Open the file", "افتحوا الملف") } },

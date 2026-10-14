@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { CARRIAGE_TYPES, COUNTRY, DOC, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, owns } from "../i18n";
@@ -151,7 +151,7 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed
-    : r.type === "BL" && s.billKind === "swb" ? DOC.SWB.name
+    : r.type === "BL" && s.billKind === "swb" ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
   return {
     key: r.type,
@@ -415,12 +415,12 @@ const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
   return rest.every((e) => !sameWeights(d, e)) && rest.every((e) => rest.every((f) => sameWeights(e, f)));
 }) : undefined;
 
-function weightMismatch(ds: Doc[]): Bi {
+function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, ds: Doc[]): Bi {
   const says = (d: Doc) => ({
     en: [kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
     ar: [kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean).join(" و"),
   });
-  const name = (d: Doc) => ({ en: DOC[d.type].name.en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: DOC[d.type].name.ar });
+  const name = (d: Doc) => ({ en: docOn(s, d.type).en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: docOn(s, d.type).ar });
   // the odd one out: matches none of the others, while the others all match each other
   const odd = oddWeights(ds);
   if (!odd) {
@@ -455,10 +455,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     else {
       const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
       const kgOk = kg.length < 2 || Math.max(...kg) - Math.min(...kg) <= Math.max(...kg) * 0.005, pkOk = new Set(pk).size <= 1;
-      const parts = ds.map((d) => `${DOC[d.type].short.en} ${[d.grossKg ? `${fmt(d.grossKg)} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
-      const partsAr = ds.map((d) => `${DOC[d.type].short.ar} ${[d.grossKg ? `${fmt(d.grossKg)} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
+      const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[d.grossKg ? `${fmt(d.grossKg)} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
+      const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[d.grossKg ? `${fmt(d.grossKg)} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       let detail = b(parts, partsAr);
-      if (!(kgOk && pkOk)) detail = weightMismatch(ds);
+      if (!(kgOk && pkOk)) detail = weightMismatch(s, ds);
       checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
   }
@@ -515,13 +515,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
-        detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `${DOC[tr.type].short.ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
+        detail: !named ? b(`The ${docOn(s, tr.type, "short").en} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
             : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
-          : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في ${DOC[tr.type].short.ar}؛ الرخصة ${il.number} سارية`),
+          : b(`${imp?.en} on the ${docOn(s, tr.type, "short").en}; licence ${il.number} valid`, `${imp?.ar} في ${docOn(s, tr.type, "short").ar}؛ الرخصة ${il.number} سارية`),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
     }
@@ -540,7 +540,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
       const diffs: { text: Bi; doc: string }[] = [];
       for (const d of ds) {
-        const on = b(`the ${lowerFirst(DOC[d.type].name.en)}`, DOC[d.type].name.ar);
+        const on = b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar);
         if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `بنود الملف ${s.lines.length}، وبنود ${on.ar} ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
           const x = d.lines![i];
@@ -553,7 +553,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
       checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
         detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
-          : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${lowerFirst(DOC[d.type].name.en)}`, DOC[d.type].name.ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => DOC[d.type].name.ar).join("، و")}`),
+          : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => docOn(s, d.type).ar).join("، و")}`),
         docs: diffs.length ? [...new Set(diffs.map((x) => x.doc))] : ds.map((d) => d.id) });
     }
   }
@@ -597,8 +597,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // added for a party that didn't send it in Sila: received outside Sila, signed by whoever added it, not by its issuer
     const added = ds.filter((d) => d.addedFor);
     const byWhom = [...new Set(added.map((d) => `${d.submittedBy}>${d.addedFor}`))].map((k) => { const [by, of] = k.split(">"); return { by: st.orgs[by]?.short ?? b(by, by), of: st.orgs[of]?.short ?? b(of, of) }; });
-    const outside = b(`${added.map((d) => DOC[d.type].short.en).join(", ")} received outside Sila and added by ${byWhom.map((x) => `${x.by.en} for ${x.of.en}`).join("; ")}, not signed by ${added.length > 1 ? "their issuers" : "its issuer"}`,
-      `${added.map((d) => DOC[d.type].short.ar).join("، ")} استُلم خارج صلة وأضافه ${byWhom.map((x) => `${x.by.ar} عن ${x.of.ar}`).join("؛ ")}، دون توقيع جهة الإصدار`);
+    const outside = b(`${added.map((d) => docOn(s, d.type, "short").en).join(", ")} received outside Sila and added by ${byWhom.map((x) => `${x.by.en} for ${x.of.en}`).join("; ")}, not signed by ${added.length > 1 ? "their issuers" : "its issuer"}`,
+      `${added.map((d) => docOn(s, d.type, "short").ar).join("، ")} استُلم خارج صلة وأضافه ${byWhom.map((x) => `${x.by.ar} عن ${x.of.ar}`).join("؛ ")}، دون توقيع جهة الإصدار`);
     const notes = [...(unverified.length ? [b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)] : []), ...(added.length ? [outside] : [])];
     checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
@@ -745,7 +745,7 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else good.push(b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`));
   }
   if (tr && lc.latestShipment) {
-    if (kwDay(tr.date) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${DOC[tr.type].short.en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
+    if (kwDay(tr.date) > kwDay(lc.latestShipment)) bad.push({ m: b(`the ${docOn(s, tr.type, "short").en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
     else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
   }
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);

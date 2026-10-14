@@ -18,12 +18,12 @@ import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { dutyEstimate, lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
 import { customsValue, valueUplift } from "@/lib/sila/value";
-import { COUNTRY, DOC, packagesIn } from "@/lib/sila/catalog";
+import { AGENT_NAME, COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf, isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
-import type { Doc } from "@/lib/sila/types";
+import type { Doc, Shipment } from "@/lib/sila/types";
 import { arN, lowerFirst, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
@@ -33,9 +33,9 @@ import { TermHelp } from "@/components/sila/explain";
 import { useTariff } from "@/components/sila/tariff-codes";
 
 /** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
-const savedName = (file: string, d: Doc) => {
+const savedName = (s: Shipment, d: Doc) => {
   const ext = /\.[a-z0-9]{2,5}$/i.exec(d.file?.name ?? "")?.[0] ?? (d.file?.mime === "application/pdf" ? ".pdf" : "");
-  return `${file} ${DOC[d.type].name.en} ${d.number}`.replace(/[\\/:*?"<>|]+/g, "-").trim() + ext;
+  return `${s.id} ${docOn(s, d.type).en} ${d.number}`.replace(/[\\/:*?"<>|]+/g, "-").trim() + ext;
 };
 
 function CopyBtn({ value }: { value: string }) {
@@ -87,7 +87,7 @@ function Inner() {
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const lines = inv?.lines ?? [];
-  const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
+  const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(docOn(s, doc.type, "short"))}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang }), duty = dutySaid(st, s, { L, tx, lang });
@@ -134,7 +134,7 @@ function Inner() {
         ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {noArrival && <p className="rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{L(noArrival.reason)}</p>}
-          {!noArrival && noOrder && <p className="text-muted">{tx("MicroClear files it against the delivery order, which the shipping agent issues when the goods arrive: approve it once the order is in.", "يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره الوكيل الملاحي عند وصول البضاعة: اعتمده بعد وروده.")}</p>}
+          {!noArrival && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمده بعد وروده.`)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
             <button disabled={!!noArrival} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
@@ -232,8 +232,8 @@ function Inner() {
               <ul className="divide-y divide-line border-t border-line text-[12.5px]">
                 {attached.map((x) => (
                   <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                    <div className="min-w-0"><div className="font-medium">{L(DOC[x.type].name)}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
-                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s.id, x)} label={tx(`Save ${DOC[x.type].name.en}`, `احفظ ${DOC[x.type].name.ar}`)} />}
+                    <div className="min-w-0"><div className="font-medium">{L(docOn(s, x.type))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
+                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={tx(`Save ${docOn(s, x.type).en}`, `احفظ ${docOn(s, x.type).ar}`)} />}
                   </li>
                 ))}
               </ul>

@@ -3,7 +3,7 @@ import { answersCall, bankCalls, creditConfirmed } from "@/lib/sila/bank";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, agentRole } from "@/lib/sila/catalog";
+import { agentRole, docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments, setDistribution } from "@/lib/sila/store";
@@ -20,7 +20,7 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   if (org === s.importer) return { en: "Importer", ar: "المستورد" };
   if (org === s.broker) return { en: "Customs broker", ar: "المخلّص الجمركي" };
   if (org === s.exporter) return { en: "Supplier", ar: "المورد" };
-  if (org === s.forwarder && org === s.agent) return { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل الملاحي في الميناء" };
+  if (org === s.forwarder && org === s.agent) return s.mode === "air" ? { en: "Forwarder and agent at the airport", ar: "وكيل الشحن والوكيل في المطار" } : { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل الملاحي في الميناء" };
   if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
   if (org === s.agent) return agentRole(s.mode);
   if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
@@ -74,7 +74,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const name = (org: string) => L(partyLabel(st, s, org));
   const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
-  const docName = (id: string) => L(DOC[st.docs[id].type].name);
+  const docName = (id: string) => L(docOn(s, st.docs[id].type));
   // each picked document to the parties that use it (or had its earlier version) and don't have it yet
   const route = (ids: string[]) => ids.map((d) => ({ doc: d, to: targets.filter((o) => needsDoc(st, s, o, d) && !seesDoc(st, s, o, d)) })).filter((x) => x.to.length);
   const send = (plan: { doc: string; to: string[] }[]) => {

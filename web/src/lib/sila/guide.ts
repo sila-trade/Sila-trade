@@ -270,8 +270,52 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     : b(`Consignee: ${imp.en}, the import-licence holder`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد`);
 }
 
-/** The sheet for a document on this file: a sea waybill's own, and a transport document's consignee as the terms make it. */
+/** Who issues a transport document, as the file books the transport: a forwarder's house bill only where one carries. */
+const ISSUER: Partial<Record<DocType, Bi>> = {
+  BL: b("The shipping line issues it.", "يصدرها الخط الملاحي."),
+  SWB: b("The shipping line issues it.", "يصدرها الخط الملاحي."),
+  EBL: b("The shipping line issues it in Sila.", "يصدرها الخط الملاحي في صلة."),
+  AWB: b("The airline issues it.", "تصدرها شركة الطيران."),
+};
+/** By sea, how the shipping agent releases the goods, by the bill the file has. */
+const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", Bi> = {
+  paper: b("The shipping agent, once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية."),
+  telex: b("The shipping agent, once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
+  swb: b("The shipping agent, once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل."),
+  ebl: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered to it in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل البوليصة الإلكترونية المسلّمة إليه في صلة."),
+};
+/** The transport document a file's consignee is named on, by its mode and bill. */
+const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
+  s.mode === "air" ? b("air waybill", "بوليصة الشحن الجوي") : s.mode === "land" ? b("road consignment note", "سند النقل البري") : s.billKind === "swb" ? b("sea waybill", "البوليصة البحرية غير القابلة للتداول") : b("bill of lading", "البوليصة");
+
+/**
+ * A document's sheet as it reads on one file: the transport document the parties agreed (a sea waybill's own sheet, an
+ * eBL's), its issuer as the file books the transport, how the goods are released against it, and no advice on forms the
+ * file didn't choose. Without a file, the general sheet.
+ */
+export function sheetAs(s: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> | undefined, type: DocType): Sheet | undefined {
+  if (!s) return SHEET[type];
+  const sea = s.mode === "sea";
+  const g0 = type === "BL" && sea && s.billKind === "swb" ? sheetFor("SWB", s.mode)
+    : type === "BL" && sea && s.billKind === "ebl" && SHEET.BL && SHEET.EBL ? { ...SHEET.BL, ...SHEET.EBL, shows: SHEET.SWB?.shows } : sheetFor(type, s.mode);
+  if (!g0) return g0;
+  const g: Sheet = { ...g0 };
+  const kind = type === "BL" && sea && s.billKind === "swb" ? "SWB" : type === "BL" && sea && s.billKind === "ebl" ? "EBL" : type;
+  if (!s.forwarder && ISSUER[kind]) g.who = ISSUER[kind]!;
+  if (type === "BL" && sea && s.billKind) {
+    // the form is agreed: no advice on the others
+    g.tip = undefined;
+    if (s.billKind === "paper") g.when = s.originals?.how === "telex"
+      ? b("When the goods are loaded. It is surrendered at origin (telex release): no originals travel.", "عند تحميل البضاعة، وتُسلَّم في بلد الشحن (إفراج برقي) فلا أصول تُرسل.")
+      : b("When the goods are loaded. The originals then travel to the buyer by courier or through the banks.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنوك.");
+  }
+  if (type === "DO" && sea && s.billKind) g.who = RELEASE[s.billKind === "paper" && s.originals?.how === "telex" ? "telex" : s.billKind];
+  if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
+  return g;
+}
+
+/** The sheet for a document on this file, as it reads on it (sheetAs), with a transport document's consignee as the terms make it. */
 export function sheetOn(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType): Sheet | undefined {
-  const g = (type === "BL" && s.billKind === "swb" ? sheetFor("SWB", s.mode) : undefined) ?? sheetFor(type, s.mode);
+  const g = sheetAs(s, type);
   return g && CARRIAGE.includes(type) ? { ...g, shows: [consigneeLine(st, s), ...(g.shows ?? [])] } : g;
 }

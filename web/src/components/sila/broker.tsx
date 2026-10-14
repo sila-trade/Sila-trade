@@ -1,6 +1,6 @@
 "use client";
 import { type Bi, arDocsOf, arN } from "@/lib/i18n";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { isActionable, isOpen, stage } from "@/lib/sila/engine";
 import type { Shipment, State } from "@/lib/sila/types";
 
@@ -21,12 +21,12 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   if (k === "problems") {
     const it = s.checklist.find((i) => i.state === "needs_correction");
     const who = it ? st.orgs[it.owner]?.short : undefined;
-    return { text: it ? b(`${DOC[it.type].short.en} to fix · ${who?.en ?? ""}`, `${DOC[it.type].short.ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
+    return { text: it ? b(`${docOn(s, it.type, "short").en} to fix · ${who?.en ?? ""}`, `${docOn(s, it.type, "short").ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
   }
   const now = Date.now();
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
-  if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => DOC[i.type].short.en).join(", ")}`, `عليك: ${mine.map((i) => DOC[i.type].short.ar).join("، ")}`), tone: "warn" };
+  if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => docOn(s, i.type, "short").en).join(", ")}`, `عليك: ${mine.map((i) => docOn(s, i.type, "short").ar).join("، ")}`), tone: "warn" };
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

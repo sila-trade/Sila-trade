@@ -50,7 +50,7 @@ describe("the bill of lading the buyer and seller agreed", () => {
     COMMANDS.correctDetails(st, imp, id, { billKind: "swb" });
     expect(file(id).billKind).toBe("swb");
     expect(bill(id).label.en).toBe("Sea waybill");
-    expect(file(id).events.some((e) => /Details corrected: bill of lading/.test(e.action.en))).toBe(true);
+    expect(file(id).events.some((e) => /Details corrected: transport document/.test(e.action.en))).toBe(true);
     COMMANDS.correctDetails(st, imp, id, { billKind: "paper" });
     drafted(id);
     expect(file(id).bl!.kind).toBe("paper");

@@ -5,7 +5,7 @@ import { MessageSquareReply, ShieldQuestion } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { replyQuestion } from "@/lib/sila/store";
@@ -37,7 +37,7 @@ export default function BrokerQuestions() {
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}, {q.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك")} · {fmtDate(q.at, lang, true)}</span>
-                    {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
+                    {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>

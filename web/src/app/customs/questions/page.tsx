@@ -5,7 +5,7 @@ import { useTx } from "@/components/sila/bits";
 import { ALL_POSTS, sharedAt } from "@/components/sila/customs";
 import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
 
@@ -38,7 +38,7 @@ export default function CustomsQuestions() {
                     <ShieldQuestion className="size-4 text-mark" />
                     <span className="ltr font-mono text-[12px]">{s.id}</span>
                     <span>· {L(s.goods)}</span>
-                    {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
+                    {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
                     <span>· {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                   </div>
                   <p className="mt-1.5 text-[13.5px] text-fg">{L(q.text)}</p>

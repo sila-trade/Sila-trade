@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FileDown, ShieldCheck, X } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import type { State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { useTx } from "./bits";
@@ -23,12 +23,13 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
   const [printing, setPrinting] = useState(0);
   const doc = st.docs[id];
   if (!doc) return null;
+  const s = st.shipments.find((x) => x.id === doc.shipment);
   // the document as its sender uploaded it, stamps and all; one made in Sila as Sila lays it out
   const original = LIVE && !!doc.file?.sha256;
   return (
     <div className="mt-2.5 overflow-hidden rounded-xl border border-line bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-white/80 px-3.5 py-2 text-[12px]">
-        <span className="min-w-0 flex-1 text-muted"><span className="font-medium text-fg">{L(DOC[doc.type].name)}</span> · {L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>
+        <span className="min-w-0 flex-1 text-muted"><span className="font-medium text-fg">{L(docOn(s, doc.type))}</span> · {L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>
         <button onClick={() => (original ? void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(() => {}) : setPrinting((n) => n + 1))} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><FileDown className="size-3.5" />{tx("Download", "تنزيل")}</button>
         <Link href={`/verify/?fp=${doc.fingerprint}`} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><ShieldCheck className="size-3.5" />{tx("Verify", "تحقق")}</Link>
         {onClose && <button onClick={onClose} className="rounded p-0.5 text-faint hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>}

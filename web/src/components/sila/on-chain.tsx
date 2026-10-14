@@ -9,7 +9,7 @@ import { fmtDate, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import type { ChainRecord, ChainRecords } from "@/lib/ledger/records";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { LIVE } from "@/lib/mode";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 
@@ -47,7 +47,7 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
   }, [s.id, steps]);
   if (!r?.on || !r.acts.length) return null;
   const name = (org: string | null) => (org ? L(st.orgs[org]?.short ?? r.names[org] ?? b(org, org)) : "");
-  const docName = (type: string) => L(DOC[type as DocType]?.short ?? DOC[type as DocType]?.name ?? b(type, type));
+  const docName = (type: string) => L(docOn(s, type as DocType, "short"));
   const ebl = (doc: string) => st.docs[doc]?.number;
   const acts = [...r.acts].reverse();
   const waiting = acts.filter((a) => a.state === "waiting").length;

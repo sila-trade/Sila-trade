@@ -4,13 +4,25 @@ import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
-import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Stage } from "./types";
+import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** Names for every document type, from the library (research/08 §3). */
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
+
+/**
+ * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
+ * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
+ */
+export function docOn(s: Pick<Shipment, "mode" | "billKind"> | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+  if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
+  return DOC[t]?.[form] ?? { en: t, ar: t };
+}
+/** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
+export const billOn = (s: Pick<Shipment, "mode" | "billKind"> | null | undefined): Bi =>
+  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "البوليصة البحرية غير القابلة للتداول" } : { en: "bill of lading", ar: "بوليصة الشحن" };
 
 /**
  * A company's own papers: kept on its account, never a shipment's documents. Customs registers a company once, in its
@@ -205,6 +217,12 @@ export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
   { k: "paper", name: b("Paper bill of lading", "بوليصة شحن ورقية"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
   { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usually for goods already paid for.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً عادةً.") },
 ];
+
+/** A bill form's hint, as the file is paid: through the banks, a sea waybill names the bank or the importer as the terms make it. */
+export const billHint = (k: BlKind, payment?: Payment): Bi => k !== "swb" ? BILL_KINDS.find((x) => x.k === k)!.hint
+  : payment === "lc" ? b("No originals and no title: the goods are released to the consignee it names, the issuing bank as the credit says.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيها، وهو البنك المصدِر كما ينص الاعتماد.")
+  : payment === "cad" ? b("No originals and no title: the goods are released to the consignee it names, the importer, or the collecting bank where it agreed.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيها، المستورد أو البنك المحصّل إذا وافق.")
+  : BILL_KINDS.find((x) => x.k === k)!.hint;
 
 /**
  * Goods types, for an importer who doesn't know the codes yet: the chapters that usually fall in them, and a usual line

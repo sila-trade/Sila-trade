@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileStack, Landmark, PackageCheck, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { actName, DISPOSAL, examineBy, nextActs, presentBy } from "@/lib/sila/bank";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { docOf, orderBill } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
@@ -70,7 +70,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
                 </div>
                 <div className="text-[12.5px] text-muted"><span className="ltr font-mono">{x.ref}</span> · {L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
                 {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
-                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(DOC[st.docs[d]?.type ?? "OTHER"]?.name ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
+                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docOn(s, st.docs[d]?.type ?? "OTHER") ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
               </div>
             </li>
           ))}
@@ -225,7 +225,7 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
             {returnable.map((id) => (
               <label key={id} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
                 <input type="checkbox" checked={back.includes(id)} onChange={() => setBack(back.includes(id) ? back.filter((x) => x !== id) : [...back, id])} className="size-4 accent-sea-500" />
-                <span>{L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: id, ar: id })}</span>
+                <span>{L(docOn(s, st.docs[id]?.type ?? "OTHER") ?? { en: id, ar: id })}</span>
                 <span className="text-[12px] text-muted">{L(st.orgs[st.docs[id]?.submittedBy ?? ""]?.short ?? { en: "", ar: "" })}</span>
               </label>
             ))}
@@ -243,7 +243,7 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
           ...(pick === "accepted" && maturity ? [{ label: tx("Matures on", "تستحق في"), value: fmtDate(maturity, lang) }] : []),
-          ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
+          ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(docOn(s, st.docs[id]?.type ?? "OTHER") ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
         ]}
         confirmLabel={tx("Sign and record", "وقّع وسجّل")}
         onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />

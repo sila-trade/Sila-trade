@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { isOpen, partiesOf, cmpDate } from "@/lib/sila/engine";
 import { extrasFor, type FileRole, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
@@ -66,7 +66,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={replace ? tx(`New version · ${DOC[replace.type].name.en}`, `إصدار جديد · ${DOC[replace.type].name.ar}`) : tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={replace ? tx(`New version · ${docOn(s, replace.type).en}`, `إصدار جديد · ${docOn(s, replace.type).ar}`) : tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
@@ -138,7 +138,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
               <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
-                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} (مثال)`)}</span>
+                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(docOn(s, entry.type)))}`, `${L(docOn(s, entry.type))} (مثال)`)}</span>
                 <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
               </div>
             ) : (
@@ -167,8 +167,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
       </Modal>
       {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "addDocument", subject: s.id }}
-          title={tx(`${DOC[entry.type].name.en} for ${s.id}`, `${DOC[entry.type].name.ar} للملف ${s.id}`)}
-          fields={[{ label: tx("Document", "المستند"), value: L(DOC[entry.type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
+          title={tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
+          fields={[{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
           confirmLabel={tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined, LIVE && entered ? entryOut(entered) : undefined, replace?.id); close(); }} />
       )}

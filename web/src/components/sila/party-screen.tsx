@@ -22,7 +22,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, DOC_GROUPS, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
@@ -129,7 +129,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const credit = bank && s.payment === "lc" && s.bank === org.id ? s.checklist.find((i) => i.type === "LC" && i.owner === org.id) : undefined;
   const pf = credit ? docOf(st, s, "PROFORMA") : undefined;
   const asksOut = bank ? s.checklist.filter((i) => i.askedBy === org.id && isOpen(i)) : [];
-  const waitingFor = asksOut.length ? tx(` Waiting for ${buyer}: ${asksOut.map((i) => lowerFirst(DOC[i.type].name.en)).join(", ")}.`, ` بانتظار ${buyer}: ${asksOut.map((i) => DOC[i.type].name.ar).join("، ")}.`) : "";
+  const waitingFor = asksOut.length ? tx(` Waiting for ${buyer}: ${asksOut.map((i) => lowerFirst(docOn(s, i.type).en)).join(", ")}.`, ` بانتظار ${buyer}: ${asksOut.map((i) => docOn(s, i.type).ar).join("، ")}.`) : "";
   const issued = credit?.doc ? st.docs[credit.doc] : undefined;
   const bankLead = !bank ? "" : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
@@ -250,14 +250,14 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* the shipper answered the draft: where it stands until the bill is issued */}
       {s.bl?.shipper === org.id && (s.bl.state === "changes" || s.bl.state === "approved") && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx("You asked for a change to the draft bill of lading", "طلبتم تعديلاً على مسودة بوليصة الشحن") : tx("You approved the draft bill of lading", "اعتمدتم مسودة بوليصة الشحن")}</div>
+          <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx(`You asked for a change to the draft ${billOn(s).en}`, `طلبتم تعديلاً على مسودة ${billOn(s).ar}`) : tx(`You approved the draft ${billOn(s).en}`, `اعتمدتم مسودة ${billOn(s).ar}`)}</div>
           <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
         </Card>
       )}
       {/* the line or forwarder it named issues the bill: one line until the draft comes back to check */}
       {org.id === s.exporter && !s.bl && blItem && isOpen(blItem) && blItem.owner !== org.id && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{tx("Bill of lading", "بوليصة الشحن")}</div>
+          <div className="font-semibold text-fg">{L(docOn(s, "BL"))}</div>
           <p className="mt-0.5 text-muted">{tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} issues it in Sila. Its draft comes here for you to check first.`, `يصدرها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} في صلة، وتصل مسودتها إلى هنا لتراجعوها أولاً.`)}</p>
           {/* an eBL passes to the bank the seller presents through: named ahead, so Sila can verify it before then */}
           {s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
@@ -280,7 +280,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
-                  <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} /></div>
+                  <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} s={s} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
                   <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? (st.docs[it.doc].addedFor === org.id
                       // the importer or its broker added it, as it had it from this party outside Sila
@@ -456,7 +456,7 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
           <li key={d.id} className="flex items-center">
             <button onClick={() => setView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.at, lang)}</span>
               </span>
               <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
@@ -507,7 +507,7 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
               {/* asked of the importer and not in yet */}
               {out.map((i) => (
                 <li key={i.key} className="px-5 py-3">
-                  <span className="block truncate text-[13px] font-medium">{L(DOC[i.type].name)}</span>
+                  <span className="block truncate text-[13px] font-medium">{L(docOn(s, i.type))}</span>
                   <span className="block truncate text-[12px] text-muted">{i.askedAt ? tx(`You asked ${fmtDate(i.askedAt, "en")}`, `طلبتموه ${fmtDate(i.askedAt, "ar")}`) : tx("You asked for it", "طلبتموه")}</span>
                 </li>
               ))}
@@ -519,7 +519,7 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
                   <li key={d.id}>
                     <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                        <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                         <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرتها ${by} · `) : ""}{fmtDate(at, lang)}</span>
                         {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
                         {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
@@ -671,7 +671,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
   return (
     <Card className="mt-6 border-sea-300">
-      <CardHeader title={tx("Check the draft bill of lading", "راجعوا مسودة بوليصة الشحن")} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
+      <CardHeader title={tx(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`)} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>

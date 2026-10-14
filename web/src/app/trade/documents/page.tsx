@@ -7,7 +7,7 @@ import { OrgLine, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { partiesOf } from "@/lib/sila/engine";
 import { attachEbl } from "@/lib/sila/store";
@@ -49,7 +49,7 @@ export default function Documents() {
               <tbody className="divide-y divide-line">
                 {list.map(({ s, d }) => (
                   <tr key={d.id} className="hover:bg-surface-2">
-                    <Td><div className="font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
+                    <Td><div className="font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
                     <Td><OrgLine org={st.orgs[tab === "sent" ? s.importer : d.submittedBy]} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CircleCheck, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { bankAsks, creditDetails, sellerInsures } from "@/lib/sila/credit";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -76,7 +76,7 @@ export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
           <button disabled={!pick.length} onClick={ask} className={btn.primary}>{pick.length > 1 ? tx(`Ask for ${pick.length}`, `اطلبوا ${pick.length}`) : tx("Ask", "اطلبوا")}</button>
         </>}>
         <div className="mb-4 space-y-1.5 text-[13px] text-muted">
-          {sent.length > 0 && <p>{tx(`Already with you: ${sent.map((t, i) => (i ? lowerFirst(DOC[t].name.en) : DOC[t].name.en)).join(", ")}.`, `لديكم بالفعل: ${sent.map((t) => DOC[t].name.ar).join("، ")}.`)}</p>}
+          {sent.length > 0 && <p>{tx(`Already with you: ${sent.map((t, i) => (i ? lowerFirst(docOn(s, t).en) : docOn(s, t).en)).join(", ")}.`, `لديكم بالفعل: ${sent.map((t) => docOn(s, t).ar).join("، ")}.`)}</p>}
           {note && <p>{L(note)}</p>}
           <p>{tx("None of these is required by law: ask only for what your bank's rules need. Each comes to you here as it is uploaded.", "لا يشترط القانون أياً منها: اطلبوا ما تحتاجه قواعد بنككم فقط. ويصلكم كل مستند هنا فور رفعه.")}</p>
         </div>
@@ -85,7 +85,7 @@ export function AskImporterButton({ s, me }: { s: Shipment; me: Me }) {
             <label key={x.type} className="flex items-start gap-2.5">
               <input type="checkbox" className="mt-1" checked={pick.includes(x.type)} onChange={(e) => setPick(e.target.checked ? [...pick, x.type] : pick.filter((t) => t !== x.type))} />
               <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium">{L(DOC[x.type].name)}</span>
+                <span className="block text-[13.5px] font-medium">{L(docOn(s, x.type))}</span>
                 <span className="block text-[12.5px] text-muted">{L(x.why)}</span>
               </span>
             </label>
@@ -114,7 +114,7 @@ export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
               return (
                 <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
                   <span className="min-w-0">
-                    <span className="block font-medium">{L(DOC[i.type].name)}</span>
+                    <span className="block font-medium">{L(docOn(s, i.type))}</span>
                     <span className="block text-[12px] text-muted">{isOpen(i) || !d
                       ? (i.askedAt ? tx(`Asked ${fmtDate(i.askedAt, "en")}`, `طُلب ${fmtDate(i.askedAt, "ar")}`) : tx("Asked", "مطلوب"))
                       : `${tx("Sent", "أُرسل")} ${fmtDate(d.at, lang)}${d.number ? ` · ${d.number}` : ""}`}</span>

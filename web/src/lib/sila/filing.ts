@@ -1,7 +1,7 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
-import { COUNTRY, DOC, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS, agentRole } from "./catalog";
+import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, hash, originClaim } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
@@ -136,7 +136,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }) ?? "—", from: gcc ? coo : undefined },
     ],
-    papers.map((d) => ({ k: L(DOC[d.type].short), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
+    papers.map((d) => ({ k: L(docOn(s, d.type, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];
   return rows.flatMap((rs, i) => rs.map((r) => ({ ...r, group: groups[i] })));

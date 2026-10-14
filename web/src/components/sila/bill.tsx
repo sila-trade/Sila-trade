@@ -1,7 +1,7 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
-import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { billHint, COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { blDraft, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Originals, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -13,13 +13,14 @@ import { onDay } from "./sailing";
 /** What each way of issuing means, in a line. */
 export function useKinds(pay?: Shipment["payment"]) {
   const tx = useTx();
+  const { L } = useT();
   return {
     ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: pay === "lc"
       ? tx("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.")
       : pay === "cad"
         ? tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
         : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
-    swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
@@ -150,7 +151,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       ))}
       {sec(tx("Transport", "النقل"), (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", tx("Bill of lading number", "رقم البوليصة"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
+          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", (f.kind ?? s.billKind) === "swb" ? tx("Sea waybill number", "رقم البوليصة") : tx("Bill of lading number", "رقم البوليصة"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
           {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {readOnly ? inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, () => {})

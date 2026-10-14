@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -101,7 +101,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
             <button onClick={() => onView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{tx(`, replaced by v${newer(d.id)!.version}`, `، حلّ محله الإصدار ${newer(d.id)!.version}`)}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{tx(`, replaced by v${newer(d.id)!.version}`, `، حلّ محله الإصدار ${newer(d.id)!.version}`)}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />
@@ -142,7 +142,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {atCustoms(s) && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
-        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
+        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
       </div>
       <CustomsSwitch s={s} me={me} />
     </Card>
@@ -216,7 +216,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
   if (!reqs.length) return null;
   // what the party still owes on the file, whichever way it works
-  const owes = (org: string) => { const owed = s.checklist.filter((i) => i.owner === org && isOpen(i)); return owed.length ? owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
+  const owes = (org: string) => { const owed = s.checklist.filter((i) => i.owner === org && isOpen(i)); return owed.length ? owed.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
   return (
     <Card>
       <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={reqs.some((r) => byLink(me.st, r.to)) ? tx("A party not on Sila gets a link to the documents it owes. You see when it opens it.", "يصل الطرف غير المسجّل في صلة رابط بالمستندات المطلوبة منه، وترى متى يفتحه.") : undefined} />
@@ -307,7 +307,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
     // by sea, the form agreed until the bill is in, then its number
-    [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
+    [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
     [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه") : <>
@@ -555,7 +555,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
-          {s.mode === "sea" && sel("cd-bill", tx("Bill of lading", "بوليصة الشحن"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...BILL_KINDS.map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
+          {s.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...BILL_KINDS.map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
           {sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
@@ -744,7 +744,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
+      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلب تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبه") : tx("Send back", "إعادة")}</button>

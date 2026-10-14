@@ -9,7 +9,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
-import { BILL_KINDS, countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { BILL_KINDS, billHint, countriesBy, COUNTRY, DOC, docOn, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -60,6 +60,8 @@ const clientVoice = (h: Bi): Bi => ({
 /** E and F terms: the importer books the main transport. */
 const youBook = (term: string) => /^[EF]/.test(term);
 const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "بوليصة الشحن"), air: b("air waybill", "بوليصة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
+/** The transport document as the form has it so far: by sea, the bill the importer chose (a sea waybill is not a bill of lading). */
+const transportDoc = (m: Mode, bill?: string): Bi => (m === "sea" && bill === "swb" ? b("sea waybill", "البوليصة البحرية غير القابلة للتداول") : TRANSPORT_DOC[m]);
 type Step = "client" | "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { client: b("Client", "العميل"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
@@ -217,14 +219,14 @@ function Wizard() {
       ? { key: "mode", title: mode === "sea" ? tx("By sea", "بحراً") : mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") }
       : { key: "mode", title: tx("Transport documents", "مستندات النقل"), empty: tx("Added when you choose how the goods travel.", "تُضاف عند اختيار وسيلة النقل.") },
     { key: "terms", title: tx(`${incoterm} terms`, `شرط التسليم ${incoterm}`) },
-    { key: "payment", title: tx("Paid by letter of credit", "الدفع باعتماد مستندي") },
+    { key: "payment", title: f.payment === "lc" ? tx("Paid by letter of credit", "الدفع باعتماد مستندي") : f.payment === "cad" ? tx("Paid through the banks", "الدفع عبر البنوك") : tx("Payment", "الدفع") },
   ];
   // everything the supplier's request asks for, the transport document too when the seller ships it
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
   const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
-    ? tx(`the ${L(TRANSPORT_DOC[m])} and its freight invoice`, `${L(TRANSPORT_DOC[m])} وفاتورة الشحن`) : tx(`the ${L(TRANSPORT_DOC[m])}`, L(TRANSPORT_DOC[m]));
+    ? tx(`the ${L(transportDoc(m, f.bill))} and its freight invoice`, `${L(transportDoc(m, f.bill))} وفاتورة الشحن`) : tx(`the ${L(transportDoc(m, f.bill))}`, L(transportDoc(m, f.bill)));
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
@@ -463,14 +465,14 @@ function Wizard() {
                 </div>}
                 {/* by sea, the bill the buyer and seller agreed on: whoever books the transport asks the carrier for it */}
                 {mode === "sea" && incoterm && f.payment && <div>
-                  <h2 className="text-[17px] font-semibold">{tx("Which bill of lading?", "أي بوليصة شحن؟")}</h2>
+                  <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
                   <p className="mt-1 text-[13px] text-muted">{youBook(incoterm)
                     ? forBroker ? tx("As agreed with the supplier. The client asks the carrier or its forwarder for it when booking.", "كما اتُّفق مع المورد، ويطلبها العميل من الناقل أو وكيل شحنه عند الحجز.") : tx("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبها من الناقل أو وكيل شحنك عند الحجز.")
                     : tx(`As agreed with ${supplier}, who asks its carrier for it.`, `كما اتُّفق مع ${supplier}، ويطلبها من ناقله.`)}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {BILL_KINDS.map((k) => (
                       <button key={k.k} onClick={() => set({ bill: k.k })} className={choice(f.bill === k.k)}>
-                        <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(k.hint)}</span>
+                        <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
                       </button>
                     ))}
                   </div>
@@ -491,8 +493,8 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{tx("Where the goods arrive", "أين تصل البضاعة")}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{tx("Arriving at", "مكان الوصول")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختر")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
                 <p className="mt-2 text-[12px] text-faint">{youBook(incoterm)
-                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنك إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)
-                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)}</p>
+                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنك إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill))}.`)
+                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill))}.`)}</p>
               </div>
               {youBook(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Your forwarder, if you've booked one", "وكيل شحنك، إن كنت قد حجزت معه")}</label>
@@ -587,7 +589,7 @@ function Wizard() {
                       <span className="min-w-0"><span className="font-medium text-fg">{tx("Send them on automatically", "أرسلها تلقائياً")}</span>
                         <span className="block text-[12.5px] text-muted">{tx("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")}</span>
                         <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
-                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(DOC[t].name)).join(tx(", ", "، "))}</li>)}
+                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(draft, t))).join(tx(", ", "، "))}</li>)}
                         </ul>
                         {!willShare && <span className="block text-[12px] text-faint">{tx("Customs and the agencies get theirs once you send the file to customs.", "تصل إلى الجمارك والجهات مستنداتها بعد إرسال الملف إلى الجمارك.")}</span>}
                       </span>
@@ -631,7 +633,7 @@ function Wizard() {
                   {extras.map((r) => (
                     <label key={r.id} className="flex cursor-pointer items-start gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
                       <input type="checkbox" checked={asking(r.id)} onChange={(e) => set({ asked: e.target.checked ? [...(f.asked ?? []), r.id] : (f.asked ?? []).filter((x) => x !== r.id) })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
-                      <span className="min-w-0"><span className="block font-medium">{L(r.label ?? DOC[r.type].name)}</span>
+                      <span className="min-w-0"><span className="block font-medium">{L(r.label ?? docOn(draft, r.type))}</span>
                         <span className="block text-[12px] text-muted">{tx("Good to add, not required.", "يُستحسن إضافته، وليس مطلوباً.")} {L(r.optional!)}</span></span>
                     </label>
                   ))}

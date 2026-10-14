@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askQuestion, replyQuestion } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
@@ -52,7 +52,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
                 {!gov && <span className="font-medium text-fg">{asker(q)}</span>}
-                {q.type && <span>{gov ? "" : "· "}{tx(`About the ${lowerFirst(L(DOC[q.type].name))}`, `بخصوص ${L(DOC[q.type].name)}`)}</span>}
+                {q.type && <span>{gov ? "" : "· "}{tx(`About the ${lowerFirst(L(docOn(s, q.type)))}`, `بخصوص ${L(docOn(s, q.type))}`)}</span>}
                 <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
@@ -65,7 +65,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                 {/* answered with a document: its number, and the document itself */}
                 {q.answer?.doc && me.st.docs[q.answer.doc] && (
                   <li className="ms-auto max-w-[92%] rounded-lg bg-ok-soft px-3 py-2 text-[12.5px]">
-                    {L(DOC[me.st.docs[q.answer.doc].type].name)} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button>
+                    {L(docOn(s, me.st.docs[q.answer.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button>
                   </li>
                 )}
               </ol>

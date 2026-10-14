@@ -1,8 +1,8 @@
 import { agencyDecides, deciders } from "./agency";
 import { actName, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
-import { AGENT_NAME, DOC, hasAgent, POSTS, readField } from "./catalog";
-import { sheetFor } from "./guide";
+import { AGENT_NAME, docOn, hasAgent, POSTS, readField } from "./catalog";
+import { sheetAs } from "./guide";
 import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, preparable, remindedToday as askedToday, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
@@ -84,7 +84,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
   /** documents in a sentence; three or more by their short names, so the sentence stays readable */
   const list = (items: ChecklistItem[]) => {
-    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
+    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
@@ -136,7 +136,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- a field Sila read with low confidence on a document this company uploaded: it confirms what its document says
   const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
   if (read) {
-    const f = L(readField(read.field)), on = L(DOC[st.docs[read.doc].type].name);
+    const f = L(readField(read.field)), on = L(docOn(s, st.docs[read.doc].type));
     return { tone: "do", title: tx(`Confirm the ${f} on your ${lowerFirst(on)}`, `أكّد ${f} في ${on}`),
       body: tx(`Sila read it as "${read.read}" (${read.confidence}% sure). If your document says something else, correct it in Documents.`, `قرأته صلة على أنه «${read.read}» (بثقة ${read.confidence}%). إن كان مستندك يقول غير ذلك فصحّحه في المستندات.`),
       primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `يذكر ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
@@ -165,7 +165,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       ? (() => { const by = examineBy(atBank); return { tone: "wait" as const, title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here${by ? `, by ${day(by, "en")}` : ""}.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا${by ? ` بحلول ${day(by, "ar")}` : ""}.`), primary: message(s.bank) }; })()
       : { tone: "wait", title: tx(`${bankName} has the documents for collection`, `المستندات لدى ${bankName} للتحصيل`), body: tx(`${name(s.exporter)} sent them on ${day(atBank.presentedAt, "en")}. The bank presents them to you for ${s.collection === "da" ? "acceptance of the bill of exchange" : "payment"}, and records it here.`, `أرسلتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")}. يقدّمها البنك إليك ${s.collection === "da" ? "لقبول الكمبيالة" : "للسداد"} ويسجّل ذلك هنا.`), primary: message(s.bank) };
     if (lastAct.kind === "discrepant") {
-      const back = (lastAct.docs ?? []).map((id) => L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: "", ar: "" })).filter(Boolean);
+      const back = (lastAct.docs ?? []).map((id) => L(docOn(s, st.docs[id]?.type ?? "OTHER") ?? { en: "", ar: "" })).filter(Boolean);
       // the applicant's answer is a signed instruction to its bank on the set (UCP 600, Art. 16 (b)); the bank decides
       const answered = atBank.waiver;
       return { tone: answered ? "wait" : "fix", title: answered ? tx(`Waiting for ${owns(bankName)} decision`, `بانتظار قرار ${bankName}`) : tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`),
@@ -196,7 +196,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const from = docs.some((x) => x.submittedBy === me.org.id) ? [] : [...new Set(docs.map((x) => x.submittedBy))];
       const to = group.to;
       const names = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-      const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? DOC[x.type].short : DOC[x.type].name); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
+      const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? docOn(s, x.type, "short") : docOn(s, x.type)); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
       // who gets them: the parties that use them, and those that had an earlier version (a new version replaces theirs)
       const sendTo = (to: string[], them: string) => {
@@ -207,7 +207,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
           had.length ? tx(`${label(had)} ${had.length > 1 ? "have" : "has"} the earlier version, which this replaces.`, `لدى ${label(had)} النسخة السابقة، وهذه تحل محلها.`) : ""].filter(Boolean).join(" ");
       };
       return {
-        tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(DOC[docs[0].type].name))} on`, `أرسل ${L(DOC[docs[0].type].name)}`) : tx(`Send ${docs.length} documents on`, `أرسل ${arDocsOf(docs.length, true)}`),
+        tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(docOn(s, docs[0].type)))} on`, `أرسل ${L(docOn(s, docs[0].type))}`) : tx(`Send ${docs.length} documents on`, `أرسل ${arDocsOf(docs.length, true)}`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
           ? sendTo(to, them)
           : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
@@ -338,7 +338,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     { const p = bankPlan(); if (p) return p; }
     // goods consigned to the bank: the agent gives them to the importer only on the bank's release
     if (heldByBank(s)) {
-      const bank = name(s.bankHold!.bank), tr = L(DOC[bl?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL")]?.short ?? { en: "", ar: "" });
+      const bank = name(s.bankHold!.bank), tr = L(docOn(s, bl?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL"), "short") ?? { en: "", ar: "" });
       const after = isImporter ? tx(`, after you ${s.payment === "lc" ? "settle under the credit" : s.collection === "da" ? "accept the bill of exchange" : "pay against the documents"}`, s.payment === "lc" ? "، بعد السداد بموجب الاعتماد" : s.collection === "da" ? "، بعد قبول الكمبيالة" : "، بعد السداد مقابل المستندات") : "";
       const to = isImporter ? tx("you", "لك") : name(s.importer);
       return { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`),
@@ -398,7 +398,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (fixing.length > 1) {
       const owners = [...new Set(fixing.map((i) => i.owner))];
       const join = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-      const parts = owners.map((o) => { const its = fixing.filter((i) => i.owner === o); return tx(`${join(its.map((i, n) => { const x = L(its.length > 2 ? DOC[i.type].short : i.label); return n > 0 ? lowerFirst(x) : x; }))} from ${name(o)}`, `${join(its.map((i) => L(its.length > 2 ? DOC[i.type].short : i.label)))} من ${name(o)}`); });
+      const parts = owners.map((o) => { const its = fixing.filter((i) => i.owner === o); return tx(`${join(its.map((i, n) => { const x = L(its.length > 2 ? docOn(s, i.type, "short") : i.label); return n > 0 ? lowerFirst(x) : x; }))} from ${name(o)}`, `${join(its.map((i) => L(its.length > 2 ? docOn(s, i.type, "short") : i.label)))} من ${name(o)}`); });
       const links = owners.every((o) => byLink(st, o));
       return { tone: "fix", title: tx(`${fixing.length} documents are being corrected`, `${arDocs(fixing.length)} قيد التصحيح`),
         body: `${tx(`${parts.join("; ")}.`, `${parts.join("؛ ")}.`)} ${links ? tx("Sila e-mailed each their link. Nothing for you to do unless they need help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("Each sees it in Sila. Nothing for you to do unless they need help.", "يراها كلٌّ في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`,
@@ -444,17 +444,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // the parties sending theirs meanwhile (a bank issues its credit; it isn't "sending" documents)
     const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
-    const how = sheetFor(i.type, s.mode)?.who;
+    const how = sheetAs(s, i.type)?.who;
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
     // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);
-      const what = asked.length > 1 ? tx(`${asked.length} documents`, arDocsOf(asked.length, true)) : lang === "en" ? `the ${lowerFirst(L(DOC[i.type].name))}` : L(DOC[i.type].name);
+      const what = asked.length > 1 ? tx(`${asked.length} documents`, arDocsOf(asked.length, true)) : lang === "en" ? `the ${lowerFirst(L(docOn(s, i.type)))}` : L(docOn(s, i.type));
       return { tone: "do", title: tx(`${name(i.askedBy)} asks you for ${what}`, `يطلب منك ${name(i.askedBy)} ${what}`),
         body: tx(`For the letter of credit. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, "للاعتماد المستندي. ارفعها هنا وترسلها صلة إلى البنك."),
-        primary: { kind: "submit", key: i.key, label: tx(`Upload ${lowerFirst(L(DOC[i.type].name))}`, `ارفع ${L(DOC[i.type].name)}`) }, secondary: message(i.askedBy) };
+        primary: { kind: "submit", key: i.key, label: tx(`Upload ${lowerFirst(L(docOn(s, i.type)))}`, `ارفع ${L(docOn(s, i.type))}`) }, secondary: message(i.askedBy) };
     }
     // asked for by customs or an agency, with the importer to decide: ask whoever issues it (all it asks of them at
     // once), or send it yourself
@@ -601,7 +601,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // a document of the viewer's made from one of theirs: say what comes next, so the wait has a reason
     const madeFrom = later.find((i) => i.owner === me.org.id && theirs.includes(waitsFor(i, s)!));
     const pre = madeFrom ? waitsFor(madeFrom, s)! : undefined;
-    const thenYou = madeFrom && pre ? tx(`Then you apply for ${doc(madeFrom)} with their ${lowerFirst(L(DOC[pre.type].short))}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${L(DOC[pre.type].short)}. `) : "";
+    const thenYou = madeFrom && pre ? tx(`Then you apply for ${doc(madeFrom)} with their ${lowerFirst(L(docOn(s, pre.type, "short")))}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${L(docOn(s, pre.type, "short"))}. `) : "";
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),

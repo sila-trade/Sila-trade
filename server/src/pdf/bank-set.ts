@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { creditCurrency, creditOf, setFooter, setTransport } from "@core/bank";
-import { COUNTRY, DOC, POSTS } from "@core/catalog";
+import { COUNTRY, docOn, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
 import { A4, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, shortHash, stamp, startsAfter, writer } from "./kit";
@@ -49,7 +49,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   docs.forEach((d, i) => w.row([
     { t: String(starts[i]), x: cols[0].x, w: cols[0].w },
-    { t: `${DOC[d.type]?.name.en ?? d.type}${d.version > 1 ? ` v${d.version}` : ""}`, x: cols[1].x, w: cols[1].w },
+    { t: `${docOn(s, d.type).en}${d.version > 1 ? ` v${d.version}` : ""}`, x: cols[1].x, w: cols[1].w },
     { t: d.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
     { t: day(d.date), x: cols[3].x, w: cols[3].w },
     { t: short(d.issuer), x: cols[4].x, w: cols[4].w },

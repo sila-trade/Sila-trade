@@ -99,13 +99,16 @@ export function toolFor(type: DocType) {
   if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }) } };
   return {
     name: "record_fields",
-    description: `Record what this ${DOC[type].name.en} states. Leave out any field the document doesn't show.`,
+    description: `Record what this ${readAs(type)} states. Leave out any field the document doesn't show.`,
     input_schema: { type: "object", additionalProperties: false, properties: props },
   };
 }
 
+/** What the reader is told it reads: the sea transport row holds a bill of lading or a sea waybill, as the file agreed. */
+const readAs = (type: DocType) => (type === "BL" ? "transport document by sea (a bill of lading or a sea waybill)" : DOC[type].name.en);
+
 export const instructions = (type: DocType) => [
-  `This is a ${DOC[type].name.en}. Read it and record what it states with the record_fields tool.`,
+  `This is a ${readAs(type)}. Read it and record what it states with the record_fields tool.`,
   "Record only what is printed or written on the document; never infer, compute or complete a value. Leave a field out when the document doesn't show it.",
   "Dates as YYYY-MM-DD. Numbers as plain numbers: no thousands separators, no units, a dot for decimals. HS codes as digits only. Countries as ISO 3166 alpha-2 codes.",
   "For each field give your confidence that it is exactly what the document states, the page, and the words you read it from.",

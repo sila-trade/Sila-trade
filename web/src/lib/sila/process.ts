@@ -145,7 +145,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
     detail: b("Your broker's appointment, signed once and used for every file it covers. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك، يُوقَّع مرة ويُستخدم لكل ملف يشمله. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
@@ -182,6 +182,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
     swb: b("When the goods arrive, the shipping agent issues the delivery order to the consignee the sea waybill names once its charges are paid: no original to hand over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم للمرسل إليه المسمّى في البوليصة بعد دفع رسومه، دون أصل يُسلَّم."),
+    paper: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and an original bill of lading is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة."),
+    ebl: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the eBL is surrendered to it in Sila.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه البوليصة الإلكترونية في صلة."),
     telex: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid: the bill was surrendered at origin (telex release), so no original is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
   },
   declaration: {
@@ -189,8 +191,9 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     land: b("The customs declaration and pre-clearance", "البيان الجمركي والتخليص المسبق"),
     detailBy: {
       land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
+      air: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. MicroClear takes it only after the flight lands, against the delivery order the airline's cargo agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله مايكروكلير إلا بعد هبوط الرحلة، مقابل إذن التسليم الذي يصدره وكيل الشحن الجوي لشركة الطيران: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
     },
-    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. By sea and air MicroClear takes it only after arrival, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. وفي الشحن البحري والجوي لا يقبله مايكروكلير إلا بعد الوصول، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
+    detail: b("The broker prepares the declaration from the checked documents as soon as they are in, before the goods arrive. MicroClear takes it only after the ship arrives, against the delivery order the shipping agent issues: the licensed broker approves it and it is filed in MicroClear then.", "يُعدّ المخلّص البيان من المستندات المفحوصة فور اكتمالها، قبل وصول البضاعة. ولا يقبله مايكروكلير إلا بعد وصول السفينة، مقابل إذن التسليم الذي يصدره الوكيل الملاحي: فيعتمده المخلّص المرخّص ويُقدَّم في مايكروكلير عندها."),
   },
 };
 
@@ -202,5 +205,5 @@ const COLLECTION = {
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
-/** What happens in a step on a file, by its mode (a sea waybill has no original to hand over) and how it is paid for. */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+/** What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is surrendered in Sila) and how it is paid for. */
+export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

@@ -15,7 +15,7 @@ import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtDate, fmtNum, short } from "@/lib/format";
-import { COUNTRY, DOC, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, docOn, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -141,7 +141,7 @@ function Inner() {
                 {docs.map((doc, i) => (
                   <tr key={doc.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 1}</td>
-                    <td className="py-1 pe-3">{L(DOC[doc.type].name)}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
+                    <td className="py-1 pe-3">{L(docOn(s, doc.type))}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
                     <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>
@@ -166,7 +166,7 @@ function Inner() {
               <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-line/60 py-1.5">
                 <dt className="text-muted">{r.k}</dt>
                 <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
-                <span className="whitespace-nowrap text-[11px] text-faint">{r.from ? L(DOC[r.from.type].short) : ""}</span>
+                <span className="whitespace-nowrap text-[11px] text-faint">{r.from ? L(docOn(s, r.from.type, "short")) : ""}</span>
               </div>
             </div>))}
           </dl>
@@ -212,7 +212,7 @@ function Inner() {
         {docs.map((doc, i) => (
           <section key={doc.id} className="pkg-page mx-auto w-full max-w-[794px]">
             <div className="mb-2 flex justify-between gap-3 text-[11.5px] text-muted print:mb-3">
-              <span>{tx(`Attachment ${i + 1} of ${docs.length}`, `المرفق ${i + 1} من ${docs.length}`)} · {L(DOC[doc.type].name)}</span>
+              <span>{tx(`Attachment ${i + 1} of ${docs.length}`, `المرفق ${i + 1} من ${docs.length}`)} · {L(docOn(s, doc.type))}</span>
               <span className="ltr font-mono">{doc.number}</span>
             </div>
             {LIVE && doc.file?.sha256 ? <Original sha256={doc.file.sha256} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate, kwDay, kwDays } from "@/lib/format";
-import { DOC, POSTS } from "@/lib/sila/catalog";
+import { docOn, POSTS } from "@/lib/sila/catalog";
 import { fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -149,7 +149,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
     const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);
     if (g) g.items.push(i); else groups.push({ s, owner: i.owner, items: [i] });
   }
-  const names = (items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${lowerFirst(x)}` : x; }).join(lang === "ar" ? "، " : ", ");
+  const names = (s: Shipment, items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? `${lowerFirst(x)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
       {/* one line per file and party, counted as shown */}
@@ -165,7 +165,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
                     <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
                     <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(items[0].dueAt, lang)}</span>
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{names(items)}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{names(s, items)}</span>
                 </Link>
               </li>
             );

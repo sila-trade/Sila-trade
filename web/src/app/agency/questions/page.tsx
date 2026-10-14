@@ -6,7 +6,7 @@ import { useTx } from "@/components/sila/bits";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { agencyFiles } from "@/lib/sila/agency";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 
 /** The agency's questions across its files, open first, with the answers from the importer's side. */
@@ -30,7 +30,7 @@ export default function AgencyQuestions() {
                   <ShieldQuestion className="size-4 text-mark" />
                   <Link href={`/agency/file/?id=${s.id}#questions`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
                   <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
-                  {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
+                  {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
                   <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                 </div>
                 <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>

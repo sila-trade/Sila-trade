@@ -1,5 +1,5 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
-import { CARRIAGE_TYPES, DOC, DOC_GROUPS, PAPER_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
@@ -209,7 +209,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
-      detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`)
+      detail: gone.length ? b(`Not in this set: ${gone.map((t) => docOn(s, t).en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => docOn(s, t).ar).join("، ")}`)
         : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات التي يطلبها ${k.ref} (${n})`) : b(`All ${n} usually called for`, `كل المستندات المطلوبة عادةً (${n})`), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
@@ -220,7 +220,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
       ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
       : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
   if (lc && k?.expiry) rows.push(presented
     ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
@@ -229,7 +229,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (lc && k && tr && presented) {
     const days = kwDays(presented, tr.date), n = k.presentationDays;
     rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
-      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${enDays(days)} later`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id] });
+      detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");
@@ -311,6 +311,6 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
   if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة." });
   else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "A sea waybill: the original issued is presented; the goods are delivered to the consignee it names without one.", ar: "بوليصة بحرية غير قابلة للتداول: يُقدَّم الأصل الصادر، وتُسلَّم البضاعة إلى المرسل إليه المسمّى فيها دون أصل." });
   else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
-  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the credit calls for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث يطلبها الاعتماد.` });
+  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }

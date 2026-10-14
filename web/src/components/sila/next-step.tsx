@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
-import { DOC } from "@/lib/sila/catalog";
+import { docOn } from "@/lib/sila/catalog";
 import { passOn, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
@@ -143,7 +143,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>
               <ul className="mt-1 space-y-0.5 text-muted">
-                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(DOC[t].name)).join(tx(", ", "، "))}</li>)}
+                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(docOn(s, t))).join(tx(", ", "، "))}</li>)}
               </ul>
             </details>
           )}

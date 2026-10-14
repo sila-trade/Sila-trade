@@ -1,6 +1,6 @@
 import { fmtDate, fmtNum } from "../format";
 import { type Bi, lowerFirst, owns } from "../i18n";
-import { COUNTRY, DOC, MODE, POSTS } from "./catalog";
+import { COUNTRY, docOn, MODE, POSTS } from "./catalog";
 import { bankDocsFor, docOf, paperOf } from "./engine";
 import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
@@ -88,7 +88,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const bill = s.mode === "sea" && s.billKind !== "swb";
   const rule = incotermOf(term).rule;
   const call = (d: DocType, i: number): Bi => {
-    const name = b(i ? lowerFirst(DOC[d].name.en) : DOC[d].name.en, DOC[d].name.ar);
+    const name = b(i ? lowerFirst(docOn(s, d).en) : docOn(s, d).en, docOn(s, d).ar);
     if (TRANSPORT.includes(d) && bank) return bill
       ? b(`${name.en} to the order of ${bank.en}`, `${name.ar} لأمر ${bank.ar}`)
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);

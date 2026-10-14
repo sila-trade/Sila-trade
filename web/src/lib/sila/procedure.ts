@@ -9,7 +9,7 @@ import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
-import { DOC, TRANSPORT_ITEMS } from "./catalog";
+import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import { owns } from "../i18n";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -77,8 +77,8 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = s.checklist.filter((x) => x.askedBy === a.org && isOpen(x));
-    if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(DOC[x.type].name.en)}`).join(", ")}: not in yet`,
-      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => DOC[x.type].name.ar).join("، ")}: لم تصل بعد`));
+    if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(docOn(s, x.type).en)}`).join(", ")}: not in yet`,
+      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => docOn(s, x.type).ar).join("، ")}: لم تصل بعد`));
   }
   const pre = waitsFor(it, s);
   if (pre) out.push(flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));

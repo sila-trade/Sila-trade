@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // nothing at the port is copied into Sila: the importer waits on the agent for the delivery order
     let c = await card(); console.log("IMPORTER waits:", c);
-    ok(/Waiting on Gulf Maritime Agencies for the delivery order/.test(c) && /endorsed original bill of lading/.test(c) && !(await next(/Mark /).count()), "the importer waits on the agent; nothing to mark");
+    ok(/Waiting on Gulf Maritime Agencies for the delivery order/.test(c) && /original bill of lading/.test(c) && !(await next(/Mark /).count()), "the importer waits on the agent; nothing to mark");
     await open("broker", "mirqab", "p-khalid", "/broker/file/?id=SF-26-0412");
     c = await card(); console.log("BROKER waits:", c);
     ok(!/Pay .* charges|Hand in an original/.test(c) && !(await next(/Mark /).count()), "the broker isn't asked to record charges or originals");

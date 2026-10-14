@@ -7,7 +7,7 @@ import { cx } from "../ui";
 import { docHelp, INCOTERM_HELP, TERM, VALUE_NOTE, type Term } from "@/lib/sila/terms";
 import { incotermOf } from "@/lib/sila/catalog";
 import type { Bi } from "@/lib/i18n";
-import type { DocType } from "@/lib/sila/types";
+import type { DocType, Shipment } from "@/lib/sila/types";
 
 /**
  * A "?" beside a word someone may not know: a document's name, a term of the trade, a rule. It opens a short
@@ -65,8 +65,8 @@ export function Explain({ title, body, className }: { title: Bi; body: Bi[]; cla
 }
 
 /** What a document is, where it shows up on a shipment, who provides it. */
-export function DocHelp({ type, className }: { type: DocType; className?: string }) {
-  const h = docHelp(type);
+export function DocHelp({ type, s, className }: { type: DocType; s?: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder">; className?: string }) {
+  const h = docHelp(type, s);
   return h ? <Explain title={h.title} body={h.body} className={className} /> : null;
 }
 

@@ -1,8 +1,8 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
-import { SHEET } from "./guide";
+import { SHEET, sheetAs } from "./guide";
 import { LIBRARY } from "./library";
-import type { DocType } from "./types";
+import type { DocType, Shipment } from "./types";
 
 // What a word on the screen means, for whoever meets it for the first time (behind a "?" next to it,
 // components/sila/explain.tsx): each term in a sentence or two, the Incoterms 2020 rules, and each document from the
@@ -66,10 +66,14 @@ export const TERM: Record<Term, { title: Bi; body: Bi }> = {
   riskLevel: { title: b("Risk and diligence level", "مستوى المخاطر والعناية"), body: b("Set by fixed rules from the checks: a match on a list, a country under FATF monitoring, an open finding. Enhanced diligence asks for more before the party is relied on.", "يُحدَّد بقواعد ثابتة من الفحوصات: تطابق في قائمة، أو بلد تحت رقابة مجموعة العمل المالي، أو نتيجة مفتوحة. وتطلب العناية المعززة المزيد قبل الاعتماد على الطرف.") },
 };
 
-/** A document, in a sentence or two: what it is, where it shows up on a Kuwaiti shipment, and who provides it. */
-export function docHelp(type: DocType): { title: Bi; body: Bi[] } | undefined {
-  const e = LIBRARY.find((x) => x.type === type);
+/**
+ * A document, in a sentence or two: what it is, where it shows up on a Kuwaiti shipment, and who provides it. On a file,
+ * as the file has it: its sea waybill as a sea waybill, its issuer as the file books the transport.
+ */
+export function docHelp(type: DocType, s?: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder">): { title: Bi; body: Bi[] } | undefined {
+  const as = s?.mode === "sea" && s.billKind === "swb" && type === "BL" ? "SWB" : type;
+  const e = LIBRARY.find((x) => x.type === as);
   if (!e) return undefined;
-  const who = SHEET[type]?.who;
+  const who = (s ? sheetAs(s, type) : SHEET[type])?.who;
   return { title: e.name, body: [e.desc, ...(e.kuwait ? [e.kuwait] : []), ...(who ? [who] : [])] };
 }

@@ -1,4 +1,4 @@
-import { DOC, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
@@ -75,10 +75,10 @@ export function wcoDataset(st: State, s: Shipment) {
           AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
         })),
       },
-      AdditionalDocument: docs.filter((d) => DOC_CODE[d.type] && d.type !== "COO").map((d) => ({ ID: d.number, TypeCode: DOC_CODE[d.type], Name: DOC[d.type].name.en, EffectiveDateTime: d.date })),
+      AdditionalDocument: docs.filter((d) => DOC_CODE[d.type] && d.type !== "COO").map((d) => ({ ID: d.number, TypeCode: DOC_CODE[d.type], Name: docOn(s, d.type).en, EffectiveDateTime: d.date })),
     },
     sila: {
-      documents: docs.map((d) => ({ type: d.type, name: DOC[d.type].name.en, number: d.number, version: d.version, signedBy: st.orgs[d.submittedBy]?.name.en, signedAt: d.at, fingerprint: d.fingerprint })),
+      documents: docs.map((d) => ({ type: d.type, name: docOn(s, d.type).en, number: d.number, version: d.version, signedBy: st.orgs[d.submittedBy]?.name.en, signedAt: d.at, fingerprint: d.fingerprint })),
       checks: s.checks.map((c) => ({ check: c.label.en, result: c.state, detail: c.detail.en })),
     },
   };

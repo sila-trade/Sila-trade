@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import { type Bi, arSteps, owns } from "@/lib/i18n";
-import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
+import { COUNTRY, docOn, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
 import { leavesFrom } from "@/lib/sila/engine";
@@ -82,7 +82,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.issuingBody && L(doc.issuingBody) !== L(issuer?.name ?? { en: "", ar: "" }) && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
         </div>
         <div className="text-end">
-          <div className="title text-[20px] text-navy-800">{L(DOC[doc.type].name)}</div>
+          <div className="title text-[20px] text-navy-800">{L(docOn(ship, doc.type))}</div>
           <div className="ltr mt-2 font-mono text-[12px] text-muted">{doc.number}</div>
           <div className="mt-0.5 text-[11.5px] text-faint">{fmtDate(doc.date, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</div>
         </div>
@@ -364,6 +364,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   }, [docId, onClose]);
   const doc = docId ? st.docs[docId] : undefined;
   if (!doc) return null;
+  const s = st.shipments.find((x) => x.id === doc.shipment);
   const from = st.orgs[doc.submittedBy];
   const person = st.people[doc.person];
   const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined;
@@ -379,16 +380,16 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     <div className="fixed inset-0 z-50 flex">
       <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
       {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(DOC[doc.type].name)} className="rise relative ms-auto outline-none flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(docOn(s, doc.type))} className="rise relative ms-auto outline-none flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
         {/* a phone keeps the name and the close above the document while it scrolls */}
         <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 border-b border-line bg-white/85 py-2 pe-2 ps-4 backdrop-blur-xl lg:hidden">
-          <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{L(DOC[doc.type].name)} <span className="ltr font-mono text-[12px] font-normal text-muted">{doc.number}</span></span>
+          <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{L(docOn(s, doc.type))} <span className="ltr font-mono text-[12px] font-normal text-muted">{doc.number}</span></span>
           <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
         </div>
         <button onClick={onClose} className="absolute end-4 top-4 z-10 hidden rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg lg:block" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
         <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10">{original && !read ? <Original sha256={doc.file!.sha256!} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}</div>
         <aside className="w-full shrink-0 border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:overflow-y-auto lg:border-s lg:border-t-0">
-          <h3 className="text-[15px] font-semibold">{L(DOC[doc.type].name)}</h3>
+          <h3 className="text-[15px] font-semibold">{L(docOn(s, doc.type))}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{tx("Where this document came from", "مصدر هذا المستند")}</p>
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
