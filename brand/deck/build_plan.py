@@ -133,7 +133,7 @@ EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
     ("The problem.", "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Customs sees most files only at the declaration, after the goods have landed."),
     ("The product works end to end,", "from a company's registration to the declaration. Brokers, banks, customs and the agencies pay nothing, and traders pay only where Sila saves them more. Once Sila is mandatory, its pricing power grows."),
-    ("The plan.", "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt, and customs lets Sila file declarations itself, so brokerage becomes optional. Then Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract. Government technology contracts are won in parallel."),
+    ("The plan.", "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt, and customs lets Sila file declarations itself, so brokerage becomes optional. Then, at the 2030 decision on MicroClear's contract, Kuwait contracts Sila to build and run its customs system, a separate product."),
 ]
 
 
@@ -145,7 +145,7 @@ def tile(big, text, color=NAVY):
 PATH = [("Value", "Brokers, banks, customs and the agencies use Sila free"),
         ("Mandate, 2027", "Sila becomes the only pre-arrival channel"),
         ("Brokerage optional, 2027", "Sila files declarations itself"),
-        ("The customs system, 2030", "Sila is chosen to run customs")]
+        ("The customs system, 2030", "A contract to build and run it")]
 
 
 def path_strip(x, y, w, h=118):
@@ -298,7 +298,7 @@ EVENTS = [("2 Jan 2026", "The GCC customs link goes live, carrying data on GCC-o
           ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Sila for Customs does exactly this: risk-ranked files, checked values and origin"),
           ("End 2026", "The Saudi–Kuwait land data link is due", "Sila connects to government links rather than competing with them"),
           ("Today", "Kuwait has no national layer that verifies trade documents before the goods arrive", "Sila is that layer: one file per shipment, checked at its source"),
-          ("About 2030", "MicroClear's 25-year contract ends, with no successor tendered", "Sila is shaped to become Kuwait's next customs system")]
+          ("About 2030", "MicroClear's 25-year contract ends, with no successor tendered", "Sila bids to build and run the next customs system")]
 
 
 def event_rows(y0=200):
@@ -548,8 +548,8 @@ STEP4 = [("Value", "Brokers, banks, customs and the agencies use Sila free; trad
           "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter; in full from 2028"),
          ("Brokerage optional", "Sila files declarations itself; importers no longer need a broker.",
           "A customs rule letting Sila declare; today only licensed brokers may", "The declaration fees brokers earn today"),
-         ("The customs system", "Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract.",
-          "Winning the 2030 decision", "National customs fees and the system's contract")]
+         ("The customs system", "At the 2030 decision on MicroClear's contract, Kuwait contracts Sila to build and run its customs system, a separate product.",
+          "Winning the 2030 decision", "A state contract to build the system, then to run it")]
 
 
 
@@ -728,35 +728,35 @@ PRICE3 = [("As a complement", "Until the mandate",
            "Who pays", ["The foreign exporter, as in Egypt", "Rising through 2027 to the full fee from 2028"]),
           ("Sila declares", "From 2027",
            ["A declaration fee in place of the broker&#39;s", "At or below today&#39;s lowest broker fees"],
-           "Who pays", ["The importer, who no longer needs a broker", "Brokers today: KD 30–100 by sea, KD 15–50 otherwise"]),
-          ("The customs system", "From the 2030 decision",
-           ["National fees on every declaration", "The system's operating contract"],
-           "Precedent", ["Bahrain: KD 6.5 per declaration", "Saudi Arabia: 0.15% of the CIF value", "Kenya: USD 10 per consignment"])]
+           "Who pays", ["The importer, who no longer needs a broker", "Brokers today: KD 30–100 by sea, KD 15–50 otherwise"])]
 
 
-def price_steps(x0=120, base=960, w=402, gap=24, h=440, rise=92):
+def price_steps(x0=120, base=960, gap=32, h=440, rise=120):
+    n = len(PRICE3)
+    w = (1680 - gap * (n - 1)) / n
     out = []
     for i, (name, when, lines, ref, refs) in enumerate(PRICE3):
         last = i == len(PRICE3) - 1
         fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
         # the same card, a step higher each time: a staircase
-        out.append(at(x0 + i * (w + gap), base - h - i * rise, w,
+        out.append(at(round(x0 + i * (w + gap)), base - h - i * rise, round(w),
                       f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:28px 28px;display:flex;flex-direction:column">'
                       f'<div style="font-size:17px;font-weight:600;color:{PALE if last else SEA}">{when}</div>'
                       f'<div style="font-size:27px;font-weight:600;color:{fg};margin-top:8px">{name}</div>'
                       + "".join(tick(t, PALE if last else OK, 18, sub, 14) for t in lines)
                       + f'<div style="margin-top:auto;padding-top:18px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">{ref}</div>'
                       + "".join(f'<p style="font-size:17px;line-height:1.4;color:{fg};margin-top:6px">{r}</p>' for r in refs) + '</div></div>'))
-    # pricing power rises across the three
-    out.append(svg(ARROW_DEFS + f'<path d="M{x0 + 100} {base - h - 60} L{x0 + 3 * (w + gap) + 200} {base - h - 3 * rise - 60}" stroke="{SEA}" stroke-width="2.5" stroke-dasharray="8 8" fill="none" marker-end="url(#ahs)"/>'))
-    out.append(at(x0 + 640, base - h - 1.5 * rise - 112, 380, f'<div style="font-size:21px;font-weight:600;color:{SEA};transform:rotate(-{math.degrees(math.atan2(3 * rise, 3 * (w + gap) + 100)):.1f}deg);transform-origin:left">Pricing power</div>'))
+    # pricing power rises across the steps
+    k = n - 1
+    out.append(svg(ARROW_DEFS + f'<path d="M{x0 + 100} {base - h - 60} L{x0 + k * (w + gap) + 200:.0f} {base - h - k * rise - 60}" stroke="{SEA}" stroke-width="2.5" stroke-dasharray="8 8" fill="none" marker-end="url(#ahs)"/>'))
+    out.append(at(round(x0 + 100 + k * (w + gap) * .42), round(base - h - k * rise * .5 - 112), 380, f'<div style="font-size:21px;font-weight:600;color:{SEA};transform:rotate(-{math.degrees(math.atan2(k * rise, k * (w + gap) + 100)):.1f}deg);transform-origin:left">Pricing power</div>'))
     return "".join(out)
 
 
 slide(f"""
 {title("A complement until mandatory, then pricing power at every step")}
 {price_steps()}
-""", src="Charges today: Maersk Kuwait import tariff, RCL and Emirates Line local charges, NBK fee structure. Egypt: CargoX (R1 §2). Broker fees: research 09 §2.3. Bahrain service catalogue; Saudi ZATCA via Arab News; KenTrade tariffs (research 09 §3, §6).")
+""", src="Charges today: Maersk Kuwait import tariff, RCL and Emirates Line local charges, NBK fee structure. Egypt: CargoX (R1 §2). Broker fees: research 09 §2.3, §3.")
 
 # ================================================================================================= 19 Egypt
 slide(f"""
@@ -790,13 +790,13 @@ slide(f"""
 STREAMS = [("Platform fees", "Importers and large brokerages, where Sila removes a larger cost", "Value", "From launch", 2.4, 2.4, "At full use"),
            ("Filing fee", "Foreign exporters, on every import filed through Sila", "Mandate", "2027; in full from 2028", 4.7, 5.3, "At CargoX&#39;s take in Egypt"),
            ("Declaration fees", "Importers, in place of a broker&#39;s fee", "Brokerage optional", "2027", 13, 44, "What brokers earn today"),
-           ("National customs fees", "Every declaration, permit and manifest; shared with the state", "The customs system", "The 2030 decision", 5.3, 5.3, "At the Gulf norm"),
-           ("Government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Paid to build, then to run")]
+           ("Customs system contract", "The state, to build the system and then run it; the national fees stay with the state", "The 2030 decision", "A separate product", None, None, "About KD 27m to build, then KD 7m a year to run, at cost"),
+           ("Other government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Paid to build, then to run")]
 
 
 def stream_rows(x0=120, y0=232, step=104, name_w=700, step_w=330, bar_w=430):
     head = (f'<div style="display:grid;grid-template-columns:{name_w}px {step_w}px 1fr;gap:40px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
-            f'<div>Stream and who pays</div><div>Opened by</div><div>Worth a year today</div></div>')
+            f'<div>Stream and who pays</div><div>Opened by</div><div>What it is worth</div></div>')
     out, scale = [at(x0, y0, 1680, head)], bar_w / 44
     for i, (name, who, stp, when, lo, hi, note) in enumerate(STREAMS):
         y = y0 + 52 + i * step
@@ -820,7 +820,7 @@ slide(f"""
 {stream_rows()}
 {at(120, 828, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
     f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">Not Sila&#39;s money</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees.</p></div></div>')}
-""", src="research 09 §2.3: platform prices at full use; broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); the core fee pool (657.5k declarations at KD 6, permits at KD 2, manifests at KD 4); CargoX take: R1 §2.")
+""", src="research 09 §2.3: platform prices at full use; broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); the customs system&#39;s build and running cost, §6.3; CargoX take: R1 §2.")
 
 # ================================================================================================= 21 modelled revenue
 YEARS = list(range(2027, 2036))
@@ -828,16 +828,15 @@ YEARS = list(range(2027, 2036))
 # No port or terminal service and no eBL fee; customs' own fee and the other government contracts are left out.
 PLAN = [("Platform fees", "From launch", "#86a6d6", [0.00, 0.11, 0.18, 0.27, 0.36, 0.43, 0.50, 0.58, 0.66], 3.1),
         ("Filing fee", "The mandate, 2027; in full from 2028", "#5481c2", [1.25, 3.60, 3.95, 4.12, 4.29, 4.44, 4.57, 4.71, 4.85], 35.8),
-        ("Declarations", "Sila declares, 2027", SEA, [0.59, 1.96, 3.37, 4.86, 6.44, 7.37, 7.59, 7.81, 8.05], 48.0),
-        ("Customs system", "Live 2034", NAVY, [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 3.17, 5.44], 8.6)]
-PLAN_TOTAL = [1.83, 5.67, 7.51, 9.25, 11.08, 12.23, 12.66, 16.27, 18.99]   # the model's totals, unrounded before adding
-OTHERS = [("Mandate in 2030", "The same steps, three years later", 18.99, 62.3),
+        ("Declarations", "Sila declares, 2027", SEA, [0.59, 1.96, 3.37, 4.86, 6.44, 7.37, 7.59, 7.81, 8.05], 48.0)]
+PLAN_TOTAL = [1.83, 5.67, 7.51, 9.25, 11.08, 12.23, 12.66, 13.10, 13.55]   # the model's totals, unrounded before adding
+OTHERS = [("Mandate in 2030", "The same steps, three years later", 13.55, 53.7),
           ("Accredited, no mandate", "Customs accredits Sila; no mandate, no declarations", 1.83, 7.2),
           ("A customs pilot", "A pilot and a paid fast lane on its lanes", 0.57, 2.4),
           ("No government decision", "Brokers and traders only", 0.15, 0.7)]
 
 
-def stacked(x0=210, y0=236, w=820, h=560, vmax=20):
+def stacked(x0=210, y0=236, w=820, h=560, vmax=15):
     out = []
     for v in range(0, vmax + 1, 5):
         y = y0 + h - v / vmax * h
@@ -881,22 +880,22 @@ def plan_legend(x=1110, y=196, w=690):
 
 
 slide(f"""
-{title("Modelled revenue: about KD 19m a year by 2035 on the plan")}
+{title("Modelled revenue: about KD 14m a year by 2035 on the plan")}
 {stacked()}
 {plan_legend()}
-{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Filing fee:</b> rises through 2027 and is charged in full from 2028. <b style="color:{NAVY};font-weight:600">Declarations:</b> 5% of all declarations in 2027, rising to half by 2032, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet; about 50 declarants at full volume. <b style="color:{NAVY};font-weight:600">Customs system:</b> national fees at the Gulf norm less the state&#39;s share; running it costs about KD 7m a year, so at these fees it pays for its place, not a profit. <b style="color:{NAVY};font-weight:600">Not included:</b> government contracts.</p>')}
-""", src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027; the system live 2034); research 09 §2.3, §6.1–6.4. Nominal; KD 1 = USD 3.25.")
+{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Filing fee:</b> rises through 2027 and is charged in full from 2028. <b style="color:{NAVY};font-weight:600">Declarations:</b> 5% of all declarations in 2027, rising to half by 2032, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet; about 50 declarants at full volume. <b style="color:{NAVY};font-weight:600">Not included:</b> the customs system, a separate product under its own contract with the state (about KD 27m to build, then KD 7m a year to run), and the other government contracts.</p>')}
+""", src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027); research 09 §2.3, §6.3. Nominal; KD 1 = USD 3.25.")
 
 # ================================================================================================= 22 roadmap
 COLS = ["First month", "2027", "2028–29", "2030"]
 TRACKS = [("users", "Brokers and traders", ["10+ brokerages on Sila", "Their clients&#39; imports on Sila, then every import by mandate; Sila declares directly: brokerage optional",
                                             "Sila declares a growing share: a quarter of all declarations by 2029", "Over a third of all declarations filed by Sila"]),
           ("shield-check", "Customs and agencies", ["A limited pilot with customs", "The approving agencies on Sila; a customs instruction makes Sila mandatory and lets it declare",
-                                                   "Customs and the agencies see every import before it arrives", "Kuwait chooses Sila as its customs system"]),
+                                                   "Customs and the agencies see every import before it arrives", "Kuwait chooses who builds and runs its next customs system"]),
           ("landmark", "Government contracts", ["Start securing government contracts", "First contracts around customs and the agencies",
-                                               "Pre-arrival analytics, agency systems and systems for authorities beyond trade", "The customs system"]),
+                                               "Pre-arrival analytics, agency systems and systems for authorities beyond trade", "The customs system: built, then run, under its own contract"]),
           ("blocks", "Product", ["Live: documents, checks, the customs and agency desks", "The customs data link and uploads read in Kuwait; filing at national scale; direct declarations",
-                                 "Declarations filed automatically from the checked sheet, at volume", "The customs core, built once chosen"])]
+                                 "Declarations filed automatically from the checked sheet, at volume", "The platform linked to the new customs system"])]
 
 
 def roadmap(x0=120, y0=200, lab=300, gap=8, rh=164):
