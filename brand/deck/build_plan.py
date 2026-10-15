@@ -8,12 +8,18 @@ The strategy (value, then the mandate, brokerage made optional, the customs syst
 in parallel) and the first-month targets are the owner's; prices are shown as the costs they replace and as precedents.
 
     python3 build_plan.py && NODE_PATH=$(npm root -g) DECK=plan node render.js --previews
+
+The Arabic deck is built from the same slides: every text from plan_ar.py, the layout mirrored right to left.
+
+    DECK_LANG=ar python3 build_plan.py && NODE_PATH=$(npm root -g) DECK=plan-ar node render.js --previews
 """
-import json, math, os
+import json, math, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = "assets/img"
 ICONS = json.load(open(os.path.join(HERE, "assets", "lucide.json"), encoding="utf-8"))
+AR = os.environ.get("DECK_LANG") == "ar"
+SVG_FONT = "Inter, PlexArabic" if AR else "Inter"
 
 NAVY, INK, BODY, MUTED, FAINT = "#0b1d3b", "#3b5275", "#2c4266", "#5d7090", "#8a9ab3"
 SEA, SEA_SOFT, LINE = "#2b5c9e", "#e6eef9", "#d9e4f2"
@@ -57,9 +63,17 @@ table.t th{text-align:left;font-size:18px;font-weight:600;color:%(MUTED)s;paddin
 table.t td{vertical-align:top;font-size:19px;line-height:1.4;color:%(BODY)s;padding:17px 24px 17px 0;border-bottom:1px solid %(LINE)s}
 table.t td:first-child{font-weight:600;color:%(NAVY)s}
 """ % dict(NAVY=NAVY, BODY=BODY, MUTED=MUTED, FAINT=FAINT, LINE=LINE, CARD_LINE=CARD_LINE)
+if AR:
+    # IBM Plex Sans Arabic for the Arabic letters only, so digits and Latin names stay in Inter, as on the site
+    ARABIC = "U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF"
+    CSS += "".join(f'@font-face{{font-family:PlexArabic;src:url(assets/fonts/ibm-plex-sans-arabic-arabic-{w}-normal.woff2) format("woff2");'
+                   f'font-weight:{w};unicode-range:{ARABIC}}}' for w in (400, 500, 600))
+    CSS += ".slide{direction:rtl;font-family:PlexArabic,Inter,sans-serif}"
 
 
 def ic(name, size=28, color=SEA, sw=1.75):
+    if AR:
+        name = {"arrow-right": "arrow-left", "undo-2": "redo-2"}.get(name, name)
     parts = "".join("<{} {}/>".format(t, " ".join(f'{k}="{v}"' for k, v in a.items() if k != "key")) for t, a in ICONS[name])
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="{sw}" '
             f'stroke-linecap="round" stroke-linejoin="round" style="flex:none">{parts}</svg>')
@@ -93,7 +107,10 @@ def mark(h=44):
     return f'<img src="{IMG}/logo-emblem-mark.png" style="height:{h}px;width:auto" alt="">'
 
 
-def svg(inner):
+def svg(inner, mirror=True):
+    """a drawing over the whole slide; in Arabic it is mirrored with the layout (text in it is placed by X instead)"""
+    if AR and mirror:
+        inner = f'<g transform="matrix(-1 0 0 1 1920 0)">{inner}</g>'
     return f'<svg width="1920" height="1080" style="position:absolute;left:0;top:0;overflow:visible">{inner}</svg>'
 
 
@@ -118,9 +135,10 @@ COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Busi
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Trade and customs on one platform</p>'
               f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">The companies, brokers, banks, customs and agencies around every shipment, connected.</p>')
 if COVER == "film":
-    # the website's film: its glass letters stand on the sea below, so the words sit in the sky above them
+    # the website's film: its glass letters stand on the sea below, so the words sit in the sky above them (in Arabic too:
+    # the sky is light only on the left, so the Arabic ends where the letters end instead of moving to the right)
     slide(f"""
-{at(120, 64, 1100, COVER_TEXT)}
+{at(880, 64, 920, COVER_TEXT) if AR else at(120, 64, 1100, COVER_TEXT)}
 """, hero="cover-film.jpg")
 else:
     slide(f"""
@@ -268,7 +286,7 @@ STATE = [("KD 240m", "Customs revenue a year, assessed on scans nobody verified 
          ("4 of 11", "FATF outcomes rated low in Kuwait&#39;s 2024 evaluation; unverified invoices are a laundering channel")]
 
 def cost_rows(rows):
-    return "".join(f'<div style="display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:36px;color:{BAD}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
+    return "".join(f'<div style="display:grid;grid-template-columns:{280 if AR else 220}px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}"><div class="num" style="font-size:36px;color:{BAD}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
 
 
 slide(f"""
@@ -416,6 +434,8 @@ GOV6 = [("eye", "Imports before they leave", "Ranked by what needs attention, at
 
 
 def screen(x, y, w, src, head, sub, ratio):
+    if AR:
+        src = src.replace(".jpg", "-ar.jpg")  # the same screen, taken with the platform in Arabic
     return at(x, y, w, f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{head}</div><p style="font-size:17px;color:{MUTED};margin-top:4px">{sub}</p>'
                        f'<img src="{IMG}/{src}" style="display:block;width:{w}px;height:{round(w / ratio)}px;margin-top:14px;border-radius:12px;border:1px solid {CARD_LINE}" alt="">')
 
@@ -865,7 +885,7 @@ def stream_rows(x0=120, y0=232, step=104, name_w=700, step_w=330, bar_w=430):
 
 slide(f"""
 {title("Four revenue streams, each opened by a step of the plan")}
-{stream_rows()}
+{stream_rows(bar_w=380) if AR else stream_rows()}
 {at(120, 726, 1680, f'<div style="border-radius:14px;background:#fff;border:1px solid {CARD_LINE};display:flex;align-items:center;gap:16px;padding:18px 26px">'
     f'{ic("users", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">Free in Kuwait, for quick adoption:</b> importers, brokers, banks, customs and the agencies pay nothing.</span></div>')}
 {at(120, 828, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
@@ -887,15 +907,17 @@ OTHERS = [("Mandate in 2030", "The same steps, three years later", 17.90, 60.7),
 
 
 def stacked(x0=210, y0=236, w=820, h=560, vmax=20):
-    out = []
+    X = (lambda x: 1920 - x) if AR else (lambda x: x)
+    out, labels = [], []
+    label = labels.append if AR else out.append
     for v in range(0, vmax + 1, 5):
         y = y0 + h - v / vmax * h
-        out.append(f'<line x1="{x0}" y1="{y:.0f}" x2="{x0 + w}" y2="{y:.0f}" stroke="{LINE}" stroke-width="1"/>'
-                   f'<text x="{x0 - 16}" y="{y + 6:.0f}" text-anchor="end" font-family="Inter" font-size="17" fill="{MUTED}">{v}</text>')
+        out.append(f'<line x1="{x0}" y1="{y:.0f}" x2="{x0 + w}" y2="{y:.0f}" stroke="{LINE}" stroke-width="1"/>')
+        label(f'<text x="{X(x0 - 16)}" y="{y + 6:.0f}" text-anchor="end" font-family="{SVG_FONT}" font-size="17" fill="{MUTED}">{v}</text>')
     slot = w / len(YEARS); bw = slot * 0.62
     for i, yr in enumerate(YEARS):
         cx = x0 + slot * (i + .5)
-        out.append(f'<text x="{cx:.0f}" y="{y0 + h + 32}" text-anchor="middle" font-family="Inter" font-size="17" fill="{MUTED}">{yr}</text>')
+        label(f'<text x="{X(cx):.0f}" y="{y0 + h + 32}" text-anchor="middle" font-family="{SVG_FONT}" font-size="17" fill="{MUTED}">{yr}</text>')
         base = y0 + h
         segs = [(c, vals[i]) for _, _, c, vals, _ in PLAN if vals[i] > 0]
         for k, (c, v) in enumerate(segs):
@@ -908,19 +930,19 @@ def stacked(x0=210, y0=236, w=820, h=560, vmax=20):
             out.append(f'<path d="M{cx - bw / 2:.1f} {base - gap:.1f} V{y + r:.1f} Q{cx - bw / 2:.1f} {y:.1f} {cx - bw / 2 + r:.1f} {y:.1f} H{cx + bw / 2 - r:.1f} Q{cx + bw / 2:.1f} {y:.1f} {cx + bw / 2:.1f} {y + r:.1f} V{base - gap:.1f} Z" fill="{c}"/>')
             base = y
         if yr in (2027, 2031, 2035):
-            out.append(f'<text x="{cx:.0f}" y="{base - 12:.0f}" text-anchor="middle" font-family="Inter" font-size="19" font-weight="600" fill="{NAVY}">{PLAN_TOTAL[i]:.1f}</text>')
-    out.append(f'<text x="{x0 - 16}" y="{y0 - 26}" font-family="Inter" font-size="18" fill="{MUTED}" text-anchor="start">The plan, KD m a year</text>')
-    return svg("".join(out))
+            label(f'<text x="{X(cx):.0f}" y="{base - 12:.0f}" text-anchor="middle" font-family="{SVG_FONT}" font-size="19" font-weight="600" fill="{NAVY}">{PLAN_TOTAL[i]:.1f}</text>')
+    label(f'<text x="{X(x0 - 16)}" y="{y0 - 26}" font-family="{SVG_FONT}" font-size="18" fill="{MUTED}" text-anchor="start">The plan, KD m a year</text>')
+    return svg("".join(out)) + (svg("".join(labels), mirror=False) if labels else "")
 
 
 def plan_legend(x=1110, y=196, w=690):
     rows = "".join(f'<div style="display:grid;grid-template-columns:22px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid {LINE}">'
                    f'<div style="width:18px;height:18px;border-radius:4px;background:{c}"></div>'
                    f'<div><div style="font-size:19px;font-weight:600;color:{NAVY}">{n}</div><div style="font-size:15px;color:{MUTED}">{when}</div></div>'
-                   f'<div style="text-align:right;font-size:15px;color:{MUTED}">2035 <b style="font-size:19px;color:{NAVY};font-weight:600">KD {vals[-1]:.2f}m</b><br>{tot:.1f} in 2027–35</div></div>'
+                   f'<div style="text-align:right;font-size:15px;color:{MUTED}">{"2035:" if AR else "2035"} <b style="font-size:19px;color:{NAVY};font-weight:600">KD {vals[-1]:.2f}m</b><br>{tot:.1f} in 2027–35</div></div>'
                    for n, when, c, vals, tot in reversed(PLAN))
     card1 = (f'<div class="card" style="padding:20px 26px"><div class="row" style="justify-content:space-between;align-items:baseline"><div class="h3" style="font-size:21px">The plan</div>'
-             f'<div style="font-size:15px;color:{MUTED}">2035 <b style="font-size:21px;color:{NAVY};font-weight:600">KD {PLAN_TOTAL[-1]:.2f}m</b> · {sum(t for *_, t in PLAN):.1f} in 2027–35</div></div>'
+             f'<div style="font-size:15px;color:{MUTED}">{"2035:" if AR else "2035"} <b style="font-size:21px;color:{NAVY};font-weight:600">KD {PLAN_TOTAL[-1]:.2f}m</b> · {sum(t for *_, t in PLAN):.1f} in 2027–35</div></div>'
              f'<div style="margin-top:10px">{rows}</div></div>')
     others = "".join(f'<div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid {LINE}">'
                      f'<div><span style="font-size:17px;font-weight:600;color:{NAVY}">{n}</span> <span style="font-size:15px;color:{MUTED}">{t}</span></div>'
@@ -980,6 +1002,47 @@ def html():
             f"<style>{CSS}</style></head><body>" + "\n".join(out) + "</body></html>")
 
 
-with open(os.path.join(HERE, "plan.html"), "w", encoding="utf-8") as f:
-    f.write(html())
+def flip_css(css):
+    """a style mirrored right to left: sides, four-value boxes and corners, horizontal gradients and the one rotation"""
+    other = {"left": "right", "right": "left"}
+    side = lambda m: other[m[0]]
+    css = re.sub(r"(?<![\w-])(?:left|right)(?=\s*:)", side, css)            # left: 120px
+    css = re.sub(r"\b(margin|padding|border)-(left|right)\b", lambda m: m[1] + "-" + other[m[2]], css)
+    css = re.sub(r"(?<=:)(?:left|right)\b", side, css)                        # text-align:left, transform-origin:left
+    css = re.sub(r"border-radius:([\w.]+) ([\w.]+) ([\w.]+) ([\w.]+)", r"border-radius:\2 \1 \4 \3", css)
+    css = re.sub(r"(?<![\w-])(padding|margin):([\w.-]+) ([\w.-]+) ([\w.-]+) ([\w.-]+)", r"\1:\2 \5 \4 \3", css)
+    return css.replace("linear-gradient(90deg", "linear-gradient(270deg").replace("rotate(-", "rotate(")
+
+
+def arabic(doc):
+    """the English deck in Arabic: each text node from plan_ar.py (the build stops on any it lacks), the layout mirrored"""
+    import html as H
+    import plan_ar
+    head, body = doc.split("</head>", 1)
+    head = head.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace("<title>Sila business plan</title>", f"<title>{plan_ar.TITLE}</title>")
+    head = re.sub(r"<style>(.*)</style>", lambda m: "<style>" + flip_css(m[1]) + "</style>", head, flags=re.S)
+    body = re.sub(r'style="([^"]*)"', lambda m: f'style="{flip_css(m[1])}"', body)
+    missing = []
+
+    def node(m):
+        raw = H.unescape(m[1])
+        core = " ".join(raw.split())
+        if not core:
+            return m[0]
+        text = plan_ar.text(core)
+        if text is None:
+            if re.search(r"[A-Za-z]", core):
+                missing.append(core)
+                return m[0]
+            text = core
+        lead, trail = raw[:len(raw) - len(raw.lstrip())], raw[len(raw.rstrip()):]
+        return ">" + H.escape(lead + plan_ar.bidi(text) + trail, quote=False) + "<"
+    body = re.sub(r">([^<]+)<", node, body)
+    if missing:
+        raise SystemExit("not in plan_ar.py:\n" + "\n".join(sorted(set(missing))))
+    return head + "</head>" + body
+
+
+with open(os.path.join(HERE, "plan-ar.html" if AR else "plan.html"), "w", encoding="utf-8") as f:
+    f.write(arabic(html()) if AR else html())
 print("slides", len(SLIDES))
