@@ -132,7 +132,7 @@ else:
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
     ("The problem.", "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Customs sees most files only at the declaration, after the goods have landed."),
-    ("The product works end to end,", "from a company's registration to the declaration. Everyone in Kuwait uses it free, for quick adoption. Sila earns from the mandate, the declarations it files and the customs system contract."),
+    ("The product works end to end,", "from a company's registration to the declaration. Everyone in Kuwait uses it free, so it is adopted quickly. Sila earns from the mandate, the declarations it files and the customs system contract."),
     ("The plan.", "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt, and customs lets Sila file declarations itself, so brokerage becomes optional. Then, at the 2030 decision on MicroClear's contract, Kuwait contracts Sila for its own customs system, already proven, and keeps its fees."),
 ]
 
@@ -183,9 +183,9 @@ def stat(big, label, note, size=50):
             f'<div style="font-size:20px;font-weight:600;margin-top:18px">{label}</div><p class="small" style="margin-top:6px">{note}</p></div>')
 
 
-MODES = [("Sea", 215, SEA, "ship"), ("Air", 250, "#5b86c4", "plane"), ("Land", 190, "#9ab6dd", "truck")]
+MODES = [("Sea", 195, SEA, "ship"), ("Air", 125, "#5b86c4", "plane"), ("Land", 170, "#9ab6dd", "truck")]
 mode_total = sum(m[1] for m in MODES)
-mode_bar = "".join(f'<div style="width:{v / mode_total * 100:.2f}%;height:92px;background:{c};display:flex;align-items:center;gap:12px;padding:0 24px;color:#fff;font-size:23px;font-weight:600">{ic(i, 26, "#fff")}{n} {v}k</div>' for n, v, c, i in MODES)
+mode_bar = "".join(f'<div style="width:{v / mode_total * 100:.2f}%;height:140px;background:{c};display:flex;align-items:center;gap:12px;padding:0 24px;color:#fff;font-size:24px;font-weight:600">{ic(i, 26, "#fff")}{n} {v}k</div>' for n, v, c, i in MODES)
 WHO = [("file-check", "300–800", "customs broker offices"), ("anchor", "14", "shipping agents approved by KPA"),
        ("landmark", "20", "banks: 9 Kuwaiti and 11 foreign branches"), ("flask-conical", "16", "authorities that approve imports")]
 
@@ -197,11 +197,10 @@ slide(f"""
  {stat("895,963", "Containers (TEU), 2024", "Shuwaikh 613k · Shuaiba 283k")}
  {stat("189,500 t", "Air cargo landed, 2024", "At Kuwait International Airport")}
 </div>
-{at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">Import declarations a year, by mode</div>'
+{at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">Import files a year, by mode</div>'
     f'<p class="small" style="margin-top:4px">Estimate for a normal year</p>'
     f'<div style="display:flex;margin-top:30px;border-radius:14px;overflow:hidden">{mode_bar}</div>'
-    f'<div style="margin-top:auto">{tick("Declarations are filed in MicroClear by licensed customs brokers; express couriers file their own.", SEA, 19, BODY, 0)}'
-    f'{tick("About 55% of formal air imports go through a broker, an estimate until customs publishes a split.", SEA, 19, BODY)}'
+    f'<div style="margin-top:auto">{tick("Each is filed in MicroClear by a licensed customs broker.", SEA, 19, BODY, 0)}'
     f'{tick("KGAC publishes no count: 490,000 is triangulated from containers, air tonnage and trucks.", SEA, 19, BODY)}</div></div>')}
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who does the work</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:19px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
@@ -542,7 +541,7 @@ slide(f"""
 
 # ================================================================================================= 14 four steps
 STEP_WHEN = ["From launch", "2027", "2027", "The 2030 decision"]
-STEP4 = [("Value", "Everyone in Kuwait uses Sila free, for quick adoption: importers, brokers, banks, customs and the agencies.",
+STEP4 = [("Value", "Everyone in Kuwait uses Sila free, so it is adopted quickly: importers, brokers, banks, customs and the agencies.",
           "Brokers on Sila and a customs pilot", "Nothing: free by design, for quick adoption"),
          ("Mandate", "A customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt; Instruction 24/2026 is the precedent.",
           "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter; in full from 2028"),
@@ -771,7 +770,7 @@ slide(f"""
 
 # ================================================================================================= 19 pricing
 PRICE3 = [("Free", "Until the mandate",
-           ["Free for everyone in Kuwait: importers, brokers, banks, customs and the agencies", "Free on purpose, for quick adoption"],
+           ["Free for everyone in Kuwait: importers, brokers, banks, customs and the agencies", "Free on purpose, so it is adopted quickly"],
            "The costs it cuts", ["Bank discrepancy: KD 30 a presentation", "Demurrage: KD 10–20 a box a day", "Documents fixed after the goods land"]),
           ("Mandatory", "From 2027",
            ["A filing fee on every import", "Pricing power: every import pays, at a fee agreed with the state"],
