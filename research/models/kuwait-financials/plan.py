@@ -3,9 +3,8 @@
 # Sila works with documents and technology, so no port or terminal service earns anything here: delivery orders, air cargo
 # release, gate appointments and port-community subscriptions are out (the delivery order stays a document in the file),
 # and so is the eBL fee (the eBL is a function of the file, not a product). Customs' own desk fee is a government
-# contract, which the deck leaves unpriced. What is left, by the plan's steps:
-#   platform fees    company plans, premium broker seats, exception fees (m2's Aggressive ramps); banks use Sila free,
-#                    so m2's bank verification line is left out
+# contract, which the deck leaves unpriced. Everyone in Kuwait uses Sila free, for quick adoption: no company plans,
+# premium seats, bank checks or exception fees (m2's platform lines are left out). What is left, by the plan's steps:
 #   filing fee       the mandate (2027): KD 10 a file, CargoX's take in Egypt, paid by the foreign exporter; the broker
 #                    who files keeps 10%, and nobody does on the files Sila declares itself. Not charged in full until Sila
 #                    also declares: the fee rises month by month through the mandate's first year (half of it on average)
@@ -58,10 +57,9 @@ def streams(p, decl_share=None, ramp_fee=None):
     """revenue by stream and year (KD)"""
     o = m2.run(p)
     R = o["R"]
-    out = {k: {} for k in ("Platform fees", "Filing fee", "Declarations")}
+    out = {k: {} for k in ("Filing fee", "Declarations")}
     for y in RY:
         ds = decl_share.get(y, 0.0) if decl_share else 0.0
-        out["Platform fees"][y] = sum(R[k][y] for k in ("S1 Premium broker seats", "S1 Company plans", "S1 Exception fees"))
         gross = R["S2 Importer file fee (net of broker share)"][y] / (1 - p["broker_comm"]) if p["broker_comm"] < 1 else 0.0
         out["Filing fee"][y] = gross * (1 - p["broker_comm"] * (1 - ds)) * (ramp_fee.get(y, 1.0) if ramp_fee else 1.0)
         out["Declarations"][y] = declarations(p, y, decl_share) if decl_share else 0.0
