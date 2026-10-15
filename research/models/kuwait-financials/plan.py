@@ -11,8 +11,7 @@
 #                    and is charged in full from the next
 #   declarations     brokerage optional (2027, with the mandate): Sila declares at the bottom of today's broker fees (KD 30
 #                    by sea, KD 15 for air, land and exports; research 09 §2.3), 5% of all declarations in its first year and
-#                    10 points more each year to half of them (2032). Filing is automated
-#                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
+#                    10 points more each year to half of them (2032). Filing is automated from Sila's checked sheet
 #   customs system   a separate product: Sila builds it and runs it beside MicroClear until customs accepts it, and at
 #                    the 2030 decision the state contracts Sila for it; the national fees stay with the state. Counted
 #                    here as Sila's profit on running it, KD 5m a year from the first year after the decision (the owner's
