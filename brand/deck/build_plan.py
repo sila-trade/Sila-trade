@@ -345,7 +345,7 @@ def event_rows(y0=200):
 slide(f"""
 {title("Kuwait's customs agenda points where Sila is built to go")}
 {event_rows()}
-""", src="note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the World Customs Organization Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).")
+""", src="note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).")
 
 # ================================================================================================= 8 the platform
 HUB8 = [("building-complex", "Importers"), ("package", "Exporters"), ("ship", "Forwarders and carriers"), ("anchor", "Shipping agents"),
@@ -504,8 +504,8 @@ slide(f"""
 {journey_col(JX[0], JX[1] - 20, "Before departure", WITH_BEFORE, OK, OK_SOFT)}
 {journey_col(JX[1] + 20, JX[2] - 20, "At sea", WITH_AT_SEA, SEA, "#ffffff", style=f"background:{SEA_SOFT};border:2px solid {mix(SEA, .45, SEA_SOFT)}")}
 {journey_col(JX[2] + 20, JX[3], "On arrival", WITH_ARRIVAL, OK, OK_SOFT)}
-{journey_band("globe", "In Egypt a file sent before departure gets the green line, and one sent hours before arrival loses it. Release fell from 16–29 days to 3–9, the World Customs Organization reports.", OK, OK_SOFT)}
-""", src="PAFN Resolution 6/2023 (plan, samples, warehouse release, measures) and PAI's KUCAS route (research 20, 25); the agency and customs desks as deployed; Egypt: CargoX ACI help centre (note 04); World Customs Organization, WCO News 99 (2022).")
+{journey_band("globe", "In Egypt a file sent before departure gets the green line, and one sent hours before arrival loses it. Release fell from 16–29 days to 3–9, the WCO reports.", OK, OK_SOFT)}
+""", src="PAFN Resolution 6/2023 (plan, samples, warehouse release, measures) and PAI's KUCAS route (research 20, 25); the agency and customs desks as deployed; Egypt: CargoX ACI help centre (note 04); WCO News 99 (2022).")
 
 # ================================================================================================= 14 one ecosystem
 SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin"),
@@ -725,7 +725,7 @@ NOW_2030 = [("server", "How customs runs today", "GCS, a private company, built 
             ("hourglass", "No successor chosen", "No tender has been issued, and tenders take years. The likeliest path is a short extension with GCS, then a tender for the next system, as the neighbours built national single windows (Saudi FASAH, Bahrain OFOQ, the UAE&#39;s ATLP).")]
 BRINGS = [("users", "The trade on Sila", "Every import&#39;s parties and documents, in one place"),
           ("shield-check", "Customs and the agencies working in it", "At every post, before the goods leave"),
-          ("blocks", "Data ready for a customs core", "Laid out on the World Customs Organization&#39;s data model"),
+          ("blocks", "Data ready for a customs core", "Laid out on the WCO Data Model"),
           ("lock", "Built to government grade", "Audit, security controls and Arabic first, for a Kuwaiti host")]
 
 slide(f"""
@@ -821,7 +821,7 @@ slide(f"""
  {stat("Oct 2021", "Pre-arrival filing made mandatory", "By sea; by air since 1 Jan 2026", 48)}
  {stat("≈ 425k", "Paid filings a year", "All through CargoX, the only channel", 48)}
  {stat("USD 31–35", "CargoX's share per filing", "Of USD 160–175 paid per filing", 48)}
- {stat("16–29 → 3–9", "Days to release", "Reported by the World Customs Organization, with revenue up 13%", 48)}
+ {stat("16–29 → 3–9", "Days to release", "Reported by the WCO, with revenue up 13%", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Kuwait is an Egypt-sized filing market</div>'
     f'<div style="margin-top:40px"><div style="font-size:20px;color:{BODY}">Egypt: paid filings a year</div><div class="row" style="align-items:center;gap:18px;margin-top:12px"><div style="width:{425 / 490 * 620:.0f}px;height:60px;border-radius:12px;background:{FAINT}"></div><span style="font-size:26px;font-weight:600">≈ 425,000</span></div></div>'
@@ -832,7 +832,7 @@ slide(f"""
     f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">CargoX connected to NAFEZA, the state&#39;s single window, and became the channel every exporter uses.</p>'
     f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">The state sets the fee and the foreign exporter pays it; CargoX keeps about a fifth.</p>'
     f'<p style="font-size:20px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
-""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); World Customs Organization, WCO News 99 (2022); CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
+""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); WCO News 99 (2022); CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
 
 # ================================================================================================= 21 revenue streams
 STREAMS = [("Platform fees", "Importers, banks and large brokerages, where Sila removes a larger cost", "About KD 2.5m a year at full use"),
