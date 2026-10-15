@@ -14,9 +14,8 @@
 #                    by sea, KD 15 for air, land and exports; research 09 §2.3), 5% of all declarations in its first year and
 #                    10 points more each year to half of them (2032). Filing is automated
 #                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
-# The customs system is a separate product, delivered under its own contract: the state pays Sila to build it (about
-# KD 27m) and then to run it (about KD 7m a year, research 09 §6.3), and the national fees stay with the state. Like the
-# other government technology contracts, it is not in these figures.
+# The customs system is a separate product, delivered under its own contract with the state, and the national fees stay
+# with the state. Like the other government technology contracts, it can't be forecast and is not in these figures.
 import copy
 import m2
 from m2 import ramp, RY, vol_index

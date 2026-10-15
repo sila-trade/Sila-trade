@@ -790,8 +790,8 @@ slide(f"""
 STREAMS = [("Platform fees", "Importers and large brokerages, where Sila removes a larger cost", "Value", "From launch", 2.4, 2.4, "At full use"),
            ("Filing fee", "Foreign exporters, on every import filed through Sila", "Mandate", "2027; in full from 2028", 4.7, 5.3, "At CargoX&#39;s take in Egypt"),
            ("Declaration fees", "Importers, in place of a broker&#39;s fee", "Brokerage optional", "2027", 13, 44, "What brokers earn today"),
-           ("Customs system contract", "The state, to build the system and then run it; the national fees stay with the state", "The 2030 decision", "A separate product", None, None, "About KD 27m to build, then KD 7m a year to run, at cost"),
-           ("Other government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Paid to build, then to run")]
+           ("Customs system contract", "The state, to build the system and then run it; the national fees stay with the state", "The 2030 decision", "A separate product", None, None, "Not forecast: priced by its contract"),
+           ("Other government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Not forecast: priced by each contract")]
 
 
 def stream_rows(x0=120, y0=232, step=104, name_w=700, step_w=330, bar_w=430):
@@ -820,7 +820,7 @@ slide(f"""
 {stream_rows()}
 {at(120, 828, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
     f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">Not Sila&#39;s money</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees.</p></div></div>')}
-""", src="research 09 §2.3: platform prices at full use; broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); the customs system&#39;s build and running cost, §6.3; CargoX take: R1 §2.")
+""", src="research 09 §2.3: platform prices at full use; broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); CargoX take: R1 §2.")
 
 # ================================================================================================= 21 modelled revenue
 YEARS = list(range(2027, 2036))
@@ -883,8 +883,8 @@ slide(f"""
 {title("Modelled revenue: about KD 14m a year by 2035 on the plan")}
 {stacked()}
 {plan_legend()}
-{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Filing fee:</b> rises through 2027 and is charged in full from 2028. <b style="color:{NAVY};font-weight:600">Declarations:</b> 5% of all declarations in 2027, rising to half by 2032, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet; about 50 declarants at full volume. <b style="color:{NAVY};font-weight:600">Not included:</b> the customs system, a separate product under its own contract with the state (about KD 27m to build, then KD 7m a year to run), and the other government contracts.</p>')}
-""", src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027); research 09 §2.3, §6.3. Nominal; KD 1 = USD 3.25.")
+{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Filing fee:</b> rises through 2027 and is charged in full from 2028. <b style="color:{NAVY};font-weight:600">Declarations:</b> 5% of all declarations in 2027, rising to half by 2032, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet; about 50 declarants at full volume. <b style="color:{NAVY};font-weight:600">Not included:</b> the customs system and the other government contracts, each priced by its own contract and not forecast.</p>')}
+""", src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take and Sila declaring, both from 2027); research 09 §2.3. Nominal; KD 1 = USD 3.25.")
 
 # ================================================================================================= 22 roadmap
 COLS = ["First month", "2027", "2028–29", "2030"]
