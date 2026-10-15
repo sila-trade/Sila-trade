@@ -164,9 +164,10 @@ describe("the bank asks the importer for documents", () => {
     const { id, desk } = asked();
     expect(() => COMMANDS.askImporter(st, supplier, id, ["INSPOL"])).toThrow(expect.objectContaining({ code: "not_the_bank" }));
     expect(() => COMMANDS.askImporter(st, desk, id, ["INV"])).toThrow(expect.objectContaining({ code: "not_askable" }));
-    // a collection's bank acts on the seller's instruction: nothing to ask the importer for
+    // a collection's bank asks the importer too: its own asks, which never hold the file
     file(id).payment = "cad";
-    expect(() => COMMANDS.askImporter(st, desk, id, ["CONTRACT"])).toThrow(expect.objectContaining({ code: "not_the_bank" }));
+    COMMANDS.askImporter(st, desk, id, ["PO"]);
+    expect(file(id).checklist.some((i) => i.askedBy === desk.org && i.type === "PO" && i.owner === file(id).importer)).toBe(true);
     file(id).payment = "lc";
     COMMANDS.askImporter(st, desk, id, ["CONTRACT"]);
     expect(() => COMMANDS.askImporter(st, desk, id, ["CONTRACT"])).toThrow(expect.objectContaining({ code: "already_asked" }));

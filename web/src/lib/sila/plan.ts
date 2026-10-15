@@ -3,15 +3,15 @@ import { actName, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit,
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, docOn, hasAgent, POSTS, readField } from "./catalog";
 import { sheetAs } from "./guide";
-import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, preparable, remindedToday as askedToday, waitsFor } from "./engine";
+import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
-import { CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
+import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
 import { titleNext } from "./parties";
 import { isLicensed, teamOf } from "./roles";
-import { byLink, canNameBank, canShare } from "./policy";
+import { amends, byLink, canAnswerCollection, canNameBank, canShare, onImporterSide } from "./policy";
 import { type Bi, lowerFirst, owns, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import type { ChecklistItem, Org, Shipment, State, Me } from "./types";
 import type { Term } from "./terms";
@@ -130,6 +130,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const shareNow = !s.customs.shared && !s.cancelled && d.state === "not_ready" && !hasArrived(s, now) && canShare(st, me.actor, s);
   const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
+  // ---- the supplier declined the order: the importer names another supplier, or cancels the file
+  const answer = orderOf(s);
+  if (answer?.answer === "declined" && onImporterSide(s, me.org.id)) return { tone: "fix",
+    title: tx(`${name(s.exporter)} declined the order`, `اعتذرت ${name(s.exporter)} عن الطلب`),
+    body: `${sentence(answer.reason ?? "")}${tx("Name another supplier for this file, or cancel it.", "سمِّ مورّداً آخر لهذا الملف، أو ألغِه.")}`,
+    ...(amends(st, s, me.actor) ? { primary: { kind: "details" as const, label: tx("Name another supplier", "سمِّ مورّداً آخر") } } : {}), secondary: message(s.exporter) };
   // (by land there is none: the truck delivers)
   const agentName = s.agent ? name(s.agent) : hasAgent(s.mode) ? L(AGENT_NAME[s.mode]) : "";
 
@@ -232,6 +238,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const open = set ? { kind: "link" as const, href: bankSetHref(me, s, set.id), label: tx("Open the documents", "افتح المستندات") } : undefined;
     const last = set?.acts?.[set.acts.length - 1];
     const titlePass = { kind: "link" as const, href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") };
+    // named for a collection: it takes it on, or declines it, before the documents come to it (URC 522, Art. 1(c))
+    if (canAnswerCollection(st, s, me.actor)) {
+      const space = bankSpace(st, s, me.org.id);
+      return { tone: "do", title: tx("Take on the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه"),
+        body: tx(`${buyer} named you as its bank to collect against ${seller}'s documents, ${da ? "against acceptance of a draft" : "against payment"}. Take it on under your reference, or decline it with your reason.`, `سمّتكم ${buyer} بنكاً لتحصيل مستندات ${seller}، ${da ? "مقابل قبول كمبيالة" : "مقابل الدفع"}. اقبلوه بمرجعكم، أو اعتذروا عنه واذكروا السبب.`),
+        ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}`, label: tx("Open", "افتحوا") } } : {}) };
+    }
+    // paid and the documents released: the proceeds go to the seller without delay (URC 522, Art. 16)
+    if (set && nextActs(s, set, st.bankSets).includes("remitted"))
+      return { tone: "do", title: tx(`Remit the proceeds to ${seller}`, `حوّلوا الحصيلة إلى ${seller}`), body: tx(`${buyer} paid${last?.ref ? ` (${last.ref})` : ""}. Remit the proceeds to ${seller}, less your charges, and record it here under your reference.`, `سدّدت ${buyer}${last?.ref ? ` (${last.ref})` : ""}. حوّلوا الحصيلة إلى ${seller} بعد خصم رسومكم، وسجّلوا ذلك هنا بمرجعكم.`), primary: open };
     if (set && !last) {
       const by = s.payment === "lc" ? examineBy(set) : undefined;
       return s.payment === "lc"

@@ -18,10 +18,10 @@ export type Step = {
   body?: React.ReactNode;
 };
 
-export function StepList({ title, status, steps, className }: { title: React.ReactNode; status: React.ReactNode; steps: Step[]; className?: string }) {
+export function StepList({ title, status, steps, className, action }: { title: React.ReactNode; status: React.ReactNode; steps: Step[]; className?: string; action?: React.ReactNode }) {
   return (
     <Card className={className}>
-      <CardHeader title={title} sub={status} />
+      <CardHeader title={title} sub={status} action={action} />
       <ol className="divide-y divide-line text-[12.5px]">
         {steps.map((x, i) => {
           const done = x.state === "done", current = x.state === "current", skipped = x.state === "skipped";

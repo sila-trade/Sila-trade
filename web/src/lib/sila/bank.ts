@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, PAPER_TYPES } from "./catalog";
-import { addDays, bankDocsFor, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
+import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
 import { PERIODS } from "./periods";
@@ -171,9 +171,11 @@ export function presentation(st: Pick<State, "docs">, s: Shipment, at: string): 
  */
 export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment, at: string) {
   if (s.cancelled || s.bankSettled || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") || !s.bank || !st.orgs[s.bank]) return undefined;
+  // a collection's documents go to the bank once it has taken the collection on (URC 522, Art. 1(c))
+  if (s.payment === "cad" && collectingOf(s)?.answer !== "accepted") return undefined;
   const p = presentation(st, s, at);
   if (!p) return undefined;
-  const last = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy).sort((x, y) => (x.presentedAt ?? "").localeCompare(y.presentedAt ?? "")).at(-1);
+  const last = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined).sort((x, y) => (x.presentedAt ?? "").localeCompare(y.presentedAt ?? "")).at(-1);
   if (last) {
     const acts = last.acts ?? [];
     if (acts.some((k) => k.kind === "complying" || k.kind === "released" || k.kind === "accepted" || k.kind === "presented" || k.kind === "paid")) return undefined;
@@ -257,6 +259,7 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   returned: { name: b("Documents returned to the presenter", "أُعيدت المستندات إلى مقدّمها") },
   paid: { name: b("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها") },
   dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
+  remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
 };
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
@@ -274,16 +277,22 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
-  // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too)
+export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
+  // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too), and so is
+  // one the bank declined the collection of
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
-  if (!set.to || set.replacedBy || later) return [];
+  if (!set.to || set.replacedBy || set.declined || later) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
-  if (done.some((k) => k === "released" || k === "returned" || k === "paid" || k === "dishonoured")) return [];
   // refused with notice that the documents are being returned, they go back: no release after it (UCP 600 Art. 16(c)(iii)(c))
   const returning = (set.acts ?? []).some((x) => x.kind === "discrepant" && x.disposal === "returning");
-  if (s.payment === "lc") return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
+  if (s.payment === "lc") {
+    if (done.some((k) => k === "released" || k === "returned")) return [];
+    return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
+  }
   if (s.payment === "cad") {
+    if (done.some((k) => k === "remitted" || k === "returned" || k === "dishonoured")) return [];
+    // paid (against payment, or the accepted draft at maturity): the proceeds go to the seller without delay (URC 522, Art. 16)
+    if (done.includes("paid") || done.includes("released")) return ["remitted"];
     if (!done.length) return ["presented"];
     // against acceptance: the accepted draft is paid, or not, at its maturity
     if (done.includes("accepted")) return ["paid", "dishonoured"];

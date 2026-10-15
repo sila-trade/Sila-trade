@@ -32,7 +32,11 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
   useEffect(() => { loadPlaces(country); }, [country]);
   useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
   const list = placesOf(country);
-  const found: Place[] = list && q.trim().length > 1 ? searchPlaces(list, q, mode) : [];
+  // focused with nothing typed: the country's places that serve the mode, to pick from without knowing a name
+  const [focused, setFocused] = useState(false);
+  const fn = mode === "sea" ? "s" : mode === "air" ? "a" : "r";
+  const found: Place[] = !list ? [] : q.trim().length > 1 ? searchPlaces(list, q, mode)
+    : focused ? [...list].filter((p) => p.fn.includes(fn)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40) : [];
   const where = L(COUNTRY[country] ?? { en: country, ar: country });
   if (value) return (
     <div>
@@ -50,6 +54,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
         <input id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
+          onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 200)}
           placeholder={list ? tx(`A place in ${where}, by name or code`, `مكان في ${where}، بالاسم أو الرمز`) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
       </div>
       {found.length > 0 && (

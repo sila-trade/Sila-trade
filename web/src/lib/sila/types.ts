@@ -627,6 +627,18 @@ export type Shipment = {
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
   cancelled?: { at: string; by: string; reason: Bi };
+  /**
+   * The supplier's answer to the order on this file: it takes it on, or declines it with its reason (the importer then
+   * names another supplier or cancels the file). For the supplier named on it (`org`): naming another starts over. Its
+   * first document takes the order on, when it hadn't answered (`sent`).
+   */
+  order?: { org: string; answer: "accepted" | "declined"; at: string; by: string; reason?: string; sent?: true };
+  /**
+   * The collecting bank's answer to the collection the importer named it for (URC 522, Art. 1(c)): it takes it on, under
+   * its reference, or declines it with its reason (the importer then names another bank). Documents go to it once it
+   * has taken the collection on.
+   */
+  collecting?: { org: string; answer: "accepted" | "declined"; at: string; by: string; ref: string; reason?: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;
   /** The bill of lading being prepared and issued in Sila. */
@@ -903,6 +915,10 @@ export type BankSet = {
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */
   replacedBy?: string;
+  /** Sila presented it in the seller's name, as the last document it lists came in (the seller signed each document) */
+  auto?: true;
+  /** the bank it went to declined the collection (URC 522, Art. 1(c)): it holds none of it, and does nothing more with it */
+  declined?: string;
   /** the applicant's signed answer to the bank's refusal: whether it waives the discrepancies (UCP 600, Art. 16 (b)) */
   waiver?: { waive: boolean; at: string; by: string };
 };
@@ -914,7 +930,7 @@ export type BankSet = {
  * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
  * (URC 522).
  */
-export const BANK_ACTS = ["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured"] as const;
+export const BANK_ACTS = ["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured", "remitted"] as const;
 export type BankActKind = (typeof BANK_ACTS)[number];
 /** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
 export const DISPOSALS = ["holding", "waiver", "returning", "instructions"] as const;

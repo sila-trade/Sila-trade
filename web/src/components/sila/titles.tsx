@@ -13,6 +13,7 @@ import { creditOf } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
+import { canAnswerCollection } from "@/lib/sila/policy";
 import { examineBy, nextActs } from "@/lib/sila/bank";
 import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
@@ -50,48 +51,65 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
+/** Whose file it is for the bank: the importer, for its own bank; the seller, for the bank it presents through. */
+const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !== org && s.bankHold?.bank !== org ? s.exporter : s.importer);
+
 /**
- * A bank's desk: each file it is named on, with what is its to do now (the credit to issue, documents presented to
- * examine), the credit's terms, what was presented and its own decisions. Each opens in its space on the file.
+ * A bank's desk: its files under each client (the importer for its own bank, the seller for the bank it presents
+ * through), the clients with something to do first, each file with what is its to do now (a collection to take on, the
+ * credit to issue, documents presented to it), the credit's terms, what was presented and its own decisions. Each opens
+ * in its space on the file.
  */
 export function BankDesk({ me }: { me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const st = me.st, org = me.org.id;
+  const nm = (id: string) => L(st.orgs[id]?.short ?? { en: "", ar: "" });
   const todo = (s: Shipment): string | undefined => {
+    if (canAnswerCollection(st, s, me.actor)) return tx("Take on the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
     const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
     if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
     const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && nextActs(s, x, st.bankSets).length > 0);
     // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
     const by = set && examineBy(set);
-    if (set) return set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
-      : s.payment === "cad" ? tx(`Present the documents in ${set.id} to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `قدّموا مستندات ${set.id} إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)
+    if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
+      : set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
+      : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
       : tx(`Examine the documents presented in ${set.id}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة في ${set.id}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`);
     // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
-    if (s.bankHold?.bank === org && !s.bankHold.released) return tx(`Give your release of the goods to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `أعطوا إفراجكم عن البضاعة إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`);
+    if (s.bankHold?.bank === org && !s.bankHold.released) return tx(`Give your release of the goods to ${nm(s.importer)}`, `أعطوا إفراجكم عن البضاعة إلى ${nm(s.importer)}`);
   };
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
     .map((s) => ({ s, now: todo(s), token: bankSpace(st, s, org)?.token }))
     .sort((a, b) => Number(!!b.now) - Number(!!a.now));
+  const clients = [...new Set(files.map((f) => clientOf(f.s, org)))]
+    .map((c) => ({ c, files: files.filter((f) => clientOf(f.s, org) === c) }))
+    .sort((a, b) => b.files.filter((f) => f.now).length - a.files.filter((f) => f.now).length || nm(a.c).localeCompare(nm(b.c)));
+  if (!files.length) return <Card><CardHeader title={tx("Your files", "ملفاتكم")} /><Empty icon="archive" title={tx("No file names you yet", "لم يُسمّكم أي ملف بعد")} /></Card>;
   return (
-    <Card>
-      <CardHeader title={tx("Your files", "ملفاتكم")} count={files.length || undefined} />
-      {!files.length ? <Empty icon="archive" title={tx("No file names you yet", "لم يُسمّكم أي ملف بعد")} /> : (
-        <ul className="divide-y divide-line">
-          {files.map(({ s, now, token }) => (
-            <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
-              <div className="min-w-0 flex-1 basis-60">
-                <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)} · {L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}</div>
-                {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
-                <BankFacts s={s} me={me} />
-              </div>
-              {token && <Link href={`/request/?t=${token}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <div className="space-y-6">
+      {clients.map(({ c, files }) => {
+        const n = files.filter((f) => f.now).length;
+        return (
+          <Card key={c}>
+            <CardHeader title={nm(c)} count={files.length} sub={n ? tx(`${n} to act on`, `${n} بانتظار إجرائكم`) : undefined} />
+            <ul className="divide-y divide-line">
+              {files.map(({ s, now, token }) => (
+                <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
+                  <div className="min-w-0 flex-1 basis-60">
+                    <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
+                    <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)}</div>
+                    {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
+                    <BankFacts s={s} me={me} />
+                  </div>
+                  {token && <Link href={`/request/?t=${token}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        );
+      })}
+    </div>
   );
 }
 

@@ -16,7 +16,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, byLink, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, byLink, onImporterSide, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -26,7 +26,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, invoiceCurrency, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -217,6 +217,8 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   // what the party still owes on the file, whichever way it works
   const owes = (org: string) => { const owed = s.checklist.filter((i) => i.owner === org && isOpen(i)); return owed.length ? owed.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
+  // the supplier's documents wait on its answer to the order until it gives it
+  const unanswered = (org: string) => org === s.exporter && !orderOf(s) && <div className="text-mark">{tx("Hasn't answered the order yet", "لم يُجب على الطلب بعد")}</div>;
   return (
     <Card>
       <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={reqs.some((r) => byLink(me.st, r.to)) ? tx("A party not on Sila gets a link to the documents it owes. You see when it opens it.", "يصل الطرف غير المسجّل في صلة رابط بالمستندات المطلوبة منه، وترى متى يفتحه.") : undefined} />
@@ -225,6 +227,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
           // a company with an account has the request on its desk: no link to share
           <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-muted">{tx("On Sila", "في صلة")}</span></div>
+            {unanswered(r.to)}
             <div className="text-muted">{owes(r.to)}</div>
           </li>
         ) : (
@@ -233,6 +236,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" />{r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : <span className="text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>}</div>
             {me.st.orgs[r.to] && <EmailLine org={me.st.orgs[r.to]} me={me} s={s} />}
             {/* what the link shows them now: everything they still owe on the file */}
+            {unanswered(r.to)}
             <div className="text-muted">{owes(r.to)}</div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
               {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
@@ -324,6 +328,11 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
       <Card>
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
+        {onImporterSide(s, me.org.id) && orderOf(s)?.answer === "accepted" && (
+          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{orderOf(s)!.sent
+            ? tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} took it on with its first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} بأول مستند أرسلته · ${fmtDate(orderOf(s)!.at, "ar")}`)
+            : tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلته ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · ${fmtDate(orderOf(s)!.at, "ar")}`)}</span></div>
+        )}
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {canAmend && <CustomsSwitch s={s} me={me} />}
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}

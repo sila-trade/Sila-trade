@@ -1,0 +1,161 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { bankCalls, answersCall, nextActs, presentationDue } from "@core/bank";
+import { resetEnv, setEnv } from "@core/env";
+import { collectingOf, isOpen, orderOf } from "@core/engine";
+import { canAnswerCollection, canAskImporter } from "@core/policy";
+import { submitBlockers } from "@core/procedure";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The supplier answers the order on its file: it takes it on (or its first document does), or declines it with its
+// reason, and the importer names another supplier or cancels. The bank the importer names for a collection takes it on
+// or declines it (URC 522, Art. 1(c)); the documents go to it once it has; it may ask the importer for documents, and its
+// part ends once it remits the proceeds to the seller (URC 522, Art. 16).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
+  mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+  codes: ["100630000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ...more,
+}) as string;
+const eta = new Date(Date.parse(AT) + 20 * 86_400_000).toISOString(), etd = new Date(Date.parse(AT) + 2 * 86_400_000).toISOString();
+/** the supplier sends what the collection lists, each with its number (the transport document with its dates) */
+const sendListed = (id: string) => {
+  const calls = bankCalls(st, file(id));
+  for (const i of file(id).checklist.filter((x) => (calls.some((t) => answersCall(t, x.type)) || x.type === "BOE") && isOpen(x) && x.owner === "ningbo"))
+    COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } }, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}) });
+  // (stand-in documents carry no goods lines for Sila's checks to agree on: taken as checked, as real ones would be)
+  for (const i of file(id).checklist.filter((x) => calls.some((t) => answersCall(t, x.type)) && x.state === "needs_correction")) { i.state = "checked"; delete i.reason; }
+  file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+};
+const bankFor = (id: string) => {
+  COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+  const bank = file(id).bank!;
+  st.orgs[bank].verified = "verified";
+  return { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+};
+const sets = (id: string) => (st.bankSets ?? []).filter((x) => x.shipment === id);
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("the supplier's answer to the order", () => {
+  it("accepted: the importer and its broker hear it, and the file shows who answered and when", () => {
+    const id = open();
+    expect(orderOf(file(id))).toBeUndefined();
+    expect(() => COMMANDS.answerOrder(st, imp, id, true)).toThrow(expect.objectContaining({ code: "not_supplier" }));
+    COMMANDS.answerOrder(st, supplier, id, true);
+    expect(orderOf(file(id))).toMatchObject({ org: "ningbo", answer: "accepted", by: "p-chen" });
+    expect(st.notices.some((n) => n.org === "gulf" && /accepted the order/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "mirqab" && /accepted the order/.test(n.title.en))).toBe(true);
+    expect(() => COMMANDS.answerOrder(st, supplier, id, true)).toThrow(expect.objectContaining({ code: "answered" }));
+  });
+
+  it("its first document takes the order on, when it hadn't answered; then it can't decline it here", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-9", currency: "USD", total: 30000 });
+    expect(orderOf(file(id))).toMatchObject({ answer: "accepted", sent: true });
+    expect(() => COMMANDS.answerOrder(st, supplier, id, false, "Out of stock")).toThrow(expect.objectContaining({ code: "documents_sent" }));
+  });
+
+  it("declined with its reason: its requests close, it sends nothing more, and the importer names another supplier", () => {
+    const id = open();
+    expect(() => COMMANDS.answerOrder(st, supplier, id, false, " ")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    COMMANDS.answerOrder(st, supplier, id, false, "We can't ship this rice before December");
+    expect(orderOf(file(id))).toMatchObject({ answer: "declined", reason: "We can't ship this rice before December" });
+    expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo").every((r) => r.state === "done")).toBe(true);
+    expect(submitBlockers(st, file(id), supplier, item(id, "INV")!).map((b) => b.code)).toContain("order_declined");
+    expect(st.notices.some((n) => n.org === "gulf" && /declined the order/.test(n.title.en) && /Name another supplier/.test(n.body.en))).toBe(true);
+    // another supplier on the file starts over: its own answer to come
+    const other = Object.values(st.orgs).find((o) => o.kind === "trading" && o.profile === "exporter" && o.id !== "ningbo" && !o.removed)!.id;
+    COMMANDS.correctDetails(st, imp, id, { exporter: other });
+    expect(file(id).exporter).toBe(other);
+    expect(orderOf(file(id))).toBeUndefined();
+  });
+});
+
+describe("the collecting bank", () => {
+  it("takes the collection on before the documents go to it; then presents, is paid, releases and remits", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const desk = bankFor(id);
+    // named, it is asked at once on its link to take the collection on
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /names you as its bank for the collection/.test(m.subject.en))).toBe(true);
+    expect(canAnswerCollection(st, file(id), desk)).toBe(true);
+    // its own asks of the importer, under a collection too
+    expect(canAskImporter(st, file(id), desk)).toBe(true);
+    sendListed(id);
+    // all in, but the bank hasn't taken it on: nothing goes to it yet
+    expect(sets(id)).toHaveLength(0);
+    expect(presentationDue(st, file(id), AT)).toBeUndefined();
+    expect(() => COMMANDS.answerCollection(st, desk, id, true, " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-1");
+    expect(collectingOf(file(id))).toMatchObject({ answer: "accepted", ref: "STB-COL-1" });
+    // taken on with everything in: presented to it at once, in the seller's name, marked as Sila's
+    const set = sets(id)[0];
+    expect(set).toMatchObject({ to: desk.org, auto: true });
+    expect(st.notices.some((n) => n.org === "gulf" && /took on the collection/.test(n.title.en))).toBe(true);
+    expect(canAnswerCollection(st, file(id), desk)).toBe(false);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-1");
+    COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-1");
+    // paid and released: the proceeds go to the seller, and only then is its part done
+    expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual(["remitted"]);
+    expect(file(id).bankSettled).toBeUndefined();
+    COMMANDS.recordBankAct(st, desk, id, set.id, "remitted", "STB-REM-1");
+    expect(file(id).bankSettled).toBeTruthy();
+    expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual([]);
+  });
+
+  it("against acceptance: accepted, paid at maturity, then remitted", () => {
+    const id = open({ payment: "cad", collection: "da" });
+    const desk = bankFor(id);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-2");
+    // (the seller's draft among them, which a collection against acceptance needs: URC 522, Art. 7)
+    sendListed(id);
+    // all in once the stand-ins are taken as checked: the seller presents them
+    COMMANDS.presentAsTheyAre(st, supplier, id);
+    const set = sets(id)[0];
+    expect(set?.to).toBe(desk.org);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-2");
+    COMMANDS.recordBankAct(st, desk, id, set.id, "accepted", "STB-A-2", "", [], { maturity: new Date(Date.parse(AT) + 60 * 86_400_000).toISOString() });
+    setEnv({ now: () => Date.parse(AT) + 61 * 86_400_000 });
+    COMMANDS.recordBankAct(st, desk, id, set.id, "paid", "STB-PD-2");
+    expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual(["remitted"]);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "remitted", "STB-REM-2");
+    expect(file(id).bankSettled).toBeTruthy();
+  });
+
+  it("declined with its reason: it is no longer the file's bank, holds nothing presented to it, and the importer names another", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const desk = bankFor(id);
+    expect(() => COMMANDS.answerCollection(st, desk, id, false, "STB-X-1", "")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    COMMANDS.answerCollection(st, desk, id, false, "STB-X-1", "We don't handle collections from this country");
+    expect(file(id).bank).toBeUndefined();
+    expect(file(id).collecting).toMatchObject({ org: desk.org, answer: "declined", reason: "We don't handle collections from this country" });
+    expect(st.requests.filter((r) => r.shipment === id && r.to === desk.org).every((r) => r.state === "done")).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && /declined the collection/.test(n.title.en) && /Name another bank/.test(n.body.en))).toBe(true);
+    // the next bank the importer names answers afresh
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester2@example.com", country: "KW" });
+    expect(collectingOf(file(id))).toBeUndefined();
+  });
+
+  it("a set presented to it before banks answered collections: it may still decline, and that set stays with nobody", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const desk = bankFor(id);
+    // as before this change: the set went to the bank with the last document, the bank never asked to answer
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-3");
+    sendListed(id);
+    COMMANDS.presentAsTheyAre(st, supplier, id);
+    expect(sets(id)[0]?.to).toBe(desk.org);
+    delete file(id).collecting;
+    expect(canAnswerCollection(st, file(id), desk)).toBe(true);
+    COMMANDS.answerCollection(st, desk, id, false, "STB-X-3", "Not our customer");
+    expect(sets(id)[0].declined).toBeTruthy();
+    expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual([]);
+  });
+});

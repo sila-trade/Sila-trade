@@ -414,6 +414,15 @@ export function goodsName(kw: KwLine[]): Bi {
       ? toComma(ai[k]).replace(/\s+(وإن|سواء|عدا|باستثناء)\s.*$/, "").trim() : undefined;
     return { en: be, ar: ba, item };
   };
+  // the Arabic says what the English says: the qualifiers the English name leaves out go from the Arabic too, where the
+  // Arabic runs them on without a comma ("لبن (حليب) طويل الأجل منزوع الدسم بعبوات…" for "Long life milk")
+  const asEnglish = (ar: string, en: string) => {
+    let t = ar;
+    if (!/container|litre|liter|packing/i.test(en)) t = t.replace(/\s+(بعبوات|في عبوات|بأوعية|في أوعية|بعبوة)\s.*$/, "");
+    if (!/skim|fat|cream/i.test(en)) t = t.replace(/\s+(منزوع|منزوعة|كامل|كاملة|قليل|قليلة)\s+الدسم(\s.*)?$/, "");
+    if (!/\bnot\b/i.test(en)) t = t.replace(/\s+(غير|ولا)\s+(محتوي|محتوية|مركز|مركزة|مضاف)\S*\s.*$/, "");
+    return t.trim() || ar;
+  };
   const name = (l: KwLine): Bi => {
     const n = lineName(l);
     // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
@@ -427,7 +436,7 @@ export function goodsName(kw: KwLine[]): Bi {
     const from = up ? up.en : l.desc.en;
     const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
     const first = /,/.test(from) && en.toLowerCase() === head(from) ? 1 + (en.match(/ and /g) ?? []).length : 0;
-    return { en, ar: short(up ? up.ar : a, first) };
+    return { en, ar: short(asEnglish(up ? up.ar : a, en), first) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

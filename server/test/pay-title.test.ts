@@ -127,7 +127,9 @@ describe("payment and title, every combination", () => {
       send("LC");
       check("credit in");
     }
-    if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); check("bank named"); }
+    // a collection's bank takes it on as it is named (URC 522, Art. 1(c)); its documents go to it once it has
+    const takeOn = () => { if (pay !== "lc") { plan("qibla", "named", /^Take on the collection/, "do"); COMMANDS.answerCollection(st, actor("qibla"), id, true, "QB-COL"); } };
+    if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); check("bank named"); takeOn(); }
     for (const t of SELLERS) if (file().checklist.some((i) => i.type === t && isOpen(i))) {
       send(t);
       if (sets().length) fail(t, "presented before the transport document");
@@ -144,6 +146,8 @@ describe("payment and title, every combination", () => {
       if (sets().length || due()) fail("transport in", "presented before the bank was named");
       COMMANDS.nameBank(st, actor("gulf"), id, "qibla");
       check("bank named");
+      if (sets().length) fail("bank named", "presented before the bank took the collection on");
+      takeOn();
     }
     // under CIF and CIP the seller's insurance certificate is on the file, and goes with the documents to the bank
     const insured = /^(CIF|CIP)\b/.test(file().incoterm ?? "");
@@ -237,8 +241,15 @@ describe("payment and title, every combination", () => {
       plan("qibla", "accepted", /^Draft accepted/, "wait");
       now = Date.parse(maturity) + DAY;
       COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "paid", "QB-3");
-      if (!file().bankSettled) fail("paid", "the bank's part didn't end at payment");
       check("paid");
+    }
+    // a collection paid: the proceeds go to the seller, and that ends the bank's part (URC 522, Art. 16)
+    if (pay === "dp" || pay === "da") {
+      if (file().bankSettled) fail("paid", "the bank's part ended before the proceeds were remitted");
+      plan("qibla", "paid", /^Remit the proceeds to Ningbo/, "do");
+      COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "remitted", "QB-4");
+      if (!file().bankSettled) fail("remitted", "the bank's part didn't end with the proceeds remitted");
+      check("remitted");
     }
     expect([...new Set(problems)]).toEqual([]);
   });

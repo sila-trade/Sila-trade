@@ -197,6 +197,8 @@ export const recordBankAct = (a: Actor, ...args: Args<"recordBankAct">) => { com
 export const answerAmendment = (a: Actor, ...args: Args<"answerAmendment">) => { command("answerAmendment", a, ...args); };
 export const answerWaiver = (a: Actor, ...args: Args<"answerWaiver">) => { command("answerWaiver", a, ...args); };
 export const declineCredit = (a: Actor, ...args: Args<"declineCredit">) => { command("declineCredit", a, ...args); };
+export const answerCollection = (a: Actor, ...args: Args<"answerCollection">) => { command("answerCollection", a, ...args); };
+export const answerOrder = (a: Actor, ...args: Args<"answerOrder">) => { command("answerOrder", a, ...args); };
 export const releaseGoods = (a: Actor, ...args: Args<"releaseGoods">) => { command("releaseGoods", a, ...args); };
 /** A company registering itself (the demo's sign-up; live mode registers through the server's accounts). */
 export const registerCompany = async (r: Registration, invite?: string) => await command("registerCompany", null, r, invite);

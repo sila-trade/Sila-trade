@@ -53,8 +53,10 @@ describe("the importer's bank, named from the banks licensed in Kuwait", () => {
     expect(bankSpace(st, file(), bank.id)).toBeTruthy();
     // a supplier on a link hears it by e-mail
     expect(st.mails.some((m) => m.to === "jebel" && m.subject.en.includes("National Bank of Kuwait"))).toBe(true);
-    // with every document the collection lists already in, naming it sends them for collection: it sees those, and
-    // nothing else of the file's
+    // with every document the collection lists already in, they go for collection once the bank takes it on: it sees
+    // those, and nothing else of the file's
+    expect(sets().find((x) => x.to === bank.id)).toBeUndefined();
+    COMMANDS.answerCollection(st, { org: bank.id, person: `p-${bank.id}` }, FILE, true, "NBK-COL-1");
     const sent = sets().find((x) => x.to === bank.id)!;
     expect(sent.docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "COO", "INV", "PL"]);
     expect(Object.keys(viewFor(st, bank.id).docs).sort()).toEqual([...sent.docs].sort());
@@ -103,16 +105,21 @@ describe("a set presented to the importer's bank, and the bank's own record of i
 
   it("under a collection: the bank only presents the documents and releases them against payment", () => {
     paidBy("cad");
-    // every document the collection lists is in: naming the bank sends them for collection
+    // every document the collection lists is in: once the bank named takes it on, they go to it for collection
     COMMANDS.nameBank(st, imp, FILE, NBK);
-    const id = sets()[0].id;
     const desk = { org: bankOf().id, person: `p-${bankOf().id}` };
+    COMMANDS.answerCollection(st, desk, FILE, true, "COLL-5530");
+    const id = sets()[0].id;
     expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.recordBankAct(st, desk, FILE, id, "presented", "COLL-5531");
     expect(nextActs(file(), sets()[0])).toEqual(["released", "unpaid"]);
     COMMANDS.recordBankAct(st, desk, FILE, id, "released", "COLL-5532");
+    // paid and released: the proceeds go to the seller, and then its part is done
+    expect(nextActs(file(), sets()[0])).toEqual(["remitted"]);
+    COMMANDS.recordBankAct(st, desk, FILE, id, "remitted", "COLL-5533");
     expect(nextActs(file(), sets()[0])).toEqual([]);
+    expect(file().bankSettled).toBeTruthy();
   });
 });
 

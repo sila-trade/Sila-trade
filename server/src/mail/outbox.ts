@@ -95,7 +95,9 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const ship = m.shipment ? (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [m.shipment])).rows[0]?.data : undefined;
     const lang: "en" | "ar" = person?.lang === "ar" || person?.lang === "en" ? person.lang : langOfCountry(org?.country);
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
-    const to = person && !person.data.unnamed ? person.data.name : org?.short ?? { en: "there", ar: "" };
+    // (a contact who gave the company's name as their own is greeted as the company, by its own name on Sila)
+    const asOrg = !!person && !!org && [org.name.en, org.short.en].some((n) => n.trim().toLowerCase() === person.data.name.en.trim().toLowerCase());
+    const to = person && !person.data.unnamed && !asOrg ? person.data.name : org?.short ?? { en: "there", ar: "" };
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
       at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;

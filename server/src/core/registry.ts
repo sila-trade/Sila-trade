@@ -142,6 +142,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
   presentAsTheyAre: spec(t(id), onFile, { link: true }),
+  // the supplier's answer to the order, and the collecting bank's to the collection (on their links or in their accounts)
+  answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
+  answerCollection: spec(t(id, z.boolean(), text(80), text(1000).optional()), onFile, { link: true }),
   recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
     z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),

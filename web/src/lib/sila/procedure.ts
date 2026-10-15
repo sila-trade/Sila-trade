@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForCredit } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, orderOf, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
@@ -66,6 +66,8 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
+  // a supplier that declined the order sends nothing more on it
+  if (a.org === s.exporter && orderOf(s)?.answer === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
   if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";

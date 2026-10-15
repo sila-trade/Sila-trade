@@ -1,20 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { FileStack, Landmark, PackageCheck, Send } from "lucide-react";
+import { Check, Circle, FileStack, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, DISPOSAL, examineBy, nextActs, presentBy } from "@/lib/sila/bank";
+import { actName, answersCall, bankCalls, DISPOSAL, examineBy, nextActs, presentBy } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
-import { docOf, orderBill } from "@/lib/sila/engine";
+import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
-import { answerAmendment, answerWaiver, declineCredit, presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
-import type { BankActKind, BankSet, Disposal, Shipment } from "@/lib/sila/types";
+import { canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerWaiver, canDeclineCredit, canPresentSet, canReleaseGoods, eblActive } from "@/lib/sila/policy";
+import { answerAmendment, answerCollection, answerWaiver, declineCredit, presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
+import type { BankAct, BankActKind, BankSet, Disposal, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
-import { arDocs, owns } from "@/lib/i18n";
+import { StepList, type Step } from "./steps";
+import { DocModal } from "./paper";
+import { TermHelp } from "./explain";
+import { arDocs, lowerFirst, owns } from "@/lib/i18n";
+import { AskImporterButton } from "./credit-request";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -169,8 +173,9 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   );
 }
 
-/** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. */
-function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[] }) {
+/** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. `bare`:
+ * inside a step of its own, which names it. */
+function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [kind, setKind] = useState<BankActKind>(acts[0]);
@@ -190,10 +195,10 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
   const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
   const sent = pick === "discrepant" ? back.filter((id) => returnable.includes(id)) : [];
   return (
-    <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>
+    <div className={bare ? "" : "border-t border-line px-5 py-4"}>
+      {!bare && <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
       {by && <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the presentation.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم.`)}</p>}
-      <div className="mt-2 space-y-1.5">
+      <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
             <input type="radio" name={`act-${set.id}`} checked={pick === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k))}
@@ -391,5 +396,128 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
         confirmLabel={tx("Sign and send", "وقّع وأرسل")}
         onSigned={() => { declineCredit(me.actor, s.id, ref, why); setSign(false); }} />
     </>
+  );
+}
+
+/** Whether Sila presented the set in the seller's name, as the last document it lists came in (older sets: by the file's record). */
+const presentedBySila = (s: Shipment, set: BankSet) => !!set.auto || s.events.some((e) => e.actor.en === "Sila" && e.action.en.includes(`(set ${set.id})`));
+
+/**
+ * The collecting bank's page under a documentary collection, as its job runs (URC 522): take the collection on (or
+ * decline it), the seller's documents received, presented to the importer for payment (or acceptance), paid and the
+ * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference.
+ */
+export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: string }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [view, setView] = useState<string | null>(null);
+  const st = me.st, bank = me.org.id;
+  if (s.payment !== "cad" || s.bank !== bank) return null;
+  const nm = (id?: string) => L(st.orgs[id ?? ""]?.short ?? { en: "", ar: "" });
+  const imp = nm(s.importer), sel = nm(s.exporter);
+  const answer = collectingOf(s);
+  const set = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
+  const acts = set?.acts ?? [];
+  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
+  const next = set && canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets) : [];
+  const da = s.collection === "da";
+  const line = (x?: BankAct) => x && <><span className="ltr font-mono">{x.ref}</span> · {fmtDate(x.at, lang)}{x.maturity ? tx(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : ""}{x.note ? ` · ${x.note}` : ""}</>;
+  const ended = act("returned") ?? act("dishonoured");
+  // the documents the collection lists: each as it stands on the file, or as it came in the set
+  const calls = bankCalls(st, s);
+  const listed = s.checklist.filter((i) => calls.some((t) => answersCall(t, i.type)) && !i.askedBy);
+  const named = (id: string) => L(docOn(s, st.docs[id]?.type ?? "OTHER"));
+  // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
+  const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
+  const toPay = da ? tx("for acceptance of the draft", "لقبول الكمبيالة") : tx("for payment", "للسداد");
+  // (a bank already acting on documents presented before banks answered a collection took it on by acting)
+  const tookOn = answer?.answer === "accepted" || acts.length > 0;
+  const steps: Step[] = [
+    { name: tx("Take on the collection", "قبول التحصيل"), done: tx("You took on the collection", "قبلتم التحصيل"),
+      state: tookOn ? "done" : "current", meta: answer ? <><span className="ltr font-mono">{answer.ref}</span> · {fmtDate(answer.at, lang)}</> : undefined,
+      body: <AnswerCollection s={s} me={me} /> },
+    { name: tx(`${owns(sel)} documents`, `مستندات ${sel}`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
+      state: set ? "done" : tookOn ? "current" : "later",
+      hint: tx(`They come to you here with the last of them: ${listed.map((i) => lowerFirst(L(i.label))).join(", ")}.`, `تصلكم هنا مع آخرها: ${listed.map((i) => L(i.label)).join("، ")}.`),
+      meta: set && <div className="space-y-1.5">
+        <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
+        <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّعت ${sel} كلاً منها.`)
+          : tx(`${sel} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلتها ${sel} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`)}{" "}
+          <Link href={`/request/bank-set/?t=${token}&set=${set.id}`} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
+        {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
+      </div>,
+      body: <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul> },
+    { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
+      state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
+      body: set && <RecordAct s={s} me={me} set={set} acts={["presented"]} bare /> },
+    da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
+      state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
+      meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}<RecordAct s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} bare /></> }
+      : { name: tx(`${owns(imp)} payment, and the documents released`, `سداد ${imp} والإفراج عن المستندات`), done: tx(`Paid, documents released to ${imp}`, `سُدّدت وأُفرج عن المستندات إلى ${imp}`),
+      state: act("released") ? "done" : tookOn && next.includes("released") ? "current" : ended ? "skipped" : "later",
+      meta: line(act("released") ?? ended), hint: tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}<RecordAct s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} bare /></> },
+    ...(da ? [{ name: tx("Payment of the draft at maturity", "سداد الكمبيالة في موعد استحقاقها"), done: tx("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها"),
+      state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
+      body: set && <RecordAct s={s} me={me} set={set} acts={next} bare /> }] : []),
+    { name: tx(`Remit the proceeds to ${sel}`, `حوّلوا الحصيلة إلى ${sel}`), done: tx(`Proceeds remitted to ${sel}`, `حُوّلت الحصيلة إلى ${sel}`),
+      state: act("remitted") ? "done" : tookOn && next.includes("remitted") ? "current" : ended ? "skipped" : "later", meta: line(act("remitted")),
+      hint: tx("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
+      body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
+  ];
+  const status = ended ? tx(`${L(actName(s, ended.kind))} · ${ended.ref}`, `${L(actName(s, ended.kind))} · ${ended.ref}`)
+    : act("remitted") ? tx(`Done: the proceeds went to ${sel} on ${fmtDate(act("remitted")!.at, "en")}`, `اكتمل: حُوّلت الحصيلة إلى ${sel} في ${fmtDate(act("remitted")!.at, "ar")}`)
+    : !tookOn ? tx(`${imp} named you as its bank for this collection. Take it on, or decline it.`, `سمّتكم ${imp} بنكاً لهذا التحصيل. اقبلوه أو اعتذروا عنه.`)
+    : !set ? tx(`Waiting for ${owns(sel)} documents: ${listed.filter((i) => !isOpen(i)).length} of ${listed.length} in.`, `بانتظار مستندات ${sel}: وصل ${listed.filter((i) => !isOpen(i)).length} من ${listed.length}.`)
+    : next.includes("presented") ? tx(`Present the documents to ${imp} ${lowerFirst(toPay)}.`, `قدّموا المستندات إلى ${imp} ${toPay}.`)
+    : next.includes("remitted") ? tx(`Remit the proceeds to ${sel}.`, `حوّلوا الحصيلة إلى ${sel}.`)
+    : tx(`With ${imp} ${lowerFirst(toPay)}.`, `لدى ${imp} ${toPay}.`);
+  return (
+    <>
+      <StepList className="mt-6" title={<>{da ? tx("Documents against acceptance", "المستندات مقابل القبول") : tx("Documents against payment", "المستندات مقابل الدفع")}<TermHelp term="collection" className="ms-1" /></>} status={status} steps={steps}
+        action={tookOn && !ended && !act("remitted") ? <AskImporterButton s={s} me={me} /> : undefined} />
+      <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
+    </>
+  );
+}
+
+/** The bank named for a collection takes it on, under its reference, or declines it with its reason: signed, as each of its acts. */
+function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const { L } = useT();
+  const [ref, setRef] = useState("");
+  const [why, setWhy] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const [sign, setSign] = useState<boolean | null>(null);
+  if (!canAnswerCollection(me.st, s, me.actor)) return null;
+  const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" }), sel = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
+  return (
+    <div className="space-y-3">
+      <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}. Once you take it on, they come to you here.`, `ترسل ${sel} مستنداتها عبركم إلى ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}. بعد قبولكم تصلكم هنا.`)}</p>
+      <div className="max-w-xs"><label className={label} htmlFor="col-ref">{tx("Your reference", "مرجعكم")}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+      {declining && <div><label className={label} htmlFor="col-why">{tx(`Why you decline it (${imp} reads this)`, `سبب الاعتذار (تقرؤه ${imp})`)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
+      <div className="flex flex-wrap gap-2">
+        {!declining ? <>
+          <button disabled={!ref.trim()} onClick={() => setSign(true)} className={btn.primary}>{tx("Take on the collection", "اقبلوا التحصيل")}</button>
+          <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
+        </> : <>
+          <button disabled={!ref.trim() || !why.trim()} onClick={() => setSign(false)} className={btn.danger}>{tx("Decline the collection", "اعتذروا عن التحصيل")}</button>
+          <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+        </>}
+      </div>
+      <SignDrawer open={sign !== null} onClose={() => setSign(null)} tone="company" signer={signer(me)} act={{ name: "answerCollection", subject: s.id }}
+        title={sign ? tx(`Take on the collection on ${s.id}`, `قبول التحصيل في ${s.id}`) : tx(`Decline the collection on ${s.id}`, `الاعتذار عن التحصيل في ${s.id}`)}
+        fields={[
+          { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
+          { label: tx("Drawer", "الساحب"), value: sel },
+          { label: tx("Drawee", "المسحوب عليه"), value: imp },
+          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          ...(sign === false ? [{ label: tx("Reason", "السبب"), value: why.trim() }] : []),
+        ]}
+        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
+        onSigned={() => { answerCollection(me.actor, s.id, !!sign, ref.trim(), sign ? "" : why.trim()); setSign(null); }} />
+    </div>
   );
 }

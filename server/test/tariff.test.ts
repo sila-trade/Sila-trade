@@ -152,6 +152,8 @@ describe("lines shown together read apart", () => {
     // figs are the heading's second item ("Dates, figs, …"): the Arabic list's second, not "تمر"
     expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("تين");
     expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة");
+    // the Arabic leaves out what the English leaves out, where it runs its qualifiers on without a comma
+    expect(goodsName(tariffLines([{ hs: "040110310000" }])!)).toEqual({ en: "Long life milk", ar: "لبن (حليب) طويل الأجل" });
   });
   it("names in Arabic the item the English names, where the line's own Arabic only qualifies or gives a state", () => {
     const ar = (hs: string) => goodsName(tariffLines([{ hs }])!).ar;

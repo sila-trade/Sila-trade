@@ -70,9 +70,11 @@ describe("a presentation", () => {
 });
 
 describe("a collection against acceptance", () => {
-  it("records the draft's maturity on acceptance, then its payment, which ends the bank's part", () => {
+  it("records the draft's maturity on acceptance, then its payment, and the proceeds remitted end the bank's part", () => {
     const f = file();
     f.payment = "cad"; f.collection = "da";
+    // the bank takes the collection on before the documents go to it
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-1");
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1");
@@ -84,6 +86,10 @@ describe("a collection against acceptance", () => {
     expect(f.bankSettled).toBeUndefined();
     expect(nextActs(f, s)).toEqual(["paid", "dishonoured"]);
     COMMANDS.recordBankAct(st, bank, FILE, set, "paid", "QB-PAY-1");
+    // paid: the proceeds go to the seller (URC 522, Art. 16), and that ends its part
+    expect(f.bankSettled).toBeUndefined();
+    expect(nextActs(f, s)).toEqual(["remitted"]);
+    COMMANDS.recordBankAct(st, bank, FILE, set, "remitted", "QB-REM-1");
     expect(f.bankSettled).toBeDefined();
     expect(nextActs(f, s)).toEqual([]);
   });

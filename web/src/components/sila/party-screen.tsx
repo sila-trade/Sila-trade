@@ -17,23 +17,23 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canDate, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { answerOrder, askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
-import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
+import { AmendmentAnswer, CollectionSteps, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { actName, creditConfirmed, creditOf, examineBy, nextActs, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
@@ -41,7 +41,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, lowerFirst, owns } from "@/lib/i18n";
+import { arDocs, lowerFirst, owns, termsIn } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 import { isHome } from "@/lib/sila/home";
 
@@ -130,7 +130,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const asksOut = bank ? s.checklist.filter((i) => i.askedBy === org.id && isOpen(i)) : [];
   const waitingFor = asksOut.length ? tx(` Waiting for ${buyer}: ${asksOut.map((i) => lowerFirst(docOn(s, i.type).en)).join(", ")}.`, ` بانتظار ${buyer}: ${asksOut.map((i) => docOn(s, i.type).ar).join("، ")}.`) : "";
   const issued = credit?.doc ? st.docs[credit.doc] : undefined;
-  const bankLead = !bank ? "" : due
+  // the collecting bank's page is its step list, which says where the collection stands
+  const collecting = bank && s.payment === "cad" && s.bank === org.id;
+  const bankLead = !bank || collecting ? "" : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
     : org.id === s.sellerBank && org.id !== s.bank
     ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
@@ -210,7 +212,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
+        <p className={cx("mt-2 max-w-2xl text-[14px] leading-relaxed text-muted", collecting && "hidden")}>
           {bank ? <>{bankLead}{space?.until && !bankRole(s, org.id) ? ` ${tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}` : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? (!left ? tx(`The delivery order is in the file. ${L(st.orgs[s.importer].short)} and its broker take it from here.`, `إذن التسليم في الملف. وتتابع ${L(st.orgs[s.importer].short)} ومخلّصها من هنا.`)
               : s.eta && hasArrived(s) ? tx(`The goods arrived on ${fmtDate(s.eta, "en")}. Upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `وصلت البضاعة في ${fmtDate(s.eta, "ar")}. ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
@@ -239,14 +241,18 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div>
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
             <FromTo s={s} st={st} self={org.id} />
+            {org.id === s.exporter && orderOf(s)?.answer === "accepted" && <div className="mt-1 text-[12.5px] text-muted">{orderOf(s)!.sent
+              ? tx(`Order taken on with your first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(orderOf(s)!.at, "ar")}`)
+              : tx(`You accepted the order · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلتم الطلب · ${fmtDate(orderOf(s)!.at, "ar")}`)}</div>}
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (kwDay(s.etd) <= kwDay(now) ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
       </Card>
 
+      {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
       {bank && <GoodsAtBank s={s} me={me} />}
       {bank && <ComingToBank s={s} me={me} />}
-      {bank && <PresentedToYou s={s} me={me} token={token} />}
+      {collecting ? <CollectionSteps s={s} me={me} token={token} /> : bank && <PresentedToYou s={s} me={me} token={token} />}
       {/* the line or forwarder it named sends the bill as it issued it: one line until it is in */}
       {org.id === s.exporter && blItem && isOpen(blItem) && blItem.owner !== org.id && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
@@ -347,6 +353,48 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {!org.member && !register && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
+  );
+}
+
+/**
+ * The supplier's answer to the order on its file: it accepts it (its documents below follow), or declines it with the
+ * reason the importer reads. Once accepted it is one line on the file's summary; declined, the file is no longer its.
+ */
+function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [declining, setDeclining] = useState(false);
+  const [why, setWhy] = useState("");
+  const answer = orderOf(s);
+  const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  if (answer?.answer === "declined") return (
+    <Card className="mt-6 px-5 py-4 text-[13.5px]">
+      <div className="font-semibold">{tx("You declined this order", "اعتذرتم عن هذا الطلب")}</div>
+      <p className="mt-0.5 text-muted">{answer.reason} · {fmtDate(answer.at, lang)}</p>
+    </Card>
+  );
+  if (!canAcceptOrder(s, me.actor)) return null;
+  return (
+    <Card className="mt-6 px-5 py-4">
+      <h2 className="text-[15px] font-semibold">{tx(`Accept ${owns(buyer)} order`, `اقبلوا طلب ${buyer}`)}</h2>
+      <p className="mt-1 text-[13px] text-muted">{tx(`${buyer} ordered ${L(s.goods)} from you, ${termsIn(s.incoterm, "en")}. Accept it and send your documents below, or decline it and say why.`,
+        `طلبت ${buyer} منكم ${L(s.goods)}، ${termsIn(s.incoterm, "ar")}. اقبلوه وأرسلوا مستنداتكم أدناه، أو اعتذروا عنه واذكروا السبب.`)}</p>
+      {!declining ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}>{tx("Accept the order", "اقبلوا الطلب")}</button>
+          {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>}
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <label className={label} htmlFor="order-why">{tx(`Why you decline it (${buyer} reads this)`, `سبب الاعتذار (تقرؤه ${buyer})`)}</label>
+          <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <div className="flex flex-wrap gap-2">
+            <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
+            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 

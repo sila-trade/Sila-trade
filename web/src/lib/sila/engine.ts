@@ -101,6 +101,16 @@ export const isClosed = (s: Pick<Shipment, "declaration" | "cancelled">) => !!s.
 export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
   !s.cancelled && isDeclared(s) ? s.declaration.approvedAt ?? s.declaration.filedAt : undefined;
 
+/** The answer the file's supplier gave to the order (one given by a supplier no longer on the file doesn't count). */
+export const orderOf = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt">): Shipment["order"] => {
+  if (s.order?.org === s.exporter) return s.order;
+  // a supplier that acted on the file before suppliers answered orders took it on then
+  const first = s.events.find((e) => e.by === s.exporter);
+  return first ? { org: s.exporter, answer: "accepted", at: first.at, by: "", sent: true } : undefined;
+};
+/** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
+export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.collecting && s.collecting.org === s.bank ? s.collecting : undefined);
+
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
   [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
