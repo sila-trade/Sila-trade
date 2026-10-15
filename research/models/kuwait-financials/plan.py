@@ -5,12 +5,13 @@
 # and so is the eBL fee (the eBL is a function of the file, not a product). Customs' own desk fee is a government
 # contract, which the deck leaves unpriced. What is left, by the plan's steps:
 #   platform fees    company plans, premium broker seats, bank checks, exception fees (m2's Aggressive ramps)
-#   filing fee       the mandate (2028): KD 10 a file, CargoX's take in Egypt, paid by the foreign exporter; the broker
+#   filing fee       the mandate (2027): KD 10 a file, CargoX's take in Egypt, paid by the foreign exporter; the broker
 #                    who files keeps 10%, and nobody does on the files Sila declares itself. Not charged in full until Sila
 #                    also declares: the fee rises month by month through the mandate's first year (half of it on average)
-#                    and is charged in full from the year Sila declares
-#   declarations     brokerage optional (2029): Sila declares at the bottom of today's broker fees (KD 30 by sea, KD 15 for
-#                    air, land and exports; research 09 §2.3), reaching half of all declarations by 2034. Filing is automated
+#                    and is charged in full from the next
+#   declarations     brokerage optional (2027, with the mandate): Sila declares at the bottom of today's broker fees (KD 30
+#                    by sea, KD 15 for air, land and exports; research 09 §2.3), 5% of all declarations in its first year and
+#                    10 points more each year to half of them (2032). Filing is automated
 #                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
 #   customs system   chosen at the 2030 decision, awarded 2031, live 2034 (research 09 §6.1): Sila runs the national system
 #                    and keeps the national fees at the Gulf norm (KD 6 a declaration, KD 2 a permit, KD 4 a manifest) less
@@ -25,7 +26,7 @@ AF = [.04, .14, .28, .42, .55, .66, .75, .82, .88]   # Aggressive file_share
 AP = [0, 0, .10, .30, .50, .60, .68, .74, .78]       # Aggressive file_paying
 ZERO = ramp([0] * 9)
 NO_PORTS = dict(edo_share=ZERO, air_share=ZERO, appt_share=ZERO, subs_share=ZERO, ebl_sila=ZERO, kgac_fee={2031: 0.0}, kgac_fee_after=0.0, W=None)
-DECL = [0, 0, .05, .15, .25, .35, .45, .50, .50]     # share of all declarations Sila files, 2027-35, when it declares from 2029
+DECL = [.05, .15, .25, .35, .45, .50, .50, .50, .50]  # share of all declarations Sila files, 2027-35, when it declares from 2027
 SYSTEM = {2034: 0.60, 2035: 1.0}                     # the national system live: 60% of 2034, then in full
 
 
@@ -82,8 +83,8 @@ def shift(vals, years):
 
 
 CASES = {
-    "The plan": (mandate_from(m2.AGGR, 2028), ramp(DECL), True, fee_ramp(2028)),
-    "Mandate in 2031": (mandate_from(m2.AGGR, 2031), shift(DECL, 3), True, fee_ramp(2031)),
+    "The plan": (mandate_from(m2.AGGR, 2027), ramp(DECL), True, fee_ramp(2027)),
+    "Mandate in 2030": (mandate_from(m2.AGGR, 2030), shift(DECL, 3), True, fee_ramp(2030)),
     "Accredited, no mandate": (no_ports(m2.AGGR), None, False, None),
     "A customs pilot": (no_ports(m2.BASE), None, False, None),
     "No government decision": (no_ports(m2.CONS), None, False, None),
