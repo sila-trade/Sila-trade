@@ -251,7 +251,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
       {bank && <GoodsAtBank s={s} me={me} />}
-      {bank && <ComingToBank s={s} me={me} />}
+      {bank && !collecting && <ComingToBank s={s} me={me} />}
       {collecting ? <CollectionSteps s={s} me={me} token={token} /> : bank && <PresentedToYou s={s} me={me} token={token} />}
       {/* the line or forwarder it named sends the bill as it issued it: one line until it is in */}
       {org.id === s.exporter && blItem && isOpen(blItem) && blItem.owner !== org.id && (

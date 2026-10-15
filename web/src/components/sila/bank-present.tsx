@@ -7,6 +7,7 @@ import { answersCall, bankCalls, creditConfirmed, creditOf, examineBy, presentat
 import { docOn } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
+import { collectingOf } from "@/lib/sila/engine";
 import { canPresentNow } from "@/lib/sila/policy";
 import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -85,6 +86,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
         sub={!s.bank ? tx(`They go to ${owns(L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" }))} bank once it names it.`, `تُرسل إلى بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بعد أن يسمّيه.`)
           : due?.held.length ? tx("Held: Sila's check found something before presenting them.", "متوقفة: وجد فحص صلة ما يستدعي المراجعة قبل تقديمها.")
           : due ? tx("All in.", "اكتملت.")
+          : !lc && collectingOf(s)?.answer !== "accepted" ? tx(`They go to ${bank} once it takes the collection on.`, `تُرسل إلى ${bank} بعد أن يقبل التحصيل.`)
           : tx(`Each goes to ${bank} as it comes in; with the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
             `يصل كل مستند إلى ${bank} عند وروده، ومع آخرها تُقدَّم ${lc ? `بموجب ${ref ?? "الاعتماد"}` : "للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`)} />
       {due?.held.length ? (

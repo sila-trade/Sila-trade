@@ -1,6 +1,6 @@
 // Every kind of party, one import by air paid against documents, from an empty database: wireless routers from China
 // to Kuwait International Airport, a documentary collection through Burgan Bank. The forwarder issues the house air
-// waybill from its link; the importer shares the documents with its bank by link, which presents them outside Sila; the
+// waybill from its link; the importer names its bank, which takes the collection on by link and presents the documents outside Sila; the
 // licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-air.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -93,17 +93,23 @@ let t;
   const s2 = aw.shipments.find((x) => x.id === fileId);
   ok(s2.checklist.find((i) => i.type === "AWB")?.state === "checked" && s2.checklist.find((i) => i.type === "DO")?.owner === brokerOrg.id, "the air waybill is in; the broker collects the delivery order at the airport cargo terminal");
 
-  // ================================================================ the collection: the importer names its bank; the documents reach it by link
-  // (with the last of them they are presented to it in the seller's name; it hands them over against payment in its own
-  // system: Sila carries the documents, not the decision)
+  // ================================================================ the collection: the importer names its bank, which takes it on by link
+  // (URC 522, Art. 1(c)); the documents then go to it, presented in the seller's name; it hands them over against
+  // payment in its own system: Sila carries the documents, not the decision
   await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", nameOnly: true });
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
   ok(!!bankUrl, "Sila e-mails the bank its link to the collection");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    const asked = await main(bk);
+    ok(/'s documentary collection/.test(asked) && /Take on the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
+    await bk.locator("#col-ref").fill("BBK-COL-26-0412");
+    await bk.getByRole("button", { name: /^Take on the collection$/ }).click();
+    await signHere(bk, "Burgan trade finance");
+    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt = await main(bk);
-    ok(/'s documentary collection/.test(bt) && /presented 4 documents/.test(bt) && /For collection/.test(bt), `the bank has the documents presented for collection, on its link (${bt.split("\n").slice(0, 4).join(" / ")})`);
+    ok(/You took on the collection/.test(bt) && /documents received/.test(bt) && /Sila sent them for/.test(bt), `taken on (signed with the code e-mailed to the bank), the documents are presented to it at once, in the seller's name (${bt.split("\n").slice(0, 12).join(" / ")})`);
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
   }
