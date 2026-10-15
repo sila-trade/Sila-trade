@@ -671,10 +671,15 @@ def text(core):
 
 
 def bidi(s):
-    """set for right to left: arrows point the way the line reads, number ranges and signed numbers stay left to right"""
+    """set for right to left: arrows point the way the line reads, and figures order as Arabic orders them. A number keeps
+    its digits left to right, but a sequence of numbers reads from the right like the words around it: 10–20 shows its 10
+    on the right, where the reader starts (W3C, "Strings and bidi"), % stands to the left of its number and a sign to the
+    right. After an Arabic word Unicode's bidi does this by itself; a text that opens with a figure gets the invisible
+    Arabic letter mark first, so its figures order the same way."""
     s = s.replace("→", "←")
-    s = re.sub(r"\+?\d[\d.,]*(?:–\d[\d.,]*)+%?|\+\d[\d.,]*%?", lambda m: "⁦" + m[0] + "⁩", s)
+    if re.match(r"[^A-Za-z؀-ۿ]*\d", s):
+        s = "؜" + s
     # an amount never breaks from its unit: 64.5 مليون د.ك, 30–100 د.ك, 490 ألف
     unit = r"(?:مليون|ملايين|مليار|مليارات|ألف|ألفًا|د\.ك|دولار|دولارًا|طن)"
-    s = re.sub(r"(?<=[\d⁩]) (?=" + unit + ")", " ", s)
+    s = re.sub(r"(?<=\d) (?=" + unit + ")", " ", s)
     return re.sub(r"(?:(?<=مليون)|(?<=ملايين)|(?<=مليار)) (?=د\.ك|دولار)", " ", s)
