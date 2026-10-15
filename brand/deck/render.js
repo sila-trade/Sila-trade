@@ -1,6 +1,6 @@
 // Prints deck.html to a 1920x1080-per-page PDF with Chromium, plus PNG previews of every slide.
 // Run from this folder: NODE_PATH=$(npm root -g) node render.js [--previews]; DECK=plan prints plan.html (the business plan),
-// DECK=plan-ar its Arabic (plan-ar.html, from DECK_LANG=ar python3 build_plan.py)
+// DECK=plan-ar its Arabic (plan-ar.html, from DECK_LANG=ar python3 build_plan.py); DECK=gov and DECK=gov-ar the deck for government
 // The business plan is sent to be read, so its wrapped paragraphs copy as whole paragraphs (see copyable below).
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
@@ -118,12 +118,12 @@ async function copyable(page, here) {
   await page.goto("file://" + path.join(here, `${deck}.html`), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
-  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
-  if (deck === "plan") await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
+  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
+  if (deck === "plan" || deck === "gov") await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
   await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
   console.log("PDF", out, (fs.statSync(out).size / 1e6).toFixed(1) + " MB");
   if (process.argv.includes("--previews")) {
-    const dir = path.join(here, deck.startsWith("plan") ? `previews-${deck}` : "previews");
+    const dir = path.join(here, /^(plan|gov)/.test(deck) ? `previews-${deck}` : "previews");
     fs.mkdirSync(dir, { recursive: true });
     const n = await page.$$eval("section.slide", (s) => s.length);
     for (let i = 0; i < n; i++) {

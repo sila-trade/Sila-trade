@@ -1002,13 +1002,13 @@ slide(f"""
 """, src="")
 
 # ================================================================================================= render
-def html():
+def html(slides=None, title="Sila business plan"):
     out = []
-    for i, (body, src, hero) in enumerate(SLIDES, 1):
+    for i, (body, src, hero) in enumerate(SLIDES if slides is None else slides, 1):
         back = f'<img class="hero" src="{IMG}/{hero}" alt="">' if hero else ""
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
         out.append(f'<section class="slide">{back}{body}{foot}</section>')
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sila business plan</title>'
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
             f"<style>{CSS}</style></head><body>" + "\n".join(out) + "</body></html>")
 
 
@@ -1029,12 +1029,14 @@ def lead(css):
     return re.sub(r"line-height:([\d.]+)(?=[;}\s]|$)", lambda m: f"line-height:{min(1.85, round(float(m[1]) * 1.18, 2)):g}", css)
 
 
-def arabic(doc):
-    """the English deck in Arabic: each text node from plan_ar.py (the build stops on any it lacks), the layout mirrored"""
+def arabic(doc, tr=None, title="Sila business plan"):
+    """the English deck in Arabic: each text node from its translation module, plan_ar.py for this deck (the build stops
+    on any it lacks), the layout mirrored"""
     import html as H
     import plan_ar
+    tr = tr or plan_ar
     head, body = doc.split("</head>", 1)
-    head = head.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace("<title>Sila business plan</title>", f"<title>{plan_ar.TITLE}</title>")
+    head = head.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace(f"<title>{title}</title>", f"<title>{tr.TITLE}</title>")
     head = re.sub(r"<style>(.*)</style>", lambda m: "<style>" + lead(flip_css(m[1])) + "</style>", head, flags=re.S)
     body = re.sub(r'style="([^"]*)"', lambda m: f'style="{lead(flip_css(m[1]))}"', body)
     missing = []
@@ -1044,20 +1046,21 @@ def arabic(doc):
         core = " ".join(raw.split())
         if not core:
             return m[0]
-        text = plan_ar.text(core)
+        text = tr.text(core)
         if text is None:
             if re.search(r"[A-Za-z]", core):
                 missing.append(core)
                 return m[0]
             text = core
         lead, trail = raw[:len(raw) - len(raw.lstrip())], raw[len(raw.rstrip()):]
-        return ">" + H.escape(lead + plan_ar.bidi(text) + trail, quote=False) + "<"
+        return ">" + H.escape(lead + tr.bidi(text) + trail, quote=False) + "<"
     body = re.sub(r">([^<]+)<", node, body)
     if missing:
-        raise SystemExit("not in plan_ar.py:\n" + "\n".join(sorted(set(missing))))
+        raise SystemExit(f"not in {tr.__name__}.py:\n" + "\n".join(sorted(set(missing))))
     return head + "</head>" + body
 
 
-with open(os.path.join(HERE, "plan-ar.html" if AR else "plan.html"), "w", encoding="utf-8") as f:
-    f.write(arabic(html()) if AR else html())
-print("slides", len(SLIDES))
+if __name__ == "__main__":  # build_gov.py imports this file for its design and its Arabic
+    with open(os.path.join(HERE, "plan-ar.html" if AR else "plan.html"), "w", encoding="utf-8") as f:
+        f.write(arabic(html()) if AR else html())
+    print("slides", len(SLIDES))
