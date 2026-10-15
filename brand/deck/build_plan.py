@@ -371,11 +371,11 @@ slide(f"""
 {at(120, 610, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
     f'<div style="padding:0 6px">{item(i, h, t, size=52, hs=21, ls=18)}</div>' for i, h, t in [
         ("scale", "Fixed rules, written from the law", "Each rule cites the article it comes from; the same file always gets the same answer."),
-        ("scan-search", "AI only reads uploads", "It fills fields the sender reviews and confirms; it never decides anything."),
+        ("scan-search", "Uploads read by fixed rules", "Code reads each upload into fields, a scan after text recognition; the sender checks every field."),
         ("refresh-cw", "Rules kept current", "Government sources are read every week; a change becomes a new version of the rule.")]) + '</div>')}
 {at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
     f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, before the goods leave.</p></div>')}
-""", src="research 21 (AI scope), 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
+""", src="research 21 and ADR 0023 (the reader: fixed rules, text recognition for scans), 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
 
 # ================================================================================================= 9 evidence
 CHAIN = [("file-plus", "Sent", "By its issuer"), ("hash", "Fingerprinted", "On arrival"),
@@ -688,35 +688,36 @@ slide(f"""
 """, src="GCS&#39;s parent&#39;s annual report 2025 (Agility, note 15: Court of Cassation, 11 May 2022; KD 58.9m compensation and KD 5.6m of the encashed guarantee); research 09 §6.1; note 14 §1.1; Elm prospectus (FASAH); Bahrain OFOQ; ATLP.")
 
 # ================================================================================================= 17 competition
-COMP = [("server", "The customs core", [
-             ("GCS and ICS: MicroClear", "Kuwait&#39;s customs system; the incumbent in 2030", "Brokers file in it from Sila&#39;s checked sheet; Sila is shaped to succeed it"),
-             ("Webb Fontaine, CrimsonLogic, UNIPASS", "Single windows and customs engines elsewhere", "Partners or rivals in 2030; Sila brings the trade already on it")]),
-         ("send", "Pre-arrival channels", [
-             ("CargoX", "Built for each government it serves: Egypt, Abu Dhabi, the UAE", "Sila is built for Kuwait: its rules, its agencies and its officers, in Arabic"),
-             ("CargoX with TradeSun", "AI that checks a filing&#39;s documents before it is sent", "Sila&#39;s checks are fixed rules from Kuwait&#39;s law, and customs sees them")]),
-         ("route", "Government data links", [
-             ("Maqta Gateway (AD Ports)", "A UAE–Kuwait corridor with Kuwait&#39;s customs", "One corridor; Sila covers every origin and mode"),
-             ("Elm/Tabadul; the GCC platform", "Data links for GCC-origin trade", "Sila carries the trade those links do not")]),
-         ("briefcase", "Companies&#39; and banks&#39; own tools", [
-             ("CargoWise and large forwarders", "Forwarders&#39; own systems", "Sila connects to them rather than replacing them"),
-             ("Komgo; banks&#39; own checks", "Document verification for banks", "Sila checks each set against the whole file")])]
+# Sila meets rivals at two decisions: the channel the mandate makes compulsory, and the customs system chosen in 2030.
+# Everyone else around the trade is connected, not competed with.
+COMP = [("send", "For the mandate, 2027", [
+             ("CargoX", "The mandated channel in Egypt since 2021; certified in the UAE in 2025",
+              "Already in use when the mandate comes, with every party to the shipment and a working desk for officers and agencies"),
+             ("AD Ports&#39; Maqta Gateway", "A UAE–Kuwait pre-arrival corridor under a 2022 MoU with customs",
+              "One corridor; Sila covers every origin and every mode")]),
+        ("server", "For the customs system, 2030", [
+             ("GCS and ICS: MicroClear", "Kuwait&#39;s customs system: GCS runs it on ICS&#39;s software",
+              "Brokers file in it from Sila&#39;s checked sheet; by 2030 the trade, officers and agencies already work on Sila"),
+             ("Webb Fontaine, CrimsonLogic, Korea&#39;s UNIPASS", "Single windows for other states, such as Bahrain, Oman and Ghana",
+              "They bring software to install; Sila brings the trade already on it")])]
 
 
-def comp_card(icon_name, group, rows):
-    body = "".join(f'<div style="padding-top:18px;margin-top:18px;border-top:1px solid {LINE}"><div style="font-size:21px;font-weight:600;color:{NAVY}">{who}</div>'
-                   f'<p style="font-size:18px;line-height:1.4;color:{MUTED};margin-top:4px">{holds}</p>'
-                   f'<div class="row" style="margin-top:8px;gap:10px;align-items:flex-start">{ic("arrow-right", 20, SEA, 2.2)}<p style="font-size:19px;line-height:1.4;color:{NAVY};font-weight:500">{pos}</p></div></div>'
-                   for who, holds, pos in rows)
-    return (f'<div class="card" style="padding:30px 34px"><div class="row" style="align-items:center;gap:14px">{bubble(icon_name, 48)}'
-            f'<div class="h3" style="font-size:23px">{group}</div></div>{body}</div>')
+def comp_card(icon_name, contest, rows):
+    body = "".join(f'<div style="display:grid;grid-template-columns:620px 1fr;gap:40px;align-items:center;padding:18px 0;border-top:1px solid {LINE}">'
+                   f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">{who}</div><p style="font-size:18px;line-height:1.4;color:{MUTED};margin-top:4px">{has}</p></div>'
+                   f'<div class="row" style="gap:12px;align-items:flex-start">{ic("arrow-right", 22, SEA, 2.2)}<p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500">{why}</p></div></div>'
+                   for who, has, why in rows)
+    return (f'<div class="card" style="padding:24px 34px 8px"><div class="row" style="align-items:center;gap:14px;padding-bottom:16px">{bubble(icon_name, 48)}'
+            f'<div class="h3" style="font-size:23px">{contest}</div></div>{body}</div>')
 
 
 slide(f"""
-{title("Others hold pieces; Sila connects the whole shipment")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-{"".join(comp_card(*c) for c in COMP)}
-</div>
-""", src="research 09 §8.3; research 18 §2 (CargoX for each government; TradeSun, Mar 2026); note 14 §1–2, §6–7 (Kuwait landscape).")
+{title("Where Sila competes, and why it starts ahead")}
+{at(120, 188, 1680, f'<div style="display:grid;grid-template-columns:654px 1fr;gap:40px;padding:0 34px;font-size:17px;font-weight:600;color:{MUTED}"><div>Who else, and what they have</div><div>Why Sila starts ahead</div></div>')}
+{at(120, 226, 1680, "".join(f'<div style="margin-bottom:22px">{comp_card(*c)}</div>' for c in COMP)
+    + f'<div style="border-radius:14px;background:{SEA_SOFT};border:1px solid {mix(SEA, .2, SEA_SOFT)};display:flex;align-items:center;gap:16px;padding:18px 26px">'
+    f'{ic("link", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">Connected, not rivals:</b> the GCC data links carry GCC-origin goods; forwarders keep their own systems (CargoWise) and banks their own checks (Komgo).</span></div>')}
+""", src="research 09 §8.3; research 18 §2–3 (what CargoX gives governments); note 14 §1–2, §6–7 (Kuwait landscape: MicroClear, Maqta Gateway, the GCC links).")
 
 # ================================================================================================= 18 pricing
 PRICE3 = [("As a complement", "Until the mandate",
