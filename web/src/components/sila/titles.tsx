@@ -111,23 +111,24 @@ export function TitlesDesk({ me }: { me: Me }) {
   const held = rows.filter(({ d }) => d.ebl!.state === "active" && d.ebl!.holder === org);
   const rest = rows.filter((r) => !held.includes(r));
   // a carrier asked to issue a file's bill of lading: from its own link to the file, where the bill is drafted
+  // a carrier asked for a file's bill of lading: it uploads the bill as it issued it, from its link to the file
   const toIssue = me.org.kind === "carrier"
-    ? st.shipments.filter((s) => !s.cancelled && (s.line === org || s.bl?.issuer === org) && !(s.bl?.state === "issued" && s.bl.doc))
+    ? st.shipments.filter((s) => !s.cancelled && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && i.owner === org && isOpen(i)))
       .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open")?.token }))
     : [];
   return (
     <div className="space-y-6">
       {toIssue.length > 0 && (
         <Card>
-          <CardHeader title={tx("Bills to issue", "بوالص للإصدار")} count={toIssue.length} />
+          <CardHeader title={tx("Bills to send", "بوالص للإرسال")} count={toIssue.length} />
           <ul className="divide-y divide-line">
             {toIssue.map(({ s, token }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.bl?.state ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
+                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.exporter)}`, `الشاحن ${name(s.exporter)}`)}</div>
                 </div>
-                {token && <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Open the bill", "افتح البوليصة")}</Link>}
+                {token && <Link href={`/request/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Upload it", "ارفعوها")}</Link>}
               </li>
             ))}
           </ul>

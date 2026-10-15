@@ -3,9 +3,9 @@ import { viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeft, FilePen, FileUp, LoaderCircle, ScanText, Send, Sparkles } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, Send } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { tidy } from "@/lib/i18n";
 import { LangToggle } from "@/components/lang-toggle";
@@ -19,15 +19,15 @@ import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
-import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Originals, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 
 /**
- * The issuer's page for the bill of lading (research/13): the forwarder for a house bill, or the shipping line. It
- * starts from Sila's form, pre-filled from the file, or from the issuer's own PDF; the shipper checks the draft; the
- * issuer signs it as an eBL, a sea waybill or paper. An amendment the holder asks for comes back here.
+ * A bill issued in Sila before bills were only uploaded (research/13): the amendment its holder asks for is made here,
+ * by its issuer. Bills are uploaded from the request as the line or forwarder issued them, so any other visit goes
+ * back to the request.
  */
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
@@ -58,58 +58,15 @@ function Inner() {
   if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن هذه البوليصة لا تصدر عنكم.")} /></Card>);
   return frame(<>
     <Link href={`/request/?t=${token}`} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the request", "العودة إلى الطلب")}</Link>
-    {s.bl ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} /> : <Start s={s} st={st} org={org.id} />}
+    {s.bl?.doc ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} /> : <ToRequest token={token} />}
   </>);
 }
 
-/** Starting the bill: Sila's form, pre-filled, or the issuer's own PDF read into the same form. */
-function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
-  const { L } = useT();
-  const tx = useTx();
-  const [reading, setReading] = useState(false);
-  const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
-  // the live product starts from the form alone: one way in is no choice, so the form opens straight away
-  const started = useRef(false);
-  useEffect(() => {
-    if (!LIVE || started.current) return;
-    started.current = true;
-    startBl({ org, person: person.id }, s.id, "form");
-  }, [org, person.id, s.id]);
-  useEffect(() => {
-    if (!reading) return;
-    const t = setTimeout(() => startBl({ org, person: person.id }, s.id, "pdf"), 1100);
-    return () => clearTimeout(t);
-  }, [reading, org, person.id, s.id]);
-  return (
-    <div className="mx-auto max-w-[760px]">
-      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the ${billOn(s).en} for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدروا ${billOn(s).ar} لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
-      {reading ? (
-        <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">
-          <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
-          <div className="text-[13.5px] font-semibold">{tx(`Reading your ${billOn(s).en}…`, "جارٍ قراءة بوليصتكم…")}</div>
-          <LoaderCircle className="size-4 animate-spin text-faint" />
-        </Card>
-      ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <button onClick={() => startBl({ org, person: person.id }, s.id, "form")} className="flex flex-col items-start gap-2 rounded-xl border border-sea-300 bg-white p-5 text-start shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)] hover:border-sea-400">
-            <FilePen className="size-6 text-sea-600" strokeWidth={1.6} />
-            <span className="text-[15px] font-semibold">{tx("Fill in the form", "املأوا النموذج")}</span>
-            <span className="text-[13px] text-muted">{tx("Pre-filled from the file. Most of it is already there.", "معبّأ من الملف، ومعظمه جاهز.")}</span>
-          </button>
-          {!LIVE && <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-solid/70 p-5">
-            <FileUp className="size-6 text-sea-600" strokeWidth={1.6} />
-            <span className="text-[15px] font-semibold">{tx("Start from your own PDF", "ابدأوا من ملف PDF لديكم")}</span>
-            <span className="text-[13px] text-muted">{tx("The bill your system prints. Sila reads it into the same form for you to check.", "البوليصة التي يطبعها نظامكم، تقرؤها صلة في النموذج نفسه لتراجعوه.")}</span>
-            <div className="mt-1 flex flex-wrap gap-2">
-              <label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setReading(true); }} /></label>
-              <button onClick={() => setReading(true)} className={cx(btn.ghost, "px-3 py-1.5")}><Sparkles className="size-4" />{tx("Use an example", "استخدموا مثالاً")}</button>
-            </div>
-          </div>}
-        </div>
-      )}
-    </div>
-  );
+/** Nothing to amend: back to the request, where the bill is uploaded. */
+function ToRequest({ token }: { token: string }) {
+  const router = useRouter();
+  useEffect(() => { router.replace(`/request/?t=${token}`); }, [router, token]);
+  return <Loading />;
 }
 
 /** The draft, its check by the shipper, and issuing it. */

@@ -28,7 +28,7 @@ const SCENARIOS: Scenario[] = [
   { name: "sea, letter of credit, sea waybill, CFR", d: { mode: "sea", country: "CN", incoterm: "CFR Shuwaikh", codes: [LAMPS], payment: "lc", billKind: "swb" } },
   { name: "sea, documents against payment, paper bill, FOB, importer's forwarder", d: { mode: "sea", country: "IN", incoterm: "FOB Mundra", codes: [TYRES], payment: "cad", collection: "dp", billKind: "paper", forwarder: "wafra" } },
   { name: "sea, documents against acceptance, sea waybill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "cad", collection: "da", billKind: "swb" } },
-  { name: "sea, open account, eBL, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "open", billKind: "ebl" } },
+  { name: "sea, open account, paper bill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "open", billKind: "paper" } },
   { name: "sea, advance, paper bill, EXW, importer's forwarder, food", d: { mode: "sea", country: "IN", incoterm: "EXW Mundra", codes: [RICE], payment: "advance", billKind: "paper", forwarder: "wafra" } },
   { name: "air, open account, CPT, conformity goods", d: { mode: "air", country: "CN", incoterm: "CPT Kuwait", codes: [LAMPS], payment: "open" } },
   { name: "air, letter of credit, FCA, importer's forwarder, food", d: { mode: "air", country: "NO", incoterm: "FCA Oslo", codes: [SALMON], payment: "lc", forwarder: "wafra" } },

@@ -29,7 +29,7 @@ const LAMPS = "940542000000", SALMON = "030312000000";
 type Config = { mode: Mode; billKind?: BlKind; payment: Payment; collection?: "dp" | "da"; incoterm: string; forwarder?: string };
 const PAYS: { payment: Payment; collection?: "dp" | "da" }[] = [{ payment: "lc" }, { payment: "cad", collection: "dp" }, { payment: "cad", collection: "da" }, { payment: "open" }, { payment: "advance" }];
 const CONFIGS: Config[] = [
-  ...(["paper", "ebl", "swb"] as BlKind[]).flatMap((billKind) => PAYS.flatMap((p) => [
+  ...(["paper", "swb"] as BlKind[]).flatMap((billKind) => PAYS.flatMap((p) => [
     { mode: "sea" as Mode, billKind, ...p, incoterm: "CIF Shuwaikh" },
     { mode: "sea" as Mode, billKind, ...p, incoterm: "CFR Shuwaikh" },
     { mode: "sea" as Mode, billKind, ...p, incoterm: "FOB Ningbo", forwarder: "wafra" },
@@ -59,7 +59,6 @@ function forbidden(c: Config): { why: string; re: RegExp }[] {
     { why: "a sea waybill passes no title: nothing endorsed or surrendered", re: /endors|surrender|\boriginals\b|full set|ظهّر|مظهّر|تظهير|الأصول/i },
   );
   if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|البوليصة الإلكترونية/i });
-  if (c.mode === "sea" && c.billKind === "ebl") out.push({ why: "an eBL has no paper originals", re: /original bill|\boriginals\b|by courier|full set|أصل البوليصة|الأصول|البريد السريع/i });
   if (!credit) out.push({ why: "no letter of credit on this file", re: /letter of credit|\bthe credit\b|credit's|under (the|a) credit|beneficiary|الاعتماد المستندي|بموجب الاعتماد|المستفيد/i });
   if (!collection) out.push({ why: "no collection on this file", re: /documentary collection|for collection|the collection\b|documents against (payment|acceptance)|التحصيل المستندي|للتحصيل|مستندات التحصيل/i });
   if (!banks) out.push({ why: "no bank on this file", re: /\bbank\b|\bbanks\b|البنك|البنوك/i });

@@ -64,18 +64,10 @@ describe("the walkthrough's file", () => {
     const lcDoc = file(id).checklist.find((i) => i.type === "LC")!.doc!;
     expect(seesDoc(st, file(id), "ningbo", lcDoc)).toBe(true);
     expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.state === "open")).toBe(true);
-    // the forwarder issues the bill: to the bank's order, or the shipper's own order to be endorsed through the banks,
-    // as the credit calls for; never to someone outside the file
-    COMMANDS.startBl(st, { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id }, id, "form");
-    expect(file(id).bl?.consignee).toBe(bank.id);
+    // the forwarder uploads the bill as it issued it: a bill isn't made in Sila
     const fw = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id };
-    expect(() => COMMANDS.saveBl(st, fw, id, { consignee: "wafra" })).toThrow(expect.objectContaining({ code: "bad_consignee" }));
-    expect(() => COMMANDS.saveBl(st, fw, id, { consignee: "ningbo", toOrder: false })).toThrow(expect.objectContaining({ code: "shipper_to_order" }));
-    COMMANDS.saveBl(st, fw, id, { consignee: "ningbo" });
-    expect(file(id).bl).toMatchObject({ consignee: "ningbo", toOrder: true });
-    COMMANDS.saveBl(st, fw, id, { consignee: "gulf" });
-    COMMANDS.saveBl(st, fw, id, { consignee: bank.id });
-    expect(file(id).bl?.consignee).toBe(bank.id);
+    expect(() => COMMANDS.startBl(st, fw, id, "form")).toThrow(expect.objectContaining({ code: "upload_only" }));
+    expect(file(id).bl).toBeUndefined();
   });
 
   it("each release goes to the parties its documents are for: the credit never to customs; the agencies get the trade documents", () => {

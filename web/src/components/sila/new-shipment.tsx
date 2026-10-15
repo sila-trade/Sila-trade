@@ -9,7 +9,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
-import { BILL_KINDS, billHint, countriesBy, COUNTRY, DOC, docOn, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -469,8 +469,8 @@ function Wizard() {
                   <p className="mt-1 text-[13px] text-muted">{youBook(incoterm)
                     ? forBroker ? tx("As agreed with the supplier. The client asks the carrier or its forwarder for it when booking.", "كما اتُّفق مع المورد، ويطلبها العميل من الناقل أو وكيل شحنه عند الحجز.") : tx("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبها من الناقل أو وكيل شحنك عند الحجز.")
                     : tx(`As agreed with ${supplier}, who asks its carrier for it.`, `كما اتُّفق مع ${supplier}، ويطلبها من ناقله.`)}</p>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                    {BILL_KINDS.map((k) => (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {BILL_CHOICES.map((k) => (
                       <button key={k.k} onClick={() => set({ bill: k.k })} className={choice(f.bill === k.k)}>
                         <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
                       </button>

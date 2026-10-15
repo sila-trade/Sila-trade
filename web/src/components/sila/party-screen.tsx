@@ -22,16 +22,15 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { TitlePass } from "@/components/sila/title-pass";
-import { BlPaper } from "@/components/sila/bill";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AmendmentAnswer, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
@@ -42,7 +41,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { tidy, arDocs, lowerFirst, owns } from "@/lib/i18n";
+import { arDocs, lowerFirst, owns } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 import { isHome } from "@/lib/sila/home";
 
@@ -181,8 +180,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
   const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
-  // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila
-  const issuesBl = org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
+  // the line or forwarder uploads the bill as it issued it; one it issued in Sila before is amended there
+  const amendsBl = org.id !== s.exporter && s.bl?.issuer === org.id && !!s.bl.doc;
+  // the supplier names the shipping line, which sends the bill of lading from its own link
+  const asksLine = (it: ChecklistItem) => (it.type === "BL" || it.type === "EBL") && org.id === s.exporter && it.owner === org.id;
   // what refuses sending an item (the file cancelled), and what is usually done first: its date, or what the procedure
   // still has open (procedure.ts), said beside it. The party may send it now all the same; the file records what was open
   const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
@@ -246,19 +247,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {bank && <GoodsAtBank s={s} me={me} />}
       {bank && <ComingToBank s={s} me={me} />}
       {bank && <PresentedToYou s={s} me={me} token={token} />}
-      {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
-      {/* the shipper answered the draft: where it stands until the bill is issued */}
-      {s.bl?.shipper === org.id && (s.bl.state === "changes" || s.bl.state === "approved") && (
-        <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx(`You asked for a change to the draft ${billOn(s).en}`, `طلبتم تعديلاً على مسودة ${billOn(s).ar}`) : tx(`You approved the draft ${billOn(s).en}`, `اعتمدتم مسودة ${billOn(s).ar}`)}</div>
-          <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
-        </Card>
-      )}
-      {/* the line or forwarder it named issues the bill: one line until the draft comes back to check */}
-      {org.id === s.exporter && !s.bl && blItem && isOpen(blItem) && blItem.owner !== org.id && (
+      {/* the line or forwarder it named sends the bill as it issued it: one line until it is in */}
+      {org.id === s.exporter && blItem && isOpen(blItem) && blItem.owner !== org.id && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
           <div className="font-semibold text-fg">{L(docOn(s, "BL"))}</div>
-          <p className="mt-0.5 text-muted">{tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} issues it in Sila. Its draft comes here for you to check first.`, `يصدرها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} في صلة، وتصل مسودتها إلى هنا لتراجعوها أولاً.`)}</p>
+          <p className="mt-0.5 text-muted">{tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} sends it.`, `يرسلها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })}.`)}</p>
           {/* an eBL passes to the bank the seller presents through: named ahead, so Sila can verify it before then */}
           {s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
         </Card>
@@ -305,9 +298,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                       </>}
                     </>
                   )}
-                  {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
-                  {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && canNameForwarder(s, me.actor) && <AskForwarder s={s} me={me} />}
+                  {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
                   {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
                 </div>
@@ -315,10 +307,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                 {correcting(it)
                   ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
                   : isOpen(it) && <ItemBadge it={it} quiet />}
-                {/* a forwarder or line issues the bill in Sila, or (all but an eBL) uploads one it issued in its own system */}
-                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <span className="flex flex-wrap items-center justify-end gap-2">
-                    {!s.bl && s.billKind !== "ebl" && <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload yours", "ارفعوا بوليصتكم")}</button>}
-                    <BlAction s={s} token={token} inSila={!s.bl && s.billKind !== "ebl"} /></span>
+                {/* a bill issued in Sila before bills were only uploaded is amended there, by its issuer */}
+                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && amendsBl ? <BlAction s={s} token={token} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
@@ -608,82 +598,54 @@ function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }
 
 const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
-/** The issuer's way into the bill of lading, and where it stands. */
-function BlAction({ s, token, inSila }: { s: Shipment; token: string; inSila?: boolean }) {
+/** The issuer's way into a bill it issued in Sila, to make the amendment asked. */
+function BlAction({ s, token }: { s: Shipment; token: string }) {
   const tx = useTx();
-  const state = s.bl?.state;
-  if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? (inSila ? tx("Issue it in Sila", "أصدروها في صلة") : tx("Issue the bill of lading", "أصدروا بوليصة الشحن")) : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
+  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{s.bl?.state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Amend it", "عدّلوها")}</Link>;
 }
 
-/** No forwarder: the supplier names the shipping line, which issues the bill of lading in Sila from its own link. */
-function AskLine({ s, me }: { s: Shipment; me: Me }) {
+/**
+ * Who sends the transport document, one question: the shipping line (by sea, from its own link), the supplier's
+ * forwarder, or the supplier itself with the row's Upload. Each moves the document to the party named.
+ */
+function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boolean; forwarder: boolean }) {
   const { L } = useT();
   const tx = useTx();
   const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country));
-  const [open, setOpen] = useState(false);
+  const [who, setWho] = useState<"line" | "forwarder" | null>(null);
   const [f, setF] = useState({ line: lines[0]?.id ?? "__new", name: "", email: "", country: s.origin.country });
-  const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
+  const named = who === "forwarder" || f.line === "__new";
+  const ok = !named || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
+  const send = () => who === "line"
+    ? askLine(me.actor, s.id, f.line === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : f.line)
+    : nameForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country });
+  const pick = (k: "line" | "forwarder", label: string) => (
+    <button onClick={() => setWho(who === k ? null : k)} aria-pressed={who === k} className={cx("rounded-md px-2 py-0.5 font-medium", who === k ? "bg-white text-fg ring-1 ring-line" : "text-accent-text")}>{label}</button>
+  );
   return (
     <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
-      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila.", "اطلبوا من الخط الملاحي إصدارها في صلة.")}</span>
-      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name the line", "سمّوا الخط")}</button> : (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={field}>
-            {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
-            <option value="__new">{tx("Another line", "خط آخر")}</option>
-          </select>
-          {f.line === "__new" && <><input aria-label={tx("Line's name", "اسم الخط")} placeholder={tx("Line's name", "اسم الخط")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /><input aria-label={tx("Documentation e-mail", "بريد المستندات")} placeholder="docs@line.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr sm:col-span-2")} /></>}
-          <button disabled={!ok} onClick={() => askLine(me.actor, s.id, f.line === "__new" ? { name: f.name, email: f.email, country: f.country } : f.line)} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to issue it in Sila", "اطلبوا منه إصدارها في صلة")}</button>
-        </div>
-      )}
-      <div className="mt-1 text-faint">{tx("Or upload the paper bill the line gave you.", "أو ارفعوا البوليصة الورقية التي أعطاكم إياها الخط.")}</div>
-    </div>
-  );
-}
-
-/** Under C and D terms the supplier books the transport: it names its forwarder, which then sends the transport document. */
-function AskForwarder({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx();
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
-  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email);
-  return (
-    <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
-      <span className="text-muted">{tx("Your forwarder sends it?", "يرسله وكيل شحنكم؟")}</span>
-      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name your forwarder", "سمّوا وكيل الشحن")}</button> : (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <input aria-label={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-          <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
-          <button disabled={!ok} onClick={() => nameForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country })} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to send it in Sila", "اطلبوا منه إرساله في صلة")}</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The shipper checks the draft bill of lading: approve it, or ask for a change. */
-function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const tx = useTx();
-  const [change, setChange] = useState(false);
-  const [note, setNote] = useState("");
-  const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
-  return (
-    <Card className="mt-6 border-sea-300">
-      <CardHeader title={tx(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`)} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
-      <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
-      <div className="space-y-2 border-t border-line px-5 py-4">
-        {change ? <>
-          <label className={label} htmlFor="bl-change">{tx("What should change", "ما الذي يجب تعديله")}</label>
-          <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{tx("Send to the issuer", "أرسلوا إلى المُصدِر")}</button><button onClick={() => setChange(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
-        </> : <div className="flex flex-wrap gap-2">
-          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{tx("Approve the draft", "اعتمدوا المسودة")}</button>
-          <button onClick={() => setChange(true)} className={btn.secondary}>{tx("Ask for a change", "اطلبوا تعديلاً")}</button>
-        </div>}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="text-muted">{tx("Who sends it?", "من يرسله؟")}</span>
+        {line && pick("line", tx("The shipping line", "الخط الملاحي"))}
+        {forwarder && pick("forwarder", tx("Your forwarder", "وكيل شحنكم"))}
+        <span className="text-faint">{tx("Or upload it yourselves.", "أو ارفعوه بأنفسكم.")}</span>
       </div>
-    </Card>
+      {who && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {who === "line" && (
+            <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
+              {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+              <option value="__new">{tx("Another line", "خط آخر")}</option>
+            </select>
+          )}
+          {named && <>
+            <input aria-label={who === "line" ? tx("Line's name", "اسم الخط") : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={who === "line" ? tx("Line's name", "اسم الخط") : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+          </>}
+          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to send it", "اطلبوا منهم إرساله")}</button>
+        </div>
+      )}
+    </div>
   );
 }
 

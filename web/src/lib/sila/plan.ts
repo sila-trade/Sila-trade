@@ -557,20 +557,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : tx(`Your documents are in. ${name(s.importer)} and ${broker} take it from here.`, `مستنداتك مقدّمة، وتتابع ${name(s.importer)} و${broker} من هنا.`),
     primary: message(s.importer),
   };
-  // the bill of lading being prepared in Sila: where it stands, while it's the only thing outstanding from others
+  // a bill issued in Sila before bills were only uploaded, being amended: while it's the only thing outstanding from others
   const blf = s.bl;
-  if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
-    const issuer = name(blf.issuer), shipper = name(blf.shipper);
-    const amending = !!blf.doc;
+  if ((isImporter || isBroker) && blf?.doc && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
+    const issuer = name(blf.issuer);
     return {
       tone: "wait",
-      title: amending ? tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`)
-        : blf.state === "checking" ? tx(`${shipper} is checking the draft bill of lading`, `يراجع ${shipper} مسودة بوليصة الشحن`)
-        : blf.state === "approved" ? tx(`${issuer} issues the bill of lading next`, `يصدر ${issuer} بوليصة الشحن تالياً`)
-        : tx(`${issuer} is preparing the bill of lading in Sila`, `يُعدّ ${issuer} بوليصة الشحن في صلة`),
-      body: amending ? tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`)
-        : blf.state === "changes" ? tx(`${shipper} asked for a change; ${issuer} is making it.`, `طلب ${shipper} تعديلاً ويجريه ${issuer}.`)
-        : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: ${{ ebl: "an eBL the supplier transfers to the buyer once paid", swb: "a sea waybill, so no originals", paper: "on paper, the originals following" }[blf.kind ?? "ebl"]}.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ${{ ebl: "بوليصة إلكترونية ينقلها المورد إلى المشتري بعد الدفع", swb: "بوليصة بحرية غير قابلة للتداول، فلا أصول", paper: "ورقية تتبعها الأصول" }[blf.kind ?? "ebl"]}.`),
+      title: tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`),
+      body: tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`),
       primary: message(blf.issuer),
     };
   }
@@ -639,12 +633,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
       body: transport
         ? (st.orgs[i.owner]?.kind === "carrier" || st.orgs[i.owner]?.profile === "forwarder"
-          ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويصدره ${name(i.owner)} في صلة. لا شيء عليك الآن.`)
+          ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} sends it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويرسله ${name(i.owner)}. لا شيء عليك الآن.`)
           : i.type === "AWB"
             ? tx(`Issued by the airline when the goods are booked on a flight, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة نحو ${fmtDate(s.etd, "ar")}، ويضيفها ${name(i.owner)} هنا. لا شيء عليك الآن.`)
           : i.type === "CMR"
             ? tx(`Made out when the truck is loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `يُحرَّر عند تحميل الشاحنة نحو ${fmtDate(s.etd, "ar")}، ويضيفه ${name(i.owner)} هنا. لا شيء عليك الآن.`)
-          : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} names the shipping line, which issues it in Sila, or adds the paper bill. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يسمّي ${name(i.owner)} الخط الملاحي ليصدره في صلة، أو يضيف البوليصة الورقية. لا شيء عليك الآن.`))
+          : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} sends it, or names the shipping line or its forwarder to send it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يرسله ${name(i.owner)}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء عليك الآن.`))
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, once its charges are settled, against ${deliveredAgainst(s, st).en}.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، بعد تسوية رسومها، مقابل ${deliveredAgainst(s, st).ar}.`)
         : i.type === "DO"

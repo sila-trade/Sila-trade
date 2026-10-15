@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, paperOf, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
+import { addDays, paperOf, addEvent, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -467,6 +467,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  need(d.billKind !== "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
   const post = POSTS[d.post], from = d.from ?? d.country;
@@ -660,6 +661,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // declaration work from it
   need(fabricating() || !TRANSPORT_DOCS.includes(it.type) || !!(confirmed?.dates?.eta ?? s.eta), "no_arrival",
     "Give the date the goods are expected to arrive, from the carrier's schedule", "أدخل موعد وصول البضاعة المتوقع، من جدول الناقل");
+  // a paper bill states how many originals were issued (UCP 600 Art. 20(a)(iv)): one to nine
+  const issued = confirmed?.originals?.issued;
+  need(issued === undefined || (Number.isInteger(issued) && issued >= 1 && issued <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
   // the transport document's sailing moves every deadline on the file
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
@@ -699,6 +703,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   it.doc = doc.id;
   it.state = "checked";
   it.returnedBy = undefined; delete it.bankReturn;
+  // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
+  if ((it.type === "BL" || it.type === "EBL") && s.bl && !s.bl.doc) delete s.bl;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   if (type === "INV") {
     // a corrected invoice's number is the file's from now on
@@ -1084,8 +1090,8 @@ export function attachEbl(st: State, a: Actor, docId: string, shipId: string) {
 const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
 
 /**
- * The supplier names the shipping line that issues the bill of lading in Sila (when no forwarder does): the line's
- * documentation desk gets its own link, and the bill of lading is now theirs to issue.
+ * The supplier names the shipping line that sends the bill of lading (when no forwarder does): the line's documentation
+ * desk gets its own link, and uploads the bill as it issued it.
  */
 export function askLine(st: State, a: Actor, shipId: string, line: string | NewParty) {
   const s = ship(st, shipId);
@@ -1099,9 +1105,9 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   it.owner = id;
   closeRequest(st, s, a.org);
   requestOf(st, s, id, a.org, [it.key]);
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to issue the ${billOn(s).en} in Sila`, `يطلب ${orgName(st, a.org).ar} إصدار ${billOn(s).ar} في صلة`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-  addEvent(s, now(), b(`${orgName(st, id).en} asked to issue the ${billOn(s).en} in Sila`, `طُلب من ${orgName(st, id).ar} إصدار ${billOn(s).ar} في صلة`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} · ${s.id}`), b("In Sila", "في صلة"));
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to send the ${billOn(s).en}`, `يطلب ${orgName(st, a.org).ar} إرسال ${billOn(s).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  addEvent(s, now(), b(`${orgName(st, id).en} asked to send the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} إرسال ${billOn(s).ar}`), nameOf(st, a));
+  tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
 /**
@@ -1131,15 +1137,19 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
   tellParties(st, s, a.org, b(`Forwarder: ${orgName(st, id).en} sends the transport document · ${s.id}`, `وكيل الشحن: يرسل ${orgName(st, id).ar} مستند النقل · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
-/** The issuer starts the bill of lading: from Sila's form, or from its own PDF that Sila reads into the same form. */
-export function startBl(st: State, a: Actor, shipId: string, source: BlForm["source"]) {
+/**
+ * Bills are uploaded as the line or forwarder issued them, never made in Sila: a bill made here can't carry the
+ * carrier's authority. Bills issued in Sila before keep their history and amendments.
+ */
+export const UPLOAD_ONLY = b("The bill is uploaded as the line or forwarder issued it: choose a paper bill of lading or a sea waybill", "تُرفع البوليصة كما أصدرها الخط أو وكيل الشحن: اختاروا بوليصة شحن ورقية أو بوليصة بحرية غير قابلة للتداول");
+
+/** Starting a bill in Sila: no longer offered (UPLOAD_ONLY); the command stays so an old client gets a clear answer. */
+export function startBl(st: State, a: Actor, shipId: string, _source: BlForm["source"]) {
   const s = ship(st, shipId);
   const it = blItemOf(s);
   need(it, "no_bill", "This file has no bill of lading to issue", "لا بوليصة شحن لإصدارها في هذا الملف");
-  need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to issue`, `يصدر ${billOn(s).ar} طرف آخر`);
-  if (s.bl) return;
-  s.bl = blDraft(st, s, a.org, source);
-  addEvent(s, now(), source === "pdf" ? b(`${upperFirst(billOn(s).en)} read from the issuer's PDF`, `قُرئت ${billOn(s).ar} من ملف المُصدِر`) : b(`${upperFirst(billOn(s).en)} started in Sila`, `بدأ إعداد ${billOn(s).ar} في صلة`), nameOf(st, a));
+  need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to send`, `يرسل ${billOn(s).ar} طرف آخر`);
+  need(false, "upload_only", "Upload the bill as you issued it", "ارفعوا البوليصة كما أصدرتموها");
 }
 
 /** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
@@ -1687,6 +1697,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
   need(!c.agent || hasAgent(s.mode), "no_agent_by_land", "By land the truck delivers to the consignee: there is no agent at arrival", "في الشحن البري تسلّم الشاحنة البضاعة إلى المرسل إليه: لا وكيل عند الوصول");
   need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
+  need(c.billKind !== "ebl" || s.billKind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
   const bill = blItemOf(s);
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: it stays as it was issued`, `وصلت ${billOn(s).ar} بالفعل: تبقى كما صدرت`);

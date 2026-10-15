@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { packageKindOf } from "@core/catalog";
 import { prefill } from "../src/reader/fields";
-import { readRows } from "../src/reader/rules";
+import { amountIn, readRows } from "../src/reader/rules";
 import type { TextLine } from "../src/reader/text";
 
 // What a packing list says the packages are and how they are marked: the declaration's "number and kind of packages"
@@ -56,5 +56,41 @@ describe("the kind of packages", () => {
     ]);
     expect(r.lines?.[0].kind).toBeUndefined();
     expect(r.marks).toBeUndefined();
+  });
+  it("from any heading that names a kind: the column is the count, the heading its kind", () => {
+    for (const [head, kind] of [["Cases", "CS"], ["No. of bags", "BG"], ["Pallets", "PX"], ["Drums", "DR"], ["Total cartons", "CT"], ["Bales", "BL"], ["CTNS", "CT"]]) {
+      const r = readRows("packing", [
+        line(604.5, 7.5, [["Description", 45, 87], [head, 256, 292], ["Net kg", 303, 328], ["Gross kg", 343, 380]]),
+        line(581.7, 9.1, [["Long life milk 1.5 L", 45, 200], ["3,200", 270, 292], ["40,000", 302, 328], ["41,920", 343, 369]]),
+      ]);
+      expect([head, r.lines?.[0].packages?.value, r.lines?.[0].kind?.value]).toEqual([head, 3200, kind]);
+    }
+  });
+  it("a quantity counted in packages is the packages, where no column says them", () => {
+    const r = readRows("packing", [
+      line(604.5, 7.5, [["Description", 45, 87], ["Quantity", 256, 292], ["Net kg", 303, 328], ["Gross kg", 343, 380]]),
+      line(581.7, 9.1, [["Sunflower oil 5 L", 45, 200], ["1,200 CTNS", 250, 292], ["6,000", 302, 328], ["6,480", 343, 369]]),
+    ]);
+    expect(r.lines?.[0]).toMatchObject({ packages: { value: 1200 }, kind: { value: "CT" } });
+  });
+  it("the package the description counts its units in, where nothing else names the kind", () => {
+    const r = readRows("packing", [
+      line(604.5, 7.5, [["Description", 45, 87], ["Packages", 256, 292], ["Net kg", 303, 328], ["Gross kg", 343, 380]]),
+      line(581.7, 9.1, [["UHT milk in 1.5 L cartons, 8 per case", 45, 230], ["3,200", 270, 292], ["40,000", 302, 328], ["41,920", 343, 369]]),
+    ]);
+    expect(r.lines?.[0]).toMatchObject({ packages: { value: 3200 }, kind: { value: "CS", confidence: 0.8 } });
+  });
+  it("a certificate's count keeps its thousands, however its label names the packages", () => {
+    for (const [label, value, n] of [["Packages", "3,200 cases, 40,000 kg net", 3200], ["Number of cases", "1.600", 1600], ["Cartons", "12 000", 12000]] as const) {
+      const r = readRows("certificate", [
+        line(700, 9.1, [["Certificate no.", 46, 110], ["SFDA-REX-26-80331", 174, 280]]),
+        line(680, 9.1, [["Produced", 46, 90], ["2026-08-18", 174, 230]]),
+        line(660, 9.1, [[label, 46, 120], [value, 174, 320]]),
+      ]);
+      expect([label, r.covers?.packages?.value, r.produced?.value]).toEqual([label, n, "2026-08-18"]);
+    }
+  });
+  it("a scan's figures as an OCR misreads them: an O for a zero, an l for a one", () => {
+    expect([amountIn("3,2O0"), amountIn("1O,000 kg"), amountIn("4l,920"), amountIn("10 Oct"), amountIn("2,010")]).toEqual([3200, 10000, 41920, 10, 2010]);
   });
 });

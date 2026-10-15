@@ -1,6 +1,6 @@
 // The importer's workspace, and everyone else through their request link: the supplier makes its invoice and packing
-// list in Sila, the forwarder issues the house air waybill, the importer surrenders the eBL, the shipping agent issues
-// the delivery order from the link it gets.
+// list in Sila, the forwarder issues the house air waybill, the line uploads the bill of lading it issued, the shipping
+// agent issues the delivery order from the link it gets.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "p3"; fs.mkdirSync(OUT, { recursive: true });
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
@@ -58,8 +58,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(s409.checklist.find((i) => i.type === "AWB").state === "checked", "air waybill in");
     ok(Math.round((new Date(s409.eta) - new Date(before)) / 864e5) === 1, "arrival moved a day, with its deadlines");
 
-    // the importer brings the arrival to today (the delivery order, and the eBL surrendered for it, follow the arrival);
-    // the supplier transfers the eBL on its link
+    // the importer brings the arrival to today (the delivery order follows the arrival); the supplier names the line,
+    // which uploads the bill of lading it issued from its own link: a bill is never made in Sila
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Change dates" }).click();
@@ -67,30 +67,17 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.locator("input[type=date]").nth(1).fill(new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10));
     await p.getByRole("button", { name: "Save the new dates" }).click(); await p.waitForTimeout(400);
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
-    await p.getByRole("button", { name: "Name the line" }).click();
+    ok(!(await p.getByRole("link", { name: /Issue it in Sila/ }).count()), "the supplier is offered no bill made in Sila");
+    await p.getByRole("button", { name: "The shipping line" }).click();
     await p.getByLabel("Shipping line").selectOption({ label: "Pearl Gulf Line" });
-    await p.getByRole("button", { name: "Ask them to issue it in Sila" }).click(); await p.waitForTimeout(500);
+    await p.getByRole("button", { name: "Ask them to send it" }).click(); await p.waitForTimeout(500);
     const lineTok = (await p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")))).requests.find((r) => r.shipment === "SF-26-0412" && r.to === "pearl").token;
-    await p.goto(B + `/request/bl/?t=${lineTok}`, { waitUntil: "networkidle" });
-    await p.getByRole("button", { name: /Fill in the form/ }).click(); await p.waitForTimeout(400);
-    await p.getByRole("checkbox", { name: /To the order of the consignee/ }).check();
-    if (!(await p.locator("#bl-vessel").inputValue())) await p.fill("#bl-vessel", "Pearl Horizon");
-    if (!(await p.locator("#bl-voyage").inputValue())) await p.fill("#bl-voyage", "PH118W");
-    // the port of loading, from UN/LOCODE's list (the bill must state it, Art. 176(3))
-    if (!(await p.locator("#bl-pol").inputValue()).trim()) { await p.fill("#bl-pol", "Ningbo"); await p.locator("ul[aria-label] button").first().click(); await p.waitForTimeout(150); }
-    await p.getByRole("button", { name: /Send to Ningbo/ }).click(); await p.waitForTimeout(400);
-    await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
-    await p.getByRole("button", { name: "Approve the draft" }).click(); await p.waitForTimeout(400);
-    await p.goto(B + `/request/bl/?t=${lineTok}`, { waitUntil: "networkidle" });
-    await p.getByRole("radio", { name: /eBL to order/ }).check();
-    if (await p.getByText("We accept Sila's eBL terms", { exact: false }).count()) await p.getByText("We accept Sila's eBL terms", { exact: false }).click();
-    await p.getByRole("button", { name: "Sign and issue" }).click(); await sign("Issue");
-    await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
-    if (await p.getByText("We accept Sila's eBL terms", { exact: false }).count()) await p.getByText("We accept Sila's eBL terms", { exact: false }).click();
-    await p.getByRole("button", { name: /(Transfer|Endorse) to Gulf Horizon/ }).click(); await sign(/^(Endorse|Endorse and transfer)$/);
+    await p.goto(B + `/request/?t=${lineTok}`, { waitUntil: "networkidle" });
+    ok(!(await p.getByRole("link", { name: /Issue it in Sila|Issue the bill/ }).count()), "the line's link offers no bill made in Sila");
+    await up("Bill of lading");
+    ok((await item("SF-26-0412", "BL")).state === "checked" && !(await ship("SF-26-0412")).bl, "the line's bill of lading is in, as it issued it");
     ok((await item("SF-26-0412", "DO")).owner === "gma", "the delivery order is the agent's to issue");
 
-    // the importer: its certificate, then the surrender, from the next step
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
     { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
       // the next step sends each to the parties that use it; else Documents, "Send documents"
@@ -107,20 +94,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
         }
       }
     }
-    // the importer holds title to the eBL: its next step is the surrender, for the delivery order
-    await as("trade", "gulf", "p-fatima");
-    await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
-    const c1 = await p.locator("section[aria-label='Next step']").innerText();
-    ok(/Surrender the eBL for the delivery order/.test(c1) && !/arrival notice/i.test(c1), "the importer's next step is the surrender; no arrival notice to wait for");
-    await shot("importer-surrender");
-    await p.locator("section[aria-label='Next step']").getByRole("button", { name: /Surrender to/ }).click(); await p.waitForTimeout(500);
-    await sign("Surrender for delivery");
-    s = await st(); const bl = s.shipments.find((x) => x.id === "SF-26-0412").checklist.find((i) => i.type === "BL");
-    ok(s.docs[bl.doc].ebl?.state === "surrendered", "eBL surrendered");
+    s = await st();
     const req = s.requests.find((r) => r.shipment === "SF-26-0412" && r.to === "gma" && r.state === "open");
-    ok(!!req, `the agent got its request (${req?.via})`);
-    const c2 = await p.locator("section[aria-label='Next step']").innerText();
-    console.log("IMPORTER NOW:", c2.replace(/\n+/g, " | "));
+    ok(!!req, `the agent has its request (${req?.via})`);
 
     // the shipping agent, on its link: issues the delivery order
     await p.goto(B + `/request/?t=${req.token}`, { waitUntil: "networkidle" }); await shot("agent-link");

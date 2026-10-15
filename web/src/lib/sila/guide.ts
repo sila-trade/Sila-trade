@@ -61,7 +61,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival issues the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
-    tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فالبوليصة البحرية غير القابلة للتداول لا تحتاج أصولاً أصلاً."),
+    tip: b("Paid in advance, a sea waybill needs no originals at all.", "إذا دُفعت البضاعة مقدماً فلا تحتاج البوليصة البحرية غير القابلة للتداول إلى أصول."),
   },
   SWB: {
     what: b("The shipping line's receipt and contract for the goods. It is not a document of title: the line delivers to the consignee it names, with no originals to present.", "إيصال الخط الملاحي وعقده للبضاعة، وليست سند ملكية: يسلّم الخط البضاعة إلى المرسل إليه المسمّى فيها دون أصول تُقدَّم."),
@@ -241,10 +241,10 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
   if (s.billKind === "paper") return b("Agreed as a paper bill of lading: the originals follow by courier or through the banks.", "اتُّفق على بوليصة ورقية: تتبعها الأصول بالبريد السريع أو عبر البنوك.");
   if (s.billKind === "swb") return b("Agreed as a sea waybill: no originals to send.", "اتُّفق على بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل.");
   return s.payment === "advance"
-    ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
+    ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل بالبريد.")
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
-      : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري.");
+      : b("On open account, a sea waybill releases the goods to the buyer with no originals; a paper bill keeps title with you until you send the originals.", "بالحساب المفتوح تُسلَّم البضاعة إلى المشتري ببوليصة بحرية غير قابلة للتداول دون أصول، وتُبقي البوليصة الورقية الملكية لديك حتى ترسل الأصول.");
 }
 
 const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];

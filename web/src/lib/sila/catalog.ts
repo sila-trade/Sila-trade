@@ -218,6 +218,9 @@ export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
   { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usually for goods already paid for.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً عادةً.") },
 ];
 
+/** The forms a file may ask for: bills are uploaded as the line or forwarder issued them, so not an eBL made in Sila. */
+export const BILL_CHOICES = BILL_KINDS.filter((x) => x.k !== "ebl");
+
 /** A bill form's hint, as the file is paid: through the banks, a sea waybill names the bank or the importer as the terms make it. */
 export const billHint = (k: BlKind, payment?: Payment): Bi => k !== "swb" ? BILL_KINDS.find((x) => x.k === k)!.hint
   : payment === "lc" ? b("No originals and no title: the goods are released to the consignee it names, the issuing bank as the credit says.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيها، وهو البنك المصدِر كما ينص الاعتماد.")

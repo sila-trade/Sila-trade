@@ -1,4 +1,4 @@
-import { COUNTRY, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
+import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from "@core/catalog";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
 import type { ReadLine, ReadValue, Reading } from "./fields";
@@ -61,6 +61,11 @@ const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0
 // ---------------------------------------------------------------- labels
 
 type Scalar = Exclude<keyof Reading, "lines" | "covers">;
+/** every word documents print for a kind of package (UN/ECE Rec. 21): "cases", "ctns", "bags", "pallets", "drums" */
+const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map(([, v]) => v.words.source.replace(/^\^\(?|\)?\$$/g, "")).join("|");
+/** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
+const KIND_LABEL = new RegExp(`^(total |no\\.? of |number of |total number of |quantity of |qty of )?(${KIND_WORDS})$`);
+const either = (a: RegExp, b: RegExp) => new RegExp(`(?:${a.source})|(?:${b.source})`);
 // The labels documents print, in the wordings suppliers, carriers and chambers use (English first, then the French,
 // German, Spanish, Turkish and Arabic forms common on invoices to the Gulf). A label is matched whole, ignoring case,
 // a trailing colon, and "No." written as "#" or "N°".
@@ -69,7 +74,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم)$/,
   total: /^(total amount|invoice total|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
-  packages: /^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/,
+  packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/, KIND_LABEL),
   grossKg: /^(gross kg|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
   netKg: /^(net kg|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
   vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة)$/,
@@ -90,7 +95,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   payAccount: /^(iban|iban no\.?|account|account no\.?|account number|a\/c|a\/c no\.?|beneficiary account|beneficiary account no\.?|bank account|bank account no\.?|رقم الحساب|الآيبان|الحساب)$/,
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
-  produced: /^(production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
+  produced: /^(produced|production|date produced|prod\.? date|production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
   creditRef: /^((documentary )?credit (no|number|ref)\.?|l\/c (no|number|ref)\.?|lc (no|number)\.?|letter of credit (no|number)\.?|documentary credit|l\/c|credit ref(erence)?\.?)$/,
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
@@ -236,6 +241,8 @@ export function dateIn(text: string): Found | undefined {
 }
 /** An amount as printed: "24,400.00", "15.960,50", "80 040". */
 export function amountIn(s: string): number | undefined {
+  // a scan's figures as an OCR may misread them: a letter O for a zero, an l or I for a one, inside a number ("3,2O0")
+  s = s.replace(/(?<=\d[,.]?)[Oo]+(?=[\d,.\s]|$)/g, (m) => "0".repeat(m.length)).replace(/(?<=\d[,.]?)[lI|]+(?=[\d,.\s]|$)/g, (m) => "1".repeat(m.length));
   const m = /-?\d{1,3}(?:[ ,.  ]\d{3})+(?:[.,]\d{1,3})?|-?\d+(?:[.,]\d{1,3})?/.exec(s.replace(/(?<=\d) (?=\d{3}\b)/g, " "));
   if (!m) return undefined;
   let x = m[0].replace(/[   ]/g, "");
@@ -245,6 +252,13 @@ export function amountIn(s: string): number | undefined {
   else if (/\.\d{3}$/.test(x) && (x.match(/\./g) ?? []).length > 1) x = x.replace(/\./g, "");
   const n = Number(x);
   return Number.isFinite(n) ? n : undefined;
+}
+/** A count of packages, a whole number: "1.600" is a thousand six hundred, as much of Europe writes it. */
+export function countIn(s: string): number | undefined {
+  const n = amountIn(s);
+  if (n === undefined || Number.isInteger(n)) return n;
+  const t = /\d{1,3}(?:[.,]\d{3})+(?!\d)/.exec(s);
+  return t ? Number(t[0].replace(/[.,]/g, "")) : n;
 }
 const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
 const INCOTERMS = /\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b[ ,]*([A-Za-zÀ-ÿĀ-ž][^\t\n]{1,60})?/;
@@ -289,7 +303,10 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
 function column(s: string): keyof ReadLine | undefined {
   const k = key(s), bare = k.replace(/\s*[([].*$/, "").trim();
-  return COLUMNS.find(([, re]) => re.test(k) || (bare && re.test(bare)))?.[0];
+  const hit = COLUMNS.find(([, re]) => re.test(k) || (bare && re.test(bare)))?.[0];
+  if (hit) return hit;
+  // a heading that names a kind of package ("Cases", "No. of bags", "Pallets") counts the packages, in that kind
+  return KIND_LABEL.test(k) || (bare && KIND_LABEL.test(bare)) ? "packages" : undefined;
 }
 
 type Col = { k: keyof ReadLine; cell: Cell };
@@ -417,16 +434,23 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     }
     if (by.has("unit")) l.unit = rvc("unit", by.get("unit")!.toLowerCase().replace(/\.$/, ""), 0.95);
     for (const k of ["unitPrice", "value", "packages", "netKg", "grossKg"] as const) {
-      const n = by.has(k) ? amountIn(by.get(k)!) : undefined;
+      const n = by.has(k) ? (k === "packages" ? countIn : amountIn)(by.get(k)!) : undefined;
       if (n !== undefined) l[k] = rvc(k, n, 0.9);
     }
     // the kind of its packages: its own column, the word printed with their count ("900 CTNS"), or the count's heading
     // ("Cartons"); a count printed only in the kind's column ("900 CTNS" under "Packing") is the packages too
     const kindText = by.get("kind");
-    if (kindText && !l.packages && /^\d/.test(kindText.trim())) { const n = amountIn(kindText); if (n !== undefined) l.packages = rvc("kind", n, 0.9); }
+    if (kindText && !l.packages && /^\d/.test(kindText.trim())) { const n = countIn(kindText); if (n !== undefined) l.packages = rvc("kind", n, 0.9); }
     const kindOf = kindIn(kindText) ?? kindIn(by.get("packages"));
     if (kindOf) l.kind = rvc(kindText ? "kind" : "packages", kindOf, 0.95);
     else if (l.packages && headKind) l.kind = rv(headKind, 0.9);
+    // a quantity counted in packages ("3,200 CTNS", or "cases" as its unit) is the packages too, where no column says them
+    const qtyKind = l.unit && kindIn(String(l.unit.value));
+    if (!l.packages && l.qty && qtyKind) { l.packages = rv(Number(l.qty.value), l.qty.confidence); l.kind ??= rv(qtyKind, 0.9); }
+    // nothing else names the kind: the package the description counts its units in ("8 cartons per case") is the outer one
+    const per = !l.kind && l.packages && descText ? /\bper\s+([a-z]+)\b/i.exec(descText)?.[1] : undefined;
+    const perKind = per ? kindIn(per) : undefined;
+    if (perKind) l.kind = rv(perKind, 0.8);
     if (by.has("origin")) { const c = countryIn(by.get("origin")!); if (c) l.origin = rvc("origin", c, 0.95); }
     else if (origin) l.origin = rv(origin, 0.9);
     raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires") });
@@ -672,7 +696,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (lines.length) r.lines = lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => LINE[kind].includes(k as keyof ReadLine))) as ReadLine);
     const totalOf = (k: keyof ReadLine) => {
       const cells = tb.total?.cells.filter((c) => colOf(tb.cols, c)?.k === k) ?? [];
-      const n = cells.length ? amountIn(cells[cells.length - 1].s) : undefined;
+      const n = cells.length ? (k === "packages" ? countIn : amountIn)(cells[cells.length - 1].s) : undefined;
       const sum = lines.reduce((t, l) => t + Number(l[k]?.value ?? 0), 0);
       return n === undefined ? undefined : { n, conf: Math.abs(n - sum) < 0.01 * Math.max(1, n) ? 1 : 0.85 };
     };
@@ -728,7 +752,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (n !== undefined) put(k, n, Math.min(0.9, c!.c));
     }
   } else if (kind === "transport") {
-    for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!), n = f && amountIn(f.s); if (n !== undefined) put(k, n, 0.9); }
+    for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, 0.9); }
   }
   // the credit an invoice is drawn under: its label, else "documentary credit STB-ILC-26-001027" in the payment terms
   if (asked("creditRef")) {
@@ -786,7 +810,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const cov: NonNullable<Reading["covers"]> = {};
     const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
     if (b) cov.batches = rv(b.s.trim(), b.conf);
-    const p = labeled(rows, /^(packages|number of packages|quantity|no\.? of packages)$/), pn = p && amountIn(p.s.split(",")[0]);
+    // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
+    const p = labeled(rows, either(/^(packages|number of packages|quantity|no\.? of packages|number and kind of packages)$/, KIND_LABEL)), pn = p && countIn(p.s);
     if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
     const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
     if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
@@ -794,7 +819,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a certificate of origin's legalisation, where it says so
   if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, 0.8);
-  for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!), n = f && amountIn(f.s); if (n !== undefined) put(k, n, 0.9); }
+  for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, 0.9); }
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || FIELDS[kind].includes(k as Scalar))) as Reading;
 }
 

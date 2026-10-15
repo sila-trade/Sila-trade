@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { deliveredAgainst } from "@core/engine";
+import { blDraft, deliveredAgainst } from "@core/engine";
+import type { Confirmed } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -14,7 +15,6 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 const fwd = { org: "wafra", person: "p-bader" };
-const supplier = { org: "ningbo", person: "p-chen" };
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 
@@ -25,40 +25,42 @@ const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st,
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", forwarder: "wafra", currency: "USD", incoterm: "FOB",
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", billKind: "paper", ...more,
 }) as string;
-const drafted = (id: string, more: Record<string, unknown> = {}) => {
-  COMMANDS.startBl(st, fwd, id, "form");
-  COMMANDS.saveBl(st, fwd, id, { number: "WAF-26-0042", booking: "BK-0042", vessel: "MSC Aurora", voyage: "AR241E", pol: "Mundra", onBoard: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z",
-    goods: [{ desc: "1121 Basmati rice", packages: 1000, kind: "bags", grossKg: 25200, cbm: 34, hs: "100630" }], containers: [{ no: "TCLU1234567", seal: "SL0042" }], ...more });
-  COMMANDS.sendBlForCheck(st, fwd, id);
-  COMMANDS.answerBl(st, supplier, id, true);
+// the forwarder uploads the bill as it issued it: its number, its dates, and how many originals it issued and how they travel
+const uploaded = (id: string, originals: Confirmed["originals"]) => {
+  const it = file(id).checklist.find((i) => i.type === "BL")!;
+  COMMANDS.submitDocument(st, fwd, id, it.key, { name: "bl.pdf", size: 1000 }, "member",
+    { originals, dates: { etd: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z" } }, { number: "WAF-26-0042" });
 };
 
 describe("a paper bill's originals", () => {
   it("state how many were issued, the full set", () => {
     const id = open();
-    COMMANDS.startBl(st, fwd, id, "form");
-    expect(file(id).bl!.originals).toBe(3);
-    expect(() => COMMANDS.saveBl(st, fwd, id, { originals: 12 })).toThrow(expect.objectContaining({ code: "bad_originals" }));
-    drafted(id, { originals: 2 });
-    COMMANDS.issueBl(st, fwd, id, "paper");
+    expect(() => uploaded(id, { how: "courier", issued: 12 })).toThrow(expect.objectContaining({ code: "bad_originals" }));
+    uploaded(id, { how: "courier", issued: 2 });
     expect(file(id).originals).toEqual({ how: "courier", issued: 2 });
   });
 
   it("surrendered at origin: the agent delivers on the origin office's word, and under a collection that is on the file", () => {
     const id = open({ payment: "cad" });
-    drafted(id);
-    COMMANDS.issueBl(st, fwd, id, "paper", false, undefined, "telex");
+    uploaded(id, { how: "telex" });
     expect(file(id).originals?.how).toBe("telex");
     expect(deliveredAgainst(file(id), st).en).toMatch(/telex release/);
     expect(file(id).wentAhead?.some((w) => w.step === "telex" && w.open.some((x) => x.code === "telex_release"))).toBe(true);
-    expect(file(id).events.some((e) => /surrendered at origin/.test(e.action.en))).toBe(true);
   });
 
-  it("a straight bill is handed in by the consignee it names, with no endorsement", () => {
+  it("a bill is never made in Sila: starting one is refused, and the eBL isn't a form a file can ask for", () => {
     const id = open();
-    drafted(id, { toOrder: false });
-    COMMANDS.issueBl(st, fwd, id, "paper");
-    expect(deliveredAgainst(file(id), st).en).toBe("an original bill of lading handed in by the consignee it names");
+    expect(() => COMMANDS.startBl(st, fwd, id, "form")).toThrow(expect.objectContaining({ code: "upload_only" }));
+    expect(() => open({ billKind: "ebl" })).toThrow(expect.objectContaining({ code: "upload_only" }));
+    expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "ebl" })).toThrow(expect.objectContaining({ code: "upload_only" }));
+  });
+
+  it("a draft started in Sila before goes once the bill is uploaded", () => {
+    const id = open();
+    file(id).bl = { ...blDraft(st, file(id), "wafra"), state: "draft" };
+    uploaded(id, { how: "courier", issued: 3 });
+    expect(file(id).bl).toBeUndefined();
+    expect(file(id).checklist.find((i) => i.type === "BL")?.doc).toBeDefined();
   });
 });
 
