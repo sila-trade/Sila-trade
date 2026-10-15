@@ -132,7 +132,7 @@ else:
 EXEC = [
     ("Sila is a trade and customs platform.", "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
     ("The problem.", "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Customs sees most files only at the declaration, after the goods have landed."),
-    ("The product works end to end,", "from a company's registration to the declaration. Brokers, customs and the agencies pay nothing, and traders pay only where Sila saves them more. Once Sila is mandatory, its pricing power grows."),
+    ("The product works end to end,", "from a company's registration to the declaration. Brokers, banks, customs and the agencies pay nothing, and traders pay only where Sila saves them more. Once Sila is mandatory, its pricing power grows."),
     ("The plan.", "Give customs and the agencies so much value that in 2027 a customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt, and customs lets Sila file declarations itself, so brokerage becomes optional. Then Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract. Government technology contracts are won in parallel."),
 ]
 
@@ -142,7 +142,7 @@ def tile(big, text, color=NAVY):
             f'<div class="num" style="font-size:44px;color:{color}">{big}</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:14px">{text}</p></div>')
 
 
-PATH = [("Value", "Brokers, customs and the agencies use Sila free"),
+PATH = [("Value", "Brokers, banks, customs and the agencies use Sila free"),
         ("Mandate, 2027", "Sila becomes the only pre-arrival channel"),
         ("Brokerage optional, 2027", "Sila files declarations itself"),
         ("The customs system, 2030", "Sila is chosen to run customs")]
@@ -371,11 +371,11 @@ slide(f"""
 {at(120, 610, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
     f'<div style="padding:0 6px">{item(i, h, t, size=52, hs=21, ls=18)}</div>' for i, h, t in [
         ("scale", "Fixed rules, written from the law", "Each rule cites the article it comes from; the same file always gets the same answer."),
-        ("scan-search", "Uploads read by fixed rules", "Code reads each upload into fields, a scan after text recognition; the sender checks every field."),
+        ("shield-check", "Customs sees every result", "Customs and the agencies see each file&#39;s checks, and the rule behind each, before arrival."),
         ("refresh-cw", "Rules kept current", "Government sources are read every week; a change becomes a new version of the rule.")]) + '</div>')}
 {at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
     f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, before the goods leave.</p></div>')}
-""", src="research 21 and ADR 0023 (the reader: fixed rules, text recognition for scans), 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
+""", src="research 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
 
 # ================================================================================================= 9 evidence
 CHAIN = [("file-plus", "Sent", "By its issuer"), ("hash", "Fingerprinted", "On arrival"),
@@ -542,7 +542,7 @@ slide(f"""
 
 # ================================================================================================= 14 four steps
 STEP_WHEN = ["From launch", "2027", "2027", "The 2030 decision"]
-STEP4 = [("Value", "Brokers, customs and the agencies use Sila free; traders pay where it saves them more.",
+STEP4 = [("Value", "Brokers, banks, customs and the agencies use Sila free; traders pay where it saves them more.",
           "Brokers on Sila and a customs pilot", "Fees where Sila removes a larger cost"),
          ("Mandate", "A customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt; Instruction 24/2026 is the route.",
           "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter; in full from 2028"),
@@ -721,7 +721,7 @@ slide(f"""
 
 # ================================================================================================= 18 pricing
 PRICE3 = [("As a complement", "Until the mandate",
-           ["Free for brokers, customs and the agencies", "Traders pay only where Sila removes a larger cost, and less than that cost"],
+           ["Free for brokers, banks, customs and the agencies", "Traders pay only where Sila removes a larger cost, and less than that cost"],
            "The costs it cuts", ["Bank discrepancy: KD 30 a presentation", "Demurrage: KD 10–20 a box a day", "Documents fixed after the goods land"]),
           ("Mandatory", "From 2027",
            ["A filing fee on every import", "Pricing power: every import pays, at a fee agreed with the state"],
@@ -787,7 +787,7 @@ slide(f"""
 # ================================================================================================= 20 revenue streams
 # Each stream: who pays it, the step of the plan that opens it, and what that money is worth a year today (not Sila's
 # revenue, which the next slide models). Government contracts carry no figure.
-STREAMS = [("Platform fees", "Importers, banks and large brokerages, where Sila removes a larger cost", "Value", "From launch", 2.5, 2.5, "At full use"),
+STREAMS = [("Platform fees", "Importers and large brokerages, where Sila removes a larger cost", "Value", "From launch", 2.4, 2.4, "At full use"),
            ("Filing fee", "Foreign exporters, on every import filed through Sila", "Mandate", "2027; in full from 2028", 4.7, 5.3, "At CargoX&#39;s take in Egypt"),
            ("Declaration fees", "Importers, in place of a broker&#39;s fee", "Brokerage optional", "2027", 13, 44, "What brokers earn today"),
            ("National customs fees", "Every declaration, permit and manifest; shared with the state", "The customs system", "The 2030 decision", 5.3, 5.3, "At the Gulf norm"),
@@ -826,15 +826,15 @@ slide(f"""
 YEARS = list(range(2027, 2036))
 # research/models/kuwait-financials/plan.py prints these (KD m, revenue only): the plan by stream, and the other paths.
 # No port or terminal service and no eBL fee; customs' own fee and the other government contracts are left out.
-PLAN = [("Platform fees", "From launch", "#86a6d6", [0.00, 0.11, 0.19, 0.30, 0.41, 0.50, 0.59, 0.69, 0.79], 3.6),
+PLAN = [("Platform fees", "From launch", "#86a6d6", [0.00, 0.11, 0.18, 0.27, 0.36, 0.43, 0.50, 0.58, 0.66], 3.1),
         ("Filing fee", "The mandate, 2027; in full from 2028", "#5481c2", [1.25, 3.60, 3.95, 4.12, 4.29, 4.44, 4.57, 4.71, 4.85], 35.8),
         ("Declarations", "Sila declares, 2027", SEA, [0.59, 1.96, 3.37, 4.86, 6.44, 7.37, 7.59, 7.81, 8.05], 48.0),
         ("Customs system", "Live 2034", NAVY, [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 3.17, 5.44], 8.6)]
-PLAN_TOTAL = [1.83, 5.67, 7.52, 9.28, 11.13, 12.30, 12.75, 16.38, 19.12]   # the model's totals, unrounded before adding
-OTHERS = [("Mandate in 2030", "The same steps, three years later", 19.12, 62.8),
-          ("Accredited, no mandate", "Customs accredits Sila; no mandate, no declarations", 1.97, 7.7),
-          ("A customs pilot", "A pilot and a paid fast lane on its lanes", 0.63, 2.5),
-          ("No government decision", "Brokers and traders only", 0.17, 0.7)]
+PLAN_TOTAL = [1.83, 5.67, 7.51, 9.25, 11.08, 12.23, 12.66, 16.27, 18.99]   # the model's totals, unrounded before adding
+OTHERS = [("Mandate in 2030", "The same steps, three years later", 18.99, 62.3),
+          ("Accredited, no mandate", "Customs accredits Sila; no mandate, no declarations", 1.83, 7.2),
+          ("A customs pilot", "A pilot and a paid fast lane on its lanes", 0.57, 2.4),
+          ("No government decision", "Brokers and traders only", 0.15, 0.7)]
 
 
 def stacked(x0=210, y0=236, w=820, h=560, vmax=20):
