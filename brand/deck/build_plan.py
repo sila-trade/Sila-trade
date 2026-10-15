@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = "assets/img"
 ICONS = json.load(open(os.path.join(HERE, "assets", "lucide.json"), encoding="utf-8"))
 AR = os.environ.get("DECK_LANG") == "ar"
-SVG_FONT = "Inter, PlexArabic" if AR else "Inter"
+SVG_FONT = "PlexArabic, Inter" if AR else "Inter"
 
 NAVY, INK, BODY, MUTED, FAINT = "#0b1d3b", "#3b5275", "#2c4266", "#5d7090", "#8a9ab3"
 SEA, SEA_SOFT, LINE = "#2b5c9e", "#e6eef9", "#d9e4f2"
@@ -64,11 +64,15 @@ table.t td{vertical-align:top;font-size:19px;line-height:1.4;color:%(BODY)s;padd
 table.t td:first-child{font-weight:600;color:%(NAVY)s}
 """ % dict(NAVY=NAVY, BODY=BODY, MUTED=MUTED, FAINT=FAINT, LINE=LINE, CARD_LINE=CARD_LINE)
 if AR:
-    # IBM Plex Sans Arabic for the Arabic letters only, so digits and Latin names stay in Inter, as on the site
+    # Arabic set as the platform sets it (web/src/app/globals.css): IBM Plex Sans Arabic throughout, its own Latin for
+    # digits and names so they sit at the Arabic's size, Inter only for the signs Plex lacks (≈, ←); lines balanced, and
+    # more leading than English (see lead)
     ARABIC = "U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF"
-    CSS += "".join(f'@font-face{{font-family:PlexArabic;src:url(assets/fonts/ibm-plex-sans-arabic-arabic-{w}-normal.woff2) format("woff2");'
-                   f'font-weight:{w};unicode-range:{ARABIC}}}' for w in (400, 500, 600))
-    CSS += ".slide{direction:rtl;font-family:PlexArabic,Inter,sans-serif}"
+    LATIN = ("U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,"
+             "U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")
+    CSS += "".join(f'@font-face{{font-family:PlexArabic;src:url(assets/fonts/ibm-plex-sans-arabic-{sub}-{w}-normal.woff2) format("woff2");'
+                   f'font-weight:{w};unicode-range:{rng}}}' for w in (400, 500, 600) for sub, rng in (("arabic", ARABIC), ("latin", LATIN)))
+    CSS += ".slide{direction:rtl;font-family:PlexArabic,Inter,sans-serif}.h1{text-wrap:balance}.slide p,.slide div{text-wrap:pretty}"
 
 
 def ic(name, size=28, color=SEA, sw=1.75):
@@ -378,11 +382,13 @@ CHECK3 = [("copy", "Do the documents agree?", ["Weights, packages and values acr
                                                               "Origin, and every duty-free claim backed by its certificate", "Values against Kuwait's own imports of the product"]),
           ("search", "Is it genuine?", ["Invoices and numbers already used on other files", "The export declaration against the invoice",
                                         "Every party screened against sanctions lists and registries"])]
+# the Arabic lines are shorter, so the cards keep the English height and the gap to the row below
+CHECK_H = ";min-height:355px" if AR else ""
 
 slide(f"""
 {title("Each document is checked against the others and the law")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-{"".join(f'<div class="card" style="padding:34px 34px 30px"><div class="row" style="align-items:center;gap:16px">{bubble(i, 56)}<div class="h3" style="font-size:24px">{h}</div></div>'
+{"".join(f'<div class="card" style="padding:34px 34px 30px{CHECK_H}"><div class="row" style="align-items:center;gap:16px">{bubble(i, 56)}<div class="h3" style="font-size:24px">{h}</div></div>'
          + "".join(tick(t, OK, 20, BODY, 22) for t in lines) + '</div>' for i, h, lines in CHECK3)}
 </div>
 {at(120, 610, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
@@ -572,6 +578,10 @@ STEP4 = [("Value", "Everyone in Kuwait uses Sila free, so it is adopted quickly:
 
 
 
+# in Arabic the needs and earns run to one line in some steps and two in others: each keeps two, so the rules line up
+TWO_LINES = ";min-height:2lh" if AR else ""
+
+
 def step_card(i, name, what, needs, earns):
     last = i == len(STEP4) - 1
     fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
@@ -579,8 +589,8 @@ def step_card(i, name, what, needs, earns):
             f'<div style="font-size:18px;font-weight:600;color:{PALE if last else SEA}">{STEP_WHEN[i]}</div>'
             f'<div style="font-size:30px;font-weight:600;line-height:1.2;color:{fg};margin-top:6px">{name}</div>'
             f'<p style="font-size:20px;line-height:1.45;color:{sub};margin-top:14px">{what}</p>'
-            f'<div style="margin-top:auto;padding-top:18px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Needs</div><p style="font-size:19px;line-height:1.4;color:{fg};margin-top:4px">{needs}</p></div>'
-            f'<div style="margin-top:16px;padding-top:16px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Earns</div><p style="font-size:19px;line-height:1.4;color:{fg};font-weight:600;margin-top:4px">{earns}</p></div></div>')
+            f'<div style="margin-top:auto;padding-top:18px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Needs</div><p style="font-size:19px;line-height:1.4;color:{fg};margin-top:4px{TWO_LINES}">{needs}</p></div>'
+            f'<div style="margin-top:16px;padding-top:16px;border-top:1px solid {rule}"><div style="font-size:16px;font-weight:600;color:{lab}">Earns</div><p style="font-size:19px;line-height:1.4;color:{fg};font-weight:600;margin-top:4px{TWO_LINES}">{earns}</p></div></div>')
 
 
 slide(f"""
@@ -1014,14 +1024,19 @@ def flip_css(css):
     return css.replace("linear-gradient(90deg", "linear-gradient(270deg").replace("rotate(-", "rotate(")
 
 
+def lead(css):
+    """Arabic needs more space between lines than English (the platform sets 1.4 for headings, 1.8 for paragraphs)"""
+    return re.sub(r"line-height:([\d.]+)(?=[;}\s]|$)", lambda m: f"line-height:{min(1.85, round(float(m[1]) * 1.18, 2)):g}", css)
+
+
 def arabic(doc):
     """the English deck in Arabic: each text node from plan_ar.py (the build stops on any it lacks), the layout mirrored"""
     import html as H
     import plan_ar
     head, body = doc.split("</head>", 1)
     head = head.replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace("<title>Sila business plan</title>", f"<title>{plan_ar.TITLE}</title>")
-    head = re.sub(r"<style>(.*)</style>", lambda m: "<style>" + flip_css(m[1]) + "</style>", head, flags=re.S)
-    body = re.sub(r'style="([^"]*)"', lambda m: f'style="{flip_css(m[1])}"', body)
+    head = re.sub(r"<style>(.*)</style>", lambda m: "<style>" + lead(flip_css(m[1])) + "</style>", head, flags=re.S)
+    body = re.sub(r'style="([^"]*)"', lambda m: f'style="{lead(flip_css(m[1]))}"', body)
     missing = []
 
     def node(m):

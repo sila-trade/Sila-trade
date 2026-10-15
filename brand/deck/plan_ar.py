@@ -51,7 +51,7 @@ TEXT = {
     "In parallel, from launch:": "بالتوازي، منذ الإطلاق:",
     "government technology contracts, from customs to any government system": "عقود تقنية حكومية، من الجمارك إلى أي نظام حكومي",
     "Source: Imports: CSB via Al-Rai (18 Mar 2025). Files: research 09 §2.2. MicroClear's BOT of 9 Feb 2005: note 14 §1.1. Revenue: the plan's model (slide 22).":
-        "المصدر: الواردات: الإدارة المركزية للإحصاء عبر جريدة الراي (18 مارس 2025). الملفات: البحث 09 §2.2. عقد البناء والتشغيل ونقل الملكية لـ MicroClear المؤرخ 9 فبراير 2005: المذكرة 14 §1.1. الإيرادات: نموذج الخطة (الشريحة 22).",
+        "المصدر: الواردات: الإدارة المركزية للإحصاء عبر جريدة الراي (18 مارس 2025). الملفات: البحث 09 §2.2. عقد MicroClear بنظام البناء والتشغيل ونقل الملكية، المؤرخ 9 فبراير 2005: المذكرة 14 §1.1. الإيرادات: نموذج الخطة (الشريحة 22).",
 
     # 3 market
     "490,000 import files a year, with no shared place for their documents": "490,000 ملف استيراد سنويًا، بلا مكان مشترك لمستنداتها",
@@ -158,7 +158,7 @@ TEXT = {
     "MicroClear's 25-year contract ends, with no successor tendered": "ينتهي عقد MicroClear الممتد 25 عامًا، دون طرح مناقصة لنظام يخلفه",
     "Sila offers the next customs system, proven beside MicroClear": "تقدّم صلة النظام الجمركي التالي، وقد أثبت كفاءته إلى جانب MicroClear",
     "Source: note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).":
-        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط السعودي الكويتي، مؤسسة الموانئ الكويتية؛ عقد البناء والتشغيل ونقل الملكية لـ MicroClear (9 فبراير 2005).",
+        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط السعودي الكويتي، مؤسسة الموانئ الكويتية؛ عقد MicroClear بنظام البناء والتشغيل ونقل الملكية (9 فبراير 2005).",
 
     # 7 the platform
     "Sila connects every party to a shipment on one platform": "صلة تربط كل أطراف الشحنة على منصة واحدة",
@@ -435,7 +435,7 @@ TEXT = {
     "Built to government grade": "مبنية بمستوى حكومي",
     "Audit, security controls and Arabic first, for a Kuwaiti host": "التدقيق وضوابط الأمن والعربية أولًا، لاستضافة كويتية",
     "Source: GCS's parent's annual report 2025 (Makhazen, formerly Agility; note 15: Court of Cassation, 11 May 2022; KD 58.9m compensation and KD 5.6m of the encashed guarantee); research 09 §6.1; note 14 §1.1; Elm prospectus (FASAH); Bahrain OFOQ; ATLP.":
-        "المصدر: التقرير السنوي 2025 للشركة الأم لـ GCS (مخازن، أجيليتي سابقًا؛ المذكرة 15: محكمة التمييز، 11 مايو 2022؛ تعويض بقيمة 58.9 مليون د.ك و5.6 مليون د.ك من الكفالة المُسيَّلة)؛ البحث 09 §6.1؛ المذكرة 14 §1.1؛ نشرة إصدار شركة علم («فسح»)؛ «أفق» في البحرين؛ ATLP.",
+        "المصدر: التقرير السنوي 2025 للشركة الأم لشركة GCS (مخازن، أجيليتي سابقًا؛ المذكرة 15: محكمة التمييز، 11 مايو 2022؛ تعويض بقيمة 58.9 مليون د.ك و5.6 مليون د.ك من الكفالة المُسيَّلة)؛ البحث 09 §6.1؛ المذكرة 14 §1.1؛ نشرة إصدار شركة علم («فسح»)؛ «أفق» في البحرين؛ ATLP.",
 
     # 17 the transition
     "Kuwait gains its own customs system, its fees and more duty": "الكويت تكسب نظامًا جمركيًا تملكه، ورسومه، وتحصيلًا جمركيًا أكبر",
@@ -455,7 +455,7 @@ TEXT = {
     "Today: a 25-year concession paid for by traders' fees": "اليوم: امتياز لمدة 25 عامًا تموّله رسوم التجار",
     "It works on clear terms": "تعمل بشروط واضحة",
     "A service contract with set terms the state can renew or end.": "عقد خدمة بشروط محدّدة، للدولة أن تجدّده أو تنهيه.",
-    "Today: customs and GCS in court both ways; KD 64.5m ordered against customs in 2022": "اليوم: نزاعات قضائية متبادلة بين الجمارك وGCS، وحكم على الجمارك بـ64.5 مليون د.ك في 2022",
+    "Today: customs and GCS in court both ways; KD 64.5m ordered against customs in 2022": "اليوم: نزاعات قضائية متبادلة بين الجمارك وGCS، وحُكم على الجمارك بدفع 64.5 مليون د.ك في 2022",
     "It has no gap in 2030": "لا فجوة في 2030",
     "A successor already running when MicroClear's contract ends.": "نظام بديل يعمل فعلًا حين ينتهي عقد MicroClear.",
     "Today: no successor tendered, and tenders take years": "اليوم: لم تُطرح مناقصة لنظام بديل، والمناقصات تستغرق سنوات",
@@ -468,7 +468,7 @@ TEXT = {
     "Handover": "التسليم",
     "The state's system takes over, and its fees stay with the state": "يتولى نظام الدولة العمل، وتبقى رسومه للدولة",
     "Source: GCS's parent's annual report 2025 (Makhazen: the KD 64.5m award, note 15); Kuwait Times, 7 Dec 2015 (customs' 5% of handling fees); Egypt: WCO News 99 (2022); GCS, 2019 (the 2005 contract).":
-        "المصدر: التقرير السنوي 2025 للشركة الأم لـ GCS (مخازن: حكم بقيمة 64.5 مليون د.ك، المذكرة 15)؛ Kuwait Times، 7 ديسمبر 2015 (نسبة 5% للجمارك من رسوم المناولة)؛ مصر: WCO News، العدد 99 (2022)؛ GCS، 2019 (عقد 2005).",
+        "المصدر: التقرير السنوي 2025 للشركة الأم لشركة GCS (مخازن: حكم بقيمة 64.5 مليون د.ك، المذكرة 15)؛ Kuwait Times، 7 ديسمبر 2015 (نسبة 5% للجمارك من رسوم المناولة)؛ مصر: WCO News، العدد 99 (2022)؛ GCS، 2019 (عقد 2005).",
 
     # 18 competition
     "Where Sila competes, and why it starts ahead": "أين تنافس صلة، ولماذا تبدأ متقدّمة",
@@ -580,7 +580,7 @@ TEXT = {
     "Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees.":
         "أذونات التسليم ورسوم الموانئ والمحطات ورسوم التأخير تعود إلى الوكلاء الملاحيين والمحطات والناقلين. تنقل صلة مستنداتهم ولا تجني شيئًا من تلك الرسوم.",
     "Source: research 09 §2.3: broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); CargoX take: R1 §2.":
-        "المصدر: البحث 09 §2.3: أتعاب المخلّصين (215 ألف بيان بحري بـ30–100 د.ك، و442 ألف بيان آخر بـ15–50 د.ك)؛ حصة CargoX: R1 §2.",
+        "المصدر: البحث 09 §2.3: أتعاب المخلّصين (215 ألف بيان بحري بأتعاب 30–100 د.ك، و442 ألف بيان آخر بأتعاب 15–50 د.ك)؛ حصة CargoX: R1 §2.",
 
     # 22 modelled revenue
     "Modelled revenue: about KD 18m a year by 2035 on the plan": "الإيرادات وفق النموذج: نحو 18 مليون د.ك سنويًا بحلول 2035 وفق الخطة",
