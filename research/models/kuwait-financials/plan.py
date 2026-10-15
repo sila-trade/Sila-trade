@@ -6,9 +6,12 @@
 # contract, which the deck leaves unpriced. What is left, by the plan's steps:
 #   platform fees    company plans, premium broker seats, bank checks, exception fees (m2's Aggressive ramps)
 #   filing fee       the mandate (2028): KD 10 a file, CargoX's take in Egypt, paid by the foreign exporter; the broker
-#                    who files keeps 10%, and nobody does on the files Sila declares itself
+#                    who files keeps 10%, and nobody does on the files Sila declares itself. Not charged in full until Sila
+#                    also declares: the fee rises month by month through the mandate's first year (half of it on average)
+#                    and is charged in full from the year Sila declares
 #   declarations     brokerage optional (2029): Sila declares at the bottom of today's broker fees (KD 30 by sea, KD 15 for
-#                    air, land and exports; research 09 §2.3), reaching half of all declarations by 2034
+#                    air, land and exports; research 09 §2.3), reaching half of all declarations by 2034. Filing is automated
+#                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
 #   customs system   chosen at the 2030 decision, awarded 2031, live 2034 (research 09 §6.1): Sila runs the national system
 #                    and keeps the national fees at the Gulf norm (KD 6 a declaration, KD 2 a permit, KD 4 a manifest) less
 #                    the state's 15% and the 2% levy. Running a full core costs about KD 7m a year (research 09 §6.3), so
@@ -54,7 +57,12 @@ def customs_system(p, y, live=SYSTEM, decl=6.0, permit=2.0, manifest=4.0, keep=0
     return 1000 * vol_index(p, y) * f * keep * (n_decl * decl + p["permits"] * permit + p["sea_bl"] * manifest)
 
 
-def streams(p, decl_share=None, system=False):
+def fee_ramp(start):
+    """share of the full filing fee charged each year: half on average in the mandate's first year, in full after"""
+    return {y: (0.0 if y < start else 0.5 if y == start else 1.0) for y in RY}
+
+
+def streams(p, decl_share=None, system=False, ramp_fee=None):
     """revenue by stream and year (KD)"""
     o = m2.run(p)
     R = o["R"]
@@ -63,7 +71,7 @@ def streams(p, decl_share=None, system=False):
         ds = decl_share.get(y, 0.0) if decl_share else 0.0
         out["Platform fees"][y] = sum(R[k][y] for k in ("S1 Premium broker seats", "S1 Company plans", "S1 Exception fees", "S2 Bank and insurer verification"))
         gross = R["S2 Importer file fee (net of broker share)"][y] / (1 - p["broker_comm"]) if p["broker_comm"] < 1 else 0.0
-        out["Filing fee"][y] = gross * (1 - p["broker_comm"] * (1 - ds))
+        out["Filing fee"][y] = gross * (1 - p["broker_comm"] * (1 - ds)) * (ramp_fee.get(y, 1.0) if ramp_fee else 1.0)
         out["Declarations"][y] = declarations(p, y, decl_share) if decl_share else 0.0
         out["Customs system"][y] = customs_system(p, y) if system else 0.0
     return out
@@ -74,16 +82,16 @@ def shift(vals, years):
 
 
 CASES = {
-    "The plan": (mandate_from(m2.AGGR, 2028), ramp(DECL), True),
-    "Mandate in 2031": (mandate_from(m2.AGGR, 2031), shift(DECL, 3), True),
-    "Accredited, no mandate": (no_ports(m2.AGGR), None, False),
-    "A customs pilot": (no_ports(m2.BASE), None, False),
-    "No government decision": (no_ports(m2.CONS), None, False),
+    "The plan": (mandate_from(m2.AGGR, 2028), ramp(DECL), True, fee_ramp(2028)),
+    "Mandate in 2031": (mandate_from(m2.AGGR, 2031), shift(DECL, 3), True, fee_ramp(2031)),
+    "Accredited, no mandate": (no_ports(m2.AGGR), None, False, None),
+    "A customs pilot": (no_ports(m2.BASE), None, False, None),
+    "No government decision": (no_ports(m2.CONS), None, False, None),
 }
 
 if __name__ == "__main__":
-    for name, (p, ds, sysm) in CASES.items():
-        s = streams(p, ds, sysm)
+    for name, (p, ds, sysm, fr) in CASES.items():
+        s = streams(p, ds, sysm, fr)
         tot = {y: sum(s[k][y] for k in s) for y in RY}
         print(f"{name:24s}", " ".join(f"{tot[y] / 1e6:5.2f}" for y in RY), f"| 2027-35 {sum(tot.values()) / 1e6:.1f}")
         if name == "The plan":

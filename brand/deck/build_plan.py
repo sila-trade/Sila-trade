@@ -187,7 +187,7 @@ MODES = [("Sea", 215, SEA, "ship"), ("Air", 250, "#5b86c4", "plane"), ("Land", 1
 mode_total = sum(m[1] for m in MODES)
 mode_bar = "".join(f'<div style="width:{v / mode_total * 100:.2f}%;height:92px;background:{c};display:flex;align-items:center;gap:12px;padding:0 24px;color:#fff;font-size:23px;font-weight:600">{ic(i, 26, "#fff")}{n} {v}k</div>' for n, v, c, i in MODES)
 WHO = [("file-check", "300–800", "customs broker offices"), ("anchor", "14", "shipping agents approved by KPA"),
-       ("landmark", "The banks", "that open letters of credit and collections"), ("building-complex", "Thousands", "of active importers")]
+       ("landmark", "20", "banks: 9 Kuwaiti and 11 foreign branches"), ("flask-conical", "16", "authorities that approve imports")]
 
 slide(f"""
 {title("490,000 import files a year, with no shared place for their documents")}
@@ -206,37 +206,10 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who does the work</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:19px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="CSB via Al-Rai (18 Mar 2025) and Times Kuwait; KPA; DGCA; research 09 §2.1–2.2 and report 2; note 14 §1.3, §2.3.")
+""", src="CSB via Al-Rai (18 Mar 2025) and Times Kuwait; KPA; DGCA; research 09 §2.1–2.2 and report 2; note 14 §1.3, §2.3; banks: CBK, banking system structure (30 Sep 2025); authorities: research 25.")
 
-# ================================================================================================= 4 the money today
-POOLS = [("Platform fees", "from launch; company plans, bank checks and premium broker seats, at full use", 2.5, 2.5, SEA),
-         ("The filing fee, paid by foreign exporters", "from the mandate, at CargoX&#39;s take in Egypt (KD 9.5–10.8 a file)", 4.7, 5.3, SEA),
-         ("Customs brokers&#39; fees", "when it declares itself", 13, 44, SEA),
-         ("National customs fees", "with the customs system, at the Gulf norm, shared with the state", 5.3, 5.3, SEA)]
-
-
-def pool_rows(x0=120, y0=200, lab_w=640, bar_w=820, step=124):
-    out, scale = [], bar_w / 48
-    for i, (name, when, lo, hi, color) in enumerate(POOLS):
-        y = y0 + i * step
-        v = f"KD {lo:g}–{hi:g}m" if hi != lo else f"KD {lo:g}m"
-        ext = f'<div style="position:absolute;left:{lo * scale:.0f}px;width:{(hi - lo) * scale:.0f}px;top:0;height:40px;background:{mix(color, .35)};border-radius:0 10px 10px 0"></div>' if hi > lo else ""
-        out.append(at(x0, y, lab_w, f'<div style="font-size:21px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div><p style="font-size:17px;color:{SEA};margin-top:6px;font-weight:500">Sila: {when}</p>'))
-        out.append(at(x0 + lab_w + 40, y + 6, bar_w + 200, f'<div style="position:relative;height:40px"><div style="position:absolute;left:0;width:{lo * scale:.0f}px;top:0;height:40px;background:{color};border-radius:10px {0 if hi > lo else 10}px {0 if hi > lo else 10}px 10px"></div>{ext}'
-                                                          f'<div style="position:absolute;left:{hi * scale + 16:.0f}px;top:6px;font-size:22px;font-weight:600;color:{color};white-space:nowrap">{v}</div></div>'))
-    return "".join(out)
-
-
-slide(f"""
-{title("Four money pools, each opened by one step of the plan")}
-{at(120, 196, 1200, f'<div style="font-size:18px;color:{MUTED}">What each pool is worth a year, and when Sila reaches it. What Sila earns from them is modelled later.</div>')}
-{pool_rows(y0=262, step=124)}
-{at(120, 770, 1680, f'<div class="card" style="padding:26px 32px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 52, SEA, "#fff")}'
-    f'<div><div style="font-size:22px;font-weight:600;color:{NAVY}">Not Sila&#39;s money</div><p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:6px">Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees.</p></div></div>')}
-""", src="research 09 §2.3: broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); platform prices at full use; the core fee pool (657.5k declarations at KD 6, permits at KD 2, manifests at KD 4); CargoX take: R1 §2.")
-
-# ================================================================================================= 5 today's system
-# Slides 5 and 13 share one journey, so the second reads as the first transformed: what happens before the goods leave,
+# ================================================================================================= 4 today's system
+# Slides 4 and 11 share one journey, so the second reads as the first transformed: what happens before the goods leave,
 # while they are at sea, and once they land.
 JX = [120, 660, 1260, 1800]
 
@@ -285,7 +258,7 @@ slide(f"""
 {journey_band("hourglass", "Every problem is found after landing, when it is slowest and dearest to fix. Demurrage runs from day 6: KD 10–20 a box a day.", BAD, BAD_SOFT)}
 """, src="GCC Common Customs Law Art. 30(e) (manifest within 36 hours of the ship entering port; note 14); KGAC import workflow and MicroClear (note 14 §1); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.")
 
-# ================================================================================================= 6 cost today
+# ================================================================================================= 5 cost today
 TRADER = [("KD 10–20", "Demurrage per box per day after 5 free days; <span style=\"white-space:nowrap\">KD 40–80</span> after day 21"),
           ("KD 30", "Per discrepant presentation at the bank, while the supplier's payment waits"),
           ("KD 30–100", "The broker's fee per sea declaration"),
@@ -319,7 +292,7 @@ slide(f"""
 </div>
 """, src="Maersk Kuwait import tariff; RCL (8 Dec 2023) and Emirates Line local charges; NBK fee structure; broker fees: research 09 §2.3; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: CargoX governments page; FATF mutual evaluation of Kuwait (2024).")
 
-# ================================================================================================= 7 why now
+# ================================================================================================= 6 why now
 EVENTS = [("2 Jan 2026", "The GCC customs link goes live, carrying data on GCC-origin goods", "Sila carries every other origin, in every mode"),
           ("13 May 2026", "Kuwait starts pre-clearing land imports (Instruction 24/2026)", "Sila brings the same review to sea and air, at or before departure"),
           ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Sila for Customs does exactly this: risk-ranked files, checked values and origin"),
@@ -347,7 +320,7 @@ slide(f"""
 {event_rows()}
 """, src="note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).")
 
-# ================================================================================================= 8 the platform
+# ================================================================================================= 7 the platform
 HUB8 = [("building-complex", "Importers"), ("package", "Exporters"), ("ship", "Forwarders and carriers"), ("anchor", "Shipping agents"),
         ("landmark", "Banks"), ("flask-conical", "Approving agencies"), ("shield-check", "Customs"), ("file-check", "Customs brokers")]
 
@@ -372,46 +345,16 @@ def hub8(cx=520, cy=600, r=300):
 FACTS = [("file-check", "One file per shipment", "Every party works from the same file and sees what its role needs."),
          ("badge-check", "Verified at the source", "Each party sends its own documents; rules check each one as it comes in."),
          ("shield-check", "Customs and agencies early", "They see each import at or before departure; their decisions stay in their own systems."),
-         ("globe", "Any mode, any origin", "Sea, air and land, from any country; nothing to integrate.")]
+         ("globe", "Any mode, any origin", "Sea, air and land, from any country; nothing to integrate."),
+         ("banknote", "Any payment terms", "Open account, collection or letter of credit; a bank joins only where one is involved.")]
 
 slide(f"""
 {title("Sila connects every party to a shipment on one platform")}
 {hub8()}
-{at(1120, 236, 680, "".join(f'<div style="margin-bottom:{0 if i == len(FACTS) - 1 else 48}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for i, (a, b, c) in enumerate(FACTS)))}
-""", src="The Sila platform as deployed, October 2026 (research 07, 22; docs/build/STATUS.md).")
+{at(1120, 214, 680, "".join(f'<div style="margin-bottom:{0 if i == len(FACTS) - 1 else 34}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for i, (a, b, c) in enumerate(FACTS)))}
+""", src="The Sila platform as deployed, October 2026, with live end-to-end runs by sea (credit and collection), air and land (research 07, 22; docs/build/STATUS.md).")
 
-# ================================================================================================= 9 how a shipment runs
-FLOW = [("file-plus", "The file opens", "Mode, origin, goods, terms and payment set the documents it needs"),
-        ("send", "Parties are asked", "Supplier, forwarder or carrier, shipping agent, bank and certificate issuers"),
-        ("file-check", "Checked as they come in", "By fixed rules; the sender corrects at once"),
-        ("shield-check", "Customs reviews", "With the agencies, at or before departure, ranked by risk"),
-        ("landmark", "Banks and title", "Banks receive what their credit or collection calls for; an eBL passes title"),
-        ("file-text", "The declaration", "Prepared from checked data and filed; each decision recorded")]
-
-
-def flow_strip(y=206):
-    w, x0 = 280, 120
-    line = f'<div style="position:absolute;left:{x0 + 36}px;top:{y + 36}px;width:{w * 5}px;height:2px;background:{LINE}"></div>'
-    cols = "".join(at(x0 + k * w, y, w - 28, f'<div style="box-shadow:0 0 0 10px #f1f6fc;border-radius:50%;width:72px;background:#fff">{bubble(i_, 72, NAVY if k == 5 else SEA)}</div>'
-                                              f'<div class="h3" style="margin-top:24px;font-size:22px">{h}</div><p class="line" style="margin-top:8px;font-size:18px">{t}</p>')
-                   for k, (i_, h, t) in enumerate(FLOW))
-    return line + cols
-
-
-MODE3 = [("ship", "By sea", "Bill of lading, sea waybill or eBL; the delivery order from the shipping agent"),
-         ("plane", "By air", "Air waybill from the airline or its agent"),
-         ("truck", "By land", "CMR consignment note; GCC goods with their certificate of origin")]
-
-slide(f"""
-{title("How a shipment runs on Sila, by sea, air or land")}
-{flow_strip()}
-{at(120, 540, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">' + "".join(
-    f'<div class="card" style="padding:32px 32px;height:170px">{item(i, h, t, size=58, hs=24, ls=19)}</div>' for i, h, t in MODE3) + '</div>')}
-{at(120, 770, 1680, f'<div class="card" style="padding:30px 34px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("banknote", 56, SEA, "#fff")}'
-    f'<p style="font-size:21px;line-height:1.45;color:{NAVY}">On open account, a documentary collection or a letter of credit: the file asks for that route&#39;s documents and brings in a bank only where one is involved.</p></div>')}
-""", src="The Sila platform as deployed; live end-to-end runs by sea (credit and collection), air and land (docs/build/STATUS.md, web/tests/e2e-live).")
-
-# ================================================================================================= 10 checks
+# ================================================================================================= 8 checks
 CHECK3 = [("copy", "Do the documents agree?", ["Weights, packages and values across invoice, packing list and transport document",
                                                 "Parties, ports and dates against the file", "A credit's amounts, dates and the documents it calls for"]),
           ("book-open", "Does the import follow the rules?", ["Tariff code, duty, approvals and prohibitions for every line",
@@ -434,7 +377,7 @@ slide(f"""
     f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, before the goods leave.</p></div>')}
 """, src="research 21 (AI scope), 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
 
-# ================================================================================================= 11 evidence
+# ================================================================================================= 9 evidence
 CHAIN = [("file-plus", "Sent", "By its issuer"), ("hash", "Fingerprinted", "On arrival"),
          ("file-pen-line", "Signed", "Every binding act"), ("link", "Chained", "Events in order"),
          ("blocks", "Sealed", "In batches, for a public chain"), ("qr-code", "Verified", "By anyone, by QR code")]
@@ -462,7 +405,7 @@ slide(f"""
 {at(120, 830, 1680, f'<p style="font-size:21px;line-height:1.5;color:{BODY}">A changed or deleted record shows, because each one is chained to those before it; once the batches go to a public chain, that holds against Sila too. The evidence outlives any one system, so it can carry into the customs system of 2030.</p>')}
 """, src="The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures, screening and the registry watch (docs/build/STATUS.md; ADR 0009, 0011, 0013).")
 
-# ================================================================================================= 12 customs and agencies
+# ================================================================================================= 10 customs and agencies
 # Two screens from the platform as it runs (the local server on the sample scenario, 15 Oct 2026): customs' pre-arrival
 # desk, and the industry authority's plan for a shipment still at sea.
 GOV6 = [("eye", "Every import before it leaves", "Ranked by what needs attention, at each post"),
@@ -487,7 +430,7 @@ slide(f"""
 </div>
 """, src="The Sila platform as it runs, on its sample files (15 Oct 2026); research 18 §3–§9; research 06; research 20 (the agency desks).")
 
-# ================================================================================================= 13 the weeks at sea
+# ================================================================================================= 11 the weeks at sea
 WITH_BEFORE = [("send", "Each party sends its own documents", "Into one file, checked by rules as they come in."),
                ("undo-2", "Errors go back to their sender", "While the supplier can still fix them."),
                ("ban", "Bans and suspensions show first", "Goods Kuwait won't admit are stopped before loading, not re-exported.")]
@@ -507,7 +450,7 @@ slide(f"""
 {journey_band("globe", "In Egypt a file sent before departure gets the green line, and one sent hours before arrival loses it. Release fell from 16–29 days to 3–9, the WCO reports.", OK, OK_SOFT)}
 """, src="PAFN Resolution 6/2023 (plan, samples, warehouse release, measures) and PAI's KUCAS route (research 20, 25); the agency and customs desks as deployed; Egypt: CargoX ACI help centre (note 04); WCO News 99 (2022).")
 
-# ================================================================================================= 14 one ecosystem
+# ================================================================================================= 12 one ecosystem
 SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin"),
          ("ship", "Forwarder or carrier", "Bill of lading or air waybill"),
          ("badge-check", "Certificate issuers", "Health, halal and conformity certificates"),
@@ -553,7 +496,7 @@ slide(f"""
 </div>
 """, src="The Sila platform as deployed: request links, release on consent and automatic distribution, the checks, the declaration sheet and the bank presentation (docs/build/STATUS.md; research 22).")
 
-# ================================================================================================= 15 go-to-market
+# ================================================================================================= 13 go-to-market
 FLY = [("file-check", "Brokers use the free Desk"), ("building-complex", "Their clients' files open on Sila"),
        ("link", "Suppliers, agents and banks join by link"), ("shield-check", "Customs and agencies see files early"),
        ("flag", "Customs backs Sila; more files follow")]
@@ -597,12 +540,12 @@ slide(f"""
 {at(1100, 250, 700, "".join(f'<div style="margin-bottom:{0 if k == len(GTM) - 1 else 40}px">{item(a, b, c, size=58, hs=24, ls=20)}</div>' for k, (a, b, c) in enumerate(GTM)))}
 """, src="research 05 §2 (the start), §5 (brokers as distribution); research 09 §4.2 (adoption).")
 
-# ================================================================================================= 16 four steps
+# ================================================================================================= 14 four steps
 STEP_WHEN = ["From launch", "2028", "2029", "The 2030 decision"]
 STEP4 = [("Value", "Brokers, customs and the agencies use Sila free; traders pay where it saves them more.",
           "Brokers on Sila and a customs pilot", "Fees where Sila removes a larger cost"),
          ("Mandate", "A customs instruction makes Sila the only pre-arrival channel for imports, as CargoX is in Egypt; Instruction 24/2026 is the route.",
-          "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter"),
+          "Proven value to customs and the agencies", "A filing fee on every import, paid by the foreign exporter, in full once Sila declares"),
          ("Brokerage optional", "Sila files declarations itself; importers no longer need a broker.",
           "A customs rule letting Sila declare; today only licensed brokers may", "The declaration fees brokers earn today"),
          ("The customs system", "Kuwait chooses Sila as its customs system at the 2030 decision on MicroClear's contract.",
@@ -631,7 +574,7 @@ slide(f"""
     f'{ic("landmark", 26, SEA)}<span style="font-size:21px;color:{NAVY}"><b style="font-weight:600">In parallel, from launch:</b> government technology contracts, built from the same platform</span></div>')}
 """, src="research 05 §3 (stages), research 18 §4 (what customs gets, by level); note 13 §6.1 (pre-arrival duties come from KGAC instructions, like 24/2026); note 14 §1.3 (declarations by licensed brokers only; KGAC FAQ).")
 
-# ================================================================================================= 17 government technology contracts
+# ================================================================================================= 15 government technology contracts
 # Imports put Sila inside customs and every authority that approves goods; each one runs other systems it buys, and each
 # connects to more. The roots show where Sila already is and where it spreads; the card says how a root becomes a contract.
 ROOT_BANDS = [("Through every import", "Customs and the 16 authorities that approve imports", 14,
@@ -712,7 +655,7 @@ slide(f"""
 {root_steps()}
 """, src="Kuwait&#39;s tariff: the authorities that approve imports (research 25, the regulatory corpus); Cabinet Resolution 73/2015 (the single window); the Sila platform as deployed (docs/build/STATUS.md; research 22).")
 
-# ================================================================================================= 17 the 2030 decision
+# ================================================================================================= 16 the 2030 decision
 def tl_point(x, year, text, color=SEA, big=False):
     return at(x - 230, 196, 460, f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center">'
               f'<div style="height:26px;display:flex;align-items:center"><div style="width:{26 if big else 18}px;height:{26 if big else 18}px;border-radius:50%;background:{color};box-shadow:0 0 0 7px {mix(color, .13)}"></div></div>'
@@ -744,7 +687,7 @@ slide(f"""
     + '</div></div>')}
 """, src="GCS&#39;s parent&#39;s annual report 2025 (Agility, note 15: Court of Cassation, 11 May 2022; KD 58.9m compensation and KD 5.6m of the encashed guarantee); research 09 §6.1; note 14 §1.1; Elm prospectus (FASAH); Bahrain OFOQ; ATLP.")
 
-# ================================================================================================= 18 competition
+# ================================================================================================= 17 competition
 COMP = [("server", "The customs core", [
              ("GCS and ICS: MicroClear", "Kuwait&#39;s customs system; the incumbent in 2030", "Brokers file in it from Sila&#39;s checked sheet; Sila is shaped to succeed it"),
              ("Webb Fontaine, CrimsonLogic, UNIPASS", "Single windows and customs engines elsewhere", "Partners or rivals in 2030; Sila brings the trade already on it")]),
@@ -775,13 +718,13 @@ slide(f"""
 </div>
 """, src="research 09 §8.3; research 18 §2 (CargoX for each government; TradeSun, Mar 2026); note 14 §1–2, §6–7 (Kuwait landscape).")
 
-# ================================================================================================= 19 pricing
+# ================================================================================================= 18 pricing
 PRICE3 = [("As a complement", "Until the mandate",
            ["Free for brokers, customs and the agencies", "Traders pay only where Sila removes a larger cost, and less than that cost"],
            "The costs it cuts", ["Bank discrepancy: KD 30 a presentation", "Demurrage: KD 10–20 a box a day", "Documents fixed after the goods land"]),
           ("Mandatory", "Every import through Sila",
            ["A filing fee on every import", "Pricing power: every import pays, at a fee agreed with the state"],
-           "Who pays", ["The foreign exporter, as in Egypt", "Charged only once Sila is the required channel"]),
+           "Who pays", ["The foreign exporter, as in Egypt", "From the mandate, rising to the full fee once Sila declares"]),
           ("Sila declares", "From 2029",
            ["A declaration fee in place of the broker&#39;s", "At or below today&#39;s lowest broker fees"],
            "Who pays", ["The importer, who no longer needs a broker", "Brokers today: KD 30–100 by sea, KD 15–50 otherwise"]),
@@ -814,7 +757,7 @@ slide(f"""
 {price_steps()}
 """, src="Charges today: Maersk Kuwait import tariff, RCL and Emirates Line local charges, NBK fee structure. Egypt: CargoX (R1 §2). Broker fees: research 09 §2.3. Bahrain service catalogue; Saudi ZATCA via Arab News; KenTrade tariffs (research 09 §3, §6).")
 
-# ================================================================================================= 20 Egypt
+# ================================================================================================= 19 Egypt
 slide(f"""
 {title("Egypt shows what a mandate is worth")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
@@ -840,52 +783,54 @@ slide(f"""
     f'<p style="font-size:20px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
 """, src="CargoX ACI and governments pages, price list, help centre (note 04 §4); WCO News 99 (2022); imports: UN Comtrade 2024; Kuwait files by mode: research 09 §2.2; CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
 
-# ================================================================================================= 21 revenue streams
-STREAMS = [("Platform fees", "Importers, banks and large brokerages, where Sila removes a larger cost", "About KD 2.5m a year at full use"),
-           ("Filing fees", "Foreign exporters, on every import filed through Sila", "New money, paid from abroad, as in Egypt"),
-           ("Declaration fees", "Declarations Sila files itself, in place of brokers", "Brokers' fees today: KD 13–44m a year"),
-           ("The customs system", "National customs fees and the system's operating contract", "National fees at the Gulf norm: about KD 5.3m a year, shared with the state"),
-           ("Government contracts", "Any government system, from customs outward, in Kuwait and beyond", "Paid to build, then to run")]
-SCOL = {"Platform fees": (SEA_SOFT, NAVY), "Government contracts": ("#d0def2", NAVY), "Filing fees": ("#5b86c4", "#fff"),
-        "Declaration fees": (SEA, "#fff"), "The customs system": (NAVY, "#fff")}
-STACK = [("Value", "From launch", ["Platform fees", "Government contracts"]),
-         ("Mandate", "2028", ["Platform fees", "Government contracts", "Filing fees"]),
-         ("Brokerage optional", "2029", ["Platform fees", "Government contracts", "Filing fees", "Declaration fees"]),
-         ("The customs system", "The 2030 decision", ["Platform fees", "Government contracts", "Filing fees", "Declaration fees", "The customs system"])]
+# ================================================================================================= 20 revenue streams
+# Each stream: who pays it, the step of the plan that opens it, and what that money is worth a year today (not Sila's
+# revenue, which the next slide models). Government contracts carry no figure.
+STREAMS = [("Platform fees", "Importers, banks and large brokerages, where Sila removes a larger cost", "Value", "From launch", 2.5, 2.5, "At full use"),
+           ("Filing fee", "Foreign exporters, on every import filed through Sila", "Mandate", "2028; in full from 2029", 4.7, 5.3, "At CargoX&#39;s take in Egypt"),
+           ("Declaration fees", "Importers, in place of a broker&#39;s fee", "Brokerage optional", "2029", 13, 44, "What brokers earn today"),
+           ("National customs fees", "Every declaration, permit and manifest; shared with the state", "The customs system", "The 2030 decision", 5.3, 5.3, "At the Gulf norm"),
+           ("Government contracts", "Any government system, from customs outward", "In parallel", "From launch", None, None, "Paid to build, then to run")]
 
 
-def stream_stack(x0=120, base=884, w=402, gap=24, bh=50, bg=8):
-    out = []
-    for i, (phase, when, names) in enumerate(STACK):
-        x = x0 + i * (w + gap)
-        for k, n in enumerate(names):
-            b, f = SCOL[n]
-            out.append(at(x, base - (k + 1) * bh - k * bg, w, f'<div style="height:{bh}px;border-radius:12px;background:{b};display:flex;align-items:center;padding:0 20px;font-size:18px;font-weight:600;color:{f}">{n}</div>'))
-        out.append(at(x, base + 14, w, f'<div style="font-size:20px;font-weight:600;color:{NAVY}">{phase}</div><div style="font-size:17px;color:{SEA};margin-top:2px;font-weight:500">{when}</div>'))
+def stream_rows(x0=120, y0=232, step=104, name_w=700, step_w=330, bar_w=430):
+    head = (f'<div style="display:grid;grid-template-columns:{name_w}px {step_w}px 1fr;gap:40px;font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
+            f'<div>Stream and who pays</div><div>Opened by</div><div>Worth a year today</div></div>')
+    out, scale = [at(x0, y0, 1680, head)], bar_w / 44
+    for i, (name, who, stp, when, lo, hi, note) in enumerate(STREAMS):
+        y = y0 + 52 + i * step
+        if lo is None:
+            worth = f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{note}</div>'
+        else:
+            v = f"KD {lo:g}–{hi:g}m" if hi != lo else f"KD {lo:g}m"
+            ext = f'<div style="width:{(hi - lo) * scale:.0f}px;height:34px;background:{mix(SEA, .35)};border-radius:0 10px 10px 0"></div>' if hi > lo else ""
+            worth = (f'<div class="row" style="align-items:center;gap:0"><div style="width:{lo * scale:.0f}px;height:34px;background:{SEA};border-radius:{"10px 0 0 10px" if hi > lo else "10px"}"></div>{ext}'
+                     f'<span style="font-size:21px;font-weight:600;color:{NAVY};margin-left:16px;white-space:nowrap">{v}</span></div>'
+                     f'<div style="font-size:16px;color:{MUTED};margin-top:4px">{note}</div>')
+        out.append(at(x0, y, 1680, f'<div style="display:grid;grid-template-columns:{name_w}px {step_w}px 1fr;gap:40px;align-items:center;height:{step}px;border-bottom:1px solid {LINE}">'
+                                   f'<div><div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div><p style="font-size:18px;line-height:1.4;color:{BODY};margin-top:4px">{who}</p></div>'
+                                   f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{stp}</div><div style="font-size:17px;color:{SEA};font-weight:500;margin-top:2px">{when}</div></div>'
+                                   f'<div>{worth}</div></div>'))
     return "".join(out)
 
 
 slide(f"""
-{title("Five revenue streams, adding up as each step lands")}
-{at(120, 188, 1680, f'<div style="font-size:18px;color:{MUTED}">Under each stream: what that money is worth today, not Sila&#39;s revenue. The modelled revenue follows.</div>')}
-<div style="position:absolute;left:120px;top:232px;width:1680px;display:grid;grid-template-columns:repeat(5,1fr);gap:20px">
-{"".join(f'<div class="card{" dark" if k == 4 else ""}" style="padding:26px 26px;height:300px;display:flex;flex-direction:column">'
-         f'<div style="font-size:24px;font-weight:600;line-height:1.25;color:{"#fff" if k == 4 else NAVY}">{n}</div><p style="font-size:18px;line-height:1.45;color:{PALE if k == 4 else BODY};margin-top:12px">{who}</p>'
-         f'<p style="font-size:17px;line-height:1.4;color:{"#fff" if k == 4 else NAVY};font-weight:600;margin-top:auto;padding-top:14px;border-top:1px solid {RULE_DARK if k == 4 else LINE}">{size}</p></div>' for k, (n, who, size) in enumerate(STREAMS))}
-</div>
-{stream_stack()}
-""", src="research 09 §2.3 (pools today, platform prices at full use, the core fee pool), R1 §2 (CargoX's take).")
+{title("Five revenue streams, each opened by one step of the plan")}
+{stream_rows()}
+{at(120, 828, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
+    f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">Not Sila&#39;s money</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Delivery orders, port and terminal charges and demurrage belong to shipping agents, terminals and carriers. Sila carries their documents and earns none of those fees.</p></div></div>')}
+""", src="research 09 §2.3: platform prices at full use; broker fees (215k sea declarations at KD 30–100, 442k others at KD 15–50); the core fee pool (657.5k declarations at KD 6, permits at KD 2, manifests at KD 4); CargoX take: R1 §2.")
 
-# ================================================================================================= 22 modelled revenue
+# ================================================================================================= 21 modelled revenue
 YEARS = list(range(2027, 2036))
 # research/models/kuwait-financials/plan.py prints these (KD m, revenue only): the plan by stream, and the other paths.
 # No port or terminal service and no eBL fee; customs' own fee and the other government contracts are left out.
 PLAN = [("Platform fees", "From launch", "#86a6d6", [0.00, 0.09, 0.19, 0.30, 0.41, 0.50, 0.59, 0.69, 0.79], 3.6),
-        ("Filing fee", "The mandate, 2028", "#5481c2", [0.00, 2.75, 3.67, 4.03, 4.20, 4.37, 4.55, 4.71, 4.85], 33.1),
+        ("Filing fee", "The mandate, 2028; in full from 2029", "#5481c2", [0.00, 1.38, 3.67, 4.03, 4.20, 4.37, 4.55, 4.71, 4.85], 31.7),
         ("Declarations", "Sila declares, 2029", SEA, [0.00, 0.00, 0.67, 2.08, 3.58, 5.16, 6.83, 7.81, 8.05], 34.2),
         ("Customs system", "Live 2034", NAVY, [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 3.17, 5.44], 8.6)]
-PLAN_TOTAL = [round(sum(v[3][i] for v in PLAN), 2) for i in range(9)]
-OTHERS = [("Mandate in 2031", "The same steps, three years later", 16.63, 46.0),
+PLAN_TOTAL = [0.00, 1.47, 4.53, 6.41, 8.18, 10.02, 11.97, 16.38, 19.12]   # the model's totals, unrounded before adding
+OTHERS = [("Mandate in 2031", "The same steps, three years later", 16.63, 43.9),
           ("Accredited, no mandate", "Customs accredits Sila; no mandate, no declarations", 1.97, 7.7),
           ("A customs pilot", "A pilot and a paid fast lane on its lanes", 0.63, 2.5),
           ("No government decision", "Brokers and traders only", 0.17, 0.7)]
@@ -938,10 +883,10 @@ slide(f"""
 {title("Modelled revenue: about KD 19m a year by 2035 on the plan")}
 {stacked()}
 {plan_legend()}
-{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Declarations:</b> half of all declarations by 2034, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise). <b style="color:{NAVY};font-weight:600">Customs system:</b> national fees at the Gulf norm less the state&#39;s share; running it costs about KD 7m a year, so at these fees it pays for its place, not a profit. <b style="color:{NAVY};font-weight:600">Not included:</b> government contracts.</p>')}
+{at(120, 900, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue only, before costs. <b style="color:{NAVY};font-weight:600">Filing fee:</b> rises through 2028 and is charged in full once Sila declares. <b style="color:{NAVY};font-weight:600">Declarations:</b> half of all declarations by 2034, at today&#39;s lowest broker fees (KD 30 by sea, KD 15 otherwise), filed automatically from the checked sheet; about 50 declarants at full volume. <b style="color:{NAVY};font-weight:600">Customs system:</b> national fees at the Gulf norm less the state&#39;s share; running it costs about KD 7m a year, so at these fees it pays for its place, not a profit. <b style="color:{NAVY};font-weight:600">Not included:</b> government contracts.</p>')}
 """, src="Model: research/models/kuwait-financials/plan.py (the mandate at CargoX&#39;s take from 2028; Sila declares from 2029; the system live 2034); research 09 §2.3, §6.1–6.4. Nominal; KD 1 = USD 3.25.")
 
-# ================================================================================================= 23 roadmap
+# ================================================================================================= 22 roadmap
 COLS = ["First month", "First year", "2028", "2029", "2030"]
 TRACKS = [("users", "Brokers and traders", ["10+ brokerages on Sila", "Their clients' imports on Sila; suppliers, agents and banks by link",
                                             "Most brokered imports on Sila", "Sila declares directly: brokerage optional", "Every import through Sila"]),
