@@ -165,7 +165,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
     // (and once the bank's last act is in: the documents released or accepted against, paid at maturity, dishonoured, or
     // sent back; URC 522 Art. 26, UCP 600 Art. 16(c)(iii)(c))
-    if (!isImporter || !atBank || (lastAct && ["released", "accepted", "paid", "dishonoured", "returned"].includes(lastAct.kind)) || fromBank) return undefined;
+    if (!isImporter || !atBank || (lastAct && ["released", "accepted", "paid", "dishonoured", "returned", "remitted"].includes(lastAct.kind)) || fromBank) return undefined;
     const ref = lastAct ? ` (${lastAct.ref})` : "";
     if (!lastAct) return s.payment === "lc"
       ? (() => { const by = examineBy(atBank); return { tone: "wait" as const, title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here${by ? `, by ${day(by, "en")}` : ""}.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا${by ? ` بحلول ${day(by, "ar")}` : ""}.`), primary: message(s.bank) }; })()
@@ -554,6 +554,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     }
     if (last.kind === "accepted") return { tone: "wait", title: L(actName(s, last.kind)), body: tx(`${at}${ref}${last.maturity ? `. The draft matures on ${day(last.maturity, "en")}` : ""}; payment comes to you through your bank then.`, `${at}${ref}${last.maturity ? `. تستحق الكمبيالة في ${day(last.maturity, "ar")}` : ""}، ويصلك السداد عبر بنكك عندها.`), primary: open };
     if (last.kind === "dishonoured" || last.kind === "returned") return { tone: "fix", title: L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. Agree the next step with ${name(s.importer)} and your bank.`, `${at}${ref}، ${day(last.at, "ar")}. اتفق مع ${name(s.importer)} وبنكك على الخطوة التالية.`), primary: message(s.importer), secondary: open };
+    // the collection's last act: the proceeds remitted to the seller, under the bank's reference
+    if (last.kind === "remitted") return { tone: "done", title: L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}.`, `${at}${ref}، ${day(last.at, "ar")}.`), primary: open };
     if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: s.collection === "da"
       ? tx(`${at}${ref}. The bank releases the documents to ${name(s.importer)} once it accepts the draft, and records it here.`, `${at}${ref}. يفرج البنك عن المستندات إلى ${name(s.importer)} عند قبولها الكمبيالة ويسجّل ذلك هنا.`)
       : tx(`${at}${ref}. The bank releases the documents to ${name(s.importer)} once paid, and records it here.`, `${at}${ref}. يفرج البنك عن المستندات إلى ${name(s.importer)} عند السداد ويسجّل ذلك هنا.`), primary: open };

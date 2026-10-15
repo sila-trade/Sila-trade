@@ -1630,7 +1630,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
     need(canDeclineOrder(s, a), "documents_sent", "You have sent documents on this order: write to the importer instead", "أرسلتم مستندات لهذا الطلب: راسلوا المستورد بدلاً من ذلك");
     need(reason.trim(), "no_reason", "Say why you decline the order", "اذكروا سبب الاعتذار عن الطلب");
   }
-  const t = now(), sup = orgName(st, a.org), why = reason.trim().slice(0, 500);
+  const t = now(), sup = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
   s.order = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ...(accept ? {} : { reason: why }) };
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
   const title = accept ? b(`${sup.en} accepted the order · ${s.id}`, `قبلت ${sup.ar} الطلب · ${s.id}`) : b(`${sup.en} declined the order · ${s.id}`, `اعتذرت ${sup.ar} عن الطلب · ${s.id}`);
@@ -2431,7 +2431,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   need(canAnswerCollection(st, s, a), "not_now", "Only the bank named for the collection answers it, before it acts on its documents", "لا يجيب على التحصيل إلا البنك المسمّى له، قبل أن يتصرف في مستنداته");
   need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص به");
   need(accept || reason.trim(), "no_reason", "Say why", "اذكر السبب");
-  const t = now(), bank = orgName(st, a.org), r = ref.trim().slice(0, 80), why = reason.trim().slice(0, 1000);
+  const t = now(), bank = orgName(st, a.org), r = ref.trim().slice(0, 80), why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
   s.collecting = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ref: r, ...(accept ? {} : { reason: why }) };
   if (accept) {
     addEvent(s, t, b(`${bank.en} took on the collection (${r})`, `قبل ${bank.ar} التحصيل (${r})`), bank, "banks");
