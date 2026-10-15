@@ -14,7 +14,7 @@
 #                    10 points more each year to half of them (2032). Filing is automated
 #                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
 #   customs system   a separate product: Sila builds it and runs it beside MicroClear until customs accepts it, and at
-#                    the 2030 decision the state contracts Sila to run it; the national fees stay with the state. Counted
+#                    the 2030 decision the state contracts Sila for it; the national fees stay with the state. Counted
 #                    here as Sila's profit on running it, KD 5m a year from the first year after the decision (the owner's
 #                    figure); fixed payments, such as for the build, are not included
 # The other government technology contracts are not in these figures.
