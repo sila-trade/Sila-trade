@@ -50,7 +50,7 @@ Probability-weighted, with Conservative 45%, Base 35% and Aggressive 20% (§4.4)
 | Share of revenue that needs a government decision | 0% | 24% | 85% |
 
 ### Why the numbers are small
-1. **Kuwait is an Egypt-sized filing market without Egypt's mandate.** About 490k brokered import files a year, against about 425k paid Egypt filings for CargoX. CargoX keeps KD 9.5–10.8 per mandated filing. Sila earns about KD 2.4 per paying file on a voluntary fast lane.
+1. **Kuwait is a smaller filing market than Egypt, without Egypt's mandate.** Like for like by sea, about 195k Kuwaiti import files against about 425k paid Egypt filings for CargoX (sea only until air was added in January 2026), in line with imports of USD 38bn against USD 95bn (UN Comtrade, 2024). Kuwait's 490k counts sea, air and land. CargoX keeps KD 9.5–10.8 per mandated filing. Sila earns about KD 2.4 per paying file on a voluntary fast lane.
 2. **Every pool is small at prices Kuwait will accept.** At Sila's prices and 100% capture, stages 1–3 are worth KD 5.9m a year. The whole core fee pool at KD 6 per declaration is KD 5.3m. GCS's KD 70–78m comes mostly from inspection yards, handling and port work, which Sila does not do.
 3. **Government-grade has a cost floor.** Kuwait hosting on two sites, a SOC, ISO and NCSC compliance, insurance, go-to-market and port integrations cost KD 1.0–2.3m a year (2035) before anyone is paid.
 

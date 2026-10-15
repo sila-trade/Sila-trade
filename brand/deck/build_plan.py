@@ -819,20 +819,26 @@ slide(f"""
 {title("Egypt shows what a mandate is worth")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("Oct 2021", "Pre-arrival filing made mandatory", "By sea; by air since 1 Jan 2026", 48)}
- {stat("≈ 425k", "Paid filings a year", "All through CargoX, the only channel", 48)}
+ {stat("≈ 425k", "Paid sea filings a year", "All through CargoX, the only channel", 48)}
  {stat("USD 31–35", "CargoX's share per filing", "Of USD 160–175 paid per filing", 48)}
  {stat("16–29 → 3–9", "Days to release", "Reported by the WCO, with revenue up 13%", 48)}
 </div>
-{at(120, 470, 980, f'<div class="card" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Kuwait is an Egypt-sized filing market</div>'
-    f'<div style="margin-top:40px"><div style="font-size:20px;color:{BODY}">Egypt: paid filings a year</div><div class="row" style="align-items:center;gap:18px;margin-top:12px"><div style="width:{425 / 490 * 620:.0f}px;height:60px;border-radius:12px;background:{FAINT}"></div><span style="font-size:26px;font-weight:600">≈ 425,000</span></div></div>'
-    f'<div style="margin-top:34px"><div style="font-size:20px;color:{BODY}">Kuwait: import files a year</div><div class="row" style="align-items:center;gap:18px;margin-top:12px"><div style="width:620px;height:60px;border-radius:12px;background:{SEA}"></div><span style="font-size:26px;font-weight:600;color:{SEA}">≈ 490,000</span></div></div>'
-    f'<p style="font-size:20px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:20px;border-top:1px solid {LINE}">The same mandate in Kuwait covers more files than Egypt&#39;s.</p></div>')}
+{at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Kuwait, like for like</div>'
+    + "".join(f'<div style="margin-top:{22 if k else 26}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
+              f'<div style="display:flex;gap:2px">' + "".join(f'<div style="width:{v / 490 * 600:.0f}px;height:46px;background:{c};display:flex;align-items:center;padding-left:12px;font-size:16px;font-weight:600;color:{fc};{rad}">{t}</div>'
+                                                             for v, c, fc, t, rad in segs) + '</div>'
+              f'<span style="font-size:24px;font-weight:600;color:{tc}">{tot}</span></div></div>'
+              for k, (lab, segs, tot, tc) in enumerate([
+                  ("Egypt, by sea: paid filings a year", [(425, FAINT, "#fff", "", "border-radius:10px")], "≈ 425,000", NAVY),
+                  ("Kuwait, by sea: import files a year", [(194, SEA, "#fff", "", "border-radius:10px")], "≈ 195,000", SEA),
+                  ("Kuwait, every mode: import files a year", [(194, SEA, "#fff", "Sea", "border-radius:10px 0 0 10px"), (124, "#5481c2", "#fff", "Air", ""), (171, "#86a6d6", NAVY, "Land", "border-radius:0 10px 10px 0")], "≈ 490,000", SEA)]))
+    + f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">By sea Kuwait is under half of Egypt, as its imports are: USD 38bn against USD 95bn in 2024. Egypt&#39;s channel began with sea and added air in 2026.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What made Egypt work</div>'
     f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:20px">The law. Customs Law 207 requires the foreign exporter to send its documents through an approved channel before the goods leave, against a reference the national single window issues.</p>'
     f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">CargoX connected to NAFEZA, the state&#39;s single window, and became the channel every exporter uses.</p>'
     f'<p style="font-size:20px;line-height:1.45;color:#dbe7f6;margin-top:14px">The state sets the fee and the foreign exporter pays it; CargoX keeps about a fifth.</p>'
     f'<p style="font-size:20px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila goes further: the checks, the officers&#39; desk and every party to the shipment, not only the channel.</p></div>')}
-""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); WCO News 99 (2022); CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
+""", src="CargoX ACI and governments pages, price list, help centre (note 04 §4); WCO News 99 (2022); imports: UN Comtrade 2024; Kuwait files by mode: research 09 §2.2; CargoX and MTS (NAFEZA), ELA award 2023; AEB 2024; research 01 §9, 18 §2, 09 §1 and §6.2.")
 
 # ================================================================================================= 21 revenue streams
 STREAMS = [("Platform fees", "Importers, banks and large brokerages, where Sila removes a larger cost", "About KD 2.5m a year at full use"),
