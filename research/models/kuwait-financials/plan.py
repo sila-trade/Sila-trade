@@ -13,8 +13,11 @@
 #                    by sea, KD 15 for air, land and exports; research 09 §2.3), 5% of all declarations in its first year and
 #                    10 points more each year to half of them (2032). Filing is automated
 #                    from Sila's checked sheet (about 10,000 declarations a declarant a year, some 50 people at full volume)
-# The customs system is a separate product, delivered under its own contract with the state, and the national fees stay
-# with the state. Like the other government technology contracts, it can't be forecast and is not in these figures.
+#   customs system   a separate product: Sila builds it and runs it beside MicroClear until customs accepts it, and at
+#                    the 2030 decision the state contracts Sila to run it; the national fees stay with the state. Counted
+#                    here as Sila's profit on running it, KD 5m a year from the first year after the decision (the owner's
+#                    figure); fixed payments, such as for the build, are not included
+# The other government technology contracts are not in these figures.
 import copy
 import m2
 from m2 import ramp, RY, vol_index
@@ -24,6 +27,7 @@ AP = [0, 0, .10, .30, .50, .60, .68, .74, .78]       # Aggressive file_paying
 ZERO = ramp([0] * 9)
 NO_PORTS = dict(edo_share=ZERO, air_share=ZERO, appt_share=ZERO, subs_share=ZERO, ebl_sila=ZERO, kgac_fee={2031: 0.0}, kgac_fee_after=0.0, W=None)
 DECL = [.05, .15, .25, .35, .45, .50, .50, .50, .50]  # share of all declarations Sila files, 2027-35, when it declares from 2027
+CUSTOMS_RUN = 5e6                                     # Sila's profit a year on running the state's customs system
 
 
 def no_ports(p):
@@ -53,16 +57,17 @@ def fee_ramp(start):
     return {y: (0.0 if y < start else 0.5 if y == start else 1.0) for y in RY}
 
 
-def streams(p, decl_share=None, ramp_fee=None):
+def streams(p, decl_share=None, ramp_fee=None, run_from=None):
     """revenue by stream and year (KD)"""
     o = m2.run(p)
     R = o["R"]
-    out = {k: {} for k in ("Filing fee", "Declarations")}
+    out = {k: {} for k in ("Filing fee", "Declarations", "Customs system")}
     for y in RY:
         ds = decl_share.get(y, 0.0) if decl_share else 0.0
         gross = R["S2 Importer file fee (net of broker share)"][y] / (1 - p["broker_comm"]) if p["broker_comm"] < 1 else 0.0
         out["Filing fee"][y] = gross * (1 - p["broker_comm"] * (1 - ds)) * (ramp_fee.get(y, 1.0) if ramp_fee else 1.0)
         out["Declarations"][y] = declarations(p, y, decl_share) if decl_share else 0.0
+        out["Customs system"][y] = CUSTOMS_RUN if run_from and y >= run_from else 0.0
     return out
 
 
@@ -71,16 +76,16 @@ def shift(vals, years):
 
 
 CASES = {
-    "The plan": (mandate_from(m2.AGGR, 2027), ramp(DECL), fee_ramp(2027)),
-    "Mandate in 2030": (mandate_from(m2.AGGR, 2030), shift(DECL, 3), fee_ramp(2030)),
-    "Accredited, no mandate": (no_ports(m2.AGGR), None, None),
-    "A customs pilot": (no_ports(m2.BASE), None, None),
-    "No government decision": (no_ports(m2.CONS), None, None),
+    "The plan": (mandate_from(m2.AGGR, 2027), ramp(DECL), fee_ramp(2027), 2031),
+    "Mandate in 2030": (mandate_from(m2.AGGR, 2030), shift(DECL, 3), fee_ramp(2030), 2034),
+    "Accredited, no mandate": (no_ports(m2.AGGR), None, None, None),
+    "A customs pilot": (no_ports(m2.BASE), None, None, None),
+    "No government decision": (no_ports(m2.CONS), None, None, None),
 }
 
 if __name__ == "__main__":
-    for name, (p, ds, fr) in CASES.items():
-        s = streams(p, ds, fr)
+    for name, (p, ds, fr, rf) in CASES.items():
+        s = streams(p, ds, fr, rf)
         tot = {y: sum(s[k][y] for k in s) for y in RY}
         print(f"{name:24s}", " ".join(f"{tot[y] / 1e6:5.2f}" for y in RY), f"| 2027-35 {sum(tot.values()) / 1e6:.1f}")
         if name == "The plan":
