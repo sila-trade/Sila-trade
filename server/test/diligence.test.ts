@@ -53,6 +53,8 @@ const sources: Getter = async (url) => {
     const q = decodeURIComponent(u.search);
     // records as the register keeps them: a Saudi company under its commercial registration, its English name among the
     // other names; a Brazilian one whose short name is its whole name
+    // Bloomberg's LEI, the one documentation everywhere uses as its example
+    if (u.pathname.endsWith("/lei-records/5493001KJTIIGC8Y1R12")) return ok(leiJson("5493001KJTIIGC8Y1R12", "Bloomberg Finance L.P.", [], "US", "2276541"));
     if (/filter\[entity\.registeredAs\]=1010445566&filter\[entity\.legalAddress\.country\]=SA/.test(q)) return ok(leiJson("5493000NAJDPALM00012", "شركة نخيل نجد للتمور", ["NAJD PALM DATES COMPANY"], "SA", "1010445566"));
     // a name searched with its legal form finds nothing at the register; its own words find it
     if (/filter\[fulltext\]=arcelik&filter\[entity\.legalAddress\.country\]=TR/.test(q)) return ok(leiJson("789000748KTQCUMJ0R25", "ARÇELİK ANONİM ŞİRKETİ", ["Arçelik Anonim Şirketi"], "TR", "54957"));
@@ -342,6 +344,20 @@ describe("a company that can't be what it says", () => {
     expect(riskOf(o)?.factors.find((f) => f.on === "registry")?.text.en).toBe("Its LEI record doesn't match the name or registration number it gave");
   });
 
+  it("an LEI another company holds (a valid one copied from elsewhere): never confirmed, its owners not taken for this company's", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Gulf Test Bank", "KW", "trade@gulftestbank.example", "exporter"])).json().result as string;
+    // the LEI its papers gave
+    await pool.query("update orgs set data = jsonb_set(data, '{ids,lei}', '\"5493001KJTIIGC8Y1R12\"') where id = $1", [org]);
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const o = (await admin.state()).orgs[org];
+    expect(o.dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "found", lei: "5493001KJTIIGC8Y1R12",
+      note: { en: expect.stringMatching(/^The LEI given, 5493001KJTIIGC8Y1R12, is Bloomberg Finance L\.P\.'s \(US\) at the LEI register, not Gulf Test Bank's/) } });
+    // the parents asked of the register are never Bloomberg's
+    expect(asked.some((u) => u.includes("5493001KJTIIGC8Y1R12/direct-parent") || u.includes("5493001KJTIIGC8Y1R12/ultimate-parent"))).toBe(false);
+    expect(riskOf(o)?.factors.find((f) => f.on === "registry")?.text.en).toBe("Its LEI record doesn't match the name or registration number it gave");
+  });
+
   it("a name that is only its legal form and three letters (BRF S.A.): found at the register in its own country", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["BRF S.A.", "BR", "export@brf-global.com", "exporter"])).json().result as string;
@@ -489,8 +505,11 @@ describe("a company that can't be what it says", () => {
     expect((await open("paper")).statusCode).toBe(200);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-0");
     expect((await admin.state()).orgs[org].kyb?.asked).toBeUndefined();
-    // an eBL passes only between verified companies: now it is asked
-    expect((await open("ebl")).statusCode).toBe(200);
+    // an eBL passes only between verified companies: on a file opened as an eBL before bills were upload-only, it is
+    // asked (a new file can't be opened as one)
+    expect((await open("ebl")).json()).toMatchObject({ error: "refused", refused: "upload_only" });
+    const ebl = (await open("paper")).json().result as string;
+    await pool.query(`update shipments set data = jsonb_set(data, '{billKind}', '"ebl"') where id = $1`, [ebl]);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
     expect((await admin.state()).orgs[org].kyb?.asked?.due).toBeTruthy();
     // fifteen days on

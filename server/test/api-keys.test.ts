@@ -107,6 +107,18 @@ describe("API keys", () => {
     expect(cmd.json().error).toBe("sign_in_sila");
   });
 
+  it("lists the commands it may send, with their arguments and which take a signature in Sila", async () => {
+    const k = await makeKey("Catalogue", "read");
+    expect((await app.inject({ method: "GET", url: "/api/commands" })).statusCode).toBe(401);
+    const r = await withKey(k.key, "GET", "/api/commands");
+    expect(r.statusCode, r.body).toBe(200);
+    const all = r.json().commands as { name: string; signed: boolean; link: boolean; args: { type: string } }[];
+    expect(all.find((c) => c.name === "createShipment")).toMatchObject({ signed: false, args: { type: "array" } });
+    expect(all.find((c) => c.name === "submitDocument")).toMatchObject({ signed: true, link: true });
+    // what only the server sends isn't offered
+    expect(all.some((c) => c.name === "claimAccount" || c.name === "registerCompany")).toBe(false);
+  });
+
   it("revoked, run out, or its person gone from the company, a key stops", async () => {
     const k = await makeKey("Short", "read");
     expect((await signedIn("POST", `/api/auth/api-keys/${k.id}/revoke`)).statusCode).toBe(200);

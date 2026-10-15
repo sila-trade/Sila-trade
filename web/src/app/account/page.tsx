@@ -265,7 +265,9 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
           <div>Authorization: Bearer sila_…</div>
           <div>GET {origin}/api/state</div>
           <div>GET {origin}/api/events</div>
+          <div>GET {origin}/api/commands</div>
           <div>POST {origin}/api/commands/&lt;name&gt;</div>
+          <div>POST {origin}/api/blobs</div>
         </div>
       </details>
     </Card>

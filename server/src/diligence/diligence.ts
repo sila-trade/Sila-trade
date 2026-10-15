@@ -138,8 +138,8 @@ async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit
     const fit = (r: LeiRecord) => Math.max(fitOf(r.legalName), ...r.otherNames.map(fitOf));
     const kept = (r: LeiRecord) => r.status === "ACTIVE" && ["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(r.registration.status);
     const best = (rs: LeiRecord[]) => rs.filter((r) => (!o.country || r.country === o.country) && fit(r) > 0).sort((x, y) => fit(y) - fit(x) || Number(kept(y)) - Number(kept(x)))[0];
-    let record: LeiRecord | undefined, byNumber = false;
-    if (lei) record = (await lookUpLei(lei, ctx.src.get, ctx.src.gleif)).find((r) => r.lei === lei);
+    let record: LeiRecord | undefined, byNumber = false, byLei = false;
+    if (lei) { record = (await lookUpLei(lei, ctx.src.get, ctx.src.gleif)).find((r) => r.lei === lei); byLei = !!record; }
     if (!record && given) for (const n of new Set([given, plainNo(given)])) {
       const rs = (await lookUpLei(n, ctx.src.get, ctx.src.gleif, { registeredAs: n, country: o.country })).filter((r) => plainNo(r.registeredAs) === plainNo(given));
       if (rs.length) { record = best(rs) ?? rs[0]; byNumber = true; break; }
@@ -155,14 +155,20 @@ async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit
     const name = all.filter((n) => fitOf(n) > 0).sort((x, y) => fitOf(y) - fitOf(x))[0] ?? all.find((n) => /\p{Script=Latin}/u.test(n)) ?? record.legalName;
     const where = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` as ${record.registeredAs}` : ""}` : "";
     const whereAr = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` برقم ${record.registeredAs}` : ""}` : "";
-    const otherName = byNumber && !fit(record), otherNumber = !byNumber && !!given && !!record.registeredAs && plainNo(record.registeredAs) !== plainNo(given);
+    // an LEI or a number the company gave is only the company's if the register holds it under the company's name, in its
+    // country: another company's (a valid LEI copied from elsewhere) is for the reviewer, never clear
+    const abroad = !!o.country && !!record.country && record.country !== o.country;
+    const otherLei = byLei && (!fit(record) || abroad);
+    const otherName = (byNumber && !fit(record)) || otherLei, otherNumber = !byNumber && !otherLei && !!given && !!record.registeredAs && plainNo(record.registeredAs) !== plainNo(given);
     const said = b(`LEI ${record.lei}: ${name}${where ? `, registered at ${where}` : ""}; ${record.status.toLowerCase()}, LEI ${record.registration.status.toLowerCase()}`,
       `LEI ${record.lei}: ${name}${whereAr ? `، مسجّلة لدى ${whereAr}` : ""}؛ ${record.status}، ${record.registration.status}`);
-    const note = otherName ? b(`The registration number given, ${given}, is ${name}'s at the LEI register. ${said.en}`, `رقم التسجيل المقدَّم، ${given}، مسجّل باسم ${name} في سجل LEI. ${said.ar}`)
+    const note = otherLei ? b(`The LEI given, ${lei}, is ${name}'s${abroad ? ` (${record.country})` : ""} at the LEI register, not ${o.name.en}'s. ${said.en}`, `معرّف LEI المقدَّم، ${lei}، مسجّل باسم ${name}${abroad ? ` (${record.country})` : ""} في سجل LEI، لا باسم ${o.name.ar || o.name.en}. ${said.ar}`)
+      : otherName ? b(`The registration number given, ${given}, is ${name}'s at the LEI register. ${said.en}`, `رقم التسجيل المقدَّم، ${given}، مسجّل باسم ${name} في سجل LEI. ${said.ar}`)
       : otherNumber ? b(`The register holds ${name} under ${record.registeredAs}; the company gave ${given}. ${said.en}`, `يحفظ السجل ${name} برقم ${record.registeredAs}، وقدّمت الشركة ${given}. ${said.ar}`)
         : said;
     return {
-      record,
+      // another company's record says nothing of this one's owners
+      record: otherLei ? undefined : record,
       check: {
         key: "registry", state: kept(record) && !otherName && !otherNumber ? "clear" : "found", at, source: GLEIF_SRC, lei: record.lei, entity: record.status, registration: record.registration.status,
         ...(record.registeredAs ? { registeredAs: record.registeredAs.slice(0, 80) } : {}),

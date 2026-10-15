@@ -9,7 +9,7 @@ import { keyHolds } from "../auth/apikeys";
 import { hit, hitBy, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
-import { isSigned } from "../core/registry";
+import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
 import { awaitsVerification, mustRegister } from "@core/policy";
 import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
@@ -145,6 +145,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
+  });
+
+  // what a caller may send (docs/API.md): each command's arguments as JSON Schema, whether a request link may send it,
+  // which desks may, and whether it takes its person's signature in Sila (never a key's)
+  let catalogue: unknown[] | undefined;
+  route("GET", "/api/commands", async (req, reply) => {
+    await who(pool, config, req);
+    catalogue ??= Object.entries(REGISTRY).filter(([, s]) => s && !s.system).map(([name, s]) => ({
+      name, signed: isSigned(name), link: !!s!.link, desks: s!.ws ?? null, args: z.toJSONSchema(s!.args, { unrepresentable: "any", io: "input" }),
+    }));
+    reply.header("cache-control", "private, max-age=300");
+    return { commands: catalogue };
   });
 
   route("POST", "/api/commands/:name", async (req) => {
