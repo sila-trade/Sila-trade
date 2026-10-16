@@ -212,6 +212,9 @@ export const LIBRARY: LibraryEntry[] = [
     b("The buyer's notice of an upcoming payment.", "إشعار المشتري بدفعة قادمة.")),
   E("SETTLE", "finance", "signed", b("Settlement", "التسوية"), b("Settlement", "التسوية"),
     b("Record that a payment obligation was settled.", "سجل بتسوية التزام الدفع.")),
+  E("BANKADV", "finance", "signed", b("Bank's advice of documents", "إشعار البنك بوصول المستندات"), b("Bank's advice", "إشعار البنك"),
+    b("The importer's bank's notice of the documents it holds for it, and what it asks: the amount to pay, or the draft to accept, and by when.", "إشعار بنك المستورد بالمستندات المحفوظة لديه وما يطلبه: المبلغ المطلوب سداده أو الكمبيالة المطلوب قبولها، وموعد ذلك."),
+    b("Issued by the bank from its own system and uploaded as it is.", "يصدره البنك من نظامه ويرفعه كما هو.")),
   E("DCA", "finance", "signed", b("Debit or credit advice", "إشعار مدين أو دائن"), b("Debit/credit advice", "إشعار مدين/دائن"),
     b("A bank's or seller's advice of a charge or credit.", "إشعار البنك أو البائع بقيد مدين أو دائن.")),
 

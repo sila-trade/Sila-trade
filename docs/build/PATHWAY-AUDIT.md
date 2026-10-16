@@ -23,8 +23,10 @@ step by step against what each party does in practice (UCP 600, URC 522, the car
   after shipment, within expiry (Art. 14(c)). Refusals, waivers and returns follow Art. 16. Settled with its bank, the
   importer gets the documents, and goods consigned to the bank are released with them.
 - Collection: the importer names its bank, which takes it on before the documents go to it (and agrees to goods
-  consigned to it, Art. 10). The seller gives its instruction. The bank's advice is the bill: the importer pays it by
-  debit authorisation or transfer, or accepts the draft. Paid, the bank releases and remits the proceeds. Unpaid, the
+  consigned to it, Art. 10). The seller gives its instruction. The bank's advice is its own document, uploaded as its
+  system issues it; sending it presents the documents (under a credit it follows the documents taken up). The importer
+  pays, or signs the draft, through the bank, never in Sila, and marks it in Sila; the bank confirms it, releases and
+  remits the proceeds. Unpaid, the
   seller instructs (hold, new terms, another party, return, protest), with the 60-day rule (Arts. 24–26).
 - D/A: the draft is accepted at the bank and the documents released against it. At maturity it is paid, or dishonoured
   and held for the seller's instruction.

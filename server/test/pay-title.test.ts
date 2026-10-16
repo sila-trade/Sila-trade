@@ -206,8 +206,10 @@ describe("payment and title, every combination", () => {
     if (byBank) {
       // the originals reach it first (UCP 600 Art. 14(b), URC 522 Art. 6)
       if (!live()[0].received) COMMANDS.receiveOriginals(st, actor("qibla"), id, live()[0].id);
-      // with its advice to the importer: the amount it asks, and how it is paid
-      COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1", "", [], { advice: { amount: 1000, currency: "USD", how: "either", account: "KW81QIBL0000000000000123" } });
+      // a credit's documents taken up as complying; then the bank's advice to the importer, its own document (under a
+      // collection, sending it presents the documents)
+      if (pay === "lc") COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "complying", "QB-1");
+      COMMANDS.sendAdvice(st, actor("qibla"), id, live()[0].id, { name: "advice.pdf", size: 10 }, { number: "QB-ADV-1", currency: "USD", total: 1000 });
       plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft for USD 1,000 at Qibla Bank$/, "do");
       // (the bank waits for the importer's answer; releasing is its step once the importer has paid, settled or accepted)
       plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle USD 1,000$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay USD 1,000$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");

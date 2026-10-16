@@ -108,7 +108,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
 }
 
 /** The banks' own papers on a file: the credit, the draft drawn under it, and the payment and settlement records. */
-const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKREF"];
+const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF"];
 
 /** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
 export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
@@ -127,7 +127,7 @@ export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.e
  * Not the banks' papers, the deal's own papers (pro-forma, order, contract), the bookings, or a claim's papers; the
  * freight invoice and the insurance paper only where they count toward the customs value.
  */
-const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "CLAIM", "DMG", "SURVEY",
+const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "CLAIM", "DMG", "SURVEY",
   "PROFORMA", "PO", "ORSP", "CONTRACT", "BOM", "BKRQ", "BKCF", "SI", "VGM", "MATE", "LOI", "INTENT", "CHARTER", "BANKREF"];
 /** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
 const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];

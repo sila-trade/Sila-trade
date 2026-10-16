@@ -8,8 +8,11 @@ import type { State } from "@core/types";
 import { bankSpace, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
-const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
+// the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
+const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
+  const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x);
+  COMMANDS.sendAdvice(st, a, file, setId, undefined, { number, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+};
 
 // The owner's calls of 7 October: the importer names its bank from the banks licensed in Kuwait; the seller presents
 // its set to that bank, which records its own decision with its reference (a credit's documents examined, a
@@ -120,7 +123,7 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     COMMANDS.receiveOriginals(st, desk, FILE, id);
     expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));
-    COMMANDS.recordBankAct(st, desk, FILE, id, "presented", "COLL-5531", "", [], advice(id));
+    advise(desk, FILE, id, "COLL-5531");
     expect(nextActs(file(), sets()[0])).toEqual(["released", "unpaid"]);
     COMMANDS.recordBankAct(st, desk, FILE, id, "released", "COLL-5532");
     // paid and released: the proceeds go to the seller, and then its part is done

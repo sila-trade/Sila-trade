@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
+import { adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
 import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -220,6 +220,8 @@ export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: Original
   bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent;
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them. */
 export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set);
+/** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
+export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */
 export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string) =>
   bankingLive(s) && a.org === s.exporter && !!person(st, a) && st.docs[docId]?.type === "LC" && st.docs[docId]?.amendment?.state === "pending" && docsOn(s).includes(docId);

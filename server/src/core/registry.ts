@@ -12,10 +12,6 @@ const id = z.string().min(1).max(120);
 const text = (max = 2000) => z.string().max(max);
 const bi = z.object({ en: text(), ar: text() });
 const iso = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), "a date");
-// a bank's advice to the importer: the amount it asks, its charges, the day to pay by, and how it is paid
-const advice = z.object({ amount: z.number().positive().max(1e12), currency: z.string().regex(/^[A-Z]{3}$/),
-  charges: z.object({ amount: z.number().positive().max(1e9), currency: z.string().regex(/^[A-Z]{3}$/) }).strict().optional(),
-  payBy: iso.optional(), how: z.enum(["debit", "transfer", "either"]), account: z.string().max(60).optional() }).strict();
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(254);
 const money = z.number().finite().min(0).max(1e12);
@@ -150,10 +146,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
   answerCollection: spec(t(id, z.boolean(), text(80).optional(), text(1000).optional()), onFile, { link: true }),
   recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
-    z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional(), advice: advice.optional() }).strict().optional()), onFile, { link: true }),
-  // the bank's advice to the importer, given or corrected after the presentation; the importer's signed debit authorisation
-  adviseImporter: spec(t(id, id, advice), onFile, { link: true }),
-  authoriseDebit: spec(t(id, id, text(40).optional()), onFile, { ws: ["trade"] }),
+    z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
+  // the importer's bank's advice, its own document uploaded as it is (under a collection, the presentation to the importer)
+  sendAdvice: spec(t(id, id, file.optional(), stated), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   // the applicant checked the credit its bank issued against its application, and takes it

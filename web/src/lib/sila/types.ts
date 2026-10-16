@@ -178,7 +178,7 @@ export const DOC_TYPES = [
   // certificates, permits and approvals
   "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
   // finance and insurance
-  "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
+  "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV",
   // company papers
   "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
@@ -972,22 +972,19 @@ export type BankSet = {
 };
 
 /**
- * The importer's answer to its bank's advice: `pay` true, it paid. By debit of its account with the bank, on its signed
- * authorisation (`how` "debit", the account it names), as on the bank's own form; or by its own transfer, which it
- * records with the day and its transfer reference (`on`, `ref`). Against acceptance, it signed the draft at the bank on
- * `on`. Or it refuses, with its reasons. The money moves only in the bank.
+ * The importer's answer to its bank's advice: `pay` true, it marked it paid (against acceptance, the draft signed at the
+ * bank) on `on`, having paid through the bank's own channels (the branch, its online banking); or it refuses, with its
+ * reasons. The money moves only in the bank, which records the payment and the release itself.
  */
-export type Answer = { pay: boolean; at: string; by: string; reason?: string; on?: string; ref?: string; how?: "debit" | "transfer"; account?: string };
+export type Answer = { pay: boolean; at: string; by: string; reason?: string; on?: string; ref?: string };
 
 /**
- * The bank's advice to the importer, as a collecting bank sends its advice of documents arrived (URC 522 Art. 5, 6), or
- * an issuing bank its notice of the bill under the credit: the amount it asks and in which currency, its own charges the
- * importer pays (with the seller's charges they are the seller's), the day to pay (or accept) by, and how it is paid: by
- * debit of the importer's account with it on its signed authorisation, by transfer to the bank's account, or either.
- * The bank's own reference on the act is the advice's number, quoted when paying.
+ * The bank's advice to the importer, as its own system issues it and it uploads it (a document of type BANKADV): a
+ * collecting bank's advice of documents arrived (URC 522 Art. 5, 6), or an issuing bank's notice of the bill under the
+ * credit. What it states, as the bank confirmed it reading the upload: its number, the amount it asks and the currency,
+ * and the day to pay (or accept) by. Its charges and how it is paid are on the document, as the bank wrote them.
  */
-export type Advice = { amount: number; currency: string; charges?: { amount: number; currency: string }; payBy?: string;
-  how: "debit" | "transfer" | "either"; account?: string; at: string; by: string };
+export type Advice = { doc?: string; ref?: string; amount: number; currency: string; payBy?: string; at: string; by: string };
 
 /**
  * A bank's act on a set presented to it, recorded by the bank with its own reference (the decision is the bank's).

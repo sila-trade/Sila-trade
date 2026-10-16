@@ -8,8 +8,11 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { usersOf } from "@core/view";
 
-// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
-const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
+// the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
+const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
+  const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x);
+  COMMANDS.sendAdvice(st, a, file, setId, undefined, { number, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+};
 
 // Paid under a letter of credit, by Kuwait's practice and the ICC rules: the documents the credit calls for go on the
 // seller's list, due by the last day to present; goods consigned to the bank are released to the importer only on the
@@ -92,7 +95,8 @@ describe("goods consigned to the bank", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-1");
-    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1", "", [], advice(set));
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1");
+    advise(bank, FILE, set, "ADV-QB-EX-1");
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-2");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-2");
   });
@@ -104,7 +108,7 @@ describe("a refusal", () => {
     const first = COMMANDS.makeBankSet(st, seller, FILE, [inv, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, first, "");
     COMMANDS.receiveOriginals(st, bank, FILE, first);
-    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv], advice(first))).toThrow(/only with a refusal/);
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv])).toThrow(/only with a refusal/);
     COMMANDS.recordBankAct(st, bank, FILE, first, "discrepant", "QB-DISC-1", "Invoice exceeds the credit amount", [inv], { disposal: "holding" });
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(itemOf("INV").returnedBy).toBe("p-dalal");
@@ -121,9 +125,10 @@ describe("a refusal", () => {
     expect(old.replacedBy).toBe(second);
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "released", "QB-2")).toThrow(/next step/);
     // the corrected documents' originals reach the bank too before it examines them again
-    expect(() => COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2", "", [], advice(second))).toThrow(/next step/);
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2")).toThrow(/next step/);
     COMMANDS.receiveOriginals(st, bank, FILE, second);
-    COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2", "", [], advice(second));
+    COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2");
+    advise(bank, FILE, second, "ADV-QB-EX-2");
     // a presentation the bank took up isn't presented again
     const third = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     expect(() => COMMANDS.presentBankSet(st, seller, FILE, third, "")).toThrow(/already took up/);

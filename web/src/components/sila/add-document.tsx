@@ -36,8 +36,10 @@ function roleOn(s: Shipment, me: Me): FileRole | undefined {
  * through their own step), then the documents its role adds itself for this transport, goods, terms and stage, then a
  * covering letter, note, verified copy or anything else. Title documents arrive by transfer, so none is offered here.
  */
-/** `replace`: a document the company added before, to send a new version of (it opens straight on its type). */
-export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc }) {
+/** `replace`: a document the company added before, to send a new version of (it opens straight on its type). `send`: a
+ * document of one type that goes by its own command (a bank's advice), opened straight on that type. */
+export type SendAs = { type: DocType; act: string; title: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => void };
+export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc; send?: SendAs }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -45,7 +47,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
   const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(a.dueAt, c.dueAt));
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
-  const [type, setType] = useState<DocType | "">(replace?.type ?? "");
+  const [type, setType] = useState<DocType | "">(replace?.type ?? send?.type ?? "");
   const [file, setFile] = useState<DocFile | null>(null);
   const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);
@@ -55,10 +57,10 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const entry = LIBRARY.find((e) => e.type === type);
-  const reset = () => { setType(replace?.type ?? ""); setFile(null); setReady(false); setEntered(null); setUploading("no"); };
+  const reset = () => { setType(replace?.type ?? send?.type ?? ""); setFile(null); setReady(false); setEntered(null); setUploading("no"); };
   const close = () => { reset(); setSign(false); onClose(); };
-  // a new version has no list to go back to
-  const back = replace ? close : reset;
+  // a new version, or a document of one type, has no list to go back to
+  const back = replace || send ? close : reset;
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
@@ -66,11 +68,11 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={replace ? tx(`New version · ${docOn(s, replace.type).en}`, `إصدار جديد · ${docOn(s, replace.type).ar}`) : tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? tx(`New version · ${docOn(s, replace.type).en}`, `إصدار جديد · ${docOn(s, replace.type).ar}`) : tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
-          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
+          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? tx("Review and sign", "راجع ووقّع") : tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
         </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
         {!entry ? (
           <div className="space-y-6">
@@ -128,7 +130,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
           </div>
         ) : (
           <div className="space-y-4">
-            {!replace && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>}
+            {!replace && !send && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>}
             <div>
               <h3 className="text-[15px] font-semibold">{L(entry.name)}</h3>
               <p className="mt-1 text-[12.5px] text-muted">{replace ? tx(`Replaces ${replace.number} (version ${replace.version}). Whoever had it gets the new one.`, `يحلّ محل ${replace.number} (الإصدار ${replace.version}). يصل الجديد إلى من كان لديه السابق.`) : L(entry.desc)}</p>
@@ -166,11 +168,12 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
         )}
       </Modal>
       {entry && (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "addDocument", subject: s.id }}
-          title={tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
-          fields={[{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
-          confirmLabel={tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-          onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined, LIVE && entered ? entryOut(entered) : undefined, replace?.id); close(); }} />
+        <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: send?.act ?? "addDocument", subject: s.id }}
+          title={send?.title ?? tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
+          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : [])]
+            : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
+          confirmLabel={send ? tx("Sign and send", "وقّع وأرسل") : tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+          onSigned={() => { const out = LIVE && entered ? entryOut(entered) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
       )}
     </>
   );

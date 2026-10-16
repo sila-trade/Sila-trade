@@ -6,8 +6,11 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc } from "@core/view";
 
-// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
-const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
+// the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
+const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
+  const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x);
+  COMMANDS.sendAdvice(st, a, file, setId, undefined, { number, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+};
 
 // The documents a credit calls for reach the importer's bank as they come into the file, and go to it as the
 // presentation with the last of them: the seller makes no set and takes no second step. Sila holds them only when its
@@ -54,7 +57,8 @@ describe("the documents under a credit", () => {
     COMMANDS.sendSetOriginals(st, seller, FILE, set.id, "DHL", "DHL-0415");
     COMMANDS.receiveOriginals(st, bank, FILE, set.id, "QB-IN-9");
     expect(examineBy(sets()[0])).toBeTruthy();
-    COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9", "", [], advice(set.id));
+    COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9");
+    advise(bank, FILE, set.id, "ADV-QB-EX-9");
     expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
   });
 

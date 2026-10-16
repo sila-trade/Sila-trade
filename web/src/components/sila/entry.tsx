@@ -59,6 +59,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms, its issuing bank among them
   if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
+  // the bank's advice states what it asks and by when
+  if (type === "BANKADV") Object.assign(e, { currency: "", validUntil: "" });
   return e;
 }
 
@@ -117,6 +119,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
   if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
+  if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the advice asks, and its currency.", "أدخل المبلغ الذي يطلبه الإشعار وعملته.");
+  if (type === "BANKADV" && e.validUntil && e.validUntil.slice(0, 10) < kwDay(new Date(clock()).toISOString())) return tx("The day to pay by is today or later.", "يوم السداد اليوم أو بعده.");
   if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخل عملة المبالغ.");
   if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخل مبلغ قسط التأمين.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
@@ -143,8 +147,8 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = []): s
     if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
     if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
   });
-  if ((k === "invoice" || type === "LC" || type === "FREIGHT") && !e.currency) out.push("currency");
-  if ((type === "LC" || type === "FREIGHT") && !(Number(e.total) > 0)) out.push("total");
+  if ((k === "invoice" || type === "LC" || type === "FREIGHT" || type === "BANKADV") && !e.currency) out.push("currency");
+  if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) out.push("total");
   if (type === "LC" && !e.validUntil) out.push("validUntil");
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
   if (type === "KTIR" && !e.body?.trim()) out.push("body");
@@ -347,6 +351,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}
           {currency(tx("Currency", "العملة"))}
           {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : <>{num("total", tx("Sum insured", "مبلغ التأمين"))}{num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}</>}
+        </>}
+        {type === "BANKADV" && <>
+          {currency(tx("Currency", "العملة"))}
+          {num("total", tx("Amount it asks", "المبلغ المطلوب"))}
+          {date("validUntil", tx("To pay or accept by, if it says", "السداد أو القبول بحلول، إن ذكره"))}
         </>}
         {type === "LC" && <>
           {value.amendment !== undefined && text("amendment", tx("Amendment number (leave empty if this corrects the upload)", "رقم التعديل (اتركه فارغاً إن كان تصحيحاً للمرفوع)"), { ltr: true })}

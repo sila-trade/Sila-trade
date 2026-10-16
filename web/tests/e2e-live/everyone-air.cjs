@@ -117,33 +117,33 @@ let t;
     await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-1"));
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
-    // it presents them to the importer with its advice, as a collecting bank's advice of documents arrived: its number,
-    // the amount (the invoice's), and how it is paid, here by debit of the importer's account on its signed
-    // authorisation (URC 522 Art. 5, 6)
-    await bk.locator("input[id^=ref-]").first().fill("BB-P-1");
-    ok((await bk.locator("input[id^=adv-amt-]").first().inputValue()) === "46200", "the bank's advice starts from the amount the invoice states");
+    // it presents them to the importer by uploading its advice of the documents, as its own system issues it, with its
+    // number, the amount it asks and the currency confirmed (URC 522 Art. 5, 6)
+    await bk.getByRole("button", { name: /^Upload your advice$/ }).first().click(); await bk.waitForTimeout(500);
+    await bk.locator("input[type=file]").first().setInputFiles(t.file("Bank-advice-BB-P-1.pdf", "Advice of documents BB-P-1")); await bk.waitForTimeout(1500);
+    await bk.fill("#e-number", "BB-P-1");
+    await bk.selectOption("#e-currency", "USD");
+    await bk.fill("#e-total", "46200");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");
-    await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "presented") && x.advice?.amount === 46200));
+    await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "presented" && a.ref === "BB-P-1") && x.advice?.amount === 46200 && !!x.advice?.doc));
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
     const asked2 = await main(col);
-    // (its documents to send on lead the file; the payment step says what it is asked to pay, and opens them)
-    ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank asks it to pay (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
-    await col.getByRole("link", { name: /^Open the documents$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
+    // (its documents to send on lead the file; the payment step says what it is asked to pay, and opens the advice)
+    ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank's advice asks (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
+    await col.getByRole("link", { name: /^Open the advice$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
     const set2 = await main(col);
     ok(/Documents presented to you/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
-    ok(/advice BB-P-1/.test(set2) && /Total to pay\s*USD 46,200/.test(set2) && /By debit of your account with Burgan/.test(set2), `the importer reads the bank's advice: its number, the total, how to pay (${set2.split("\n").filter((l) => /advice|Total|debit/i.test(l)).slice(0, 4).join(" / ")})`);
-    // (it pays as the advice asks: it signs the bank's debit authorisation, carried to the bank; nothing moves in Sila)
-    await col.getByRole("button", { name: /^Authorise the debit$/ }).click();
-    await col.locator("input[id^=acct-]").first().fill("0012-345678-001");
-    await col.getByRole("button", { name: /^Review and sign$/ }).click();
-    await signHere(col, PW.colleague);
+    ok(/advice\s*BB-P-1/i.test(set2) && /USD 46,200/.test(set2) && /through Burgan/.test(set2) && !/IBAN|debit authorisation/i.test(set2), `the importer reads the bank's advice: its number and what it asks, paid through the bank (${set2.split("\n").filter((l) => /advice|USD|through/i.test(l)).slice(0, 4).join(" / ")})`);
+    // (it pays through the bank, outside Sila, and marks the advice paid here)
+    await col.getByRole("button", { name: /^Mark it paid$/ }).click();
+    await col.getByRole("button", { name: /^Confirm$/ }).click();
     const paid = await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay));
-    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay && x.drawee.how === "debit" && x.drawee.account === "0012-345678-001"), "the importer signs the bank's debit authorisation, for its account");
-    // the bank sees it, debits the account in its own system, and records the release, then the proceeds sent to the seller
+    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay), "the importer marks the bank's advice paid");
+    // the bank sees it, confirms the funds in its own system, and records the release, then the proceeds sent to the seller
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt2 = await main(bk);
-    ok(/authorised the debit of its account 0012-345678-001/.test(bt2) && /Debit .* account and release the documents/.test(bt2), "the bank has the signed debit authorisation, and its step is to debit and release");
+    ok(/marked your advice paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the advice marked paid, and its step is to confirm and release");
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");

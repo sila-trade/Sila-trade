@@ -14,7 +14,7 @@ const TRANSPORT = CARRIAGE_TYPES;
 export { bankDocsFor, creditBank };
 
 /** What a bank issues, and so what the importer may ask its bank for: never an agency's approval or a carrier's paper. */
-export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"];
+export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA", "BANKADV"];
 
 
 /**
@@ -319,24 +319,13 @@ export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"
   return total !== undefined ? `${d?.currency ? `${d.currency} ` : ""}${total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
 }
 export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
-/** What the importer pays on the bank's advice, in one line: "USD 50,000 plus KWD 25 charges" (one sum in one currency). */
-export function adviceTotal(a: Advice): string {
-  if (!a.charges) return money(a.currency, a.amount);
-  return a.charges.currency === a.currency ? money(a.currency, a.amount + a.charges.amount) : `${money(a.currency, a.amount)} + ${money(a.charges.currency, a.charges.amount)}`;
-}
-/** How the bank's advice asks to be paid, in words for the importer. */
-export function adviceHow(a: Advice, bank: Bi, ref?: string, short = false): Bi {
-  const quote = ref?.trim() && !short ? b(`, quoting ${ref.trim()}`, `، مع ذكر المرجع ${ref.trim()}`) : b("", "");
-  const debit = b(`by debit of your account with ${bank.en}, on your signed authorisation`, `بالخصم من حسابكم لدى ${bank.ar}، بتفويضكم الموقّع`);
-  const acct = short ? "" : ` ${a.account ?? ""}`;
-  const transfer = b(`by transfer to ${bank.en}'s account${acct}${quote.en}`, `بالتحويل إلى حساب ${bank.ar}${acct}${quote.ar}`);
-  return a.how === "debit" ? debit : a.how === "transfer" ? transfer : b(`${debit.en}, or ${transfer.en}`, `${debit.ar}، أو ${transfer.ar}`);
-}
-/** The advice in one sentence, for the importer's e-mail (in full) and its step (short: the account is on the advice). */
-export function adviceLine(a: Advice, bank: Bi, ref?: string, short = false): Bi {
+/** What the bank's advice asks, in one line: "USD 50,000". */
+export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
+/** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself. */
+export function adviceLine(a: Advice, bank: Bi): Bi {
   const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
-  const how = adviceHow(a, bank, ref, short);
-  return b(`Pay ${adviceTotal(a)}${a.charges ? " (with its charges)" : ""}${by.en}, ${how.en}.`, `سدّدوا ${adviceTotal(a)}${a.charges ? " (شاملة رسومه)" : ""}${by.ar}، ${how.ar}.`);
+  return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its advice says.`,
+    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر إشعاره.`);
 }
 
 /** The document the amount asked comes from: the draft, else the invoice. */
@@ -358,11 +347,9 @@ export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
  * The bank's charges a collection asks of the importer with the documents, where the seller's instruction puts them
  * on it and it didn't waive them (URC 522 Art. 21): with the amount the bank gave when it presented them, if it did.
  */
-export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: Pick<BankSet, "acts"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): Bi | undefined {
+export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: { amended?: BankSet["amended"] }): Bi | undefined {
   if (s.collectionTerms?.charges !== "drawee" || set.amended?.waiveCharges) return undefined;
-  const c = set.advice?.charges;
-  const amt = c ? `${c.currency} ${c.amount.toLocaleString("en-GB", { maximumFractionDigits: 3 })}` : "";
-  return c ? b(`The bank's charges, ${amt}, are yours`, `ورسوم البنك، ${amt}، عليكم`) : b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
+  return b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
 }
 /** An amount in the currency the documents ask it in: "USD 45,000". */
 export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
@@ -429,6 +416,18 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
     return [take, ...(ins?.kind === "amend" ? ["presented" as const] : []), ...(ins?.kind === "deliver" ? ["delivered" as const] : []), ...(back ? ["returned" as const] : [])];
   }
   return [];
+}
+
+/**
+ * Whether the importer's bank sends its advice on a set now: under a collection, as it presents the documents to the
+ * importer (or presents them again, on the seller's new terms); under a credit, once it took them as complying. A new
+ * advice takes the last one's place while the importer hasn't answered it.
+ */
+export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boolean {
+  if (!set.to || set.to !== s.bank || set.replacedBy || set.declined) return false;
+  if (s.payment === "cad" && nextActs(s, set, all).includes("presented")) return true;
+  const ask = importerAsk(s, set);
+  return (ask === "pay" || ask === "accept" || ask === "settle") && !set.drawee;
 }
 
 /** Whether a set is before its bank: the originals to receive, or its next act to record. */

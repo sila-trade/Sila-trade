@@ -5,8 +5,11 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
-const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
+// the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
+const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
+  const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x);
+  COMMANDS.sendAdvice(st, a, file, setId, undefined, { number, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+};
 
 // A credit's own terms and a bank's acts as the rules give them: the presentation period and the tolerance on the
 // amount the credit states (UCP 600 Art. 14 c, 30 a); five banking days to examine (Art. 14 b), both facts on the file
@@ -83,7 +86,7 @@ describe("a collection against acceptance", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set);
-    COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1", "", [], advice(set));
+    advise(bank, FILE, set, "QB-P-1");
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1")).toThrow(expect.objectContaining({ code: "no_maturity" }));
     COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1", "", [], { maturity: "2027-01-15T12:00:00.000Z" });
     const s = st.bankSets!.find((x) => x.id === set)!;
