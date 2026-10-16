@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName } from "@core/actions";
 import { setEnv } from "@core/env";
-import type { Actor } from "@core/policy";
+import { leftFile, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -108,11 +108,20 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer uploads its renewed import licence", seat("trade", "gulf", "p-fatima"), "addPaper", ["IL", { name: "il.pdf", size: 40_000, sha256: "b".repeat(64) }, { number: "IL-2026-4471", validUntil: "2027-09-30T06:00:00.000Z" }]],
   ["Sila adds a rule", seat("admin", "sila", "p-mariam"), "addRule", [{ layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"] }, source: { en: "KGAC circular", ar: "تعميم الجمارك" }, note: { en: "Safety data sheet", ar: "صحيفة بيانات السلامة" } }]],
   ["importer cancels a file", seat("trade", "gulf", "p-fatima"), "cancelShipment", ["SF-26-0418", "Order cancelled by the buyer"]],
-  ["importer deletes the file it cancelled, with everything on it", seat("trade", "gulf", "p-fatima"), "deleteShipment", ["SF-26-0418"]],
 ];
 
 describe("commands on a slice match the whole state", () => {
   for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, args); });
+  it("a cancelled file customs saw stays: deleting it is refused, it is cancelled already", () => {
+    expect(() => COMMANDS.deleteShipment(structuredClone(world), { org: "gulf", person: "p-fatima" }, "SF-26-0418")).toThrow(expect.objectContaining({ code: "documents_out" }));
+  });
+  it("importer deletes a file opened by mistake, with everything on it, while nothing on it went to anyone", async () => {
+    const opened = await both(seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false, payment: "open" }]);
+    const id = opened.result as string;
+    expect(leftFile(world, world.shipments.find((x) => x.id === id)!)).toBe(false);
+    await both(seat("trade", "gulf", "p-fatima"), "deleteShipment", [id]);
+    expect(world.shipments.some((x) => x.id === id)).toBe(false);
+  });
   it("importer releases what the supplier sent to its broker and customs", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
     const docs = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "ningbo").map((i) => i.doc!);

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
+import { handChecks } from "@core/review";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State, Ws } from "@core/types";
@@ -123,7 +124,8 @@ describe("a broker's appointment, answered by the broker", () => {
 /** Sila's reviewer verifies a company that registered: until then it acts on no shipment. */
 const verify = (st: State, org: string) => {
   const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review")!;
-  COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
+  for (const c of handChecks(st, v)) COMMANDS.checkByHand(st, { org: "sila", person: "p-mariam" }, v.id, c.key);
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
 };
 
 /** The papers a company gives registering's second step (catalog: papersFor), each with its file and number. */

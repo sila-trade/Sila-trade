@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { handChecks } from "@core/review";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -55,6 +56,7 @@ describe("an importer bringing its customs broker to Sila", () => {
     // registering's second step: the brokerage's papers; then Sila verifies it
     givePapers(st, { org: broker, person: reg.person });
     const v = st.verifications.find((x) => x.org === broker && !x.person && x.state === "pending_review")!;
+    for (const c of handChecks(st, v)) COMMANDS.checkByHand(st, { org: "sila", person: "p-mariam" }, v.id, c.key);
     COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
     // the importer signs the appointment: the broker's people are e-mailed at once, to answer it
     const m2 = st.mails.length;

@@ -82,7 +82,14 @@ export default function Papers() {
         <div className="space-y-6">
           {(me.org.verified === "verified" || registersPapers(me.org) || !!why) && <Card>
             <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
-            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.kind === "bank" ? tx("Checked against its regulator's register of licensed banks and its signatory list.", "مُتحقق منها مقابل سجل البنوك المرخصة لدى جهة الرقابة وقائمة المفوضين بالتوقيع.") : isHome(me.org.country) ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{(() => {
+              // what Sila's reviewer did, as the record shows it: each paper checked with its issuer, or the papers read
+              const verified = me.org.verified === "verified";
+              const decided = me.st.verifications.find((v) => v.org === me.org.id && !v.person && v.state === "verified");
+              if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
+              if (!verified) return tx("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.");
+              return decided?.handChecked && Object.keys(decided.handChecked).length ? tx("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : tx("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
+            })()}</p>
           </Card>}
           {mandates.length > 0 && (
             <Card>

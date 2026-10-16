@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { papersMissing } from "@core/policy";
+import { handChecks } from "@core/review";
 import type { Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -58,6 +59,7 @@ describe("an importer registering", () => {
     expect(v.evidence.find((e) => e.label.en === "Import licence")?.doc).toBeTruthy();
     // and until Sila has verified the company, it opens no file
     await expect(open()).rejects.toMatchObject({ refused: "not_verified" });
+    for (const c of handChecks(await dbState(pool), v)) await run(seat("admin", "sila", "p-mariam"), "checkByHand", [v.id, c.key]);
     await run(seat("admin", "sila", "p-mariam"), "decideVerification", [v.id, true, "Papers match their issuers"]);
   });
 
@@ -92,6 +94,7 @@ describe("a brokerage registering", () => {
     // then Sila verifies it, and it answers
     await expect(run(broker, "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "not_verified" });
     const v = (await dbState(pool)).verifications.find((x) => x.org === reg.org && !x.person && x.state === "pending_review")!;
+    for (const c of handChecks(await dbState(pool), v)) await run(seat("admin", "sila", "p-mariam"), "checkByHand", [v.id, c.key]);
     await run(seat("admin", "sila", "p-mariam"), "decideVerification", [v.id, true, "Papers match their issuers"]);
     await run(broker, "acceptAppointment", ["gulf"]);
     expect((await dbState(pool)).mandates.find((m) => m.importer === "gulf" && m.broker === reg.org)?.state).toBe("active");

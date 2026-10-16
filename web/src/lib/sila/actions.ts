@@ -12,7 +12,7 @@ import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
-import { reviewOf, reviewSummary } from "./review";
+import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
+import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -1668,6 +1668,7 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(amends(st, s, a), "not_importer", "Only the importer, or the broker who opened the file, deletes it", "لا يحذف الملف إلا المستورد أو المخلّص الذي فتحه");
   need(s.declaration.state === "not_ready" || s.declaration.state === "draft", "declared", "The declaration is approved: the file stays as declared", "اعتُمد البيان: يبقى الملف كما صُرّح به");
+  need(!leftFile(st, s), "documents_out", "Documents on this file went to other parties, who keep their record of it: cancel the file instead", "ذهبت مستندات من هذا الملف إلى أطراف أخرى تحتفظ بسجلها: ألغوا الملف بدلاً من حذفه");
   need(canDelete(st, s, a), "title_on_file", "An eBL's title is on the file: it stays with its holder", "على الملف ملكية بوليصة إلكترونية: تبقى مع حاملها");
   const id = s.id;
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open)
@@ -4277,8 +4278,13 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   need(v, "no_verification", "There is no such verification", "لا يوجد هذا التوثيق");
   need(v.state === "pending_review", "already_decided", "The verification is already decided", "بُتّ في التوثيق بالفعل");
   need(approve || note.trim(), "no_reason", "Say why: the company reads it", "اذكر السبب: تقرؤه الشركة");
+  // only a complete application, each paper checked with its issuer by the reviewer (Sila can't ask MOCI, KGAC, the
+  // Chamber or a bank's regulator itself)
+  need(!approve || applicationComplete(st, v), "incomplete", "The application isn't complete: not every paper is uploaded", "الطلب غير مكتمل: لم تُرفع كل الأوراق");
+  const unchecked = approve ? handChecks(st, v).filter((c) => !c.done) : [];
+  need(!unchecked.length, "not_checked", `Check each paper with its issuer first: ${unchecked.map((c) => c.label.en).join(", ")}`, `تحقّقوا أولاً من كل ورقة لدى الجهة المصدرة: ${unchecked.map((c) => c.label.ar).join("، ")}`);
   // verified despite what weighs high: the reviewer's reason goes on the record
-  const high = reviewSummary(reviewOf(st, v, now())).high;
+  const high = highOn(st, v, now());
   need(!approve || !high || note.trim(), "no_reason", "Say why you verify it with what weighs high", "اذكر سبب التوثيق مع وجود ما يرجّح عالياً");
   v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
   if (approve) { delete v.auto; delete v.reasons; }
@@ -4317,6 +4323,21 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   settled(st, v, approve, note);
   const o = st.orgs[v.org];
   audit(st, a, "admin", b(`${approve ? "Verified" : "Rejected"} ${o?.short.en}`, `${approve ? "وثّق" : "رفض"} ${o?.short.ar}`));
+}
+
+/**
+ * Sila's reviewer checked one of an application's papers with its issuer (the registry, the licensing body, the Chamber,
+ * the bank's regulator), which Sila can't ask itself: on the application with who and when, and in the log.
+ */
+export function checkByHand(st: State, a: Actor, id: string, key: string) {
+  const v = st.verifications.find((x) => x.id === id);
+  need(canCheckByHand(st, a, v), "not_sila", "Only Sila's staff check an application's papers, while it waits for a decision", "لا يتحقق من أوراق الطلب إلا موظفو صلة، قبل البت فيه");
+  const c = handChecks(st, v!).find((x) => x.key === key);
+  need(c, "no_check", "There is no such paper to check on this application", "لا توجد هذه الورقة للتحقق في هذا الطلب");
+  if (c.done) return;
+  v!.handChecked = { ...v!.handChecked, [key]: { by: a.person, at: now() } };
+  const o = st.orgs[v!.org];
+  audit(st, a, "admin", b(`Checked ${owns(o?.short.en ?? "")} ${lowerFirst(c.label.en)} with its issuer`, `تحقّق من ${c.label.ar} لـ${o?.short.ar ?? ""} لدى الجهة المصدرة`));
 }
 
 /** A company's verification decided: where it stands, its files checked again, and the company told. */
@@ -4610,7 +4631,7 @@ const RAW = {
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
-  recordOutcome, addMeasure, liftMeasure, decideAlert, screened, diligenced, reviewFinding, changeAccount,
+  recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,
 } as const;

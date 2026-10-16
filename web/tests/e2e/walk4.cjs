@@ -56,7 +56,7 @@ let n = 0;
     const back = await p.evaluate(() => localStorage.getItem("sila_session"));
     await as("admin", "sila", "p-mariam"); await go("/admin/verifications/"); await shot("admin-verif");
     ok(await p.getByText("Salmiya Home Furnishings").first().isVisible(), "admin sees the new company to check");
-    await p.getByText("Salmiya Home Furnishings").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+    { const card = p.getByText("Salmiya Home Furnishings").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]"); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await p.waitForTimeout(400); } await card.getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300); }
     await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
     ok((await st()).orgs[org.id].verified === "verified", "Sila verified the company");
     // then the client signs its broker's appointment

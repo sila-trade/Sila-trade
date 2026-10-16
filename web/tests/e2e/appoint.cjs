@@ -82,7 +82,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // Sila verifies Fahaheel Clearing: it sees the invitation as a request waiting for the client's signature, not as a client
     const verifyBroker = async (name) => {
       await as("admin", "sila", "p-mariam"); await p.goto(B + "/admin/verifications/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-      await p.getByText(name).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+      { const card = p.getByText(name).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]"); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await p.waitForTimeout(400); } await card.getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300); }
       await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
     };
     await verifyBroker("Fahaheel Clearing");

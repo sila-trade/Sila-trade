@@ -739,6 +739,11 @@ export type Verification = {
    * run on it from then; `checked`: their results came in, and Sila's reviewers were told it is ready to decide.
    */
   ready?: string; checked?: string;
+  /**
+   * The papers Sila's reviewer checked with their issuers (MOCI, KGAC, the Chamber, the bank's regulator), which Sila
+   * can't ask itself: by the line's key, who checked it and when. A company is verified only once each is checked.
+   */
+  handChecked?: Record<string, { by: string; at: string }>;
   decidedAt?: string;
   decidedBy?: string;
 };

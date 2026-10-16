@@ -20,7 +20,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type ReviewState = "pass" | "issue" | "manual" | "waiting";
 /** `matches`: a sanctions line's possible matches, for the reviewer to compare */
-export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[] };
+/** `byHand`: a paper Sila can't check with its issuer, for the reviewer to (with who did and when, once done) */
+export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[]; byHand?: { by?: string; at?: string } };
 
 /** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case. */
 const norm = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
@@ -50,11 +51,11 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
   if (!o || v.person) return [];
   if (o.kyb) return supplierLines(st, o, Date.parse(today));
   if (!reviewed(st, v)) return [];
-  return [...registrationLines(st, o, today), sanctionsLine(st, o, v, Date.parse(today)), ...diligenceLines(o)];
+  return [...registrationLines(st, o, today, v), sanctionsLine(st, o, v, Date.parse(today)), ...diligenceLines(o)];
 }
 
 /** A Kuwaiti company's papers against what it registered, its licensed broker, and whether it is on Sila already. */
-function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
+function registrationLines(st: State, o: Org, today: string, v?: Verification): ReviewCheck[] {
   const out: ReviewCheck[] = [];
   const paper = (type: DocType) => st.papers.find((p) => p.org === o.id && p.type === type);
   const papers = o.dd?.checks.find((c) => c.key === "papers");
@@ -66,22 +67,29 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
     const found = paper(type), name = DOC[type].name;
     const p = found && st.docs[found.doc]?.file ? found : undefined;
     if (!p) return out.push(waiting(key, name, registered ? b(`${registered} registered; the paper isn't uploaded yet`, `${registered} مسجّل؛ لم تُرفع الورقة بعد`) : b("Not uploaded yet", "لم تُرفع بعد")));
+    // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
+    // and when beside what was found
+    const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), done = v?.handChecked?.[key];
+    const by = done ? st.people[done.by]?.name ?? b("Sila's reviewer", "مراجع صلة") : undefined;
+    const checkedNote = done && by ? b(`Checked with ${who.en} by ${by.en}, ${fmtDate(done.at, "en")}`, `تحقّق منه ${by.ar} لدى ${who.ar}، ${fmtDate(done.at, "ar")}`) : undefined;
+    const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: b(`${line.note.en}. ${checkedNote.en}`, `${line.note.ar}. ${checkedNote.ar}`) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
     const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
-    if (file?.finding) return out.push(issue(key, name, "high", paperNote(file.finding), p.doc));
+    if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding), p.doc));
     if (registered && !sameNumber(p.number, registered))
-      return out.push(issue(key, name, "high", b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`), p.doc));
+      return found_(issue(key, name, "high", b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`), p.doc));
     if (p.validUntil && kwDay(p.validUntil) < kwDay(today))
-      return out.push(issue(key, name, "high", b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`), p.doc));
+      return found_(issue(key, name, "high", b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`), p.doc));
     // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
-    if (papers && scans.has(p.doc)) return out.push(issue(key, name, "medium", b(`A scan or a photo: Sila couldn't read ${p.number} on it. Compare it by eye`, `صورة أو مسح ضوئي: تعذّر على صلة قراءة ${p.number} فيها. قارنوه بالنظر`), p.doc));
-    if (papers && !read.has(p.doc)) return out.push(issue(key, name, "medium", b(`Sila didn't find ${p.number} in the file's text. Compare it by eye`, `لم تجد صلة ${p.number} في نص الملف. قارنوه بالنظر`), p.doc));
+    if (papers && scans.has(p.doc)) return found_(issue(key, name, "medium", b(`A scan or a photo: Sila couldn't read ${p.number} on it. Compare it by eye`, `صورة أو مسح ضوئي: تعذّر على صلة قراءة ${p.number} فيها. قارنوه بالنظر`), p.doc));
+    if (papers && !read.has(p.doc)) return found_(issue(key, name, "medium", b(`Sila didn't find ${p.number} in the file's text. Compare it by eye`, `لم تجد صلة ${p.number} في نص الملف. قارنوه بالنظر`), p.doc));
     // it agrees with itself and with the registration, which is all Sila can see: whether the issuer issued it is the
     // reviewer's to check
-    const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), until = p.validUntil ? b(`, valid until ${fmtDate(p.validUntil, "en")}`, `، سارية حتى ${fmtDate(p.validUntil, "ar")}`) : b("", "");
-    out.push(manual(key, name, b(`${p.number}${registered ? ", as registered" : ""}${until.en}. Sila can't check it with ${who.en}: check the paper by hand`,
-      `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة يدوياً`), p.doc));
+    const until = p.validUntil ? b(`, valid until ${fmtDate(p.validUntil, "en")}`, `، سارية حتى ${fmtDate(p.validUntil, "ar")}`) : b("", "");
+    if (done && checkedNote) return found_(pass(key, name, b(`${p.number}${until.en}. ${checkedNote.en}`, `${p.number}${until.ar}. ${checkedNote.ar}`), p.doc));
+    found_(manual(key, name, b(`${p.number}${registered ? ", as registered" : ""}${until.en}. Sila can't check it with ${who.en}: check the paper with them`,
+      `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة لديها`), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
   if (o.kind === "trading") papered("IL", o.ids.importLicence, "il");
@@ -105,12 +113,42 @@ function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");
+  const named = sameNameOn(st, o);
   out.push(dupCr || dupLic
     ? issue("unique", unique, "high", dupCr
       ? b(`Commercial registration ${o.ids.cr} is ${owns(dupCr.name.en)} on Sila`, `السجل التجاري ${o.ids.cr} لـ${dupCr.name.ar} في صلة`)
       : b(`Licence ${o.ids.brokerLicence} is ${owns(dupLic!.name.en)} on Sila`, `الرخصة ${o.ids.brokerLicence} لـ${dupLic!.name.ar} في صلة`))
-    : pass("unique", unique, b("No other company on Sila holds its registration or licence", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها")));
+    : named ? sameNameLine(named)
+    : pass("unique", unique, b("No other company on Sila holds its registration, licence or name", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها أو اسمها")));
   return out;
+}
+
+/** A company's name without what varies between registrations of the same company: case, punctuation, legal form. */
+const FORM = /\b(co|company|wll|llc|ltd|limited|est|establishment|inc|plc|kscc|kscp|ksc|spc|fze|fzco|sarl|gmbh|bv|sa)\b/g;
+export const nameKey = (name: string) => name.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").replace(FORM, " ").replace(/\s+/g, "");
+/** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
+export function sameNameOn(st: Pick<State, "orgs">, o: Org): Org | undefined {
+  const key = nameKey(o.name.en);
+  return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && nameKey(x.name.en) === key) : undefined;
+}
+const sameNameLine = (x: Org): ReviewCheck => issue("unique", b("Not on Sila already", "غير مسجّلة في صلة من قبل"), "high",
+  b(`${x.name.en} is on Sila already: the same company twice, or one passing as another`, `${x.name.ar} في صلة من قبل: الشركة نفسها مرتين، أو شركة تنتحل صفة أخرى`));
+
+/**
+ * The papers Sila's reviewer checks with their issuers before verifying, which Sila can't ask itself: a Kuwaiti company's
+ * lines to check by hand, or, on any other application, each paper it uploaded. Each with who checked it and when, once done.
+ */
+export function handChecks(st: State, v: Verification): { key: string; label: Bi; doc?: string; done?: { by: string; at: string } }[] {
+  if (v.person) return [];
+  if (reviewed(st, v) || supplierApplication(st, v))
+    return reviewOf(st, v).filter((c) => c.byHand).map((c) => ({ key: c.key, label: c.label, doc: c.doc, done: c.byHand?.at ? { by: c.byHand.by!, at: c.byHand.at } : undefined }));
+  return v.evidence.filter((e) => e.ok === null && !!e.doc).map((e) => ({ key: e.label.en, label: e.label, doc: e.doc, done: v.handChecked?.[e.label.en] }));
+}
+/** What weighs high on an application: its checks', and, where they don't list it, another company by the same name. */
+export function highOn(st: State, v: Verification, today?: string) {
+  const o = st.orgs[v.org];
+  const checked = reviewed(st, v) || supplierApplication(st, v);
+  return reviewSummary(reviewOf(st, v, today)).high + (!checked && !v.person && o && sameNameOn(st, o) ? 1 : 0);
 }
 
 const SANCTIONS = b("Sanctions lists", "قوائم العقوبات");

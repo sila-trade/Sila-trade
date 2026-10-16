@@ -200,7 +200,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
 
   // a supplier's application: Sila's reviewer verifies it and records what its extract shows it does
   await as("admin", "sila", "p-mariam", "/admin/verifications/");
-  await page.getByText("Izmir Steel Profiles", { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await page.waitForTimeout(300);
+  { const card = page.getByText("Izmir Steel Profiles", { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]"); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await page.waitForTimeout(400); } await card.getByRole("button", { name: "Verify", exact: true }).click(); await page.waitForTimeout(300); }
   await page.selectOption("#v-activity", "maker");
   await page.getByRole("dialog").locator("textarea").fill("Extract: steel profile mill, Izmir Chamber of Commerce record");
   await page.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await page.waitForTimeout(500);

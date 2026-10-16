@@ -296,6 +296,7 @@ export const decideAlert = (a: Actor, ...args: Args<"decideAlert">) => { command
 export const reviewFinding = (a: Actor, ...args: Args<"reviewFinding">) => { command("reviewFinding", a, ...args); };
 export const changeAccount = (a: Actor, ...args: Args<"changeAccount">) => { command("changeAccount", a, ...args); };
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => { command("decideVerification", a, ...args); };
+export const checkByHand = (a: Actor, ...args: Args<"checkByHand">) => { command("checkByHand", a, ...args); };
 export const resolveReview = (a: Actor, ...args: Args<"resolveReview">) => { command("resolveReview", a, ...args); };
 export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => { command("suspendOrg", a, ...args); };
 export const removeOrg = (a: Actor, ...args: Args<"removeOrg">) => { command("removeOrg", a, ...args); };

@@ -97,7 +97,7 @@ const out = [];
   await adm.screenshot({ path: `${OUT}/empty-2-verifications.png`, fullPage: true });
 
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
-    await adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last().getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
+    { const card = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last(); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); } await card.getByRole("button", { name: "Verify" }).click(); } await adm.waitForTimeout(300);
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const verified = await until(imp, (st) => Object.values(st.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"));

@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
 import { accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
-import { reviewOf, reviewSummary } from "@core/review";
+import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import type { Org, State, Verification } from "@core/types";
 import { buildApp } from "../src/app";
 import { storeBlob } from "../src/core/blobs";
@@ -257,7 +257,11 @@ describe("a company that can't be what it says", () => {
     expect(v.auto).toBeUndefined();
     expect(weighs(st, v)).toEqual(expect.arrayContaining([[expect.stringMatching(/^dd-domain/), "high", expect.stringMatching(/gulf-trading\.example, a domain reserved for examples that no company can hold/)]]));
     expect(st.orgs[org].verified).toBe("pending");
-    // what weighs high takes the reviewer's reason to verify it
+    // only a complete application is verified, each paper checked with its issuer; and what weighs high takes the reviewer's reason
+    expect((await admin.cmd("decideVerification", [v.id, true, "Known to us"])).json().refused).toBe("incomplete");
+    await givePapers(org, "Gulf Example Trading", "CR 600001");
+    expect((await admin.cmd("decideVerification", [v.id, true, "Known to us"])).json().refused).toBe("not_checked");
+    await checkEach(org);
     expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().refused).toBe("no_reason");
     expect((await admin.cmd("decideVerification", [v.id, true, "Known to us: its domain moved, the old one is still on its papers"])).json().changed).toBe(true);
     expect((await admin.state()).orgs[org].verified).toBe("verified");
@@ -436,6 +440,17 @@ describe("a company that can't be what it says", () => {
     await storeBlob(pool, sha256, bytes, "application/pdf", "upload:test");
     return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
   };
+  /** a Kuwaiti importer's four papers, each carrying the numbers it registered */
+  const givePapers = async (org: string, name: string, cr: string) => {
+    const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
+    for (const [type, number, issuer] of [["CR", cr, "Ministry of Commerce and Industry"], ["IL", `IL-${cr}`, "Ministry of Commerce and Industry"], ["SIG", `SIG-${cr.slice(-5)}`, "Kuwait Chamber of Commerce and Industry"], ["KCCI", `KCCI-${cr.slice(-5)}`, "Kuwait Chamber of Commerce and Industry"]])
+      await execute(pool, sys, "addPaper", [type, await textPdf(`${org}-${type}`, [issuer, name, `No. ${number}`, "Valid until 2027-06-30"]), { number, issuingBody: issuer, validUntil: "2027-06-30T00:00:00.000Z" }], `gp-${org}-${type}`);
+  };
+  /** Sila's reviewer checks each of the application's papers with its issuer */
+  const checkEach = async (org: string) => {
+    const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review")!;
+    for (const c of handChecks(st, v)) expect((await admin.cmd("checkByHand", [v.id, c.key])).json().changed).toBe(true);
+  };
 
   it("a supplier's extract and bank letter read on Sila's server: registry, signatory and account made by the rules; the application waits for the reviewer, nothing weighing", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
@@ -480,6 +495,10 @@ describe("a company that can't be what it says", () => {
     expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 4 });
     expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 4 to check by hand."]);
     expect(st.orgs[org].verified).toBe("pending");
+    // each checked with its issuer by the reviewer, on the record: then verified
+    expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().refused).toBe("not_checked");
+    await checkEach(org);
+    expect(reviewSummary(reviewOf(await admin.state(), (await admin.state()).verifications.find((x) => x.id === v.id)!))).toMatchObject({ manual: 0, pass: expect.any(Number) });
     expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().changed).toBe(true);
     expect((await admin.state()).orgs[org].verified).toBe("verified");
   });

@@ -6,7 +6,7 @@ import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
-import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
+import type { ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -137,10 +137,18 @@ export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   a.org === s.importer || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
 export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   amends(st, s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
-/** Deleting the file (opened by mistake or twice, a test): who changes it, until its declaration is approved, and never
- * with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
-export const canDelete = (st: Pick<State, "mandates" | "docs">, s: Shipment, a: Actor) =>
-  amends(st, s, a) && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !docsOn(s).some((id) => !!st.docs[id]?.ebl);
+/**
+ * Something on the file reached another party: a document sent on (by hand or automatically), a set presented to a bank,
+ * or the file shared with customs or an agency. Their records of it stay: the file can be cancelled, never deleted.
+ */
+export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
+  // (the file's own documents: the broker's appointment and the company's papers outlive it, wherever they went)
+  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => st.docs[d]?.type !== "MANDATE" && st.docs[d]?.source !== "papers"))
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to) || atCustoms(s) || !!s.customs.agencies?.length;
+/** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
+ * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
+export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
+  amends(st, s, a) && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !docsOn(s).some((id) => !!st.docs[id]?.ebl) && !leftFile(st, s);
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
@@ -327,6 +335,21 @@ export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: s
 }
 
 /** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
+/**
+ * An application is complete once the company gave what its role asks for, each paper uploaded (a foreign supplier, its
+ * checklist); a person's licence check at once. Only a complete application is verified, whatever led to it.
+ */
+export function applicationComplete(st: Pick<State, "orgs" | "papers" | "docs">, v: Verification) {
+  const o = st.orgs[v.org];
+  if (v.person) return true;
+  if (!o) return false;
+  if (v.ready) return true;
+  if (o.kyb) return !!o.kyb.given;
+  return papersFor(o).every((t) => { const p = st.papers.find((x) => x.org === o.id && x.type === t); return !!p && !!st.docs[p.doc]?.file; });
+}
+/** Checking a company's paper with its issuer, on an application still to decide: Sila's reviewers. */
+export const canCheckByHand = (st: St, a: Actor, v?: Verification) => isSila(st, a) && v?.state === "pending_review";
+
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {
   const o = st.orgs[org];
   if (!givesPapers(o)) return [];

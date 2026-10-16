@@ -52,7 +52,7 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
     const session = await p.evaluate(() => localStorage.getItem("sila_session"));
     await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "admin", org: "sila", person: "p-mariam", exp: Date.now() + 36e5 })));
     await p.goto(B + "/admin/verifications/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    await p.getByText("Bayan Foods Trading Co.").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+    { const card = p.getByText("Bayan Foods Trading Co.").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]"); for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await p.waitForTimeout(400); } await card.getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300); }
     await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
     ok((await st()).orgs[org.id].verified === "verified", "Sila verified it");
     await p.evaluate((x) => localStorage.setItem("sila_session", x), session);

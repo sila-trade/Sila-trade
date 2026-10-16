@@ -276,8 +276,11 @@ async function start() {
    */
   const verifyApp = async (adm, name, note, activity) => {
     await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
-    const v = adm.getByText(name, { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true });
+    const card = adm.getByText(name, { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]");
+    const v = card.getByRole("button", { name: "Verify", exact: true });
     if (!(await v.count())) return ok(false, `Sila has no ${name} to verify: ${(await main(adm)).split("\n").slice(0, 30).join(" / ")}`);
+    // each paper checked with its issuer first, as the reviewer does by hand
+    for (let i = 0; i < 12 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); }
     await v.click(); await adm.waitForTimeout(300);
     if (activity) await adm.selectOption("#v-activity", activity);
     await adm.getByRole("dialog").locator("textarea").fill(note);

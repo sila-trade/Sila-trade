@@ -199,6 +199,7 @@ stage("parties", async (k) => {
     await go(adm, "/admin/verifications/", 1500);
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
     if (!(await row.count())) return ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`);
+    for (let i = 0; i < 12 && await row.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await row.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); }
     await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   };

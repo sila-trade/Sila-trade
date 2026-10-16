@@ -7,13 +7,14 @@ import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { decideVerification } from "@/lib/sila/store";
+import { checkByHand, decideVerification } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
-import { ORDER, reviewed, reviewOf, reviewSummary, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
-import { papersMissing } from "@/lib/sila/policy";
+import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
+import { applicationComplete } from "@/lib/sila/policy";
+import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
 import { owns } from "@/lib/i18n";
 
@@ -37,13 +38,14 @@ export default function Verifications() {
   // an application Sila's checks run on is the reviewer's once it is complete (a Kuwaiti company's papers all given, a
   // supplier's checklist); a person's licence and a sign-up are at once
   const checkedApp = (v: Verification) => reviewed(st, v) || supplierApplication(st, v);
-  const complete = (v: Verification) => { const o = st.orgs[v.org]; return !!v.ready || (o?.kyb ? !!o.kyb.given : !!o && !papersMissing(st, o.id).length); };
+  const complete = (v: Verification) => applicationComplete(st, v);
+  const missing = (org: string) => { const o = st.orgs[org]; return o ? papersFor(o).filter((t) => { const p = st.papers.find((x) => x.org === org && x.type === t); return !p || !st.docs[p.doc]?.file; }) : []; };
   const queued = (v: Verification) => v.state === "pending_review" && (!checkedApp(v) || complete(v));
   const registering = st.verifications.filter((v) => v.state === "pending_review" && checkedApp(v) && !complete(v));
   const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review"));
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   // verifying what weighs high takes the reviewer's reason, on the record
-  const high = target && decide?.approve ? reviewSummary(reviewOf(st, target)).high : 0;
+  const high = target && decide?.approve ? highOn(st, target) : 0;
   const supplier = !!target && decide?.approve && !!st.orgs[target.org]?.kyb && st.orgs[target.org].profile !== "forwarder";
   const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
   return (
@@ -55,8 +57,8 @@ export default function Verifications() {
         <div className="mb-4 text-[12.5px] text-muted">
           <More show={tx(`${registering.length} still completing ${registering.length === 1 ? "its application" : "their applications"}`, `${registering.length} ${registering.length === 1 ? "شركة تستكمل طلبها" : "شركات تستكمل طلباتها"}`)} hide={tx("Hide", "إخفاء")}>
             <ul className="mb-2 space-y-1">{registering.map((v) => {
-              const o = st.orgs[v.org], missing = o ? papersMissing(st, o.id) : [];
-              return <li key={v.id} className="flex flex-wrap items-baseline gap-x-2"><OrgLine org={o} className="font-medium text-fg" /><span>{o?.kyb ? tx("hasn't given its checklist yet", "لم تقدّم قائمتها بعد") : tx(`${missing.length} ${missing.length === 1 ? "paper" : "papers"} still to upload`, `${missing.length} ${missing.length === 1 ? "ورقة" : "أوراق"} لم تُرفع بعد`)} · {fmtDate(v.at, lang)}</span></li>;
+              const o = st.orgs[v.org], left = missing(v.org);
+              return <li key={v.id} className="flex flex-wrap items-baseline gap-x-2"><OrgLine org={o} className="font-medium text-fg" /><span>{o?.kyb ? tx("hasn't given its checklist yet", "لم تقدّم قائمتها بعد") : tx(`${left.length} ${left.length === 1 ? "paper" : "papers"} still to upload`, `${left.length} ${left.length === 1 ? "ورقة" : "أوراق"} لم تُرفع بعد`)} · {fmtDate(v.at, lang)}</span></li>;
             })}</ul>
           </More>
         </div>
@@ -69,24 +71,40 @@ export default function Verifications() {
             return (
               <Card key={v.id}>
                 <CardHeader title={<OrgLine org={o} />} sub={`${v.person ? `${tx(`${owns(L(st.people[v.person]?.name ?? { en: "", ar: "" }))} broker licence`, `رخصة ${L(st.people[v.person]?.name ?? { en: "", ar: "" })} للتخليص الجمركي`)} · ` : ""}${v.id} · ${fmtDate(v.at, lang)} · ${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
-                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} /> : <ul className="divide-y divide-line">
-                  {v.evidence.map((e, i) => (
-                    <li key={i} className="flex items-start gap-3 px-5 py-3">
-                      {e.ok === true ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
-                      <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{L(e.label)}</div><div className="text-[12px] text-muted">{L(e.note)}</div></div>
-                      {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
-                        ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
-                        : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
-                    </li>
-                  ))}
+                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} onCheck={v.state === "pending_review" ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
+                  {/* another company on Sila by the same name: the same one twice, or one passing as another */}
+                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{tx("Not on Sila already", "غير مسجّلة في صلة من قبل")}<Badge tone="bad">{tx("High", "عالية")}</Badge></div><div className="text-[12px] text-muted">{tx(`${sameNameOn(st, o)!.name.en} is on Sila already: the same company twice, or one passing as another`, `${sameNameOn(st, o)!.name.ar} في صلة من قبل: الشركة نفسها مرتين، أو شركة تنتحل صفة أخرى`)}</div></div></li>}
+                  {v.evidence.map((e, i) => {
+                    // a paper Sila can't check with its issuer: the reviewer does, and says so here
+                    const hand = e.ok === null && !!e.doc, done = hand ? v.handChecked?.[e.label.en] : undefined;
+                    return (
+                      <li key={i} className="flex items-start gap-3 px-5 py-3">
+                        {e.ok === true || done ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : hand ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
+                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{tx("Check with the issuer", "تحقّق لدى المصدر")}</Badge>}</div>
+                          <div className="text-[12px] text-muted">{done ? tx(`Checked with its issuer by ${st.people[done.by]?.name.en ?? "Sila's reviewer"}, ${fmtDate(done.at, "en")}`, `تحقّق منه ${st.people[done.by]?.name.ar ?? "مراجع صلة"} لدى الجهة المصدرة، ${fmtDate(done.at, "ar")}`) : L(e.note)}</div></div>
+                        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                          {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
+                            ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
+                            : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
+                          {hand && !done && v.state === "pending_review" && <button onClick={() => checkByHand(me.actor, v.id, e.label.en)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>}
                 {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{tx("Invited by", "دعاه")} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
-                {v.state === "pending_review" ? (
-                  <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
-                    <button onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
-                    <button onClick={() => open(v.id, false)} className={btn.danger}>{tx("Reject", "رفض")}</button>
-                  </div>
-                ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
+                {v.state === "pending_review" ? (() => {
+                  const unchecked = handChecks(st, v).filter((c) => !c.done);
+                  return (
+                    <div className="border-t border-line px-5 py-4">
+                      {unchecked.length > 0 && <p className="mb-3 text-[12.5px] text-muted">{tx(`Check each paper with its issuer to verify: ${unchecked.map((c) => L(c.label)).join(", ")}.`, `تحقّقوا من كل ورقة لدى الجهة المصدرة للتوثيق: ${unchecked.map((c) => L(c.label)).join("، ")}.`)}</p>}
+                      <div className="flex flex-wrap gap-2">
+                        <button disabled={unchecked.length > 0} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
+                        <button onClick={() => open(v.id, false)} className={btn.danger}>{tx("Reject", "رفض")}</button>
+                      </div>
+                    </div>
+                  );
+                })() : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
               </Card>
             );
           })}
@@ -113,7 +131,7 @@ export default function Verifications() {
  * Sila's checks on an application (lib/sila/review.ts): what weighs high first, then medium, what is still coming in,
  * and what passed on demand; the reviewer decides.
  */
-function Review({ st, checks, done, running, kw, onView }: { st: State; checks: ReviewCheck[]; done: boolean; running: boolean; kw: boolean; onView: (doc: string) => void }) {
+function Review({ st, checks, done, running, kw, onView, onCheck }: { st: State; checks: ReviewCheck[]; done: boolean; running: boolean; kw: boolean; onView: (doc: string) => void; onCheck?: (key: string) => void }) {
   const { L } = useT();
   const tx = useTx();
   const n = reviewSummary(checks);
@@ -127,9 +145,12 @@ function Review({ st, checks, done, running, kw, onView }: { st: State; checks: 
         <div className="text-[12px] text-muted">{L(c.note)}</div>
         {c.matches && <Matches matches={c.matches} />}
       </div>
-      {c.doc && st.docs[c.doc] && (LIVE && st.docs[c.doc].file?.sha256
-        ? <OpenFile sha256={st.docs[c.doc].file!.sha256!} label={tx("Open", "فتح")} />
-        : <button onClick={() => onView(c.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
+      <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        {c.doc && st.docs[c.doc] && (LIVE && st.docs[c.doc].file?.sha256
+          ? <OpenFile sha256={st.docs[c.doc].file!.sha256!} label={tx("Open", "فتح")} />
+          : <button onClick={() => onView(c.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
+        {c.byHand && !c.byHand.at && onCheck && <button onClick={() => onCheck(c.key)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
+      </div>
     </li>
   );
   const parts = [

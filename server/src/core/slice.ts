@@ -114,6 +114,19 @@ export class Slice {
     if (people.length) await this.rows("people", "org = any($1)", [people]);
   }
 
+  /** The companies holding the same registration or broker licence as this one, or a name that reads the same (review.ts nameKey). */
+  async twins(id: string) {
+    const o = this.st.orgs[id];
+    const keys = [o?.ids?.cr, o?.ids?.brokerLicence].filter((x): x is string => !!x).map((x) => x.replace(/[\s\-–./]/g, "").toUpperCase());
+    const norm = (f: string) => `upper(regexp_replace(coalesce(data->'ids'->>'${f}', ''), '[[:space:]./–-]', '', 'g'))`;
+    // a name: every company whose name, letters and digits only, begins as this one's does, for the rules to compare
+    const head = (o?.name?.en ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6);
+    if (!keys.length && head.length < 3) return;
+    const found = await this.q.query<{ id: string }>(`select id from orgs where id <> $2 and (${norm("cr")} = any($1) or ${norm("brokerLicence")} = any($1)
+      or ($3 <> '' and regexp_replace(lower(data->'name'->>'en'), '[^a-z0-9]', '', 'g') like $3 || '%'))`, [keys, id, head.length >= 3 ? head : ""]);
+    if (found.rows.length) await this.orgs(found.rows.map((r) => r.id));
+  }
+
   /** Files the command may change, with their documents, requests, reviews, bank sets and companies. */
   async loadFiles(ids: string[], ro = false) {
     const want = ids.filter((id) => !this.files.has(id));
@@ -232,14 +245,7 @@ export class Slice {
     const onFiles = docRows.map((r) => (r.data as { shipment?: string }).shipment).filter((x): x is string => !!x);
     if (onFiles.length) await this.loadFiles([...new Set(onFiles)]);
     if (docRows.length) await this.orgs(docRows.flatMap((r) => { const d = r.data as { issuer?: string; submittedBy?: string; ebl?: { holder?: string; carrier?: string } }; return [d.issuer, d.submittedBy, d.ebl?.holder, d.ebl?.carrier].filter((x): x is string => !!x); }));
-    for (const id of need.twinsOf ?? []) {
-      const o = this.st.orgs[id];
-      const keys = [o?.ids?.cr, o?.ids?.brokerLicence].filter((x): x is string => !!x).map((x) => x.replace(/[\s\-–./]/g, "").toUpperCase());
-      if (!keys.length) continue;
-      const norm = (f: string) => `upper(regexp_replace(coalesce(data->'ids'->>'${f}', ''), '[[:space:]./–-]', '', 'g'))`;
-      const twins = await this.q.query<{ id: string }>(`select id from orgs where id <> $2 and (${norm("cr")} = any($1) or ${norm("brokerLicence")} = any($1))`, [keys, id]);
-      if (twins.rows.length) await this.orgs(twins.rows.map((r) => r.id));
-    }
+    for (const id of need.twinsOf ?? []) await this.twins(id);
     if (need.kybOrgs) {
       await this.orgs((await this.q.query<{ id: string }>("select id from orgs where data ? 'kyb'")).rows.map((r) => r.id));
       // the files they are on, for what a refusal shows there, and the requests that carry their links
@@ -259,7 +265,11 @@ export class Slice {
     if (need.verificationFiles) {
       for (const v of this.st.verifications) {
         await this.orgs([v.org]);
-        if (!v.person) await this.filesWhere("$1 = any(parties)", [v.org]);
+        if (v.person) continue;
+        await this.filesWhere("$1 = any(parties)", [v.org]);
+        // what the decision weighs: the company's papers, and the companies holding its numbers or its name
+        await this.rows("papers", "org = $1", [v.org]);
+        await this.twins(v.org);
       }
     }
     // the documents company papers and appointments point at (a new file attaches them; checks read them)

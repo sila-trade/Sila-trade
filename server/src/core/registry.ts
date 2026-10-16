@@ -247,6 +247,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- Sila
   decideVerification: spec(t(id, z.boolean(), text(1000).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
+  checkByHand: spec(t(id, text(80)), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
   decideAlert: spec(t(id, id, z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { ws: ["admin"] }),
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
