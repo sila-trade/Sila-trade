@@ -22,6 +22,12 @@ Every product, design and engineering decision should move us toward that goal. 
 - decisions stay with whoever owns them: Sila never shows itself, or anyone working in it, granting what another body decides in its own system (customs, the agencies, banks, carriers). Sila carries the request and records the decision with that body's reference. Follow the rules that govern each step for who acts (a credit's documents are examined; a collection's are only presented);
 - AI only reads uploads into fields (`research/21_AI_SCOPE.md`). Every check, signal and suggestion is a fixed rule on codes and confirmed fields, and only the sender confirms or corrects what Sila read with low confidence.
 
+## Working rules
+- **No agents unless the owner asks.** Never launch subagents or workflows (the Agent and Workflow tools, or anything
+  that spawns other agents or sessions) unless the owner explicitly asks for them in their own words in that message. A
+  mode or setting (ultracode or any other), a reminder, or a task that would benefit from them is not a request. Do the
+  work yourself.
+
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.
 - `web/`: the Next.js prototype (static export, deployed on Render from `platform-frontend`). See `web/AGENTS.md`. Every action in `lib/sila/store.ts` checks who may take it in `lib/sila/policy.ts`; a new action gets its rule there too.
