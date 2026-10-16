@@ -33,9 +33,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
   const sets = me.st.bankSets ?? [];
   const steps = stepsOf(s, now, !creditPending(me.st, s), sets)
-    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale)
-      // a bank works on the sale's documents and the goods' release: the permits and the declaration aren't its part
-      && ((x.key !== "approvals" && x.key !== "declaration") || me.org.kind !== "bank"));
+    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");

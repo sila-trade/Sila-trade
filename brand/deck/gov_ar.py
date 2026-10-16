@@ -18,51 +18,15 @@ TEXT = {
 
     # 2 in one page
     "Every import checked, and in government's hands before it arrives": "كل شحنة واردة مفحوصة، وبين يدي الحكومة قبل وصولها",
-    "Sila is a trade platform: each shipment's documents are sent by their source into one file and checked by rules as they come in. Customs and the authorities see the file before the goods arrive.":
-        "صلة منصة للتجارة: يرسل كل مصدر مستنداته إلى ملف واحد للشحنة، وتفحصها القواعد فور وصولها. وتطّلع الجمارك والجهات الرقابية على الملف قبل وصول البضاعة.",
     "For customs": "للجمارك",
-    "Every arriving import at each post, ranked by what needs attention": "كل شحنة واردة إلى كل مركز، مرتّبة بحسب ما يستدعي الانتباه",
-    "Values and origin checked against the source documents, with the duty at stake": "القيم والمنشأ مفحوصة مقابل مستندات المصدر، مع الرسوم المعرّضة للخطر",
-    "Scan to verify, look-up, and a monthly integrity brief for each post": "التحقق بمسح الرمز، والبحث، وتقرير نزاهة شهري لكل مركز",
     "For the approving authorities": "للجهات التي تُجيز الواردات",
-    "Their own shipments before arrival, named by Kuwait's tariff": "شحناتها قبل الوصول، كما تحددها التعرفة الجمركية الكويتية",
-    "Documents checked against their regulation, article by article": "مستندات مفحوصة مقابل لوائحها، مادةً مادة",
-    "Inspections, samples and lab tests planned before the goods land": "المعاينة والعيّنات والفحوص المخبرية مخطَّطة قبل وصول البضاعة",
-    "For the state": "للدولة",
-    "Undervaluation and false origin claims found before the duty is assessed": "خفض القيمة وادعاءات المنشأ غير الصحيحة تُكتشف قبل احتساب الرسوم",
-    "Only verified companies act, and every document can be proven": "لا تتعامل إلا الشركات الموثّقة، ويمكن إثبات كل مستند",
-    "Pre-arrival processing, as the WTO and the WCO expect": "المعالجة قبل الوصول، كما تتوقعها منظمة التجارة العالمية ومنظمة الجمارك العالمية",
-    "Free for government": "مجانية للحكومة",
-    "Nothing to install or integrate": "لا تثبيت ولا ربط تقني",
-    "Decisions stay in your own systems": "القرارات تبقى في أنظمتكم",
-    "Arabic first; any mode, any origin": "العربية أولًا؛ لأي وسيلة نقل ومن أي منشأ",
-    "Source: The Sila platform as deployed, October 2026; WTO Trade Facilitation Agreement Art. 7.1; WCO SAFE Framework of Standards.":
-        "المصدر: منصة صلة كما هي منشورة، أكتوبر 2026؛ اتفاقية تيسير التجارة لمنظمة التجارة العالمية، المادة 7.1؛ إطار معايير SAFE لمنظمة الجمارك العالمية.",
-
-    # 3 today
-    "Source: GCC Common Customs Law Art. 30(e) (the manifest within 36 hours of the ship entering port); Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.":
-        "المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادة 30 (هـ) (بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء)؛ قرار مجلس الوزراء رقم 73/2015 (النافذة الواحدة)؛ قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 54؛ تعرفة الاستيراد لدى Maersk في الكويت.",
 
     # 4 what it costs
-    "Paper checked after landing costs the state duty and the border time": "فحص الأوراق بعد الوصول يُفوّت على الدولة رسومًا ويُضيّع على المنافذ وقتًا",
-    "Time lost at the border": "الوقت الضائع في المنافذ",
-    "36 h": "36 ساعة",
-    "After the ship arrives, the sea manifest is due. No rule asks for sea or air data before.": "بعد وصول السفينة يُستحق بيان الحمولة البحري، ولا تشترط أي قاعدة بيانات بحرية أو جوية قبل ذلك.",
     "On filing": "عند التقديم",
-    "The approving authorities first see a shipment when its declaration reaches them through the single window.": "لا ترى الجهات الرقابية الشحنة إلا حين يصلها بيانها الجمركي عبر النافذة الواحدة.",
-    "After landing": "بعد الوصول",
-    "Inspections are set and samples go to the lab; the goods wait for the results.": "تُحدَّد المعاينة وتذهب العيّنات إلى المختبر، والبضاعة تنتظر النتائج.",
-    "Day 6": "اليوم السادس",
-    "Demurrage starts, at KD 10–20 a box a day, while the goods wait.": "تبدأ رسوم تأخير الحاويات، 10–20 د.ك للحاوية يوميًا، والبضاعة تنتظر.",
-    "The weeks at sea, when all of this could be done, pass unused.": "وتمضي أسابيع الرحلة البحرية، وكان يمكن إنجاز ذلك كله خلالها، دون أن يُستفاد منها.",
-    "Source: Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022); FATF mutual evaluation of Kuwait (2024); GCC Common Customs Law Art. 30(e); Cabinet Resolution 73/2015; Maersk Kuwait import tariff.":
-        "المصدر: الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ الواردات حسب الشريك التجاري: UN Comtrade، الكويت 2024؛ مصر: WCO News، العدد 99 (2022)؛ التقييم المتبادل للكويت من مجموعة العمل المالي (2024)؛ قانون الجمارك الموحد، المادة 30 (هـ)؛ قرار مجلس الوزراء رقم 73/2015؛ تعرفة الاستيراد لدى Maersk في الكويت.",
 
     # 5, 6 checks and the weeks at sea
     "Source: Kuwait's customs tariff; the GCC Common Customs Law and Unified Economic Agreement; UN Comtrade; the rules core of the Sila platform as deployed.":
         "المصدر: التعرفة الجمركية الكويتية؛ قانون الجمارك الموحد والاتفاقية الاقتصادية الموحدة لدول مجلس التعاون؛ UN Comtrade؛ محرّك القواعد في منصة صلة كما هي منشورة.",
-    "Source: PAFN Resolution 6/2023 (plan, samples, warehouse release, measures); PAI's KUCAS guidelines; the customs and agency desks as deployed; Egypt: WCO News 99 (2022).":
-        "المصدر: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023 (الخطة والعيّنات والإفراج إلى المستودع والإجراءات)؛ أدلة KUCAS لدى الهيئة العامة للصناعة؛ مكاتب الجمارك والجهات الرقابية كما هي منشورة؛ مصر: WCO News، العدد 99 (2022).",
 
     # customs
     "Every arriving import, checked and ranked before it lands": "كل شحنة واردة، مفحوصة ومرتّبة قبل وصولها",
@@ -206,18 +170,7 @@ TEXT = {
     "Every document and act provable": "كل مستند وكل إجراء قابل للإثبات",
     "Kuwait's agenda and commitments": "أولويات الكويت والتزاماتها",
 
-    "The state protects its duty and the integrity of its trade": "الدولة تحمي رسومها ونزاهة تجارتها",
-    "The duty owed": "الرسوم المستحقة",
-    "Trade it can trust": "تجارة يمكن الوثوق بها",
-    "Screened against sanctions lists and registries at registration, and watched every day after.": "تُفحص مقابل قوائم العقوبات والسجلات الرسمية عند التسجيل، وتُتابَع كل يوم بعد ذلك.",
-    "No document used twice": "لا مستند يُستخدم مرتين",
-    "An invoice or inspection report already used on another file is caught.": "تُكشف الفاتورة أو تقرير المعاينة المستخدم من قبل في ملف آخر.",
     "Values traced to their source": "القيم مردودة إلى مصدرها",
-    "Each declared value can be read against the exporter's own signed invoice and export declaration.": "يمكن مطابقة كل قيمة مصرَّح بها بفاتورة المصدّر الموقّعة وبيان التصدير الصادر عنه.",
-    "FATF outcomes were rated low in Kuwait's 2024 evaluation. Trade documents checked at their source narrow one laundering channel.":
-        "نتائج قيّمتها مجموعة العمل المالي (فاتف) بمستوى منخفض في تقييم الكويت لعام 2024. والمستندات التجارية المفحوصة لدى مصدرها تضيّق إحدى قنوات غسل الأموال.",
-    "Source: Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022); FATF mutual evaluation of Kuwait (2024); Law 106/2013 on anti-money laundering.":
-        "المصدر: الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ UN Comtrade، الكويت 2024؛ مصر: WCO News، العدد 99 (2022)؛ التقييم المتبادل للكويت من مجموعة العمل المالي (2024)؛ القانون رقم 106/2013 في شأن مكافحة غسل الأموال.",
     "A changed or deleted record shows, because each one is chained to those before it; once the batches go to a public chain, that holds against Sila too. The evidence outlives any one system.":
         "أي سجل يُعدَّل أو يُحذف ينكشف، لأن كل سجل مرتبط بما قبله؛ ومتى نُشرت الدفعات على سلسلة عامة، سرى ذلك على صلة نفسها أيضًا. والأدلة تدوم بعد أي نظام.",
     "Source: The Sila platform as deployed: the evidence ledger, open verification, signatures, company screening and the daily registry watch; Law 20/2014 on electronic transactions.":
@@ -275,13 +228,102 @@ TEXT = {
     "Source: The Sila platform as deployed: posts, officers and heads; pre-arrival sharing on by default; the integrity brief.":
         "المصدر: منصة صلة كما هي منشورة: المراكز والموظفون ورؤساؤها؛ المشاركة قبل الوصول مفعّلة افتراضيًا؛ تقرير النزاهة.",
 
+    # restructure: the overview, then customs, the authorities and government as a whole
+    "Everyone around an import works in one file per shipment: the importer, the supplier abroad, forwarders and carriers, shipping agents, the customs broker and the banks. Each sends its own documents once, and fixed rules check each one against the others, Kuwait's tariff and the law as it comes in.":
+        "يعمل كل من يحيط بالشحنة الواردة في ملف واحد لكل شحنة: المستورد، والمورّد في الخارج، ووكلاء الشحن والناقلون، والوكلاء الملاحيون، والمخلّص الجمركي، والبنوك. يرسل كلٌّ مستنداته مرة واحدة، وتفحص قواعد ثابتة كل مستند فور وروده مقابل المستندات الأخرى والتعرفة الجمركية الكويتية والقانون.",
+    "Today, government sees an import after it lands.": "اليوم، لا ترى الحكومة الشحنة الواردة إلا بعد وصولها.",
+    "The sea manifest is due 36 hours after the ship arrives, and the approving authorities see a shipment only when its declaration reaches them. KD 240m of duty a year is assessed on scans nobody verified at their source.":
+        "يُستحق بيان الحمولة البحري خلال 36 ساعة من وصول السفينة، ولا ترى الجهات التي تُجيز الواردات الشحنة إلا حين يصلها بيانها الجمركي. وتُقدَّر رسوم بقيمة 240 مليون د.ك سنويًا على نسخ ممسوحة لم يتحقق منها أحد لدى مصدرها.",
+    "With Sila, the weeks at sea become working time.": "مع صلة، تصبح أسابيع الإبحار وقتَ عمل.",
+    "Customs and the authorities see each file before the goods arrive, already checked: risks ranked with the duty at stake, inspections and lab tests planned, problems fixed at origin.":
+        "ترى الجمارك والجهات الرقابية كل ملف قبل وصول البضاعة، مفحوصًا مسبقًا: المخاطر مرتّبة مع الرسوم المعرّضة للخطر، والمعاينة والفحوص المخبرية مخطَّطة، والمشكلات تُصحَّح من المنشأ.",
+    "On government's terms.": "بشروط الحكومة.",
+    "Free for government, with nothing to install or integrate. Every decision stays in MicroClear and in each authority's own system; Sila carries the request and records the decision with its reference.":
+        "مجانية للحكومة، دون تثبيت أو ربط تقني. يبقى كل قرار في MicroClear وفي نظام كل جهة؛ وتنقل صلة الطلب وتسجّل القرار برقم مرجعه.",
+    "Shipping agent": "الوكيل الملاحي",
+    "The approving authorities": "الجهات التي تُجيز الواردات",
+    "Each document checked as it comes in": "كل مستند يُفحص فور وروده",
+    "Before the goods arrive": "قبل وصول البضاعة",
+    "Every arriving import at the post, ranked, with the duty at stake": "كل شحنة واردة إلى المركز، مرتّبة، مع الرسوم المعرّضة للخطر",
+    "Their own shipments before arrival, the plan set at sea": "شحناتها قبل الوصول، والخطة محدّدة والبضاعة في البحر",
+    "For government as a whole": "للحكومة ككل",
+    "Duty protected, verified companies, every document provable": "رسوم محميّة، وشركات موثّقة، وكل مستند قابل للإثبات",
+    "Source: GCC Common Customs Law Art. 30(e); Cabinet Resolution 73/2015 (the single window); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); the Sila platform as deployed, October 2026.":
+        "المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادة 30 (هـ)؛ قرار مجلس الوزراء رقم 73/2015 (النافذة الواحدة)؛ الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ منصة صلة كما هي منشورة، أكتوبر 2026.",
+
+    # customs, today and with Sila
+    "Customs sees each import before it lands, already checked": "ترى الجمارك كل شحنة واردة قبل وصولها، مفحوصةً مسبقًا",
+    "With Sila": "مع صلة",
+    "36 hours after the ship arrives": "بعد 36 ساعة من وصول السفينة",
+    "The sea manifest is due then; no rule asks for sea or air data before.": "حينها يُستحق بيان الحمولة البحري، ولا تشترط أي قاعدة بيانات بحرية أو جوية قبل ذلك.",
+    "From the day the file opens": "منذ يوم فتح الملف",
+    "The post sees each import with its arrival date, and its documents as they come in.": "يرى المركز كل شحنة واردة بتاريخ وصولها، ومستنداتها فور ورودها.",
+    "Scans, unchecked at their source": "نسخ ممسوحة، غير مفحوصة لدى مصدرها",
+    "The broker retypes them into MicroClear; a forged certificate looks genuine.": "يعيد المخلّص إدخالها يدويًا في MicroClear، والشهادة المزوّرة تبدو أصلية.",
+    "Checked against their source": "مفحوصة لدى مصدرها",
+    "Every document checked against the others, the tariff and the law, from the party that issued it.": "كل مستند مفحوص مقابل المستندات الأخرى والتعرفة والقانون، وصادر عن الطرف الذي أصدره.",
+    "Duty assessed on those scans": "رسوم تُقدَّر على تلك النسخ",
+    "KD 240m a year; a duty-free claim is taken on its certificate's face.": "240 مليون د.ك سنويًا؛ وتُقبل المطالبة بالإعفاء من الرسوم بظاهر شهادتها.",
+    "The duty at stake, in dinars": "الرسوم المعرّضة للخطر، بالدينار",
+    "Undervaluation and false origin claims priced before arrival, on each file and in the monthly brief.": "خفض القيمة وادعاءات المنشأ غير الصحيحة مقدّرة قبل الوصول، في كل ملف وفي التقرير الشهري.",
+    "Problems found while the goods wait": "مشكلات تُكتشف والبضاعة تنتظر",
+    "A missing or wrong certificate is fetched from abroad; demurrage runs from day 6.": "تُستقدم الشهادة الناقصة أو الخاطئة من الخارج، وتبدأ رسوم التأخير من اليوم السادس.",
+    "Fixed at origin": "تُصحَّح من المنشأ",
+    "Errors go back to their sender before the goods leave; the declaration is ready on arrival.": "تعود الأخطاء إلى مرسلها قبل مغادرة البضاعة، ويكون البيان جاهزًا عند الوصول.",
+    "In Egypt, once documents came before the goods, release fell from 16–29 days to 3–9, its single-window operator reported in WCO News.":
+        "في مصر، بعد أن صارت المستندات تسبق البضاعة، انخفضت مدة الإفراج من 16–29 يومًا إلى 3–9 أيام، بحسب ما أفاد مشغّل النافذة الواحدة في WCO News.",
+    "Source: GCC Common Customs Law Art. 30(e) (the manifest within 36 hours of the ship entering port); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); Maersk Kuwait import tariff; Egypt: WCO News 99 (2022); the customs desk as deployed.":
+        "المصدر: قانون الجمارك الموحد لدول مجلس التعاون، المادة 30 (هـ) (بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء)؛ الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ تعرفة الاستيراد لدى Maersk في الكويت؛ مصر: WCO News، العدد 99 (2022)؛ مكتب الجمارك كما هو منشور.",
+
+    # the approving authorities, today and with Sila
+    "Each authority sees its own imports early, checked to its regulation": "ترى كل جهة وارداتها مبكرًا، مفحوصةً وفق لائحتها",
+    "An authority first sees a shipment when its declaration reaches it through the single window.": "لا ترى الجهة الشحنة إلا حين يصلها بيانها الجمركي عبر النافذة الواحدة.",
+    "Its own shipments, named by Kuwait's tariff, before the goods leave.": "شحناتها، كما تحددها التعرفة الجمركية الكويتية، قبل مغادرة البضاعة.",
+    "Planned after landing": "تخطيط بعد الوصول",
+    "Inspection is set and samples go to the lab once the goods are in port; they wait for the results.": "تُحدَّد المعاينة وتذهب العيّنات إلى المختبر بعد وصول البضاعة إلى الميناء، وتنتظر النتائج.",
+    "Planned at sea": "تخطيط والبضاعة في البحر",
+    "Inspection, samples and lab tests set before arrival, each with the article behind it.": "المعاينة والعيّنات والفحوص المخبرية تُحدَّد قبل الوصول، ولكل منها المادة التي تستند إليها.",
+    "Certificates checked at the counter": "شهادات تُفحص عند الشباك",
+    "Health, halal and conformity documents checked article by article; what is missing is asked from origin.": "الشهادات الصحية وشهادات الحلال والمطابقة مفحوصة مادةً مادة، ويُطلب الناقص من المنشأ.",
+    "Checked against its regulation": "مفحوصة مقابل لائحتها",
+    "Measures found at the port": "إجراءات تُكتشف في الميناء",
+    "A product suspended, or sampled for a hazard, is caught only when it lands.": "المنتج الموقوف، أو الخاضع لأخذ العيّنات بسبب خطر، لا يُكتشف إلا عند وصوله.",
+    "Measures before loading": "الإجراءات قبل الشحن",
+    "A suspension or sampling order shows on every consignment it covers, before the goods leave.": "يظهر قرار الإيقاف أو أخذ العيّنات على كل إرسالية يشملها، قبل مغادرة البضاعة.",
+    "Each authority decides in its own system: inspections, samples, warehouse release and outcomes are recorded on the file with its reference.":
+        "تقرر كل جهة في نظامها: وتُسجَّل المعاينة والعيّنات والإفراج إلى المستودع والنتائج في الملف برقم مرجعها.",
+    "Source: Cabinet Resolution 73/2015 (the single window); PAFN: Ministerial Resolution 6/2023 (documents Art. 15–27, path Art. 32, samples Art. 34–37, Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as deployed.":
+        "المصدر: قرار مجلس الوزراء رقم 73/2015 (النافذة الواحدة)؛ الهيئة العامة للغذاء والتغذية: القرار الوزاري رقم 6/2023 (المستندات المواد 15–27، والمسار المادة 32، والعيّنات المواد 34–37، والمادة 54، والإجراءات المواد 57–58)؛ الهيئة العامة للصناعة: أدلة KUCAS؛ مكاتب الجهات الرقابية كما هي منشورة.",
+
+    # government as a whole, today and with Sila
+    "Duty and trade integrity, protected before the goods arrive": "الرسوم ونزاهة التجارة، محميّة قبل وصول البضاعة",
+    "Government grade, starting with one post": "بمعايير حكومية، والبداية بمركز واحد",
+    "KD 240m on unverified scans": "240 مليون د.ك على نسخ ممسوحة غير موثّقة",
+    "Customs revenue a year, assessed on documents nobody verified at their source.": "إيرادات جمركية سنوية، تُقدَّر على مستندات لم يتحقق منها أحد لدى مصدرها.",
+    "Each declared value read against the exporter's own signed invoice and export declaration.": "كل قيمة مصرَّح بها تُطابَق بفاتورة المصدّر الموقّعة وبيان التصدير الصادر عنه.",
+    "KD 2.6bn on a certificate's face": "2.6 مليار د.ك بظاهر الشهادة",
+    "Imports a year from GCC and Arab states, duty free on the certificate presented.": "واردات سنوية من دول الخليج والدول العربية، معفاة من الرسوم بالشهادة المقدَّمة.",
+    "Duty-free entry, backed or not": "الدخول المعفى من الرسوم: ثابت أم لا",
+    "A claim stands only on a genuine certificate naming a registered producer; one that fails shows the duty it would waive.":
+        "لا تثبت المطالبة إلا بشهادة أصلية تسمّي منتِجًا مسجّلًا؛ والتي لا تثبت تُظهر الرسوم التي كانت ستُعفى.",
+    "4 of 11 FATF outcomes rated low": "4 من 11 نتيجة قيّمتها فاتف بمستوى منخفض",
+    "In Kuwait's 2024 evaluation; unverified invoices are a laundering channel.": "في تقييم الكويت لعام 2024؛ والفواتير غير الموثّقة قناة لغسل الأموال.",
+    "Screened against sanctions lists and registries at registration and watched every day; no document is used twice.":
+        "تُفحص مقابل قوائم العقوبات والسجلات الرسمية عند التسجيل وتُتابَع كل يوم؛ ولا يُستخدم مستند مرتين.",
+    "No data before arrival": "لا بيانات قبل الوصول",
+    "Pre-arrival processing, which Kuwait has committed to, needs the documents before the goods land.": "المعالجة قبل الوصول، التي التزمت بها الكويت، تحتاج إلى المستندات قبل وصول البضاعة.",
+    "Advance data, on the WCO Data Model": "بيانات مسبقة، وفق نموذج بيانات منظمة الجمارك العالمية",
+    "Each file's data is ready before arrival, laid out as the WTO and the WCO expect.": "بيانات كل ملف جاهزة قبل الوصول، منظَّمة كما تتوقعها منظمة التجارة العالمية ومنظمة الجمارك العالمية.",
+    "Egypt's customs revenue rose 13% once documents came before the goods, as its single-window operator reported in WCO News.":
+        "ارتفعت الإيرادات الجمركية في مصر 13% بعد أن صارت المستندات تسبق البضاعة، بحسب ما أفاد مشغّل النافذة الواحدة في WCO News.",
+    "Source: Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; FATF mutual evaluation of Kuwait (2024); WTO TFA Art. 7.1; WCO SAFE Framework; Egypt: WCO News 99 (2022).":
+        "المصدر: الإيرادات الجمركية: وزارة المالية عبر Times Kuwait (3 أبريل 2024)؛ الواردات حسب الشريك التجاري: UN Comtrade، الكويت 2024؛ التقييم المتبادل للكويت من مجموعة العمل المالي (2024)؛ اتفاقية تيسير التجارة، المادة 7.1؛ إطار SAFE لمنظمة الجمارك العالمية؛ مصر: WCO News، العدد 99 (2022).",
+
     # close
     "sila.team.kw@gmail.com": "sila.team.kw@gmail.com",
 }
 
-
 def text(core):
     return TEXT.get(core) or plan_ar.text(core)
-
 
 bidi = plan_ar.bidi

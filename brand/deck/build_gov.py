@@ -76,71 +76,96 @@ slide(f"""
 """, hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
-FOR3 = [("shield-check", "For customs", ["Every arriving import at each post, ranked by what needs attention",
-                                         "Values and origin checked against the source documents, with the duty at stake",
-                                         "Scan to verify, look-up, and a monthly integrity brief for each post"]),
-        ("flask-conical", "For the approving authorities", ["Their own shipments before arrival, named by Kuwait&#39;s tariff",
-                                                            "Documents checked against their regulation, article by article",
-                                                            "Inspections, samples and lab tests planned before the goods land"]),
-        ("landmark", "For the state", ["Undervaluation and false origin claims found before the duty is assessed",
-                                       "Only verified companies act, and every document can be proven",
-                                       "Pre-arrival processing, as the WTO and the WCO expect"])]
-TERMS = [("badge-check", "Free for government"), ("monitor", "Nothing to install or integrate"),
-         ("scale", "Decisions stay in your own systems"), ("languages", "Arabic first; any mode, any origin")]
+# The deck in one slide: what Sila is, the ecosystem around each import, what it solves for government, and the three
+# sections that follow (customs, the approving authorities, government as a whole)
+OVERVIEW = [("Sila is a trade and customs platform.",
+             "Everyone around an import works in one file per shipment: the importer, the supplier abroad, forwarders and carriers, "
+             "shipping agents, the customs broker and the banks. Each sends its own documents once, and fixed rules check each one "
+             "against the others, Kuwait&#39;s tariff and the law as it comes in."),
+            ("Today, government sees an import after it lands.",
+             "The sea manifest is due 36 hours after the ship arrives, and the approving authorities see a shipment only when its "
+             "declaration reaches them. KD 240m of duty a year is assessed on scans nobody verified at their source."),
+            ("With Sila, the weeks at sea become working time.",
+             "Customs and the authorities see each file before the goods arrive, already checked: risks ranked with the duty at "
+             "stake, inspections and lab tests planned, problems fixed at origin."),
+            ("On government&#39;s terms.",
+             "Free for government, with nothing to install or integrate. Every decision stays in MicroClear and in each authority&#39;s "
+             "own system; Sila carries the request and records the decision with its reference.")]
+TRADE6 = [("building-complex", "Importer"), ("package", "Supplier abroad"), ("ship", "Forwarder or carrier"),
+          ("anchor", "Shipping agent"), ("file-check", "Customs broker"), ("landmark", "Banks")]
+GOV2 = [("shield-check", "Customs"), ("flask-conical", "The approving authorities")]
+SECTIONS3 = [("shield-check", "For customs", "Every arriving import at the post, ranked, with the duty at stake"),
+             ("flask-conical", "For the approving authorities", "Their own shipments before arrival, the plan set at sea"),
+             ("landmark", "For government as a whole", "Duty protected, verified companies, every document provable")]
+
+
+def down():
+    """an arrow down the page (the same in Arabic)"""
+    return (f'<svg width="28" height="34" viewBox="0 0 28 34" style="display:block;margin:12px auto"><path d="M14 2 V30 M5 21 L14 30 L23 21" '
+            f'fill="none" stroke="{SEA}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def chip(icon, name, dark=False):
+    return (f'<div style="height:62px;border-radius:12px;padding:0 16px;display:flex;align-items:center;gap:12px;'
+            f'{f"background:{NAVY};" if dark else f"background:#fff;border:1px solid {CARD_LINE};"}">'
+            f'{bubble(icon, 38, PALE if dark else SEA, mix("#ffffff", .1, NAVY) if dark else SEA_SOFT)}'
+            f'<span style="font-size:18px;font-weight:600;line-height:1.25;color:{"#fff" if dark else NAVY}">{name}</span></div>')
+
+
+def ecosystem_card():
+    label = lambda t: f'<div style="font-size:17px;font-weight:600;color:{MUTED};margin-bottom:12px">{t}</div>'
+    return (f'<div class="card" style="padding:28px 30px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">'
+            + label("Sent once, by its source")
+            + f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">{"".join(chip(i, n) for i, n in TRADE6)}</div>'
+            + down()
+            + f'<div class="card dark" style="padding:22px 26px;text-align:center"><div style="font-size:26px;font-weight:600;color:#fff">One file per shipment</div>'
+              f'<p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:8px">Each document checked as it comes in</p></div>'
+            + down()
+            + label("Before the goods arrive")
+            + f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">{"".join(chip(i, n) for i, n in GOV2)}</div></div>')
+
 
 slide(f"""
 {title("Every import checked, and in government&#39;s hands before it arrives")}
-{at(120, 188, 1500, f'<p style="font-size:25px;line-height:1.5;color:{INK}">Sila is a trade platform: each shipment&#39;s documents are sent by their source into one file and checked by rules as they come in. Customs and the authorities see the file before the goods arrive.</p>')}
-<div style="position:absolute;left:120px;top:322px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px">
-{"".join(f'<div class="card" style="padding:36px 36px 34px;height:430px"><div class="row" style="align-items:center;gap:16px">{bubble(i, 60)}<div class="h3" style="font-size:26px">{h}</div></div>'
-         + "".join(tick(t, OK, 22, BODY, 28) for t in lines) + '</div>' for i, h, lines in FOR3)}
+{at(120, 196, 860, '<div class="txt">' + "".join(f'<p>{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
+{at(1040, 196, 760, ecosystem_card())}
+<div style="position:absolute;left:120px;top:808px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(f'<div class="card" style="padding:24px 28px">{item(i, h, t, SEA, SEA_SOFT, 50, 22, 18)}</div>' for i, h, t in SECTIONS3)}
 </div>
-{at(120, 792, 1680, f'<div class="card dark" style="padding:30px 40px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px">'
-    + "".join(f'<div class="row" style="align-items:center;gap:16px">{ic(i, 30, PALE)}<span style="font-size:21px;font-weight:600;line-height:1.3;color:#fff">{t}</span></div>' for i, t in TERMS)
-    + '</div>')}
-""", src="The Sila platform as deployed, October 2026; WTO Trade Facilitation Agreement Art. 7.1; WCO SAFE Framework of Standards.")
-
-# ================================================================================================= 3 today
-slide(plan_slide("Today, Kuwait first sees a sea or air import after it lands"),
-      src="GCC Common Customs Law Art. 30(e) (the manifest within 36 hours of the ship entering port); Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 Art. 54; Maersk Kuwait import tariff.")
-
-# ================================================================================================= 4 what it costs
-TIME = [("36 h", "After the ship arrives, the sea manifest is due. No rule asks for sea or air data before."),
-        ("On filing", "The approving authorities first see a shipment when its declaration reaches them through the single window."),
-        ("After landing", "Inspections are set and samples go to the lab; the goods wait for the results."),
-        ("Day 6", "Demurrage starts, at KD 10–20 a box a day, while the goods wait.")]
+""", src="GCC Common Customs Law Art. 30(e); Cabinet Resolution 73/2015 (the single window); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); the Sila platform as deployed, October 2026.")
 
 
-def stat_rows(rows, color=BAD, size=34):
-    return "".join(f'<div style="display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:center;padding:14px 0;border-top:1px solid {LINE}">'
-                   f'<div class="num" style="font-size:{size}px;color:{color}">{a}</div><p style="font-size:19px;line-height:1.45;color:{BODY}">{b}</p></div>' for a, b in rows)
+def pairs(head, rows, band_icon, band_text, src, band_color=OK, band_bg=OK_SOFT):
+    """a party's import today, row by row, beside what it has with Sila"""
+    out = [title(head),
+           at(120, 192, 810, f'<div class="row" style="align-items:center;gap:12px">{ic("hourglass", 26, BAD)}<span style="font-size:22px;font-weight:600;color:{BAD}">Today</span></div>'),
+           at(990, 192, 810, f'<div class="row" style="align-items:center;gap:12px">{ic("circle-check", 26, OK)}<span style="font-size:22px;font-weight:600;color:{OK}">With Sila</span></div>')]
+    y0, rh, gap = 244, 132, 16
+    for k, ((i1, h1, l1), (i2, h2, l2)) in enumerate(rows):
+        y = y0 + k * (rh + gap)
+        out.append(at(120, y, 810, f'<div class="card" style="height:{rh}px;padding:0 28px;display:flex;align-items:center">{item(i1, h1, l1, BAD, BAD_SOFT, 50, 21, 18)}</div>'))
+        out.append(at(945, y + rh // 2 - 15, 30, ic("arrow-right", 30, SEA, 2.2)))
+        out.append(at(990, y, 810, f'<div class="card" style="height:{rh}px;padding:0 28px;display:flex;align-items:center;border-color:{mix(OK, .3, "#ffffff")}">{item(i2, h2, l2, OK, OK_SOFT, 50, 21, 18)}</div>'))
+    out.append(band(band_icon, band_text, band_color, band_bg, y=y0 + len(rows) * (rh + gap) + 14))
+    slide("\n".join(out), src=src)
 
-
-def cost_card(icon, head, rows, foot, color=BAD, bg=BAD_SOFT):
-    return (f'<div class="card" style="padding:36px 40px;display:flex;flex-direction:column">'
-            f'<div class="row" style="align-items:center;gap:16px">{bubble(icon, 56, color, bg)}<div class="h3" style="font-size:26px">{head}</div></div>'
-            f'<div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{stat_rows(rows, color)}</div>'
-            f'<p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">{foot}</p></div>')
-
-
-slide(f"""
-{title("Paper checked after landing costs the state duty and the border time")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;height:770px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
- {cost_card("landmark", "What the state loses", P.STATE, "None of it is checked before the goods land.")}
- {cost_card("hourglass", "Time lost at the border", TIME, "The weeks at sea, when all of this could be done, pass unused.")}
-</div>
-""", src="Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022); FATF mutual evaluation of Kuwait (2024); GCC Common Customs Law Art. 30(e); Cabinet Resolution 73/2015; Maersk Kuwait import tariff.")
-
-# ================================================================================================= 5 checks, 6 weeks at sea
-slide(plan_slide("Each document is checked against the others and the law"),
-      src="Kuwait&#39;s customs tariff; the GCC Common Customs Law and Unified Economic Agreement; UN Comtrade; the rules core of the Sila platform as deployed.")
-slide(plan_slide("With Sila, the weeks at sea become working time"),
-      src="PAFN Resolution 6/2023 (plan, samples, warehouse release, measures); PAI&#39;s KUCAS guidelines; the customs and agency desks as deployed; Egypt: WCO News 99 (2022).")
 
 # ================================================================================================= customs
 divider("hero-shield-right.jpg", 120, "For customs", "Every arriving import, checked and ranked before it lands",
         [("list-checks", "The pre-arrival desk at every post"), ("coins", "Value and origin, with the duty at stake"),
          ("qr-code", "Tools for every officer"), ("server", "Beside MicroClear, not instead of it")])
+
+pairs("Customs sees each import before it lands, already checked", [
+    (("ship", "36 hours after the ship arrives", "The sea manifest is due then; no rule asks for sea or air data before."),
+     ("eye", "From the day the file opens", "The post sees each import with its arrival date, and its documents as they come in.")),
+    (("copy", "Scans, unchecked at their source", "The broker retypes them into MicroClear; a forged certificate looks genuine."),
+     ("shield-check", "Checked against their source", "Every document checked against the others, the tariff and the law, from the party that issued it.")),
+    (("coins", "Duty assessed on those scans", "KD 240m a year; a duty-free claim is taken on its certificate&#39;s face."),
+     ("scale", "The duty at stake, in dinars", "Undervaluation and false origin claims priced before arrival, on each file and in the monthly brief.")),
+    (("hourglass", "Problems found while the goods wait", "A missing or wrong certificate is fetched from abroad; demurrage runs from day 6."),
+     ("undo-2", "Fixed at origin", "Errors go back to their sender before the goods leave; the declaration is ready on arrival."))],
+    "globe", "In Egypt, once documents came before the goods, release fell from 16–29 days to 3–9, its single-window operator reported in WCO News.",
+    "GCC Common Customs Law Art. 30(e) (the manifest within 36 hours of the ship entering port); customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); Maersk Kuwait import tariff; Egypt: WCO News 99 (2022); the customs desk as deployed.")
 
 DESK = [("eye", "Before the goods land", "A file shared with customs reaches the post as it opens, with its arrival date and its documents as they come in."),
         ("list-ordered", "Ranked by what needs attention", "Files with problems come first, each with the reason and the duty at stake."),
@@ -153,6 +178,9 @@ slide(f"""
 {shot("screen-customs-desk.jpg", 120, 200, 1060, 2311 / 1274, "The pre-arrival desk: a reused invoice, a duty-free claim that fails, weights that disagree")}
 {at(1240, 204, 560, "".join(f'<div style="margin-bottom:{0 if k == len(DESK) - 1 else 26}px">{item(a, b, c, size=50, hs=23, ls=19)}</div>' for k, (a, b, c) in enumerate(DESK)))}
 """, src="The Sila platform as it runs, on its sample files (15 Oct 2026): the customs desk.")
+
+slide(plan_slide("Each document is checked against the others and the law").replace(P.tick("A credit's amounts, dates and the documents it calls for", OK, 20, BODY, 22), ""),
+      src="Kuwait&#39;s customs tariff; the GCC Common Customs Law and Unified Economic Agreement; UN Comtrade; the rules core of the Sila platform as deployed.")
 
 VALUE3 = [("scale", "Value against Kuwait&#39;s own imports",
            "Each invoice line is compared with what Kuwait pays for the same product from the same country, in its own trade statistics.",
@@ -235,6 +263,19 @@ divider("hero-globe-right.jpg", 120, "For the approving authorities", "Each auth
         [("flask-conical", "The plan, set before the goods land"), ("book-open", "Every authority Kuwait&#39;s tariff names"),
          ("scale", "Decisions stay in each authority&#39;s system")])
 
+pairs("Each authority sees its own imports early, checked to its regulation", [
+    (("inbox", "On filing", "An authority first sees a shipment when its declaration reaches it through the single window."),
+     ("tags", "From the day the file opens", "Its own shipments, named by Kuwait&#39;s tariff, before the goods leave.")),
+    (("flask-conical", "Planned after landing", "Inspection is set and samples go to the lab once the goods are in port; they wait for the results."),
+     ("flask-conical", "Planned at sea", "Inspection, samples and lab tests set before arrival, each with the article behind it.")),
+    (("file-x", "Certificates checked at the counter", "A missing or wrong certificate is fetched from abroad while the goods wait; food can be seized for it."),
+     ("file-check", "Checked against its regulation", "Health, halal and conformity documents checked article by article; what is missing is asked from origin.")),
+    (("ban", "Measures found at the port", "A product suspended, or sampled for a hazard, is caught only when it lands."),
+     ("ban", "Measures before loading", "A suspension or sampling order shows on every consignment it covers, before the goods leave."))],
+    "scale", "Each authority decides in its own system: inspections, samples, warehouse release and outcomes are recorded on the file with its reference.",
+    "Cabinet Resolution 73/2015 (the single window); PAFN: Ministerial Resolution 6/2023 (documents Art. 15–27, path Art. 32, samples Art. 34–37, Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as deployed.",
+    SEA, SEA_SOFT)
+
 AGENCY = [("tags", "Its shipments, from the tariff", "Each tariff line names the authorities whose approval it needs; their files reach them before arrival."),
           ("file-search", "Documents against its regulation", "Food: health and halal certificates, batches and expiry. Industry: the conformity report and its evaluation."),
           ("flask-conical", "The plan, from its own rules", "Inspection, samples and lab tests, each with the article behind it; where the law leaves a choice, the inspector makes it."),
@@ -296,30 +337,22 @@ slide(f"""
 """, src="Kuwait&#39;s customs tariff (the approving bodies by number); Cabinet Resolution 73/2015; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; the regulatory corpus of the Sila platform (Oct 2026).")
 
 # ================================================================================================= the state
-divider("hero-containers-left.jpg", 1110, "For the state", "The duty owed, from companies it can trust, on documents that can be proven",
+divider("hero-containers-left.jpg", 1110, "For government as a whole", "The duty owed, from companies it can trust, on documents that can be proven",
         [("coins", "Duty protected before it is assessed"), ("user-check", "Only verified companies act"),
-         ("link", "Every document and act provable"), ("globe", "Kuwait&#39;s agenda and commitments")])
+         ("link", "Every document and act provable"), ("globe", "Kuwait&#39;s agenda and commitments"),
+         ("lock", "Government grade, starting with one post")])
 
-INTEGRITY = [("user-check", "Only verified companies act", "Screened against sanctions lists and registries at registration, and watched every day after."),
-             ("copy", "No document used twice", "An invoice or inspection report already used on another file is caught."),
-             ("file-search", "Values traced to their source", "Each declared value can be read against the exporter&#39;s own signed invoice and export declaration.")]
-
-slide(f"""
-{title("The state protects its duty and the integrity of its trade")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;height:640px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
- <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
-  <div class="row" style="align-items:center;gap:16px">{bubble("coins", 56)}<div class="h3" style="font-size:26px">The duty owed</div></div>
-  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{stat_rows(P.STATE[:3], SEA)}</div>
- </div>
- <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
-  <div class="row" style="align-items:center;gap:16px">{bubble("shield-check", 56)}<div class="h3" style="font-size:26px">Trade it can trust</div></div>
-  <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">
-  {"".join(f'<div style="padding:16px 0;border-top:1px solid {LINE}">{item(i, h, t, size=46, hs=21, ls=18)}</div>' for i, h, t in INTEGRITY)}
-  </div>
- </div>
-</div>
-{band("scale", BOLD + "4 of 11</b> FATF outcomes were rated low in Kuwait&#39;s 2024 evaluation. Trade documents checked at their source narrow one laundering channel.", y=872)}
-""", src="Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022); FATF mutual evaluation of Kuwait (2024); Law 106/2013 on anti-money laundering.")
+pairs("Duty and trade integrity, protected before the goods arrive", [
+    (("coins", "KD 240m on unverified scans", "Customs revenue a year, assessed on documents nobody verified at their source."),
+     ("file-search", "Values traced to their source", "Each declared value read against the exporter&#39;s own signed invoice and export declaration.")),
+    (("badge-check", "KD 2.6bn on a certificate&#39;s face", "Imports a year from GCC and Arab states, duty free on the certificate presented."),
+     ("badge-check", "Duty-free entry, backed or not", "A claim stands only on a genuine certificate naming a registered producer; one that fails shows the duty it would waive.")),
+    (("scale", "4 of 11 FATF outcomes rated low", "In Kuwait&#39;s 2024 evaluation; unverified invoices are a laundering channel."),
+     ("user-check", "Only verified companies act", "Screened against sanctions lists and registries at registration and watched every day; no document is used twice.")),
+    (("hourglass", "No data before arrival", "Pre-arrival processing, which Kuwait has committed to, needs the documents before the goods land."),
+     ("database", "Advance data, on the WCO Data Model", "Each file&#39;s data is ready before arrival, laid out as the WTO and the WCO expect."))],
+    "globe", "Egypt&#39;s customs revenue rose 13% once documents came before the goods, as its single-window operator reported in WCO News.",
+    "Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; FATF mutual evaluation of Kuwait (2024); WTO TFA Art. 7.1; WCO SAFE Framework; Egypt: WCO News 99 (2022).")
 
 proof = plan_slide("Every document and every act on Sila can be proven")
 proof = proof.replace(" The evidence outlives any one system, so it can carry into the customs system of 2030.", " The evidence outlives any one system.")
