@@ -102,7 +102,8 @@ function Inner() {
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
   // what holds the approval that the broker can't put right from here: the arrival date, which the transport document brings
-  const noArrival = d.state === "draft" ? approveBlockers(st, s, me.actor).find((x) => x.code === "no_arrival") : undefined;
+  // (or a document it is made from, back for correction)
+  const noArrival = d.state === "draft" ? approveBlockers(st, s, me.actor).find((x) => x.code === "no_arrival" || x.code === "correction_open") : undefined;
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
   const noOrder = d.state === "draft" && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 

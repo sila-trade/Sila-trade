@@ -8,7 +8,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type MailKind =
   | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "documents_asked" | "reminder"
-  | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "presented" | "customs_file"
+  | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "presented" | "decision" | "customs_file"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest";
 
 /** `seat`: what someone working in Sila is asked instead, where a link party is asked something else. */
@@ -35,6 +35,7 @@ export const MAIL: Record<MailKind, MailTemplate> = {
     seat: { ask: b("Open the file in Sila to see the documents and record what you do, with your reference.", "افتحوا الملف في صلة لتروا المستندات وتسجّلوا ما تقومون به مع مرجعكم."), cta: b("Open the file", "افتحوا الملف") } },
   bank_act: { ask: b("Open the documents presented to you and record what you do with them, with your reference.", "افتحوا المستندات المقدّمة إليكم وسجّلوا ما تفعلونه بها، مع مرجعكم."), cta: b("Open the documents", "افتحوا المستندات") },
   presented: { ask: b("Open the documents, then tell the bank in Sila that you pay, or why you don't. The bank releases the documents to you once you have paid.", "افتحوا المستندات، ثم أبلغوا البنك في صلة أنكم تسدّدون أو سبب عدم السداد. ويفرج البنك عن المستندات إليكم بعد السداد."), cta: b("Open the documents", "افتحوا المستندات") },
+  decision: { ask: b("Open the file to see the decision and what follows from it.", "افتحوا الملف لتروا القرار وما يترتب عليه."), cta: b("Open the file", "افتحوا الملف") },
   customs_file: { ask: b("Open the file at your post to see its documents and checks.", "افتح الملف في مركزك لترى مستنداته وفحوصه."), cta: b("Open the file", "افتح الملف") },
   question: { ask: b("Answer in the file. A document asked for goes into the file like any other.", "أجيبوا في الملف، ويُرفع المستند المطلوب إلى الملف كأي مستند آخر."), cta: b("Answer the question", "أجيبوا عن السؤال") },
   answered: { cta: b("Read the answer", "اقرأ الإجابة") },
@@ -53,11 +54,11 @@ export const MAIL: Record<MailKind, MailTemplate> = {
  * a correction, a question, documents presented to a bank, a file for customs or an agency, the declaration ready; and
  * a reminder, what joins companies (invitations, appointments, verification), the account's own e-mails and the day's.
  */
-export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["documents_asked", "correction", "question", "ready", "bank", "bank_act", "presented", "bill_of_lading", "ebl",
+export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["documents_asked", "correction", "question", "ready", "bank", "bank_act", "presented", "decision", "bill_of_lading", "ebl",
   "new_file", "customs_file", "agency_file", "reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest"]);
 
 /** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
-export const LEADS: readonly MailKind[] = ["correction", "question", "documents_asked", "received", "bank_act", "presented", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
+export const LEADS: readonly MailKind[] = ["correction", "question", "documents_asked", "received", "bank_act", "presented", "decision", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
 
 /** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
 export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");

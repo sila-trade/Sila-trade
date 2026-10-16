@@ -23,9 +23,10 @@ import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlocker
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
-import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
+import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
+import { originalsOwed, originalsWhat } from "./originals";
 import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
@@ -764,15 +765,21 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
       b("Accept or reject it on the shipment: the credit stands as it was until you do", "اقبلوه أو ارفضوه في الشحنة: يبقى الاعتماد كما كان حتى تفعلوا"), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
   }
   // a customs or agency question: the importer's answer goes to the one who asked as it is sent, and so does the
-  // broker's where the appointment consents to its sharing with customs; anyone else's waits for the importer's release
+  // broker's where the appointment consents to its sharing with customs, and the answer of whoever the importer passed
+  // the request on to (passing it on is its consent: on a declared file there is no sending afterwards)
   if (it.question) {
     const q = s.customs.questions.find((x) => x.id === it.question);
     const asker = q?.org ?? CUSTOMS;
-    if (q && q.state === "open" && (a.org === s.importer || (a.org === s.broker && canShare(st, a, s))) && st.orgs[asker]) {
+    const passedTo = it.owner !== s.importer && a.org === it.owner;
+    if (q && q.state === "open" && (a.org === s.importer || (a.org === s.broker && canShare(st, a, s)) || passedTo) && st.orgs[asker]) {
       s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [asker], docs: [doc.id] }];
     }
     answerWith(st, s, doc.id);
   }
+  // a document the prepared declaration is made from, sent again: the broker checks the sheet against it before approving
+  if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
+    notify(st, "broker", s.broker, b(`The ${lowerFirst(docOn(s, type).en)} changed after the declaration was prepared · ${s.id}`, `تغيّرت ${docOn(s, type).ar} بعد إعداد البيان · ${s.id}`),
+      b("Check the declaration sheet against the new version before approving it.", "راجع ورقة البيان مقابل النسخة الجديدة قبل اعتماده."), `/broker/declaration/?id=${s.id}`, { mail: "update" });
   // asked by the importer's bank: the importer's upload is its answer, and goes to that bank as it is sent
   if (it.askedBy && a.org === s.importer && st.orgs[it.askedBy]) {
     const space = bankSpace(st, s, it.askedBy);
@@ -2162,6 +2169,30 @@ function spaceFor(st: State, s: Shipment, from: string, bank: string) {
  * seller presents the documents to it in Sila, and the bank records what it does with them. Its space on the file
  * opens; nothing is shared with it until the importer shares it.
  */
+/**
+ * The originals sent on paper by whoever holds them: a paper bill's full set and the certificates an agency takes as
+ * originals, by courier with its tracking number, through the banks, or with the truck. The importer and its broker
+ * hear it (the broker hands an original in for the delivery order; the certificates go to the agency at the port), and
+ * the importer's bank where they go through it.
+ */
+export function sendOriginals(st: State, a: Actor, shipId: string, courier = "", ref = "") {
+  const s = ship(st, shipId);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  const owed = originalsOwed(st, s);
+  need(owed && owed.from === a.org && st.people[a.person]?.org === a.org, "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا من يحوزها");
+  need(!s.originalsSent, "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
+  need(owed.how !== "courier" || courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
+  s.originalsSent = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}) };
+  if (owed.bills && s.originals && ref.trim()) s.originals.ref = ref.trim();
+  const what = originalsWhat(s, owed);
+  const via = owed.how === "bank" ? b(`through the banks to ${orgName(st, owed.to).en}`, `عبر البنوك إلى ${orgName(st, owed.to).ar}`) : owed.how === "truck" ? b("with the truck", "مع الشاحنة")
+    : b(`by ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`, `عبر ${courier.trim()}${ref.trim() ? ` (${ref.trim()})` : ""}`);
+  const from = orgName(st, a.org);
+  addEvent(s, now(), b(`${from.en} sent ${what.en} ${via.en}`, `أرسلت ${from.ar} ${what.ar} ${via.ar}`), nameOf(st, a));
+  for (const p of [...new Set([owed.to, s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+    notify(st, wsOf(st, p), p, b(`${from.en} sent the originals · ${s.id}`, `أرسلت ${from.ar} الأصول · ${s.id}`), b(`${upperFirst(what.en)}, ${via.en}.`, `${what.ar}، ${via.ar}.`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+  audit(st, a, wsOf(st, a.org), b(`Sent the originals for ${s.id} ${via.en}`, `أرسل الأصول للملف ${s.id} ${via.ar}`));
+}
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
@@ -2443,7 +2474,7 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   need(pay || reason.trim(), "no_reason", "Say why you don't pay", "اذكروا سبب عدم السداد");
   const answer = { pay, at: now(), by: a.person, ...(pay ? {} : { reason: reason.trim() }) };
   if (ask === "maturity") set.atMaturity = answer; else set.drawee = answer;
-  const imp = orgName(st, a.org), bank = orgName(st, set.to!), seller = orgName(st, s.exporter), due = collectionDue(st, set), matures = maturityOf(set);
+  const imp = orgName(st, a.org), seller = orgName(st, s.exporter), due = collectionDue(st, set), matures = maturityOf(set);
   const amt = b(due ? `, ${due}` : "", due ? `، ${due}` : "");
   const said = {
     pay: pay ? b(`${imp.en} pays the collection${amt.en}`, `تسدّد ${imp.ar} التحصيل${amt.ar}`) : b(`${imp.en} doesn't pay the collection`, `لا تسدّد ${imp.ar} التحصيل`),
@@ -3486,6 +3517,16 @@ export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, 
     tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
   } else {
     q.state = "open";
+    // a document asked for and answered in words: the officer still wants the document, so it is asked for again,
+    // the same way (the importer's to send, or to pass on to whoever issues it)
+    if (q.type && !s.checklist.some((i) => i.question === q.id && isOpen(i))) {
+      const base = s.checklist.find((i) => i.type === q.type && !i.question);
+      const issuer = base?.owner ?? (FROM_ABROAD.includes(q.type) ? s.exporter : undefined);
+      const owner = issuer && onImporterSide(s, issuer) ? issuer : s.importer;
+      s.checklist.push({ key: `Q-${q.id}-${uid("R").slice(-4)}`, type: q.type, label: base?.doc ? againName(q.type) : b(docOn(s, q.type).en, docOn(s, q.type).ar),
+        owner, due: "before_arrival", dueAt: addDays(t, PERIODS.questionAnswerDays), state: "to_submit", addedBy: "customs", reason: text, question: q.id,
+        ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}) });
+    }
     const who = q.org ? st.orgs[q.org]?.short ?? b("", "") : b("Customs", "الجمارك");
     for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
       notify(st, wsOf(st, p), p, b(`${who.en} replied · ${s.id}`, `ردّت ${q.org ? who.ar : "الجمارك"} · ${s.id}`), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
@@ -3836,7 +3877,8 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   if (isRefusal(kind) && exp) {
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
-  tellImporter(st, s, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, "update");
+  // a refusal, a re-test or a release under undertaking changes what the importer and its broker do: told at once
+  tellImporter(st, s, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, isRefusal(kind) || !finalOutcome(kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${o.short.en}: ${outcomeName(o, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o, kind).ar} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, "agency", what);
@@ -4695,7 +4737,7 @@ const RAW = {
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
-  makeBankSet, nameBank, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
+  makeBankSet, nameBank, sendOriginals, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

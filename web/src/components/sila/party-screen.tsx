@@ -29,7 +29,8 @@ import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerOrder, askLine, claimAccount, nameForwarder, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { answerOrder, askLine, claimAccount, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
+import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
@@ -339,6 +340,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
+      <OriginalsCard s={s} me={me} />
       <SentByYou s={s} me={me} />
       {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
       {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
@@ -608,6 +610,34 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
         }} className={btn.secondary}>{tx("Update", "حدّثوا")}</button>
       </div>
     </div>
+  );
+}
+
+/** The originals on paper (a paper bill's full set, the certificates an agency takes as originals): sent by courier
+ * with its tracking number, or with the truck; through the banks, presenting them sends them. */
+function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
+  const { L } = useT();
+  const st = useSila();
+  const [courier, setCourier] = useState("");
+  const [ref, setRef] = useState("");
+  const [err, setErr] = useState("");
+  const owed = originalsOwed(st, s);
+  if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
+  const what = originalsWhat(s, owed), sent = s.originalsSent, to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
+  return (
+    <Card id="originals" className="mt-6 px-5 py-4">
+      <h2 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${to}`, `أرسل الأصول إلى ${to}`)}</h2>
+      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? ` (${sent.ref})` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? ` (${sent.ref})` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
+        <p className="mt-0.5 text-[12.5px] text-muted">{tx(`${what.en.charAt(0).toUpperCase()}${what.en.slice(1)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`)}</p>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
+          <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? tx("Tracking number", "رقم التتبع") : tx("Truck or consignment note (optional)", "الشاحنة أو إشعار الشحن (اختياري)")}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => { try { setErr(""); sendOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{tx("Record sending them", "سجّل الإرسال")}</button>
+        </div>
+        {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+      </>}
+    </Card>
   );
 }
 

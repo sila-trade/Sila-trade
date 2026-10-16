@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, lowerFirst } from "@/lib/i18n";
 import { CHECK_STATE, docOn, STAGE } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { askDocuments } from "@/lib/sila/store";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
@@ -120,7 +121,11 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
         )}
       </dl>
       {me?.ws === "customs" && (
-        <div className="border-t border-line px-3.5 py-2.5">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
+          {/* the documents the check is on: customs asks for a corrected one, which the importer sends or passes on */}
+          {c.state === "fail" && [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
+            .filter((t) => !s.checklist.some((i) => i.question && i.type === t && i.state !== "checked" && !i.doc))
+            .map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }])} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلب ${L(docOn(s, t))} مصحّحة`)}</button>)}
           <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسأل المخلّص")}</a>
         </div>
       )}

@@ -11,7 +11,7 @@ import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
 import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
-import { askQuestion } from "@/lib/sila/store";
+import { askDocuments, askQuestion } from "@/lib/sila/store";
 import { attentionOf, signalsOf, valueReview, type ValueFinding } from "@/lib/sila/signals";
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -153,7 +153,7 @@ function Found({ name, f }: { name: string; f: ValueFinding }) {
  * then what Sila compared it with, line by line, and what each comparison found (or why there was nothing to compare
  * with); then the officer's own comparison with the value declared in MicroClear. Nothing is decided in Sila.
  */
-export function ValueCard({ s, st }: { s: Shipment; st: State }) {
+export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [declared, setDeclared] = useState("");
@@ -173,6 +173,12 @@ export function ValueCard({ s, st }: { s: Shipment; st: State }) {
     <Card>
       <CardHeader title={tx("Value", "القيمة")}
         action={review?.stake ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${fmtNum(Math.round(review.stake), lang)}`, `الرسوم المعرّضة للخطر: نحو ${fmtNum(Math.round(review.stake), lang)} ${HOME.currency.ar}`)}</span> : undefined} />
+      {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
+      {review?.stake && me?.ws === "customs" && (() => {
+        const asked = s.checklist.some((i) => i.question && i.type === "REMIT" && !i.doc);
+        return <div className="border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
+          : <button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }])} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلب إثبات الثمن المدفوع")}</button>}</div>;
+      })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
       {review && (

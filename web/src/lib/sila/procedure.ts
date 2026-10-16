@@ -134,6 +134,11 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   return out;
 }
 
+/** What the declaration is made from that is out for correction, among the documents the broker declares from (the
+ * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs'). */
+export const correctionsOpen = (st: St, s: Shipment, broker: string) =>
+  s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
+
 /** The licensed broker approving the prepared declaration. */
 export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
@@ -142,6 +147,14 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
+  else {
+    // a document the declaration is made from, sent back for correction: approved once the corrected one is in (the
+    // value and the goods declared come from it; WTO Valuation Agreement Art. 1)
+    for (const it of correctionsOpen(st, s, a.org)) {
+      const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
+      out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction: approve once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح: يُعتمد البيان بعد ورود المصحّح`));
+    }
+  }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
   if (!s.eta) {

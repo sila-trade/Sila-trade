@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
 import { importerAsk, maturityOf, nextActs } from "@core/bank";
-import { isActionable, isOpen, orderOf } from "@core/engine";
+import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { canAnswerPresentation } from "@core/policy";
@@ -59,7 +59,7 @@ let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step
 /** what each party is told now (only what changed), and what it heard since the last step */
 function snapshot(where: string) {
   const s = file();
-  log.push(`\n[${++step}] ${where}  (${s.stage ?? ""}${now >= ETA ? ", arrived" : ""})`);
+  log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= ETA ? ", arrived" : ""})`);
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`);
@@ -98,7 +98,6 @@ function submit(key: string, by?: string) {
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: iso(ETA) }, ...(file().mode !== "land" ? { agent: "gma" } : {}) } : undefined, entered(it.type)));
 }
-const ok = (f: () => unknown) => { try { f(); return true; } catch { return false; } };
 
 /** a document someone is told to send: sent, by the party told to */
 function sendTold(): boolean {
@@ -124,6 +123,11 @@ function move(): boolean {
   if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
   // documents: whoever is told to send one
   if (sendTold()) return true;
+  // the originals on paper: whoever is told to send them records the courier
+  for (const org of parties()) {
+    const p = planOf(org);
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") { doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true; }
+  }
   // the banks: what the bank records next on the documents presented to it, the importer's answer first
   const set = sets()[0];
   if (set && s.bank) {

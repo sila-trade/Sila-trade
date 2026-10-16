@@ -8,7 +8,7 @@ import { agencyOwn } from "./gov";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { PERIODS } from "./periods";
-import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
+import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -155,7 +155,14 @@ export function deciders(st: Pick<State, "docs" | "orgs">, s: Shipment): { id: s
  * broker's business there, so the wording stays neutral on it.
  */
 export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi {
-  const lines = deciders(st, s).map((d): Bi => (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name }, s));
+  // a body that recorded its decision from its system: what it decided, with its reference; a re-test or a release under
+  // undertaking keeps the goods held until the results
+  const lines = deciders(st, s).map((d): Bi => {
+    const out = d.org ? s.agencies?.[d.org.id]?.outcome : undefined;
+    if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name }, s);
+    const what = outcomeName(d.org, out.kind);
+    return { en: `${d.name.en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
+  });
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
 
@@ -249,6 +256,7 @@ const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج
 export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k] ?? OUTCOME_WORDS[k];
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || k === "refused";
 
+const lowerFirstBi = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
 const lower = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {

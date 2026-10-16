@@ -150,6 +150,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   honourCollection: spec(t(id, id), onFile, { ws: ["trade"] }),
+  sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   refuseCollection: spec(t(id, id, text(1000)), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   askImporter: spec(t(id, z.array(docType).min(1).max(20)), onFile, { link: true }),
