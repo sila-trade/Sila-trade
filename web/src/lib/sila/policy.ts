@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { creditConfirmed, creditOf } from "./bank";
+import { creditConfirmed, creditOf, importerAsk } from "./bank";
 import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -222,11 +222,10 @@ export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: strin
   bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && set.acts?.[set.acts.length - 1]?.kind === "discrepant"
   // once per refusal, and only while the bank holds the documents for the applicant's word (UCP 600 Art. 16(c)(iii)(a)-(b))
   && !set.waiver && ["holding", "waiver"].includes(set.acts[set.acts.length - 1].disposal ?? "");
-/** A collection presented to the importer: it pays (or accepts the draft) or says why it doesn't, while the documents
- * are with it for that (URC 522 Art. 26(c)(iii)); once it has said it pays, that stands, and the bank records the rest. */
-export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: { to?: string; replacedBy?: string; acts?: { kind: string }[]; drawee?: { pay: boolean } }) =>
-  bankingLive(s) && s.payment === "cad" && a.org === s.importer && !!person(st, a) && !!set.to && set.to === s.bank && !set.replacedBy
-  && ["presented", "unpaid"].includes(set.acts?.at(-1)?.kind ?? "") && !set.drawee?.pay;
+/** The importer answers its bank on the documents held for it (bank.ts importerAsk): once it has said it pays, that
+ * stands, and the bank records the rest. */
+export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parameters<typeof importerAsk>[1]) =>
+  bankingLive(s) && a.org === s.importer && !!person(st, a) && !!importerAsk(s, set);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);

@@ -196,7 +196,7 @@ describe("payment and title, every combination", () => {
     // the bank takes the documents up: examined (credit) or presented to the buyer (collection)
     if (byBank) {
       COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1");
-      plan("gulf", "taken up", pay === "lc" ? /^Settle with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft at Qibla Bank: USD 1,000$/, "do");
+      plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft at Qibla Bank: USD 1,000$/, "do");
       plan("qibla", "taken up", /^Release the documents to Gulf Horizon Trading$/, "do");
       // taken up: never presented again, whatever changes on the file
       COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-1" });

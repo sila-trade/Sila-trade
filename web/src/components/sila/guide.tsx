@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, collectionDue, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { actName, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
@@ -73,6 +73,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);
+    // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
+    if (act && me.org.id === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
+      const due = collectionDue(me.st, last), lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity, matures = maturityOf(last);
+      if (said?.pay) return lc ? tx(`You told ${bank} to debit your account; it releases the documents`, `طلبت من ${bank} الخصم من حسابك، ويفرج عن المستندات`) : tx(`${bank} pays the draft from your account${matures ? ` on ${fmtDate(matures, "en")}` : ""}`, `يسدّد ${bank} الكمبيالة من حسابك${matures ? ` في ${fmtDate(matures, "ar")}` : ""}`);
+      if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغت ${bank} أنك لن تسدّد الكمبيالة`);
+      return <>{lc ? tx(`The documents comply: settle${due ? ` ${due}` : ""} with ${bank}`, `المستندات مطابقة: سوِّ${due ? ` ${due}` : ""} مع ${bank}`) : tx(`Draft accepted${due ? `: ${due}` : ""}${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, `قُبلت الكمبيالة${due ? `: ${due}` : ""}${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}`)}{" "}
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open and pay", "افتح وسدّد")}</Link></>;
+    }
     // a collection presented to the importer: to it, what it pays and where its answer stands
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
       const due = collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;

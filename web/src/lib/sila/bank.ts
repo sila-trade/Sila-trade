@@ -268,6 +268,24 @@ export const DISPOSAL: Record<Disposal, Bi> = {
   returning: b("Returning the documents", "تعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
 };
+/**
+ * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the
+ * draft) or say why not (URC 522 Art. 26); under a credit whose documents comply, to settle with its bank, which honoured
+ * them (UCP 600 Art. 7, 13); against acceptance, the accepted draft's payment when it falls due. Nothing once it said it pays.
+ */
+export type ImporterAsk = "pay" | "accept" | "settle" | "maturity";
+export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity">): ImporterAsk | undefined {
+  if (!set.to || set.to !== s.bank || set.replacedBy) return undefined;
+  const last = set.acts?.at(-1)?.kind;
+  if (s.payment === "lc") return last === "complying" && !set.drawee?.pay ? "settle" : undefined;
+  if (s.payment !== "cad") return undefined;
+  if (last === "presented" || last === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
+  if (last === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
+  return undefined;
+}
+/** The accepted draft's maturity date, once the bank recorded the acceptance. */
+export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => x.kind === "accepted")?.maturity;
+
 /** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state it. */
 export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): string {
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);

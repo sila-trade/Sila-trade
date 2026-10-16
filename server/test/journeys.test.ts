@@ -1,0 +1,194 @@
+import fs from "node:fs";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { importerAsk, maturityOf, nextActs } from "@core/bank";
+import { isActionable, isOpen, orderOf } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { planFor, type Plan } from "@core/plan";
+import { canAnswerPresentation } from "@core/policy";
+import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
+// it. At every step each party's next step is recorded (what it is told, and the action it is given), with what it
+// hears. What must hold whatever the configuration: a party told to do something is given a way to do it in Sila (not
+// only a message); whoever acts was told to; the file never stops with nobody able to move it; nobody is left with
+// something to do at the end. JOURNEY_OUT=<dir> writes each configuration's journey there, to read.
+
+type Pay = "lc" | "dp" | "da" | "open" | "advance";
+type Form = "paper" | "swb" | "air" | "land";
+const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { payment: "cad", collection: "dp" }, da: { payment: "cad", collection: "da" }, open: { payment: "open" }, advance: { payment: "advance" } };
+// each transport with its own goods, terms and origin: lamps by sea on a bill of lading (KUCAS conformity), rice by sea on
+// a waybill bought FOB (the buyer's forwarder; food), routers by air (conformity and telecoms), biscuits by road from
+// Saudi Arabia (GCC origin; food)
+const FORMS: Record<Form, Partial<NewShipment> & { label: string }> = {
+  paper: { label: "sea, bill of lading, CIF, lamps from China", mode: "sea", billKind: "paper", post: "shuwaikh", country: "CN", incoterm: "CIF Shuwaikh", exporter: "ningbo", codes: ["940542000000"] },
+  swb: { label: "sea, sea waybill, FOB (buyer's forwarder named at opening), rice from China", mode: "sea", billKind: "swb", post: "shuwaikh", country: "CN", incoterm: "FOB Ningbo", exporter: "ningbo", forwarder: "wafra", codes: ["100630000000"] },
+  air: { label: "air, air waybill, CIP, routers from China", mode: "air", post: "airport", country: "CN", incoterm: "CIP Kuwait", exporter: "ningbo", codes: ["851762100000"] },
+  land: { label: "road, consignment note, DAP, biscuits from Saudi Arabia", mode: "land", post: "nuwaiseeb", country: "SA", incoterm: "DAP Nuwaiseeb", exporter: "najd", codes: ["190531000000"] },
+};
+const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
+const iso = (t: number) => new Date(t).toISOString();
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL"];
+const OUT = process.env.JOURNEY_OUT;
+
+let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
+const file = () => st.shipments.find((x) => x.id === id)!;
+const person = (org: string) => Object.values(st.people).find((p) => p.org === org && !p.left)!.id;
+const actor = (org: string) => ({ org, person: person(org) });
+const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
+const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id && !x.replacedBy);
+
+function planOf(org: string): Plan | undefined {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id), o = v.orgs[org];
+  if (!s || !o) return undefined;
+  const p = Object.values(v.people).find((x) => x.org === org);
+  if (!p) return undefined;
+  const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  try { return planFor(s, me, now, words as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
+}
+const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+const act = (a?: Plan["primary"]) => (a ? `${a.label} [${a.kind}]` : "-");
+const line = (p?: Plan) => (p ? `${p.tone} | ${p.title} | ${p.body} | ▶ ${act(p.primary)}${p.secondary ? ` · ${act(p.secondary)}` : ""}` : "(no step)");
+
+let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step = 0;
+/** what each party is told now (only what changed), and what it heard since the last step */
+function snapshot(where: string) {
+  const s = file();
+  log.push(`\n[${++step}] ${where}  (${s.stage ?? ""}${now >= ETA ? ", arrived" : ""})`);
+  const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
+  seenNotices = st.notices.length; seenMails = st.mails.length;
+  for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`);
+  for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`);
+  for (const org of parties()) {
+    const p = planOf(org), l = line(p);
+    if (seenPlans[org] !== l) { log.push(`  ${nm(org)}: ${l}`); seenPlans[org] = l; }
+    // told to do something, with no way to do it in Sila but a message
+    if (p && (p.tone === "do" || p.tone === "fix") && (!p.primary || p.primary.kind === "message") && (!p.secondary || p.secondary.kind === "message"))
+      problems.push(`${where}: ${nm(org)} is told "${p.title}" with nothing to do it with but a message`);
+  }
+}
+/** the party about to act was told to (Sila's own acts aside) */
+function told(org: string, what: string) {
+  const p = planOf(org);
+  if (p && p.tone !== "do" && p.tone !== "fix") problems.push(`${what}: ${nm(org)} acts, but its step said "${p.tone} | ${p.title}"`);
+}
+function doing(org: string, what: string, f: () => void) {
+  told(org, what);
+  f();
+  snapshot(`${nm(org)}: ${what}`);
+}
+
+function entered(type: string): Entered {
+  const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
+  const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: s.origin.country }));
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, total: 1000 } as Entered;
+  if (type === "PL") return { ...base, lines };
+  if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10, grossKg: 110, pol: "Origin", pod: "Kuwait" };
+  if (type === "LC") return { ...base, currency: "USD", total: 100_000, latestShipment: iso(ETD + 10 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: "Any bank" };
+  return base;
+}
+function submit(key: string, by?: string) {
+  const it = file().checklist.find((i) => i.key === key)!, o = by ?? it.owner;
+  doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
+    TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: iso(ETA) }, ...(file().mode !== "land" ? { agent: "gma" } : {}) } : undefined, entered(it.type)));
+}
+const ok = (f: () => unknown) => { try { f(); return true; } catch { return false; } };
+
+/** a document someone is told to send: sent, by the party told to */
+function sendTold(): boolean {
+  for (const org of parties()) {
+    const p = planOf(org), a = [p?.primary, p?.secondary].find((x) => x?.kind === "submit") as { kind: "submit"; key: string } | undefined;
+    if (!p || (p.tone !== "do" && p.tone !== "fix") || !a) continue;
+    const it = file().checklist.find((i) => i.key === a.key);
+    if (!it || !isOpen(it) || refusals(submitBlockers(st, file(), actor(org), it)).length) { problems.push(`step ${step}: ${nm(org)} is told to send the ${it?.label.en ?? a.key}, which Sila refuses from it`); continue; }
+    submit(it.key, org); return true;
+  }
+  return false;
+}
+
+/** the next step anyone can take, in the order the file runs; false when nothing is left */
+function move(): boolean {
+  const s = file(), imp = s.importer;
+  // a credit: the importer asks its bank for it, with the supplier's proforma
+  const lc = s.checklist.find((i) => i.type === "LC");
+  const proforma = s.checklist.find((i) => i.type === "PROFORMA");
+  if (s.payment === "lc" && lc && isOpen(lc) && lc.owner === imp && proforma?.doc) { doing(imp, "asks its bank for the credit", () => COMMANDS.shareWithBank(st, actor(imp), id, "qibla", [proforma.doc!], [lc.key])); return true; }
+  // a collection: the importer names its bank, which takes it on
+  if (s.payment === "cad" && !s.bank) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
+  if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
+  // documents: whoever is told to send one
+  if (sendTold()) return true;
+  // the banks: what the bank records next on the documents presented to it, the importer's answer first
+  const set = sets()[0];
+  if (set && s.bank) {
+    const ask = importerAsk(s, set);
+    // (an accepted draft: paid when it falls due, the importer told a week ahead)
+    if (ask && canAnswerPresentation(st, s, actor(imp), set) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY)) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
+    const next = nextActs(s, set, st.bankSets);
+    const matures = set.acts?.find((x) => x.kind === "accepted")?.maturity;
+    const pick = next.find((k) => ["complying", "presented", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined);
+    if (pick) {
+      const extra = pick === "accepted" ? { maturity: iso(Math.max(now, ETA) + 60 * DAY) } : {};
+      doing(s.bank, `records "${pick}"`, () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, pick, `QB-${step}`, "", [], extra)); return true;
+    }
+  }
+  // goods consigned to the bank: it releases them once it released the documents
+  if (s.bankHold && !s.bankHold.released && set?.acts?.some((x) => x.kind === "released" || x.kind === "accepted")) { doing(s.bankHold.bank, "releases the goods", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`)); return true; }
+  // the broker: prepares the declaration, has it approved, files it in MicroClear, each when its step says so
+  if (s.broker) {
+    const d = s.declaration, p = planOf(s.broker), go = !!p && (p.tone === "do" || p.tone === "fix");
+    if (go && d.state === "not_ready" && /prepare/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
+    if (go && d.state === "draft" && /approve/i.test(p!.title) && !refusals(approveBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "approves the declaration", () => COMMANDS.approveDeclaration(st, actor(s.broker!), id)); return true; }
+    if (go && d.state === "approved") { doing(s.broker, "records the MicroClear filing", () => COMMANDS.recordFiled(st, actor(s.broker!), id, "TD-26-0001")); return true; }
+  }
+  // time: the goods are loaded, then arrive; a draft accepted falls due
+  if (now < ETD + DAY) { now = ETD + DAY; snapshot("the goods are loaded"); return true; }
+  if (now < ETA + DAY) { now = ETA + DAY; snapshot("the goods arrive"); return true; }
+  // a document due that nobody is told to send
+  for (const it of s.checklist) {
+    if (!isOpen(it) || it.type === "MANDATE" || !st.orgs[it.owner] || !isActionable(it, s, now)) continue;
+    if (refusals(submitBlockers(st, s, actor(it.owner), it)).length) continue;
+    problems.push(`step ${step}: the ${it.label.en} is due from ${nm(it.owner)}, but nobody is told to send it`);
+    submit(it.key, it.owner); return true;
+  }
+  // a draft accepted falls due
+  const maturity = set?.acts?.find((x) => x.kind === "accepted")?.maturity;
+  if (maturity && now < Date.parse(maturity) - 7 * DAY && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) - 7 * DAY; snapshot("a week before the draft falls due"); return true; }
+  if (maturity && now <= Date.parse(maturity) && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) + DAY; snapshot("the draft falls due"); return true; }
+  return false;
+}
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); });
+beforeEach(() => {
+  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; setEnv({ fabricate: false, now: () => now });
+  st = seed(iso(AT));
+  st.orgs.qibla = { ...st.orgs.qibla, member: true };
+  seenNotices = st.notices.length; seenMails = st.mails.length;
+});
+
+describe("every configuration, walked by whoever Sila tells to act", () => {
+  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) it(`${pay}, ${form}`, () => {
+    const { label, ...d } = FORMS[form];
+    id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
+    log.push(`# ${pay.toUpperCase()} · ${label}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
+    snapshot("Gulf Horizon opens the file");
+    let guard = 0;
+    while (guard++ < 80) {
+      let went = false;
+      try { went = move(); } catch (e) { problems.push(`refused at step ${step}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`); break; }
+      if (!went) break;
+    }
+    const s = file();
+    const finished = s.declaration.state === "filed" && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance");
+    if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
+    for (const org of parties()) { const p = planOf(org); if (p && (p.tone === "do" || p.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${p.title}"`); }
+    log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
+    if (OUT) fs.writeFileSync(`${OUT}/${pay}-${form}.md`, log.join("\n"));
+    if (!OUT) expect([...new Set(problems)]).toEqual([]);
+  });
+});

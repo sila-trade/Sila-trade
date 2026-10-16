@@ -932,6 +932,8 @@ export type BankSet = {
    * Releasing the documents stays the bank's act
    */
   drawee?: { pay: boolean; at: string; by: string; reason?: string };
+  /** against acceptance, the importer's answer to the accepted draft falling due: paid from its account, or not, with why */
+  atMaturity?: { pay: boolean; at: string; by: string; reason?: string };
 };
 
 /**

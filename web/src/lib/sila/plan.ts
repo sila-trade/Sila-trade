@@ -1,9 +1,9 @@
 import { agencyDecides, deciders } from "./agency";
-import { actName, collectionDue, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
+import { actName, collectionDue, maturityOf, creditConfirmed, creditOf, DISPOSAL, examineBy, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, docOn, hasAgent, POSTS, readField } from "./catalog";
 import { sheetAs } from "./guide";
-import { deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
+import { DAY, deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
 import { flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -165,7 +165,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const fromBank = !!bl?.ebl && bl.ebl.steps.some((x) => x.by === s.bank && x.to === s.importer && x.kind === "endorsed");
     // (and once the bank's last act is in: the documents released or accepted against, paid at maturity, dishonoured, or
     // sent back; URC 522 Art. 26, UCP 600 Art. 16(c)(iii)(c))
-    if (!isImporter || !atBank || (lastAct && ["released", "accepted", "paid", "dishonoured", "returned", "remitted"].includes(lastAct.kind)) || fromBank) return undefined;
+    // (against acceptance, the accepted draft is still the importer's to pay when it falls due: URC 522 Art. 26(c)(iii))
+    const owesDraft = s.payment === "cad" && s.collection === "da" && lastAct?.kind === "accepted";
+    if (!isImporter || !atBank || (lastAct && ["released", "accepted", "paid", "dishonoured", "returned", "remitted"].includes(lastAct.kind) && !owesDraft) || (fromBank && !owesDraft)) return undefined;
     const ref = lastAct ? ` (${lastAct.ref})` : "";
     if (!lastAct) return s.payment === "lc"
       ? (() => { const by = examineBy(atBank); return { tone: "wait" as const, title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here${by ? `, by ${day(by, "en")}` : ""}.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا${by ? ` بحلول ${day(by, "ar")}` : ""}.`), primary: message(s.bank) }; })()
@@ -180,7 +182,23 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
           : tx(`Tell your bank whether you waive them, or wait for ${name(s.exporter)} to present corrected documents${ref}.`, `أبلغ بنكك إن كنت تتنازل عنها، أو انتظر أن تقدّم ${name(s.exporter)} مستندات مصحّحة${ref}.`)}`,
         primary: { kind: "link", href: bankSetHref(me, s, atBank.id), label: answered ? tx("Open the set", "افتح المجموعة") : tx("Answer the refusal", "أجب على الرفض") }, secondary: message(s.bank) };
     }
-    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد ${arFor(bankName)}`), body: tx(`The documents comply${ref}. Pay ${bankName} (or, under a usance credit, sign its terms for the documents); it then releases them${s.bankHold ? " and the goods consigned to it" : ""} to you and records it here.`, `المستندات مطابقة${ref}. سدّد ${arFor(bankName)} (أو، في الاعتماد الآجل، وقّع شروطه لاستلام المستندات)، فيفرج عنها${s.bankHold ? " وعن البضاعة المرسلة إليه" : ""} إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    // a credit's complying documents: the bank honoured them, and the importer settles with it to take them up (UCP 600
+    // Art. 7, 13; its credit application); it instructs the bank to debit its account, signed, where they are
+    if (lastAct.kind === "complying") {
+      const due = collectionDue(st, atBank), said = atBank.drawee, open = { kind: "link" as const, href: bankSetHref(me, s, atBank.id), label: tx("Open and pay", "افتح وسدّد") };
+      if (said?.pay) return { tone: "wait", title: tx(`${bankName} releases the documents to you`, `يفرج ${bankName} عن المستندات إليك`), body: tx(`You told ${bankName} on ${day(said.at, "en")} to debit your account for the credit${due ? `, ${due}` : ""}. It releases the documents${s.bankHold ? " and the goods consigned to it" : ""} to you and records it here.`, `طلبت من ${bankName} في ${day(said.at, "ar")} الخصم من حسابك لقيمة الاعتماد${due ? `، ${due}` : ""}. ويفرج عن المستندات${s.bankHold ? " والبضاعة المرسلة إليه" : ""} إليك ويسجّل ذلك هنا.`), primary: { ...open, label: tx("Open the documents", "افتح المستندات") }, secondary: message(s.bank) };
+      return { tone: "do", title: tx(`Settle ${due ? `${due} ` : ""}with ${bankName}`, `سوِّ ${due ? `${due} ` : ""}مع ${bankName}`), body: tx(`The documents comply${ref}: ${bankName} honours them under the credit. Open them and tell the bank to debit your account; it then releases them${s.bankHold ? " and the goods consigned to it" : ""} to you.`, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. افتحها واطلب من البنك الخصم من حسابك، فيفرج عنها${s.bankHold ? " وعن البضاعة المرسلة إليه" : ""} إليك.`), primary: open, secondary: message(s.bank) };
+    }
+    // against acceptance: the accepted draft falls due; the importer pays it then (a week ahead, it is its step)
+    if (owesDraft) {
+      const due = collectionDue(st, atBank), matures = maturityOf(atBank), said = atBank.atMaturity;
+      const open = { kind: "link" as const, href: bankSetHref(me, s, atBank.id), label: tx("Open and pay", "افتح وسدّد") };
+      if (said?.pay) return { tone: "wait", title: tx(`${bankName} pays the draft from your account`, `يسدّد ${bankName} الكمبيالة من حسابك`), body: tx(`You told it on ${day(said.at, "en")} to pay the draft${due ? ` for ${due}` : ""}${matures ? ` on ${day(matures, "en")}` : ""}. It records the payment here.`, `طلبت منه في ${day(said.at, "ar")} سداد الكمبيالة${due ? ` بمبلغ ${due}` : ""}${matures ? ` في ${day(matures, "ar")}` : ""}، ويسجّل السداد هنا.`), primary: { ...open, label: tx("Open the documents", "افتح المستندات") } };
+      if (said) return { tone: "wait", title: tx("You told the bank you won't pay the draft", "أبلغت البنك أنك لن تسدّد الكمبيالة"), body: `${sentence(said.reason ?? "")}${tx(`${bankName} records it and tells ${name(s.exporter)}. You can still pay it.`, `يسجّل ${bankName} ذلك ويبلغ ${name(s.exporter)}، ويمكنك سدادها.`)}`, primary: open, secondary: message(s.bank) };
+      const soon = !!matures && Date.parse(matures) - now <= 7 * DAY;
+      return { tone: soon ? "do" : "wait", title: tx(`Pay the draft${due ? ` for ${due}` : ""}${matures ? ` by ${day(matures, "en")}` : ""}`, `سدّد الكمبيالة${due ? ` بمبلغ ${due}` : ""}${matures ? ` بحلول ${day(matures, "ar")}` : ""}`),
+        body: tx(`You accepted it at ${bankName}${ref}. Tell the bank to pay it from your account when it falls due, or say why you won't.`, `قبلتها لدى ${bankName}${ref}. اطلب من البنك سدادها من حسابك عند استحقاقها، أو أبلغه بسبب عدم السداد.`), primary: open, secondary: message(s.bank) };
+    }
     // a collection presented to the importer (URC 522): what it pays, or the draft it accepts, for which documents; it
     // opens them and answers its bank there. Paying and releasing the documents stay the bank's to record
     const da = s.collection === "da", due = collectionDue(st, atBank), said = atBank.drawee, seller = name(s.exporter);
@@ -271,7 +289,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // taken up: released to the buyer once it settles, pays or accepts (with the eBL, endorsing it releases them)
     if (set && last && (last.kind === "complying" || last.kind === "presented" || last.kind === "unpaid")) {
       // the importer's answer to the collection presented to it: its reasons, to record unpaid; or its instruction to pay
-      const said = s.payment === "cad" ? set.drawee : undefined;
+      const said = set.drawee;
+      if (said?.pay && s.payment === "lc") return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
+        body: tx(`${buyer} told you on ${day(said.at, "en")} to debit its account for the credit. ${held ? "Endorse the eBL to it to release the documents" : "Record the documents' release here under your reference"}${goods ? ", and release the goods consigned to you" : ""}.`, `طلبت منكم ${buyer} في ${day(said.at, "ar")} الخصم من حسابها لقيمة الاعتماد. ${held ? "ظهّروا البوليصة الإلكترونية إليها للإفراج عن المستندات" : "سجّلوا الإفراج عن المستندات هنا بمرجعكم"}${goods ? "، وأفرجوا عن البضاعة المرسلة إليكم" : ""}.`),
+        primary: held ? titlePass : open };
       if (said && !said.pay && last.kind === "presented") return { tone: "do", title: da ? tx("Record the draft not accepted", "سجّلوا الكمبيالة غير مقبولة") : tx("Record the documents unpaid", "سجّلوا المستندات غير مسددة"),
         body: tx(`${buyer} doesn't ${da ? "accept the draft" : "pay"}: ${said.reason ?? ""}. Record it under your reference; ${seller} hears it with these reasons.`, `لا ${da ? "تقبل" : "تسدّد"} ${buyer}${da ? " الكمبيالة" : ""}: ${said.reason ?? ""}. سجّلوا ذلك بمرجعكم، فتصل ${seller} مع هذه الأسباب.`), primary: open };
       if (said?.pay) return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
@@ -286,7 +307,20 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     }
     const to = held ? titleNext(st, s, held.ebl!, held.consignee).find((x) => x.expected)?.to : undefined;
     if (held) return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"), body: to ? tx(`You hold title to the goods: pass it on to ${name(to)} under your reference.`, `الملكية لديكم: انقلوها إلى ${name(to)} بمرجعكم.`) : tx("You hold title to the goods.", "الملكية لديكم."), primary: titlePass };
-    if (goods) return { tone: "do", title: tx(`Release the goods to ${buyer}`, `أفرجوا عن البضاعة إلى ${buyer}`), body: tx(`They are consigned to you: the carrier delivers them on your release, once ${buyer} has paid. Record it here under your reference.`, `البضاعة مرسلة إليكم: يسلّمها الناقل بناءً على إفراجكم بعد أن تدفع ${buyer}. سجّلوا ذلك هنا بمرجعكم.`), primary: message(s.importer) };
+    // goods consigned to it: released once the importer has paid or accepted, from its page (GoodsAtBank)
+    if (goods) {
+      const space = bankSpace(st, s, me.org.id), here = space ? { kind: "link" as const, href: `/request/?t=${space.token}`, label: tx("Release the goods", "أفرجوا عن البضاعة") } : open;
+      const settled = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id && x.acts?.some((a) => a.kind === "released" || a.kind === "accepted"));
+      return settled ? { tone: "do", title: tx(`Release the goods to ${buyer}`, `أفرجوا عن البضاعة إلى ${buyer}`), body: tx(`They are consigned to you, and ${buyer} has ${da ? "accepted the draft" : "paid"}: the carrier delivers them on your release. Record it here under your reference.`, `البضاعة مرسلة إليكم، وقد ${da ? "قبلت" : "سدّدت"} ${buyer}${da ? " الكمبيالة" : ""}: يسلّمها الناقل بناءً على إفراجكم. سجّلوا ذلك هنا بمرجعكم.`), ...(here ? { primary: here } : {}) }
+        : { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"), body: tx(`The transport document names you as consignee. You release the goods to ${buyer} once it has ${s.payment === "lc" ? "settled under the credit" : da ? "accepted the draft" : "paid"}.`, `يذكركم مستند النقل مرسلاً إليه. تفرجون عن البضاعة إلى ${buyer} بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : da ? "قبولها الكمبيالة" : "سدادها"}.`), ...(here ? { primary: here } : {}) };
+    }
+    // the accepted draft falls due: the bank records whether it was paid, with the importer's answer if it gave one
+    if (set && last?.kind === "accepted" && last.maturity && kwDay(new Date(now).toISOString()) >= kwDay(last.maturity)) {
+      const said = set.atMaturity;
+      return { tone: "do", title: tx("Record the draft's payment", "سجّلوا سداد الكمبيالة"), body: said?.pay ? tx(`It fell due on ${day(last.maturity, "en")}. ${buyer} told you to pay it from its account: record the payment, then remit the proceeds to ${seller}.`, `استحقت في ${day(last.maturity, "ar")}. طلبت منكم ${buyer} سدادها من حسابها: سجّلوا السداد ثم حوّلوا الحصيلة إلى ${seller}.`)
+        : said ? tx(`It fell due on ${day(last.maturity, "en")}. ${buyer} won't pay it: ${said.reason ?? ""}. Record it not paid; ${seller} hears it with these reasons.`, `استحقت في ${day(last.maturity, "ar")}. لن تسدّدها ${buyer}: ${said.reason ?? ""}. سجّلوها غير مسددة، فتصل ${seller} مع هذه الأسباب.`)
+        : tx(`It fell due on ${day(last.maturity, "en")}: record whether ${buyer} paid it.`, `استحقت في ${day(last.maturity, "ar")}: سجّلوا هل سدّدتها ${buyer}.`), primary: open };
+    }
     if (set && last) return { tone: "wait", title: L(actName(s, last.kind)), body: last.kind === "accepted" && last.maturity
       ? tx(`The draft matures on ${day(last.maturity, "en")}: record then whether it is paid.`, `تستحق الكمبيالة في ${day(last.maturity, "ar")}: سجّلوا حينها هل دُفعت.`)
       : tx(`${seller} may present corrected documents, or ${buyer} may waive the discrepancies.`, `قد تقدّم ${seller} مستندات مصحّحة، أو تتنازل ${buyer} عن أوجه عدم المطابقة.`), primary: open };
@@ -329,7 +363,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
   // importer's bank once it is paid or the draft accepted, and the delivery order follows them (P3.7–P3.10, P4.15–P4.17)
   const titleBank = bl?.ebl?.state === "active" && st.orgs[bl.ebl.holder]?.kind === "bank" ? bl.ebl.holder : undefined;
-  const released = lastAct?.kind === "released" || lastAct?.kind === "accepted" || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
+  const released = !!atBank?.acts?.some((x) => x.kind === "released" || x.kind === "accepted") || !!bl?.ebl?.steps.some((x) => x.by === s.bank && x.to === s.importer);
   // (the broker knows the bank only where the goods are consigned to it: the rest of the banking is the sale's)
   const withBank = (s.payment === "lc" || s.payment === "cad") && !!dlv && isOpen(dlv) && !fix
     && (heldByBank(s) || (isImporter && ((s.originals?.how === "bank" && !released) || !!titleBank)));
