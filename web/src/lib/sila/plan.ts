@@ -820,7 +820,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // terminal it books, so the booking reaches the seller before the goods are loaded
   if (me.org.id === s.forwarder && !sellerCarries(s.incoterm) && next && TRANSPORT_ITEMS.includes(next.type) && !hasArrived(s, now)) return {
     tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
-    body: tx(`Give ${name(s.exporter)} the vessel or flight, the cut-off and where to deliver the goods. Your next document is ${doc(next)}, once the goods are loaded${s.etd ? ` around ${fmtDate(s.etd, "en")}` : ""}.`, `أعطِ ${name(s.exporter)} السفينة أو الرحلة وموعد الإقفال ومكان تسليم البضاعة. مستندك التالي ${doc(next)}، بعد تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}.`),
+    body: tx(`Give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Your next document is ${doc(next)}, once the goods are loaded${s.etd ? ` around ${fmtDate(s.etd, "en")}` : ""}.`, `أعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. مستندك التالي ${doc(next)}، بعد تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}.`),
     primary: message(s.exporter), secondary: message(s.importer) };
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),
