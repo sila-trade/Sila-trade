@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
-import { presentBy } from "@core/bank";
+import { presentBy, dueFrom } from "@core/bank";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { flags, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { usersOf } from "@core/view";
+
+// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
+const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
 
 // Paid under a letter of credit, by Kuwait's practice and the ICC rules: the documents the credit calls for go on the
 // seller's list, due by the last day to present; goods consigned to the bank are released to the importer only on the
@@ -88,7 +91,7 @@ describe("goods consigned to the bank", () => {
     consignToBank();
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
-    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1", "", [], advice(set));
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-2");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-2");
   });
@@ -99,7 +102,7 @@ describe("a refusal", () => {
     const inv = itemOf("INV").doc!;
     const first = COMMANDS.makeBankSet(st, seller, FILE, [inv, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, first, "");
-    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv])).toThrow(/only with a refusal/);
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv], advice(first))).toThrow(/only with a refusal/);
     COMMANDS.recordBankAct(st, bank, FILE, first, "discrepant", "QB-DISC-1", "Invoice exceeds the credit amount", [inv], { disposal: "holding" });
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(itemOf("INV").returnedBy).toBe("p-dalal");
@@ -115,7 +118,7 @@ describe("a refusal", () => {
     const old = st.bankSets!.find((x) => x.id === first)!;
     expect(old.replacedBy).toBe(second);
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "released", "QB-2")).toThrow(/next step/);
-    COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2");
+    COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2", "", [], advice(second));
     // a presentation the bank took up isn't presented again
     const third = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     expect(() => COMMANDS.presentBankSet(st, seller, FILE, third, "")).toThrow(/already took up/);

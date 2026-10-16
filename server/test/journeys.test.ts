@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { importerAsk, maturityFrom, maturityOf, nextActs } from "@core/bank";
+import { dueFrom, importerAsk, maturityFrom, maturityOf, nextActs } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -141,7 +141,10 @@ function move(): boolean {
     const matures = set.acts?.find((x) => x.kind === "accepted")?.maturity;
     const pick = next.find((k) => ["complying", "presented", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined);
     if (pick) {
-      const extra = pick === "accepted" ? { maturity: maturityFrom(st, s, iso(now)) ?? iso(Math.max(now, ETA) + 60 * DAY) } : {};
+      // presenting to the importer, the bank gives its advice: the amount it asks and how it is paid
+      const advises = (pick === "presented" && s.payment === "cad") || (pick === "complying" && s.payment === "lc" && set.to === s.bank), d = dueFrom(st, set);
+      const extra = pick === "accepted" ? { maturity: maturityFrom(st, s, iso(now)) ?? iso(Math.max(now, ETA) + 60 * DAY) }
+        : advises ? { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } } : {};
       doing(s.bank, `records "${pick}"`, () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, pick, `QB-${step}`, "", [], extra)); return true;
     }
   }
@@ -314,34 +317,84 @@ describe("the paths that go wrong", () => {
     expect(planOf("ningbo")).toMatchObject({ tone: "fix", offline: true, title: "Have the carrier name another consignee" });
   });
 
-  it("payment is made at the bank, never in Sila: the importer records it, and the bank confirms it and releases the documents", () => {
+  it("the bank's advice is the bill: the importer pays it at the bank, by transfer quoting the advice, and the bank confirms and releases", () => {
     openFile("dp", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
-    const set = sets()[0];
+    const set = sets()[0], adv = set.advice!;
+    expect(adv).toMatchObject({ how: "either", account: "KW81QIBL0000000000000123" });
     expect(isSigned("honourCollection")).toBe(false);
+    // the importer's step is the advice: the amount, how to pay, quoting the bank's number
+    const no = set.acts!.at(-1)!.ref;
     expect(titleOf("gulf")).toMatch(/^Pay Qibla Bank USD [\d,]+ for the documents$/);
-    expect(bodyOf("gulf")).toMatch(/Pay it at the bank as you usually do, then record the payment here/);
-    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && /Pay it at Qibla Bank as you usually do, then record the payment in Sila/.test(m.body?.en ?? ""))).toBe(true);
+    expect(bodyOf("gulf")).toContain(`with its advice ${no}.`);
+    expect(bodyOf("gulf")).toContain("by debit of your account with Qibla Bank, on your signed authorisation, or by transfer to Qibla Bank's account. It releases");
+    expect(st.mails.some((m) => m.to === "gulf" && (m.body?.en ?? "").includes(`or by transfer to Qibla Bank's account KW81QIBL0000000000000123, quoting ${no}`))).toBe(true);
+    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`^Advice ${no}: `).test(m.body?.en ?? "") && /The bank releases the documents to you once paid/.test(m.body?.en ?? ""))).toBe(true);
     // not a day ahead, nor before the bank asked
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now + 2 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now - 40 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));
     COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now), "TT-55");
-    expect(sets()[0].drawee).toMatchObject({ pay: true, ref: "TT-55" });
+    expect(sets()[0].drawee).toMatchObject({ pay: true, ref: "TT-55", how: "transfer" });
     expect(st.mails.some((m) => m.to === "qibla" && m.kind === "bank_act" && /says it paid USD/.test(m.subject.en) && /TT-55/.test(m.body?.en ?? "") && /Once the funds are with you/.test(m.body?.en ?? ""))).toBe(true);
-    expect(titleOf("qibla")).toMatch(/^Confirm Gulf Horizon Trading's payment and release the documents$/);
+    expect(titleOf("qibla")).toMatch(/^Confirm Gulf Horizon Trading's transfer and release the documents$/);
     expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Qibla Bank confirms your payment" });
+    expect(bodyOf("gulf")).toMatch(/^You recorded your transfer on .*, your reference TT-55\. Once the bank has the funds/);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "released", "QB-R");
     expect(titleOf("qibla")).toMatch(/^Remit the proceeds/);
   });
 
-  it("the bank's charges, where the importer bears them, are asked with the documents", () => {
+  it("the bank's advice asks to debit the importer's account: it signs the bank's debit authorisation, and the bank debits and releases", () => {
+    openFile("dp", "air");
+    upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
+    const set = sets()[0];
+    // presenting without an advice is refused: the importer pays on it
+    expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "no_advice" }));
+    expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", how: "transfer" } })).toThrow(expect.objectContaining({ code: "no_account" }));
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", how: "debit", payBy: iso(now + 3 * DAY) } });
+    expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 1,000 for the documents");
+    expect(bodyOf("gulf")).toMatch(/Pay USD 1,000 by .*, by debit of your account with Qibla Bank, on your signed authorisation\./);
+    // a debit asked: recording a transfer is refused, the authorisation is signed
+    expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "by_debit" }));
+    expect(isSigned("authoriseDebit")).toBe(true);
+    COMMANDS.authoriseDebit(st, actor("gulf"), id, set.id, "0123456789");
+    expect(sets()[0].drawee).toMatchObject({ pay: true, how: "debit", account: "0123456789" });
+    expect(st.mails.some((m) => m.to === "qibla" && /authorised the debit of USD 1,000/.test(m.subject.en) && /Debit it, then record the payment and release the documents/.test(m.body?.en ?? ""))).toBe(true);
+    expect(titleOf("qibla")).toBe("Debit Gulf Horizon Trading's account and release the documents");
+    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Qibla Bank confirms your payment" });
+    expect(bodyOf("gulf")).toMatch(/^You signed your authorisation on .* to debit your account 0123456789\./);
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "released", "QB-R");
+    expect(titleOf("qibla")).toMatch(/^Remit the proceeds/);
+  });
+
+  it("documents presented before advices were kept: the importer waits for the bank's advice, which the bank sends", () => {
+    openFile("dp", "air");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    delete set.advice;
+    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank's advice" });
+    expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
+    expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your advice");
+    expect(() => COMMANDS.adviseImporter(st, actor("gulf"), id, set.id, { amount: 1000, currency: "USD", how: "debit" })).toThrow(expect.objectContaining({ code: "not_the_bank" }));
+    COMMANDS.adviseImporter(st, actor("qibla"), id, set.id, { amount: 1000, currency: "USD", how: "debit" });
+    expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 1,000 for the documents");
+    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD 1,000/.test(m.subject.en))).toBe(true);
+  });
+
+  it("the bank's charges, where the importer bears them, are on its advice", () => {
     openFile("dp", "air");
     COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456 7890", charges: "drawee", protest: false, onUnpaid: "hold" });
     upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
-    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { charges: { amount: 25, currency: "KWD" } });
-    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /The bank's charges, KWD 25, are yours/.test(m.body?.en ?? ""))).toBe(true);
-    expect(bodyOf("gulf")).toMatch(/The bank's charges, KWD 25, are yours/);
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", charges: { amount: 25, currency: "KWD" }, how: "either", account: "KW81QIBL0000000000000123" } });
+    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /Pay USD 1,000 \+ KWD 25 \(with its charges\)/.test(m.body?.en ?? ""))).toBe(true);
+    expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 1,000 + KWD 25 for the documents");
+  });
+
+  it("the bank's charges are the seller's where its instruction says so: the advice can't put them on the importer", () => {
+    openFile("dp", "air");
+    upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
+    const set = sets()[0];
+    expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", charges: { amount: 25, currency: "KWD" }, how: "debit" } })).toThrow(expect.objectContaining({ code: "not_charges" }));
   });
 
   it("unpaid, presented again on new terms: the seller lowers the amount, and the importer is asked the new one", () => {
@@ -359,7 +412,7 @@ describe("the paths that go wrong", () => {
     COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "Agreed with the buyer", { amount: 900 });
     expect(titleOf("qibla")).toMatch(/^Present the documents again on Ningbo .*new terms$/);
     expect(bodyOf("qibla")).toMatch(/present the documents again for USD 900/);
-    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P2");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P2", "", [], { advice: { amount: 900, currency: "USD", how: "either", account: "KW81QIBL0000000000000123" } });
     expect(sets()[0].drawee).toBeUndefined();
     expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 900 for the documents");
     expect(bodyOf("gulf")).toMatch(/^Presented again on Ningbo .*new terms/);

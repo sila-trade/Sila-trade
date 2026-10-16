@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, resolveReview } from "@core/actions";
-import { examineBy, presentationDue } from "@core/bank";
+import { examineBy, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc } from "@core/view";
+
+// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
+const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
 
 // The documents a credit calls for reach the importer's bank as they come into the file, and go to it as the
 // presentation with the last of them: the seller makes no set and takes no second step. Sila holds them only when its
@@ -45,7 +48,7 @@ describe("the documents under a credit", () => {
     // once: nothing more is due while the bank examines it
     expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())).toBeUndefined();
     // the bank decides
-    COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9");
+    COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9", "", [], advice(set.id));
     expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
   });
 

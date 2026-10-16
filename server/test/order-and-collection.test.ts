@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { bankCalls, answersCall, nextActs, presentationDue } from "@core/bank";
+import { bankCalls, answersCall, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
 import { canAnswerCollection, canAnswerPresentation, canAskImporter } from "@core/policy";
@@ -8,6 +8,9 @@ import { submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
+const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
 
 // The supplier answers the order on its file: it takes it on (or its first document does), or declines it with its
 // reason, and the importer names another supplier or cancels. The bank the importer names for a collection takes it on
@@ -103,7 +106,7 @@ describe("the collecting bank", () => {
     expect(set).toMatchObject({ to: desk.org, auto: true });
     expect(st.notices.some((n) => n.org === "gulf" && /took on the collection/.test(n.title.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(false);
-    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-1");
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-1", "", [], advice(set.id));
     COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-1");
     // paid and released: the proceeds go to the seller, and only then is its part done
     expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual(["remitted"]);
@@ -124,7 +127,7 @@ describe("the collecting bank", () => {
     COMMANDS.presentAsTheyAre(st, supplier, id);
     const set = sets(id)[0];
     expect(set?.to).toBe(desk.org);
-    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-2");
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-2", "", [], advice(set.id));
     COMMANDS.recordBankAct(st, desk, id, set.id, "accepted", "STB-A-2", "", [], { maturity: new Date(Date.parse(AT) + 60 * 86_400_000).toISOString() });
     setEnv({ now: () => Date.parse(AT) + 61 * 86_400_000 });
     COMMANDS.recordBankAct(st, desk, id, set.id, "paid", "STB-PD-2");
@@ -172,7 +175,7 @@ describe("the collecting bank", () => {
     const set = sets(id)[0];
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);
     const mails = st.mails.length;
-    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-4");
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-4", "", [], advice(set.id));
     // the importer is asked at once, with what it pays, for which documents, and where to open them
     const asked = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "gulf");
     expect(asked.length).toBeGreaterThan(0);

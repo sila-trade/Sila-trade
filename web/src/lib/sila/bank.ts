@@ -1,8 +1,8 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
-import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
-import { kwDay, kwDays } from "../format";
+import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
+import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
@@ -306,12 +306,35 @@ export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => 
 
 /** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state
  * it; or the amount the seller's new terms ask, once it gave them. */
-export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"] }): string {
+export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): string {
+  // the bank's advice states what it asks; before it, what the documents (or the seller's new terms) ask
+  if (set.advice) return money(set.advice.currency, set.advice.amount);
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
   const d = docs.find((x) => x.type === "BOE") ?? docs.find((x) => x.type === "INV");
   const total = set.amended?.amount ?? d?.total;
   return total !== undefined ? `${d?.currency ? `${d.currency} ` : ""}${total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
 }
+export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
+/** What the importer pays on the bank's advice, in one line: "USD 50,000 plus KWD 25 charges" (one sum in one currency). */
+export function adviceTotal(a: Advice): string {
+  if (!a.charges) return money(a.currency, a.amount);
+  return a.charges.currency === a.currency ? money(a.currency, a.amount + a.charges.amount) : `${money(a.currency, a.amount)} + ${money(a.charges.currency, a.charges.amount)}`;
+}
+/** How the bank's advice asks to be paid, in words for the importer. */
+export function adviceHow(a: Advice, bank: Bi, ref?: string, short = false): Bi {
+  const quote = ref?.trim() && !short ? b(`, quoting ${ref.trim()}`, `، مع ذكر المرجع ${ref.trim()}`) : b("", "");
+  const debit = b(`by debit of your account with ${bank.en}, on your signed authorisation`, `بالخصم من حسابكم لدى ${bank.ar}، بتفويضكم الموقّع`);
+  const acct = short ? "" : ` ${a.account ?? ""}`;
+  const transfer = b(`by transfer to ${bank.en}'s account${acct}${quote.en}`, `بالتحويل إلى حساب ${bank.ar}${acct}${quote.ar}`);
+  return a.how === "debit" ? debit : a.how === "transfer" ? transfer : b(`${debit.en}, or ${transfer.en}`, `${debit.ar}، أو ${transfer.ar}`);
+}
+/** The advice in one sentence, for the importer's e-mail (in full) and its step (short: the account is on the advice). */
+export function adviceLine(a: Advice, bank: Bi, ref?: string, short = false): Bi {
+  const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
+  const how = adviceHow(a, bank, ref, short);
+  return b(`Pay ${adviceTotal(a)}${a.charges ? " (with its charges)" : ""}${by.en}, ${how.en}.`, `سدّدوا ${adviceTotal(a)}${a.charges ? " (شاملة رسومه)" : ""}${by.ar}، ${how.ar}.`);
+}
+
 /** The document the amount asked comes from: the draft, else the invoice. */
 export function dueFrom(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): Doc | undefined {
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
@@ -331,9 +354,9 @@ export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
  * The bank's charges a collection asks of the importer with the documents, where the seller's instruction puts them
  * on it and it didn't waive them (URC 522 Art. 21): with the amount the bank gave when it presented them, if it did.
  */
-export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: Pick<BankSet, "acts"> & { amended?: BankSet["amended"] }): Bi | undefined {
+export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: Pick<BankSet, "acts"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): Bi | undefined {
   if (s.collectionTerms?.charges !== "drawee" || set.amended?.waiveCharges) return undefined;
-  const c = [...(set.acts ?? [])].reverse().find((x) => x.kind === "presented")?.charges;
+  const c = set.advice?.charges;
   const amt = c ? `${c.currency} ${c.amount.toLocaleString("en-GB", { maximumFractionDigits: 3 })}` : "";
   return c ? b(`The bank's charges, ${amt}, are yours`, `ورسوم البنك، ${amt}، عليكم`) : b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
 }

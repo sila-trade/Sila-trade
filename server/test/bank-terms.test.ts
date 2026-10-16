@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { againstTerms, creditOf, examineBy, nextActs, presentBy } from "@core/bank";
+import { againstTerms, creditOf, examineBy, nextActs, presentBy, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
+
+// the bank's advice to the importer, as it gives it with the documents: what the documents ask, paid either way
+const advice = (setId: string) => { const x = (st.bankSets ?? []).find((y) => y.id === setId)!, d = dueFrom(st, x); return { advice: { amount: d?.total ?? 1000, currency: (d?.currency ?? "USD").toUpperCase(), how: "either" as const, account: "KW81QIBL0000000000000123" } }; };
 
 // A credit's own terms and a bank's acts as the rules give them: the presentation period and the tolerance on the
 // amount the credit states (UCP 600 Art. 14 c, 30 a); five banking days to examine (Art. 14 b), both facts on the file
@@ -77,7 +80,7 @@ describe("a collection against acceptance", () => {
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-1");
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
-    COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1", "", [], advice(set));
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1")).toThrow(expect.objectContaining({ code: "no_maturity" }));
     COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1", "", [], { maturity: "2027-01-15T12:00:00.000Z" });
     const s = st.bankSets!.find((x) => x.id === set)!;

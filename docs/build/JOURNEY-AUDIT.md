@@ -49,10 +49,15 @@ whoever acts was told to; the file never stops with nobody able to move it; nobo
 - E-mails keep the kind they are sent with (a seller with nothing to send is no longer told to send documents).
 
 **Paying through the banks (owner's review, 16 Oct)**
-- Sila never pays or instructs a payment. The importer sees what its bank asks (the amount and the document it comes
-  from, the bank's charges where they are the importer's, the draft's tenor), pays at the bank as it usually does (or
-  signs the draft there), and records it in Sila with the day and its own reference. The bank confirms it and releases
-  the documents as its own act. Under a credit, the importer records settling with its bank.
+- Sila never pays or instructs a payment. The importer pays on its bank's advice, as it does today: presenting the
+  documents, the collecting bank (or, under a credit, the issuing bank) sends its advice with them: its number, the
+  amount, its charges where they are the importer's, the total, the day to pay by, and how it is paid (by debit of the
+  importer's account on its signed authorisation, by transfer to the bank's account quoting the advice, or either).
+  Presenting without an advice is refused. The importer answers it as at the bank: it signs the bank's debit
+  authorisation (carried to the bank; the bank debits the account in its own system), or records its transfer with the
+  day and its reference; against acceptance it signs the draft at the bank and records it, and pays at maturity as the
+  advice says. The bank confirms the funds and releases the documents as its own act. Documents presented before
+  advices were kept wait for the bank to send one.
 - A collection gone unpaid runs as in practice (URC 522 Art. 10, 21, 24, 26): the seller instructs the bank to hold the
   documents while the importer may still pay, present them again on new terms (a lower amount, the charges waived),
   release them (and goods consigned to the bank) to another party it names, against payment or free of it, return them,

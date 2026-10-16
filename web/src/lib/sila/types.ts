@@ -949,6 +949,8 @@ export type BankSet = {
   /** the seller's instruction once a collection went unpaid, or its accepted draft was dishonoured (URC 522 Art. 26(c)):
    * the bank keeps holding the documents, returns them, or has the draft protested and returns it */
   instruction?: { kind: UnpaidInstruction; at: string; by: string; note?: string; amount?: number; waiveCharges?: boolean; to?: string; against?: number };
+  /** the bank's advice to the importer of what it asks on these documents: the bill to pay (or the draft to accept) */
+  advice?: Advice;
   /** the seller's new terms, the documents presented again on them: the amount asked, and the collection charges waived */
   amended?: { amount?: number; waiveCharges?: boolean; at: string; by: string };
   /** when Sila last reminded the importer, or the bank, of the accepted draft's maturity */
@@ -964,8 +966,23 @@ export type BankSet = {
   atMaturity?: Answer;
 };
 
-/** The importer's record of what it did at its bank: `pay` true, it paid (or accepted, or settled) on `on`. */
-export type Answer = { pay: boolean; at: string; by: string; reason?: string; on?: string; ref?: string };
+/**
+ * The importer's answer to its bank's advice: `pay` true, it paid. By debit of its account with the bank, on its signed
+ * authorisation (`how` "debit", the account it names), as on the bank's own form; or by its own transfer, which it
+ * records with the day and its transfer reference (`on`, `ref`). Against acceptance, it signed the draft at the bank on
+ * `on`. Or it refuses, with its reasons. The money moves only in the bank.
+ */
+export type Answer = { pay: boolean; at: string; by: string; reason?: string; on?: string; ref?: string; how?: "debit" | "transfer"; account?: string };
+
+/**
+ * The bank's advice to the importer, as a collecting bank sends its advice of documents arrived (URC 522 Art. 5, 6), or
+ * an issuing bank its notice of the bill under the credit: the amount it asks and in which currency, its own charges the
+ * importer pays (with the seller's charges they are the seller's), the day to pay (or accept) by, and how it is paid: by
+ * debit of the importer's account with it on its signed authorisation, by transfer to the bank's account, or either.
+ * The bank's own reference on the act is the advice's number, quoted when paying.
+ */
+export type Advice = { amount: number; currency: string; charges?: { amount: number; currency: string }; payBy?: string;
+  how: "debit" | "transfer" | "either"; account?: string; at: string; by: string };
 
 /**
  * A bank's act on a set presented to it, recorded by the bank with its own reference (the decision is the bank's).
@@ -987,8 +1004,6 @@ export type BankAct = {
   disposal?: Disposal;
   /** a draft accepted: the day it falls due */
   maturity?: string;
-  /** presented: the bank's own charges it asks of the importer, where the collection instruction puts them on it */
-  charges?: { amount: number; currency: string };
 };
 
 /**

@@ -195,7 +195,8 @@ describe("payment and title, every combination", () => {
     }
     // the bank takes the documents up: examined (credit) or presented to the buyer (collection)
     if (byBank) {
-      COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1");
+      // with its advice to the importer: the amount it asks, and how it is paid
+      COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1", "", [], { advice: { amount: 1000, currency: "USD", how: "either", account: "KW81QIBL0000000000000123" } });
       plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft for USD 1,000 at Qibla Bank$/, "do");
       // (the bank waits for the importer's answer; releasing is its step once the importer has paid, settled or accepted)
       plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle USD 1,000$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay USD 1,000$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");
