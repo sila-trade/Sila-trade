@@ -837,6 +837,9 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
       : tx(`${imp} marked your request as paid on ${fmtDate(said.on ?? said.at, "en")}${theirs}. Once the funds are with you, record the payment.`, `علّمت ${imp} طلبكم مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}${theirs}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
     : tx(`${imp} refuses ${da ? "to accept the draft" : "the documents"}: ${said.reason ?? ""}`, `ترفض ${imp} ${da ? "قبول الكمبيالة" : "المستندات"}: ${said.reason ?? ""}`)}</p>;
   const instructed = ins && <p className="text-fg">{tx(`${owns(sel)} instruction, ${fmtDate(ins.at, "en")}: ${L(instructionWhat(st, s, set!, ins))}${ins.note ? `. ${ins.note}` : ""}.`, `تعليمات ${sel}، ${fmtDate(ins.at, "ar")}: ${L(instructionWhat(st, s, set!, ins))}${ins.note ? `. ${ins.note}` : ""}.`)}</p>;
+  // the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
+  // request was uploaded shows the upload first)
+  const answering = !!set && (!!set.advice || !!said || !!act("unpaid"));
   const pointed = said ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined;
   // (a bank already acting on documents presented before banks answered a collection took it on by acting)
   const tookOn = answer?.answer === "accepted" || acts.length > 0;
@@ -862,11 +865,11 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
     da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
       meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
-      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${owns(imp)} answer.`, `بانتظار إجابة ${imp}.`)}</p>)}<RecordAct key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} bare initial={pointed} /></> }
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to accept the draft.`, `بانتظار قبول ${imp} للكمبيالة.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} initial={pointed} answered={!!said || !!act("unpaid")} label={tx(`Record ${owns(imp)} acceptance or refusal`, `سجّلوا قبول ${imp} أو رفضها`)} /></>}</> }
       : { name: tx(`${owns(imp)} payment, and the documents released`, `سداد ${imp} والإفراج عن المستندات`), done: tx(`Paid, documents released to ${imp}`, `سُدّدت وأُفرج عن المستندات إلى ${imp}`),
       state: act("released") ? "done" : tookOn && next.includes("released") ? "current" : ended ? "skipped" : "later",
       meta: line(act("released") ?? ended), hint: tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
-      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${owns(imp)} answer.`, `بانتظار إجابة ${imp}.`)}</p>)}<RecordAct key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} bare initial={pointed} /></> },
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to pay.`, `بانتظار سداد ${imp}.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} initial={pointed} answered={!!said || !!act("unpaid")} label={tx(`Record ${owns(imp)} payment or refusal`, `سجّلوا سداد ${imp} أو رفضها`)} /></>}</> },
     ...(da ? [{ name: tx("Payment of the draft at maturity", "سداد الكمبيالة في موعد استحقاقها"), done: tx("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها"),
       state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
       body: set && <>{set.atMaturity ? <p className="text-fg">{set.atMaturity.pay ? tx(`${imp} marked it paid on ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "en")}${set.atMaturity.ref ? `, its reference ${set.atMaturity.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمتها ${imp} مسدّدة في ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "ar")}${set.atMaturity.ref ? `، مرجعها ${set.atMaturity.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`) : tx(`${imp} won't pay it: ${set.atMaturity.reason ?? ""}`, `لن تسدّدها ${imp}: ${set.atMaturity.reason ?? ""}`)}</p>
@@ -896,6 +899,16 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
       <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
     </>
   );
+}
+
+/**
+ * What the importer did at the bank, recorded by the bank with its reference: open once the importer has answered in
+ * Sila; before that behind a link, the bank seeing the money (or the refusal) in its own system first.
+ */
+function RecordAnswer({ s, me, set, acts, initial, answered, label }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; initial?: Parameters<typeof RecordAct>[0]["initial"]; answered: boolean; label: string }) {
+  const [open, setOpen] = useState(answered);
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 text-[13px] font-medium text-accent-text hover:underline">{label}</button>;
+  return <RecordAct s={s} me={me} set={set} acts={acts} bare initial={initial} />;
 }
 
 /** The bank named for a collection takes it on, under its reference, or declines it with its reason: signed, as each of its acts. */
