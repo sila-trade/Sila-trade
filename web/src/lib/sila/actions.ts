@@ -73,16 +73,17 @@ export function applyTariff(st: State, s: Shipment) {
 /**
  * Under a credit the dates follow it: the importer's credit comes a week before the goods ship and the seller's proforma
  * before that (never before the day after the file opens); once the credit is in, what it calls for from the seller is
- * due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)).
+ * due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)). Paid in
+ * advance, the payment takes the credit's place: the importer pays a week before the goods ship, against the proforma.
  */
-function creditDates(st: State, s: Shipment) {
-  if (s.payment !== "lc") return;
+function paymentDates(st: State, s: Shipment) {
+  if (s.payment !== "lc" && s.payment !== "advance") return;
   const floor = addDays(s.createdAt, 1), later = (x: string, y: string) => (kwDay(x) >= kwDay(y) ? x : y), sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
-  const lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
+  const lc = s.checklist.find((i) => (s.payment === "lc" ? i.type === "LC" : i.rule === "P-SETTLE") && i.owner === s.importer && isOpen(i));
   if (lc && s.etd) lc.dueAt = later(addDays(s.etd, -PERIODS.creditLeadDays), floor);
   for (const pf of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i)))
     if (lc?.dueAt) pf.dueAt = later(addDays(lc.dueAt, -PERIODS.proformaLeadDays), floor);
-  if (!creditConfirmed(st, s)) return;
+  if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const by = presentBy(st, s), calls = bankCalls(st, s);
   if (!by) return;
   for (const it of s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA" && calls.includes(i.type))) {
@@ -93,7 +94,7 @@ function creditDates(st: State, s: Shipment) {
 }
 
 export function applyCredit(st: State, s: Shipment) {
-  creditDates(st, s);
+  paymentDates(st, s);
   // nothing follows from a credit until it is in from a bank Sila confirmed
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const asks = creditAsks(st, s), by = presentBy(st, s), ref = creditOf(st, s)?.ref ?? "";
@@ -544,7 +545,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // here, whom its transport document names
   if (hasAgent(d.mode) && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
-  creditDates(st, s);
+  paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
@@ -721,7 +722,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
-    creditDates(st, s);
+    paymentDates(st, s);
   }
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
@@ -1376,7 +1377,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the amended dates and count of originals are the file's from now on
-    billDates(s, bl); creditDates(st, s);
+    billDates(s, bl); paymentDates(st, s);
     if (s.originals && bl.originals) s.originals.issued = bl.originals;
     addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
     tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)} amended · ${s.id}`, `عُدّلت ${billOn(s).ar} · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`), "bill_of_lading");
@@ -1404,7 +1405,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
-  billDates(s, bl); creditDates(st, s);
+  billDates(s, bl); paymentDates(st, s);
   // paper travels as originals, by courier or through the banks, or is surrendered at origin (a telex release); an
   // eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: originals ?? (s.payment === "cad" || s.payment === "lc" ? "bank" : "courier"), ...(bl.originals ? { issued: bl.originals } : {}) } : undefined;
@@ -2280,7 +2281,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   // under a credit, no e-mail for being named: the bank is e-mailed once it is asked for the credit (shareWithBank); a
   // collecting bank is asked now to take the collection on, or decline it (URC 522, Art. 1(c)): its documents wait for it
   if (s.payment === "cad") notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for the collection · ${s.id}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً للتحصيل · ${s.id}`),
-    b(`Take it on, or decline it. ${orgName(st, s.exporter).en}'s documents come to you once you take it on.`, `اقبلوه أو اعتذروا عنه. تصلكم مستندات ${orgName(st, s.exporter).ar} بعد قبولكم.`), `/trade/shipment/?id=${s.id}`, { mail: "collection_asked" });
+    b(`Take it on, or decline it. ${owns(orgName(st, s.exporter).en)} documents come to you once you take it on.`, `اقبلوه أو اعتذروا عنه. تصلكم مستندات ${orgName(st, s.exporter).ar} بعد قبولكم.`), `/trade/shipment/?id=${s.id}`, { mail: "collection_asked" });
   else if (!byLink(st, id)) notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً ${arFor(what.ar)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
   if (s.payment !== "lc") notify(st, wsOf(st, s.exporter), s.exporter, b(`${owns(orgName(st, a.org).en)} bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), b("The documents for collection go to it once it takes the collection on.", "تُرسل إليه مستندات التحصيل بعد قبوله التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });

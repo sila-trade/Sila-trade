@@ -41,7 +41,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
       <h2 className="text-[15px] font-semibold">{tx(`${owns(imp)} payment`, `دفعة ${imp}`)}</h2>
       <p className="mt-1 text-[13px] text-muted">{d
         ? tx(`${imp} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. Confirm once the money is in your account: you are then asked for your shipping documents.`, `أرسلت ${imp} تأكيد التحويل من بنكها${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`)
-        : tx(`${imp} pays against your proforma invoice, through its bank. Confirm once the money is in your account: you are then asked for your shipping documents.`, `تدفع ${imp} بموجب فاتورتكم المبدئية عبر بنكها. أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`)}</p>
+        : tx("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.")}</p>
       {open && <div className="mt-3 max-w-xs"><label className={label} htmlFor="paid-on">{tx("Arrived on", "تاريخ الوصول")}</label>
         <input id="paid-on" type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">

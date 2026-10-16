@@ -36,7 +36,7 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue } from "@/lib/sila/bank";
+import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -169,7 +169,6 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // all in, and held on Sila's pre-check before going to the bank: the seller decides
   const heldAtBank = presentFirst && !presented && !!presentationDue(st, s, new Date(clock()).toISOString())?.held.length;
   // what the bank last recorded on it (honoured, refused, paid): the seller hears the outcome in the same line
-  const bankSaid = mySet?.acts?.at(-1);
   // returned for correction, of what is left: those are fixes, not uploads
   const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
   // most documents still to send are due the same day (the supplier's, before shipping): that day is said once, above
@@ -223,13 +222,15 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               : tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`))
             // all in: where things stand, and under the banks what comes next
             : payWait && !left ? (org.id === s.exporter
-              ? tx(`${L(st.orgs[s.importer].short)} pays against your proforma invoice, through its bank. Once the money is in your account, confirm it here: you are then asked for your shipping documents.`, `تدفع ${L(st.orgs[s.importer].short)} بموجب فاتورتكم المبدئية عبر بنكها. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا، ثم تُطلب منكم مستندات الشحن.`)
+              // (the payment card below says what to do)
+              ? tx(`Your proforma invoice is in. ${L(st.orgs[s.importer].short)} pays against it, through its bank.`, `فاتورتكم المبدئية مقدّمة، وتدفع ${L(st.orgs[s.importer].short)} بموجبها عبر بنكها.`)
               : tx(`${L(st.orgs[s.exporter].short)} makes and ships once ${owns(L(st.orgs[s.importer].short))} payment reaches it. You are then asked here for the transport document.`, `تجهّز ${L(st.orgs[s.exporter].short)} البضاعة وتشحنها بعد وصول دفعة ${L(st.orgs[s.importer].short)} إليها، ثم يُطلب منكم هنا مستند النقل.`))
             : payWait && org.id === s.exporter ? tx(`${L(from?.short ?? { en: "", ar: "" })} pays in advance against your proforma invoice. Your shipping documents are asked here once the money reaches your account.`, `تدفع ${L(from?.short ?? { en: "", ar: "" })} مقدّماً بموجب فاتورتكم المبدئية، وتُطلب مستندات الشحن هنا بعد وصول المبلغ إلى حسابكم.`)
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
             : items.length > 0 && !left ? (presentFirst && presented
-              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? `${refIn(bankSaid.ref)}` : ""}.` : ""}`
+              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}`
+              // (what the bank recorded shows once, on the presentation's card below)
               : presentFirst && heldAtBank
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
               : presentFirst

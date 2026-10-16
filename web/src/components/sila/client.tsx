@@ -8,7 +8,7 @@ import { ARCHIVED, POSTS } from "@/lib/sila/catalog";
 import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
-import { laterText, MODE_ICON, nowMinute, rel, StageBadge, submitWhy, useNow, useTx } from "./bits";
+import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx } from "./bits";
 import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
@@ -90,11 +90,11 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
             const mine = owner === me.org.id;
             return (
               <div key={owner} className="contents">
-                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !isLater(it, s, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منك") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
+                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منك") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {
-                      const late = isOverdue(it, now), fix = it.state === "needs_correction", wait = isLater(it, s, now);
+                      const late = isOverdue(it, now), fix = it.state === "needs_correction", wait = notYet(st, s, it, now);
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {tx(`issued by ${st.orgs[it.from].short.en}`, `تصدره ${st.orgs[it.from].short.ar}`)}</span>}</span>

@@ -416,6 +416,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   if (me.org.id !== s.exporter || s.payment !== "cad") return null;
   const can = canSetCollectionTerms(me.st, s, me.actor), da = s.collection === "da";
   if (!can && !k) return null;
+  // given to the bank that collects: once the importer's bank has taken the collection on
+  if (!k && collectingOf(s)?.answer !== "accepted") return null;
   const bank = s.bank ? L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : tx("the collecting bank", "البنك المحصّل");
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (

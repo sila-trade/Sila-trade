@@ -37,6 +37,9 @@ const iso = (t: number) => new Date(t).toISOString();
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
 const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL"];
 const OUT = process.env.JOURNEY_OUT;
+// JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
+const STATES = process.env.JOURNEY_STATES;
+let config = "";
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
 const file = () => st.shipments.find((x) => x.id === id)!;
@@ -62,6 +65,7 @@ let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step
 function snapshot(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= ETA ? ", arrived" : ""})`);
+  if (STATES) fs.writeFileSync(`${STATES}/${config}-${String(step).padStart(2, "0")}.json`, JSON.stringify({ where, now, id, parties: parties(), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`);
@@ -183,7 +187,7 @@ function move(): boolean {
   return false;
 }
 
-beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); });
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
   resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
@@ -193,6 +197,7 @@ beforeEach(() => {
 
 describe("every configuration, walked by whoever Sila tells to act", () => {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) it(`${pay}, ${form}`, () => {
+    config = `${pay}-${form}`;
     const { label, ...d } = FORMS[form];
     id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
     log.push(`# ${pay.toUpperCase()} · ${label}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);

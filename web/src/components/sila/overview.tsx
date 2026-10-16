@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate, kwDay, kwDays } from "@/lib/format";
+import { heldBack } from "@/lib/sila/bank";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { fileParties, isActionable, isClosed, isOverdue, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -142,7 +143,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt && kwDays(i.dueAt, now) < PERIODS.dueSoonDays).map((i) => ({ s, i })))
     .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {

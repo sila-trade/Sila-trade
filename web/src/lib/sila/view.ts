@@ -422,9 +422,9 @@ function releasedTo(st: State, org: string): State {
       // (and whether the file still waits for its credit, worked out here where the credit is seen)
       ...(outside ? { bank: gov || broker ? undefined : s.bank, sellerBank: undefined, collection: undefined, bankHold: org === s.agent || broker ? s.bankHold : undefined,
         creditAskedAt: undefined, bankSettled: undefined,
-        // (the forwarder's transport document waits for the credit's terms; customs, the agencies and the broker don't
-        // learn how the sale is paid beyond what the broker's sheet names)
-        creditPending: s.payment === "lc" && !gov && !broker ? creditPending(st, s) : undefined,
+        // (the forwarder's transport document waits for the credit's terms, and the broker waits on the supplier's
+        // documents that follow it: whether the credit is in, not its terms; customs and the agencies, nothing)
+        creditPending: s.payment === "lc" && !gov ? creditPending(st, s) : undefined,
         // (likewise, paid in advance, whether the seller has confirmed the money reached it, to those waiting on it, the
         // broker included: not when or by whom)
         advanceReceived: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,

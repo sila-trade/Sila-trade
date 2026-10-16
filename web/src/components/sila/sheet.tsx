@@ -12,7 +12,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { ItemBadge, laterText, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, notYet, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { APPROVED_BODIES, sidesFor } from "@/lib/sila/agency";
 import { appointStage } from "./appoint";
@@ -42,7 +42,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const mine = it.owner === me.org.id;
   const owner = me.st.orgs[it.owner];
   const ownerName = mine ? tx("You", "أنت") : L(owner?.short ?? { en: "", ar: "" });
-  const later = isLater(it, s, now);
+  const later = notYet(me.st, s, it, now);
   // what refuses sending it, and what is still open before it, which the sender may go past (procedure.ts)
   const why = submitWhy(me.st, s, me.actor, it);
   const still = submitOpen(me.st, s, me.actor, it)[0];
@@ -50,7 +50,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const from = availableFrom(it, s);
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's
   // release that follows the declaration
-  const after = later && (waitsFor(it, s) || !from) ? laterText(it, s, me.st, lang, true) : undefined;
+  const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterText(it, s, me.st, lang, true) : undefined;
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
   const day = (iso: string | undefined) => fmtDate(iso, lang);

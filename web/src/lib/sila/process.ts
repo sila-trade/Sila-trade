@@ -110,7 +110,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
   const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
   const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
-  const paying = prepaid && advancePending(s) && !filed;
+  // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
+  const paying = s.payment === "advance" && advancePending(s) && !filed;
   const approvals = items(APPROVALS);
   const shipping = items(TRANSPORT);
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step

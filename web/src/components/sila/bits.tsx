@@ -1,11 +1,11 @@
 "use client";
-import { BANK_DOCS } from "@/lib/sila/bank";
+import { BANK_DOCS, heldBack, heldForCredit } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole } from "@/lib/sila/catalog";
-import { gateOf, hasArrived, isDeclared, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isDeclared, isLater, isOpen, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
@@ -44,8 +44,12 @@ export const nowMinute = () => nowCache;
  * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once they
  * are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
  */
-export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs">, lang: Lang, short = false) {
+export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, lang: Lang, short = false) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  // not asked yet: under a credit, once it is in; paid in advance, once the seller has the money
+  if (isOpen(it) && heldBack(st, s, it)) return heldForCredit(st, s, it)
+    ? tx(`${short ? "once" : "Once"} the letter of credit is in`, "بعد ورود الاعتماد المستندي")
+    : tx(`${short ? "once" : "Once"} the payment is confirmed`, "بعد تأكيد وصول الدفعة");
   const pre = waitsFor(it, s);
   if (pre) {
     const who = st.orgs[pre.owner]?.short ?? { en: "", ar: "" };
@@ -58,6 +62,12 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
   // the transport document: once the goods are loaded
   return short || !s.etd ? tx(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
+
+/**
+ * Not for now: it can't be sent yet (isLater), or it isn't asked yet, held until the credit is in or the seller confirms
+ * the payment reached it. Either way it is neither due nor reminded.
+ */
+export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && heldBack(st, s, it));
 
 export { submitOpen, submitWhy } from "@/lib/sila/plan";
 
@@ -103,7 +113,8 @@ export function Journey({ s }: { s: Shipment }) {
     // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into
     // the file when it states none)
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta), done: arrived },
-    { label: t("Declared", "اعتُمد البيان"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
+    // (named as a step until it happens, so it never reads as a status the file hasn't reached)
+    { label: declared ? t("Declared", "اعتُمد البيان") : t("Declaration", "البيان الجمركي"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
   ];
   const cur = steps.findIndex((x) => !x.done);
   return (

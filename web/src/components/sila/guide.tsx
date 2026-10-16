@@ -18,7 +18,7 @@ import { usersOf } from "@/lib/sila/view";
 import { arDocs, owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
-import { ItemBadge, laterText, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, notYet, useNow, useTx } from "./bits";
 import { NameAgent } from "./checklist";
 
 /**
@@ -33,7 +33,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
   const sets = me.st.bankSets ?? [];
   const steps = stepsOf(s, now, !creditPending(me.st, s), sets)
-    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
+    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale)
+      // a bank works on the sale's documents and the goods' release: the permits and the declaration aren't its part
+      && ((x.key !== "approvals" && x.key !== "declaration") || me.org.kind !== "bank"));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
@@ -93,9 +95,12 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولك الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
         <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
     }
-    if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
+    // (the bank reading it is "you": its own acts need no name)
+    const mine = me.org.id === s.bank;
+    if (act) return `${mine ? "" : `${bank}: `}${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
-    return tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);
+    return mine ? tx(`Presented to you on ${fmtDate(last.presentedAt!, "en")}${by ? `: you examine them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}${by ? `، وتفحصونها بحلول ${fmtDate(by, "ar")}` : ""}`)
+      : tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);
   }
   return (
     <Card>
@@ -141,7 +146,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {
-                        const wait = isLater(it, s, now), from = availableFrom(it, s);
+                        const wait = notYet(me.st, s, it, now), from = isLater(it, s, now) ? availableFrom(it, s) : undefined;
                         // the step names who sends: a row says it only when it is someone else; the step's date is the
                         // row's unless it has its own
                         // a request the importer holds names who issues it: the importer decides who sends it

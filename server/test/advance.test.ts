@@ -59,6 +59,16 @@ describe("advance payment, in the order practice runs it", () => {
     expect(planOf("ningbo", id).title).toBe("Your turn: send your proforma invoice");
   });
 
+  it("the payment comes a week before the goods ship, and the proforma before it: the seller makes and ships once paid", () => {
+    const etd = new Date(now + 20 * DAY).toISOString().slice(0, 10), id = open({ etd });
+    const settle = item(id, "SETTLE").dueAt!, pf = item(id, "PROFORMA").dueAt!;
+    expect(settle.slice(0, 10)).toBe(new Date(Date.parse(etd) - 7 * DAY).toISOString().slice(0, 10));
+    expect(pf < settle).toBe(true);
+    // (opened close to shipping, never due before the day after the file opens)
+    const late = open({ etd: new Date(now + 3 * DAY).toISOString().slice(0, 10) });
+    expect(item(late, "PROFORMA").dueAt!.slice(0, 10)).toBe(new Date(now + DAY).toISOString().slice(0, 10));
+  });
+
   it("the shipping documents are neither asked for nor reminded before the payment; the seller may still send early, and it is noted", () => {
     const id = open();
     expect(() => COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key])).toThrow(expect.objectContaining({ code: "wait_for_payment" }));
