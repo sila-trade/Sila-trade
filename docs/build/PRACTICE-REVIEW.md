@@ -1,0 +1,225 @@
+# Practice review: what Sila decides on its own
+
+16 October 2026. Every period, threshold and rule in the platform that rests on Sila's own judgement rather than on a
+law, a trade rule (UCP 600, URC 522, Incoterms, ISBP) or the practice researched in `docs/build/TRADE-FLOWS.md`. Each
+item gives what Sila does now, what the standard is in practice with its source, and a proposal. Nothing in this list
+has been changed: each waits for the owner's decision.
+
+Found by reading every period in `web/src/lib/sila/periods.ts`, every document rule in `catalog.ts` (who owes it and
+by when), every numeric threshold in the checks (`engine.ts`, `signals.ts`, `valuation.ts`, `server/src/screening`)
+and the research's own list of what it could not confirm (TRADE-FLOWS §10).
+
+## Fixed today
+
+**Paid in advance (commit 8eb546b).** Sila had set the payment a week before shipping and the proforma three days
+before that, copied from its own letter-of-credit defaults. Now the sale sets the days: the proforma has no due date
+(the seller issues it on accepting the order), and the payment is due by the validity the proforma states, if it
+states one (TRADE-FLOWS S3: a proforma states its validity; P1: the buyer pays before production or shipment).
+Without a stated validity the payment has no due date and never shows as overdue.
+
+## A. Dates Sila sets
+
+### A1. Letter of credit: due 7 days before shipping, the proforma 3 days before that
+
+- **Sila now:** `creditLeadDays` 7 and `proformaLeadDays` 3 (periods.ts), never earlier than the day after the file opens.
+- **Practice:** the sale contract states when the credit must be opened. Where it is silent, English case law has the
+  credit available by the start of the shipment period (*Pavia & Co v Thurmann-Nielsen*, CA 1952), and some judgments a
+  reasonable time before it (*Kolmar v Traxpo*, 2010). No rule fixes a number of days. The proforma has no deadline of
+  its own: the seller issues it on accepting the order (TRADE-FLOWS S3).
+  Sources: [Pavia summary](https://swarb.co.uk/pavia-and-co-spa-v-thurmann-nielsen-ca-1952/),
+  [Kolmar v Traxpo, ICC case summary](https://library.iccwbo.org/content/tfb/legalcases/LC2011_72.htm).
+- **Proposal:** the credit is due by the date the contract or proforma states for opening it (a field on the proforma,
+  "Credit to be opened by, if it says"); with none, by the day the goods are due to ship. No due date for the proforma.
+
+### A2. Documents "before arrival": 2 days before by sea and air, 1 day by road
+
+- **Sila now:** `beforeArrivalDays` (engine.ts `dueAt`), for every document due "before arrival" (the transport
+  documents and a collection's draft).
+- **Practice:** no Kuwaiti rule asks for documents before arrival. The sea manifest is due 36 hours after the ship
+  enters port (GCC Common Customs Law Art. 30(e)); the broker files after the delivery order (TRADE-FLOWS S13–S14); by
+  land the declaration may be filed before the truck arrives (Instruction 24/2026). Where other countries set advance
+  deadlines they are before loading, not before arrival: Egypt's ACI 24 hours before loading for a direct bill (6 for a
+  consolidated one, research/01), the WCO SAFE Framework 24 hours before loading for maritime containers.
+  Sources: [WCO SAFE 24-hour rule, Japan Customs](https://www.customs.go.jp/english/summary/advance5/material04.pdf).
+- **Proposal:** due by the arrival date itself, or by the customs post's notice period where its head has set one
+  (see A8). No Sila lead of its own.
+
+### A3. The declaration: due 1 day after arrival
+
+- **Sila now:** `declarationAfterArrivalDays` 1.
+- **Practice:** the GCC Common Customs Law sets no period for lodging the declaration (none in the corpus). What costs
+  the importer is the carrier's free time, stated on its arrival notice or delivery order (Maersk Kuwait 5 days, RCL 8
+  days for dry boxes), and goods left uncleared go to auction after the customs storage period (reported as 90 days).
+  Sources: [RCL Kuwait import detention and demurrage, May 2026](https://www-imedia.rclgroup.com/CorpWEB/PDF/Surcharge/DND/DND-Kuwait-20260518-Import.pdf),
+  [Arab Times on the 90-day storage period](https://www.pressreader.com/kuwait/arab-times/20200130/281608127412370).
+- **Proposal:** no Sila due date for the declaration. The file shows the free time the carrier's arrival notice or
+  delivery order states (`freeUntil`, already a field), as the day that starts costing money.
+
+### A4. An agency's release: expected 3 days after arrival
+
+- **Sila now:** `releaseAfterArrivalDays` 3, for PAFN's food release and PAI's conformity certificate.
+- **Practice:** PAFN Resolution 6/2023 sets no period for results. It sets 30 days to re-export a refused consignment
+  (Art. 41–42), 15 days to ask for a re-test (Art. 47), up to 15 days of temporary release for non-safety requirements
+  and 48 hours to move the goods (Art. 56). The release comes when the agency decides, in its own system.
+- **Proposal:** no expected date. The file shows the dates the agency itself booked (inspection, sampling) and its
+  decision when recorded.
+
+### A5. What customs or an agency asks for: due 2 days after it asks
+
+- **Sila now:** `questionAnswerDays` 2.
+- **Practice:** the authority that asks sets the period: up to 90 days for an original invoice against an undertaking
+  (GCC Common Customs Law Art. 27(1)); 15 days under PAFN's temporary release (Art. 56).
+- **Proposal:** the officer may give a date with the question; without one, the item has no due date.
+
+### A6. A transport document: accepted from 1 day before departure
+
+- **Sila now:** `transportDocBeforeDepartureDays` 1 (engine.ts `availableFrom`).
+- **Practice:** the carrier issues its document when it has the goods: a bill of lading on loading (its on-board date
+  is the shipment date, UCP 600 Art. 20(a)(ii)) or on receipt for a received-for-shipment bill, an air waybill on
+  acceptance, a road consignment note on taking over. The day is the carrier's, not a count from the planned
+  departure.
+- **Proposal:** no gate by date. The document is accepted when issued; its own date (on-board date) moves the file's
+  departure date, as it already does.
+
+### A7. A broker's appointment: 12 months by default
+
+- **Sila now:** `appointmentDays` 365, shown to the importer as the appointment's period.
+- **Practice:** in Kuwait the importer gives its broker an Arabic letter of representation on its letterhead, signed
+  by its authorised signatory and stamped (forwarders' Kuwait guides). No published validity: how KGAC records it is
+  unconfirmed (TRADE-FLOWS §10.4).
+  Source: [FIDI Kuwait import guide](https://asiantigersgroup.com/wp-content/uploads/2025/07/import/KUWAIT%20Import%20%E2%80%93%20FIDI%20Customs%20Guide.pdf).
+- **Proposal:** the importer states the period when appointing (one shipment, or until a date it picks); no default.
+  Confirm KGAC's practice with a broker.
+
+### A8. A customs post's notice: 3 days before arrival unless the post sets its own
+
+- **Sila now:** `postNoticeDays` 3: when officers are e-mailed at once, the daily e-mail's "arriving in the next 3 days".
+  The "less notice than the post asks for" signal already shows only where a post has set its own.
+- **Practice:** no rule. Pre-arrival processing (WTO Trade Facilitation Agreement Art. 7.1) sets no period; each
+  administration sets its own.
+- **Proposal:** no default. The head of each post sets the notice; until then, officers are e-mailed in the daily
+  e-mail only.
+
+### A9. A foreign supplier's verification: 14 days to give what Sila asks
+
+- **Sila now:** `kybDays` 14.
+- **Practice:** none in trade; this is Sila's own onboarding policy. Banks set their own periods for customer due
+  diligence.
+- **Proposal:** your call as product policy; or no period, with the supplier's status simply shown as unverified until
+  it answers.
+
+### A10. A supplier's refused consignments: counted over 365 days, cited to PAFN Resolution 6/2023 Art. 6(2)
+
+- **Sila now:** `refusalLookbackDays` 365, with that citation.
+- **Practice:** Art. 6 makes high-risk "foods whose analytical record shows repeated non-conformity"; it sets no period.
+  The citation is wrong.
+- **Proposal:** count the supplier's whole record on Sila (no window), and correct the citation to say the article
+  sets no period.
+
+### A11. The certificate of origin: due by the shipping date
+
+- **Sila now:** O-COO, O-COO-GCC and O-COO-ARAB are due `before_shipping`.
+- **Practice:** a chamber issues the certificate on the exporter's invoice around shipment, and preferential regimes
+  allow it after shipment, marked "issued retroactively" (ASEAN: up to 12 months after shipment). Kuwait needs it for
+  the declaration (TRADE-FLOWS S14).
+  Source: [ASEAN rules on issuing certificates of origin](https://asean.org/wp-content/uploads/2021/08/Rule-2-Issuance-of-CO.pdf).
+- **Proposal:** due with the other documents before arrival (A2), not by the shipping date.
+
+## B. Thresholds in the checks
+
+### B1. Value against Kuwait's own imports: under 70% "worth a check", under 50% "look closely"
+
+- **Sila now:** `WORTH_A_CHECK` 0.7 and `LOOK_CLOSELY` 0.5 (valuation.ts), against UN Comtrade unit values for the same
+  HS 6 and country; the lower of two years and the measure kinder to the trader. All Sila's choices
+  (research/18 §7 records them, without a source).
+- **Practice:** the WCO's guidelines on valuation databases: a risk tool only, never a value; a gap alone is not a
+  reliable sign of risk; each administration sets its own use. The EU's published method (OLAF, textiles and footwear
+  from China) flags declarations under half of a cleaned average price, a level the WCO describes as deliberately
+  conservative.
+  Sources: [WCO guidelines on valuation databases](https://www.wcoomd.org/en/topics/valuation/instruments-and-tools/guidelines.aspx?p=1),
+  [WCO News on OLAF's lowest acceptable price](https://mag.wcoomd.org/?p=2300).
+- **Proposal:** one level, the published one: under 50% of the benchmark. Drop the 70% level. The head of each post may
+  set its own level in the rules it signs.
+
+### B2. Value per kilo against other shipments at the post: under half the median of at least 2
+
+- **Sila now:** signals.ts, at least two other shipments of the same HS 6 at the post.
+- **Practice:** OLAF's averages come from all declarations over years, cleaned of outliers; two shipments are no
+  sample. No standard supports this.
+- **Proposal:** remove this signal; B1 covers value against published statistics.
+
+### B3. Export declaration against the invoice: invoice under 95% of the export value; quantities apart by over 0.5%
+
+- **Sila now:** engine.ts `exportGaps`.
+- **Practice:** no published tolerance; the export declaration and the invoice describe the same sale, and differences
+  come from the Incoterm (FOB on export, the invoice's own terms) and the exchange rate.
+- **Proposal:** compare on the same basis (the export value against the invoice's FOB value at the declaration's
+  rate) and flag any difference beyond rounding; or the post sets the tolerance.
+
+### B4. Weights on the invoice, packing list and transport document: 0.5% apart; packages exactly equal
+
+- **Sila now:** engine.ts `sameWeights`.
+- **Practice:** documents' data need not be identical but must not conflict (UCP 600 Art. 14(d)); an ICC DOCDEX
+  decision accepted 1,627.7 kg against 1,627.0 kg as rounding. Customs compares against the manifest and asks the
+  carrier to justify a shortage (GCC Common Customs Law Art. 34). No percentage tolerance in either.
+  Source: [DOCDEX 241](https://library.iccwbo.org/content/tfb/docdex/241.htm).
+- **Proposal:** weights agree when they differ only by rounding to the whole kilogram; any other difference is flagged.
+
+### B5. An approval still missing within 7 days of arrival: a signal to customs
+
+- **Sila now:** signals.ts, `days <= 7`.
+- **Practice:** none.
+- **Proposal:** within the post's notice period (A8); with none set, no signal.
+
+### B6. Signal levels and order (high, medium, low)
+
+- **Sila now:** Sila grades each signal and lists the highest first.
+- **Practice:** customs grades risk in its own system (MicroClear's lanes); no standard for a pre-arrival list.
+- **Proposal:** keep the order as a presentation choice, but show the rule behind each signal instead of a level; or
+  the post sets the levels in its signed rules.
+
+### B7. Sanctions name matching: Jaro-Winkler 0.93 or more on long names, token overlap 0.8 or more
+
+- **Sila now:** server/src/screening/match.ts; every possible match goes to Sila's reviewer, never decided by the
+  score.
+- **Practice:** no regulator prescribes a score. The EBA's guidelines on restrictive measures (in force end of 2025)
+  expect firms to calibrate fuzzy matching to a documented risk appetite and show it catches transliterations; OFSI
+  fined a bank in November 2025 for a missed transliterated name.
+  Source: [AML Analytics on screening calibration](https://aml-analytics.com/2026/05/19/sanctions-screening-threshold-calibration-meeting-regulatory-expectations-with-evidence/).
+- **Proposal:** keep the scores, write down the calibration (what they catch and miss, tested on Arabic and Chinese
+  transliterations of listed names), and review them yearly.
+
+## C. Rules resting on practice not yet confirmed (TRADE-FLOWS §10)
+
+| # | What Sila does | Unconfirmed point | Proposal |
+|---|---|---|---|
+| C1 | When the buyer didn't insure, nothing is added for insurance in the customs value (value.ts) | How KGAC values insurance when none is shown (§10.2). The WTO Valuation Agreement Art. 8.2 leaves it to each member | Confirm with KGAC or a broker before changing |
+| C2 | The certificate of origin form asks "Stamped and legalised"; the invoice's note says "legalised by a chamber of commerce" | Whether KGAC still requires embassy legalisation of the invoice and CO in 2026 (§10.1) | Confirm |
+| C3 | Only a licensed broker files the declaration | Whether a company may file its own (§10.3): the GCC Common Customs Law Art. 110 allows owners with an authorisation; KGAC says through a licensed broker | Confirm |
+
+## D. Product settings no trade practice governs
+
+These never appear as a party's obligation; they set when Sila reminds, lists or e-mails. Listed so every number is
+in front of you.
+
+| Setting | Value | Where |
+|---|---|---|
+| Reminders: documents due within | 2 days, at most once every 20 hours | periods.ts `reminderWindowDays`, `reminderGapHours` |
+| A reminder offered for documents due within | 7 days | `remindWithinDays` |
+| "Due soon" on a desk | 14 days | `dueSoonDays` |
+| A company paper shown as expiring | 60 days before | `paperExpiryWarnDays` |
+| A file's first requests "went out today" | 12 hours | `freshFileHours` |
+| The day's round (briefs, reminders, daily e-mail) | 07:00 Kuwait time | `dailyRoundHour` |
+| Sanctions and registry screening | every day, 06:00 Kuwait time | kyb.ts |
+| A bank's exchange link | 30 days, renewed for 30 at each presentation; as long as the credit for its issuing bank | `bankSpaceDays`. To check: under a collection against acceptance with a long usance, whether the link stays open until maturity |
+| The integrity brief | monthly, per post | brief.ts |
+
+## Checked and grounded
+
+For completeness, what was checked and rests on a rule or researched practice: presentation within 21 days of shipment
+(UCP 600 Art. 14(c)); 5 banking days to examine (Art. 14(b)); insurance at 110% where a credit doesn't say (Art.
+28(f)(ii)); the invoice and packing list before shipping (export clearance needs them: Incoterms 2020 A7, TRADE-FLOWS
+S7); health certificates before shipping, dated after production (PAFN Resolution 6/2023); an agriculture import licence
+before the goods leave (GCC agricultural quarantine law Art. 15: no entry without it, the phytosanitary conditions met
+before departure); the delivery order on arrival (TRADE-FLOWS S13); the supplier asked for its shipping documents only
+once the credit is in or the advance payment received (P4.9, P1.3); the order of a collection (URC 522, P3).
