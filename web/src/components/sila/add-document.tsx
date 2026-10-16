@@ -71,7 +71,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
       <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? tx(`New version · ${docOn(s, replace.type).en}`, `إصدار جديد · ${docOn(s, replace.type).ar}`) : tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
-          <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
+          <button onClick={back} className={btn.ghost}>{send ? tx("Cancel", "إلغاء") : tx("Back", "رجوع")}</button>
           <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? tx("Review and sign", "راجع ووقّع") : tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
         </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
         {!entry ? (

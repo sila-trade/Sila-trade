@@ -53,6 +53,9 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   // a collection is presented to the importer by sending it the bank's advice (SendAdvice), not recorded apart
   const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets).filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad")) : [];
   const toEndorse = viaEbl && canActOnSet(st, me.actor, set) && nextActs(s, set, st.bankSets).includes("released");
+  // the bank's advice, to the importer and the bank: with the presentation it made (its number is the act's), or on its own line
+  const seesAdvice = !!set.advice && (me.org.id === s.importer || me.org.id === set.to);
+  const advisedBy = set.advice?.ref ? (set.acts ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === set.advice!.ref) : -1;
   if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
   return (
@@ -95,12 +98,13 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
                 <div className="text-[12.5px] text-muted">{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
                 {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
                 {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docOn(s, st.docs[d]?.type ?? "OTHER") ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
+                {seesAdvice && advisedBy === i && <AdviceSent s={s} me={me} set={set} inline />}
               </div>
             </li>
+            {seesAdvice && advisedBy === -1 && set.advice!.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.advice!.at) && <AdviceSent s={s} me={me} set={set} />}
             {set.drawee && set.drawee.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.drawee.at) && <DraweeSaid s={s} me={me} set={set} />}
             {set.atMaturity && set.atMaturity.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.atMaturity.at) && <DraweeSaid s={s} me={me} set={set} due />}
           </Fragment>))}
-          {set.advice && (me.org.id === s.importer || me.org.id === set.to) && <AdviceSent s={s} me={me} set={set} />}
           {set.waiver && (
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -193,21 +197,27 @@ function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; du
 }
 
 /** The bank's advice on the set: its own document, what it asks and by when, to open as the bank issued it. */
-function AdviceSent({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet; inline?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState(false);
   const adv = set.advice!, bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" });
   const da = s.payment === "cad" && s.collection === "da";
+  const asks = <>{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`, by ${fmtDate(adv.payBy, "en")}`, `، بحلول ${fmtDate(adv.payBy, "ar")}`) : ""}</>;
+  const open = adv.doc && me.st.docs[adv.doc] ? <>
+    <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open the advice", "افتح الإشعار")}</button>
+    <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />
+  </> : null;
+  // with the presentation it went with: what it asks, and the document itself
+  if (inline) return <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span className="text-[13px] text-fg">{tx("Advice", "الإشعار")}: {asks}</span>{open}</div>;
   return (
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
       <FileText className="mt-0.5 size-4 shrink-0 text-faint" />
       <div className="min-w-0 flex-1">
         <div className="font-medium">{tx(`${owns(bank)} advice`, `إشعار ${bank}`)}{adv.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {adv.ref}</span> : null}</div>
-        <div className="text-[12.5px] text-muted">{da ? tx(`Draft for ${adviceTotal(adv)}`, `كمبيالة بمبلغ ${adviceTotal(adv)}`) : adviceTotal(adv)}{adv.payBy ? tx(`, by ${fmtDate(adv.payBy, "en")}`, `، بحلول ${fmtDate(adv.payBy, "ar")}`) : ""} · {fmtDate(adv.at, lang, true)}</div>
+        <div className="text-[12.5px] text-muted">{asks} · {fmtDate(adv.at, lang, true)}</div>
       </div>
-      {adv.doc && me.st.docs[adv.doc] && <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Open", "افتح")}</button>}
-      {adv.doc && <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />}
+      {open}
     </li>
   );
 }
@@ -236,7 +246,7 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
       {(!bare || (set.advice && !presenting)) && <p className="mt-0.5 text-[12.5px] text-muted">{sub}</p>}
       <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{tx("Upload your advice", "ارفعوا إشعاركم")}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
-        type: "BANKADV", act: "sendAdvice", title: tx(`Advice to ${buyer} · set ${set.id}`, `إشعار إلى ${buyer} · المجموعة ${set.id}`),
+        type: "BANKADV", act: "sendAdvice", title: tx(`Your advice to ${buyer}`, `إشعاركم إلى ${buyer}`),
         fields: [{ label: tx("Set", "المجموعة"), value: set.id, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("To", "إلى"), value: buyer },
           ...(presenting ? [{ label: tx("With it", "ومعه"), value: tx(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`) }] : [])],
         run: (file, entered) => sendAdvice(me.actor, s.id, set.id, file, entered) }} />
