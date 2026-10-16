@@ -117,7 +117,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: "Plan now" }).click(); await p.waitForTimeout(300);
   await p.getByRole("button", { name: "Why this plan" }).click(); await p.waitForTimeout(200);
   t = await text();
-  ok(/Plan on arrival\s+Samples for the lab; goods held until the results/.test(t) && /PAFN-PM-26-021/.test(t) && /dates from Saudi Arabia is sampled for pesticide residues/i.test(t), "dates file: the measure decides the plan");
+  ok(/Plan on arrival\s+Samples for the lab after the visual inspection; the food held until the results\s+Required by law/.test(t) && /PAFN-PM-26-021/.test(t) && /dates from Saudi Arabia is sampled for pesticide residues/i.test(t), "dates file: the measure decides the plan");
   await as("trade", "dhow", "p-saud", "/trade/shipment/?id=SF-26-0389#customs");
   t = await text();
   ok(/Every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t) && /PAFN-PM-26-021/.test(t), "importer: the measure on its file");

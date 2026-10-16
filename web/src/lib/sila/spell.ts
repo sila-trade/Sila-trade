@@ -26,7 +26,8 @@ export const SPELLED: Record<string, string> = {
   GSO: "GCC Standardization Organization",
   KUCAS: "Kuwait Conformity Assessment Scheme",
 };
-const INITIALS = new RegExp(`(?<![A-Za-z(])(${Object.keys(SPELLED).sort((a, z) => z.length - a.length).join("|")})('s)?(?![A-Za-z)])`, "g");
+// (initials inside a reference are part of it, not a name: "PAFN-PM-26-021", "CBK-BL-26-0031", "KCCI-SIG-0071")
+const INITIALS = new RegExp(`(?<![A-Za-z(]|[A-Za-z0-9][-/])(${Object.keys(SPELLED).sort((a, z) => z.length - a.length).join("|")})('s)?(?![A-Za-z)]|[-/][A-Za-z0-9])`, "g");
 
 /**
  * Initials spelled out, each body once (the first time the text names it), the abbreviation kept in brackets after. A
