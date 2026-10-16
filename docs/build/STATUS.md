@@ -55,7 +55,7 @@ head) sees it.
 | A line's value is compared with Kuwait's imports like for like: at its share of the file's CIF value, once an FOB or EXW price has its freight invoice | `lib/sila/signals.ts` (`cifUplift`), `valuation.ts` | `rules.test.ts` |
 | Sila stops at the declaration: approval by the licensed broker is the last step; no filing, release, duty or port steps copied in; no arrival notice | `web/src/lib/sila/engine.ts` (`isDeclared`), `procedure.ts`, `components/sila/next-step.tsx` (ADR 0024) | `procedure.test.ts`, `closed.test.ts`; `decl.cjs`, `p4.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
-| The registry watch: a verified company's LEI record read again daily at GLEIF, a change raised to Sila's reviewers and holding the registry check | `server/src/registries/watch.ts`, `registryChanged` (ADR 0013) | `registry-watch.test.ts` |
+| The registry watch: removed (commit 8e8c954, 8 Oct 2026). Registry due diligence repeats every 30 days instead (`server/src/config.ts`); sanctions screening stays daily | — | — |
 | A file's history checked in the browser: the steps recomputed, the ledger's events linked, each batch's proof, the newest anchor asked of the chain | `web/src/lib/live/ledger.ts`, `components/ledger.tsx` (ADR 0009) | A–Z stage 7 |
 | Job monitoring | `server/src/ops`, `/api/health/jobs`, `/api/ops` | `screening.test.ts` |
 | A whole import from an empty database | — | `empty.cjs` |

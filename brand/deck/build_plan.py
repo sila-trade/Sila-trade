@@ -316,9 +316,9 @@ slide(f"""
 # ================================================================================================= 6 why now
 EVENTS = [("2 Jan 2026", "The GCC customs link goes live, carrying declaration data between GCC customs", "Sila carries every other origin, in every mode"),
           ("13 May 2026", "Kuwait starts pre-clearing land imports (Instruction 24/2026)", "Sila brings the same review to sea and air, at or before departure"),
-          ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Sila for Customs gives customs these: risk-ranked files, checked values and origin"),
-          ("End 2026", "The Saudi–Kuwait land data link is due", "Sila connects to government links rather than competing with them"),
-          ("Today", "Kuwait has no layer that verifies trade documents at their source before sea and air goods arrive", "Sila is that layer: one file per shipment, checked at its source"),
+          ("June 2026", "KGAC names pre-clearance, risk targeting and information-sharing as its agenda", "Sila for Customs gives customs these: files ranked by what the checks found, checked values and origin"),
+          ("1 Aug 2026", "Saudi Arabia and Kuwait agree a customs data link at Al Khafji and Al Ruqai, so clearance can start before trucks reach the border", "Sila is built to work beside government links, not compete with them"),
+          ("Today", "Kuwait has no layer that checks trade documents, sent by their issuers, before sea and air goods arrive", "Sila is that layer: one file per shipment, each document sent by its issuer and checked"),
           ("About 2030", "MicroClear's 25-year contract ends, with no successor tendered", "Sila offers the next customs system, proven beside MicroClear")]
 
 
@@ -339,7 +339,7 @@ def event_rows(y0=200):
 slide(f"""
 {title("Kuwait's customs agenda points where Sila is built to go")}
 {event_rows()}
-""", src="note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).")
+""", src="note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026), KPA; MicroClear BOT (9 Feb 2005).")
 
 # ================================================================================================= 7 the platform
 HUB8 = [("building-complex", "Importers"), ("package", "Exporters"), ("ship", "Forwarders and carriers"), ("anchor", "Shipping agents"),
@@ -394,8 +394,8 @@ slide(f"""
 {at(120, 610, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
     f'<div style="padding:0 6px">{item(i, h, t, size=52, hs=21, ls=18)}</div>' for i, h, t in [
         ("scale", "Fixed rules, written from the law", "Each rule cites the article it comes from; the same file always gets the same answer."),
-        ("shield-check", "Customs sees every result", "Customs and the agencies see each file&#39;s checks, and the rule behind each, before arrival."),
-        ("refresh-cw", "Rules kept current", "Government sources are read every week; a change becomes a new version of the rule.")]) + '</div>')}
+        ("shield-check", "Customs sees every result", "Customs and the agencies see the checks on each file shared with them, and the rule behind each, before arrival."),
+        ("refresh-cw", "Rules kept current", "Sila is built to read the government sources weekly; a change becomes a new version of the rule.")]) + '</div>')}
 {at(120, 770, 1680, f'<div class="card" style="padding:28px 34px;display:flex;align-items:center;gap:20px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{ic("circle-check", 30, OK)}'
     f'<p style="font-size:21px;color:{NAVY}">A failed check goes back to the document&#39;s sender with exactly what to correct, so it can be fixed before the goods leave.</p></div>')}
 """, src="research 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.")
@@ -415,9 +415,9 @@ def chain_strip(y=206):
     return arrows + cards
 
 
-PROOF = [("shield-check", "For customs", "Scan a document's QR code to see who issued it and whether it has changed since."),
+PROOF = [("shield-check", "For customs", "Scan the QR on a document printed from Sila to see who sent it and whether it has changed since."),
          ("gavel", "For banks and courts", "Who signed what, and when, provable from the record itself."),
-         ("user-check", "For everyone", "Only verified companies act: screened at registration and watched every day after.")]
+         ("user-check", "For everyone", "Every party screened against sanctions lists, again whenever a list changes; importers verified before they act.")]
 
 slide(f"""
 {title("Every document and every act on Sila can be proven")}
@@ -426,7 +426,7 @@ slide(f"""
 {"".join(f'<div class="card" style="padding:36px 36px;height:270px;display:flex;flex-direction:column">{bubble(i, 60)}<div class="h3" style="font-size:25px;margin-top:22px">{h}</div><p class="line" style="font-size:20px;margin-top:10px">{t}</p></div>' for i, h, t in PROOF)}
 </div>
 {at(120, 830, 1680, f'<p style="font-size:21px;line-height:1.5;color:{BODY}">A changed or deleted record shows, because each one is chained to those before it; once the batches go to a public chain, that holds against Sila too. The evidence outlives any one system, so it can carry into the customs system of 2030.</p>')}
-""", src="The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures, screening and the registry watch (docs/build/STATUS.md; ADR 0009, 0011, 0013).")
+""", src="The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures and daily sanctions screening (docs/build/STATUS.md; ADR 0009, 0011, 0013).")
 
 # ================================================================================================= 10 customs and agencies
 # Two screens from the platform as it runs (the local server on the sample scenario, 15 Oct 2026): customs' pre-arrival

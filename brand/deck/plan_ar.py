@@ -147,18 +147,19 @@ TEXT = {
     "Sila brings the same review to sea and air, at or before departure": "تنقل صلة المراجعة نفسها إلى الشحن البحري والجوي، عند المغادرة أو قبلها",
     "June 2026": "يونيو 2026",
     "KGAC names pre-clearance, risk targeting and information-sharing as its agenda": "الإدارة العامة للجمارك تحدد أولوياتها: التخليص المسبق، واستهداف المخاطر، وتبادل المعلومات",
-    "Sila for Customs gives customs these: risk-ranked files, checked values and origin": "«صلة للجمارك» تقدّم ذلك كله: ملفات مرتّبة حسب المخاطر، وقيم ومنشأ مفحوصة",
+    "Sila for Customs gives customs these: files ranked by what the checks found, checked values and origin": "«صلة للجمارك» تقدّم ذلك كله: ملفات مرتّبة بحسب ما كشفته الفحوص، وقيم ومنشأ مفحوصة",
     "End 2026": "نهاية 2026",
-    "The Saudi–Kuwait land data link is due": "موعد الربط البري للبيانات بين السعودية والكويت",
-    "Sila connects to government links rather than competing with them": "تتصل صلة بالروابط الحكومية بدل أن تنافسها",
+    "1 Aug 2026": "1 أغسطس 2026",
+    "Saudi Arabia and Kuwait agree a customs data link at Al Khafji and Al Ruqai, so clearance can start before trucks reach the border": "اتفاق سعودي كويتي على ربط البيانات الجمركية في منفذي الخفجي والرقعي، لتبدأ إجراءات التخليص قبل وصول الشاحنات",
+    "Sila is built to work beside government links, not compete with them": "صلة مبنية لتعمل إلى جانب الروابط الحكومية، لا لتنافسها",
     "Today": "اليوم",
-    "Kuwait has no layer that verifies trade documents at their source before sea and air goods arrive": "لا تملك الكويت طبقة تتحقق من مستندات التجارة لدى مصدرها قبل وصول البضائع بحرًا وجوًا",
-    "Sila is that layer: one file per shipment, checked at its source": "صلة هي هذه الطبقة: ملف واحد لكل شحنة، مفحوص لدى مصدره",
+    "Kuwait has no layer that checks trade documents, sent by their issuers, before sea and air goods arrive": "لا تملك الكويت طبقة تفحص مستندات التجارة، مُرسَلةً من مُصدريها، قبل وصول البضائع بحرًا وجوًا",
+    "Sila is that layer: one file per shipment, each document sent by its issuer and checked": "صلة هي هذه الطبقة: ملف واحد لكل شحنة، كل مستند فيه يرسله مُصدره ويُفحص",
     "About 2030": "نحو 2030",
     "MicroClear's 25-year contract ends, with no successor tendered": "ينتهي عقد MicroClear الممتد 25 عامًا، دون طرح مناقصة لنظام يخلفه",
     "Sila offers the next customs system, proven beside MicroClear": "تقدّم صلة النظام الجمركي التالي، وقد أثبت كفاءته إلى جانب MicroClear",
-    "Source: note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait link, KPA; MicroClear BOT (9 Feb 2005).":
-        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط السعودي الكويتي، مؤسسة الموانئ الكويتية؛ عقد MicroClear بنظام البناء والتشغيل ونقل الملكية (9 فبراير 2005).",
+    "Source: note 14 §0–2: GCC customs link (2 Jan 2026), Instruction 24/2026 (13 May 2026), KGAC at the WCO Council (Times Kuwait, 28 Jun 2026), Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026), KPA; MicroClear BOT (9 Feb 2005).":
+        "المصدر: المذكرة 14 §0–2: الربط الجمركي الخليجي (2 يناير 2026)، التعليمات الجمركية رقم 24/2026 (13 مايو 2026)، الإدارة العامة للجمارك في مجلس منظمة الجمارك العالمية (Times Kuwait، 28 يونيو 2026)، الربط الجمركي السعودي الكويتي (TradeArabia، 1 أغسطس 2026)، مؤسسة الموانئ الكويتية؛ عقد MicroClear بنظام البناء والتشغيل ونقل الملكية (9 فبراير 2005).",
 
     # 7 the platform
     "Sila connects every party to a shipment on one platform": "صلة تربط كل أطراف الشحنة على منصة واحدة",
@@ -202,9 +203,9 @@ TEXT = {
     "Fixed rules, written from the law": "قواعد ثابتة مستمدة من القانون",
     "Each rule cites the article it comes from; the same file always gets the same answer.": "تذكر كل قاعدة المادة المستمدة منها، والملف نفسه يحصل دائمًا على النتيجة نفسها.",
     "Customs sees every result": "الجمارك ترى كل نتيجة",
-    "Customs and the agencies see each file's checks, and the rule behind each, before arrival.": "تطّلع الجمارك والجهات الرقابية على فحوصات كل ملف، والقاعدة وراء كل فحص، قبل الوصول.",
+    "Customs and the agencies see the checks on each file shared with them, and the rule behind each, before arrival.": "تطّلع الجمارك والجهات الرقابية على فحوصات كل ملف يُرسَل إليها، والقاعدة وراء كل فحص، قبل الوصول.",
     "Rules kept current": "قواعد محدَّثة باستمرار",
-    "Government sources are read every week; a change becomes a new version of the rule.": "تُراجَع المصادر الحكومية كل أسبوع، وكل تغيير يصبح إصدارًا جديدًا من القاعدة.",
+    "Sila is built to read the government sources weekly; a change becomes a new version of the rule.": "صلة مهيّأة لقراءة المصادر الحكومية كل أسبوع، وكل تغيير يصبح إصدارًا جديدًا من القاعدة.",
     "A failed check goes back to the document's sender with exactly what to correct, so it can be fixed before the goods leave.":
         "يعود الفحص غير المستوفى إلى مرسل المستند مع ما يجب تصحيحه تحديدًا، ليُصحَّح قبل مغادرة البضاعة.",
     "Source: research 15 (tariff checks), 18 §7–9 (value, origin, export declaration), 25 (regulatory corpus); the rules core in the platform.":
@@ -225,15 +226,15 @@ TEXT = {
     "Verified": "التحقق",
     "By anyone, by QR code": "لأي أحد، برمز QR",
     "For customs": "للجمارك",
-    "Scan a document's QR code to see who issued it and whether it has changed since.": "امسح رمز QR على المستند لترى من أصدره، وهل تغيّر منذ ذلك الحين.",
+    "Scan the QR on a document printed from Sila to see who sent it and whether it has changed since.": "امسح رمز QR على المستند المطبوع من صلة لترى من أرسله، وهل تغيّر منذ ذلك الحين.",
     "For banks and courts": "للبنوك والمحاكم",
     "Who signed what, and when, provable from the record itself.": "من وقّع على ماذا ومتى، يُثبَت من السجل نفسه.",
     "For everyone": "للجميع",
-    "Only verified companies act: screened at registration and watched every day after.": "لا تتخذ الإجراءات إلا الشركات الموثّقة: تُفحص عند التسجيل وتُتابَع كل يوم بعده.",
+    "Every party screened against sanctions lists, again whenever a list changes; importers verified before they act.": "يُفحص كل طرف مقابل قوائم العقوبات، ومن جديد كلما تغيّرت قائمة؛ ويُوثَّق المستوردون قبل أن يتخذوا أي إجراء.",
     "A changed or deleted record shows, because each one is chained to those before it; once the batches go to a public chain, that holds against Sila too. The evidence outlives any one system, so it can carry into the customs system of 2030.":
         "أي سجل يُعدَّل أو يُحذف ينكشف، لأن كل سجل مرتبط بما قبله؛ ومتى نُشرت الدفعات على سلسلة عامة، سرى ذلك على صلة نفسها أيضًا. والأدلة تدوم بعد أي نظام، فيمكن نقلها إلى النظام الجمركي في 2030.",
-    "Source: The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures, screening and the registry watch (docs/build/STATUS.md; ADR 0009, 0011, 0013).":
-        "المصدر: منصة صلة كما هي منشورة: سجل الأدلة، ودفعات Merkle وتثبيتها، والمتحقِّق المفتوح، والتواقيع، والفحص، ومراقبة السجلات (docs/build/STATUS.md؛ ADR 0009 و0011 و0013).",
+    "Source: The Sila platform as deployed: evidence ledger, Merkle batches and anchoring, open verifier, signatures and daily sanctions screening (docs/build/STATUS.md; ADR 0009, 0011, 0013).":
+        "المصدر: منصة صلة كما هي منشورة: سجل الأدلة، ودفعات Merkle وتثبيتها، والمتحقِّق المفتوح، والتواقيع، والفحص اليومي مقابل قوائم العقوبات (docs/build/STATUS.md؛ ADR 0009 و0011 و0013).",
 
     # 10 customs and agencies
     "Customs and the agencies see imports before they leave": "الجمارك والجهات الرقابية ترى الواردات قبل مغادرتها",

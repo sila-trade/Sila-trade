@@ -51,7 +51,7 @@ Each rule runs on confirmed fields and codes, cites its source and gives the sam
 - **Valuation:** value per unit against benchmarks, the invoice against the exporting country's export declaration, and the duty at stake.
 - **Reuse:** an invoice or an inspection report already used on another file.
 - **Agency rules:** PAFN Resolution 6/2023 (with PAFN's precautionary measures and the supplier's record of refusals); the KUCAS guidelines.
-- **The exporter:** registry, signatory, bank account and chamber checks; daily sanctions screening; registry watch.
+- **The exporter:** registry and signatory checks (repeated every 30 days); daily sanctions screening. (The chamber check and the registry watch were removed on 8 Oct 2026, commit 8e8c954.)
 
 ## 4. Keeping it safe
 

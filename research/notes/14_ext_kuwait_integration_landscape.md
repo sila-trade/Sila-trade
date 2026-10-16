@@ -103,7 +103,7 @@
 | Mar–May 2026 | KGAC activates emergency plans, "including the rerouting of shipments", and round-the-clock field teams. KPA coordinates with customs, MOH, PAFN, PAI and EPA to speed clearance. | [I12] (Kuwait Times, Apr–May 2026) |
 | 13 May 2026 | **Customs Instruction 24/2026:** electronic pre-clearance for **land** imports | [K41] |
 | 19 Jun 2026 | Despite a US–Iran ceasefire, lines have not resumed transits. About 51 box ships (300k TEU) are stuck in the Gulf. Hapag-Lloyd expects at least 3 months to normalise. | [I59] (FreshPlaza, 19 Jun 2026) |
-| 1 Aug 2026 | Saudi–Kuwait agreement on a land customs data link (Al-Khafji, Al-Ruqai), with pre-arrival processing, due by year-end | [I14] |
+| 1 Aug 2026 | Saudi–Kuwait agreement on a land customs data link (Al-Khafji, Al-Ruqai), with pre-arrival processing; no completion date given (the year-end date in the article is the railway's) | [I14] |
 | 7–8 Sep 2026 | About 7 commodity vessels a day through Hormuz, against about 150 before the conflict | [I59] (Prothom Alo, 8 Sep 2026) |
 | 29–30 Sep 2026 | Maersk Kuwait import page: container-yard (CY) acceptance at Shuwaikh and Shuaiba; "Both ports are served by US flagged vessels only". Advisory "Maersk Operations through Strait of Hormuz", 29 Sep 2026. | [I47] |
 
@@ -196,7 +196,7 @@ A platform could reproduce the "payment request" pattern but cannot take over th
   - Phase 1 live 2 Jan 2026 over the "Gulf network". It exchanges declaration data and supporting documents [I12][K44].
   - The **GCC Customs Union Authority signed Malomatia (16 Jul 2025)** to build a "unified central platform" for real-time exchange among GCC customs [I13].
   - KGAC's site links the GCC "unified guide for customs procedures at first points of entry", the GCC AEO programme and the advance-rulings guide [I7].
-- **Saudi–Kuwait land link** (Al-Khafji, Al-Ruqai): pre-arrival data "directly from the exporting country", "standardised data models", on track for end-2026; 3 of 5 milestones done [I14].
+- **Saudi–Kuwait land link** (Al-Khafji, Al-Ruqai): pre-arrival data "directly from the exporting country", "standardised data models"; no completion date given. The "on track for completion by year-end, 3 of 5 milestones" in the same article is the railway project's [I14].
 - **Other bilateral work:** a Customs–PAI e-payment link for industrial exemptions (26 Aug 2026) [I12]; a KGAC delegation visited UAE ICP/customs (28–31 Jul 2026) (search).
 
 ### 1.6 What this means for the platform (inferred)

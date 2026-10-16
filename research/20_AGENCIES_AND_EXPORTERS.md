@@ -75,7 +75,7 @@ Every foreign exporter carries four checks, each with where it was made:
 Monitoring runs all the time, not yearly:
 - **Sanctions:** screened every morning at 06:00 against the UN, Kuwait, US and EU lists.
 - **Registry:** watched daily for changes in name, address, directors or status.
-- **Changes in Sila:** a new bank account or signer holds that check until Sila makes it again. The exporter can change its bank account from its request link; its buyers see the change at once ("don't pay the new account until Sila confirms it's theirs").
+- **Changes in Sila:** a new signer holds that check until Sila makes it again. The exporter's bank account is its own to change from its request link, with no hold, no warning to buyers and no alert (commit e3033cb).
 - **Patterns:** the same invoice number at different prices across files goes to Sila's reviewers.
 
 Sila's reviewers work the alerts on Admin › Monitoring: clear (the check stands again) or suspend the company. Customs and the agencies see the exporter card on every file, and an on-hold exporter raises a signal.
