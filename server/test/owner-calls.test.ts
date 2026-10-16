@@ -83,11 +83,10 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     for (const d of set.docs) expect(seesDoc(st, file(), bank.id, d)).toBe(true);
     expect(st.notices.some((n) => n.org === "gulf" && /presented the documents/.test(n.title.en))).toBe(true);
     expect(() => COMMANDS.presentBankSet(st, seller, FILE, id, "")).toThrow(expect.objectContaining({ code: "already_presented" }));
-    // the bank's decision, in order, with its own reference; only the bank records it
+    // the bank's decision, in order, with its own reference where it gives one; only the bank records it
     expect(nextActs(file(), set)).toEqual(["complying", "discrepant"]);
     expect(() => COMMANDS.recordBankAct(st, imp, FILE, id, "complying", "NBK-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-1")).toThrow(expect.objectContaining({ code: "not_now" }));
-    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-1")).toThrow(expect.objectContaining({ code: "no_discrepancies" }));
     // the refusal states what the bank does with the documents (UCP 600 Art. 16 c iii)
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number")).toThrow(expect.objectContaining({ code: "no_disposal" }));

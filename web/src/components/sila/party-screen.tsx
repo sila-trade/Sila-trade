@@ -35,7 +35,7 @@ import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, creditConfirmed, creditOf, examineBy, nextActs, presentationDue } from "@/lib/sila/bank";
+import { actName, refIn, creditConfirmed, creditOf, examineBy, nextActs, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -222,7 +222,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
             : items.length > 0 && !left ? (presentFirst && presented
-              ? `${tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? ` (${bankSaid.ref})` : ""}.` : ""}`
+              ? `${tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? `${refIn(bankSaid.ref)}` : ""}.` : ""}`
               : presentFirst && heldAtBank
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
               : presentFirst
@@ -631,7 +631,7 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
       <h2 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${to}`, `أرسل الأصول إلى ${to}`)}</h2>
-      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? ` (${sent.ref})` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? ` (${sent.ref})` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
+      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
         <p className="mt-0.5 text-[12.5px] text-muted">{tx(`${what.en.charAt(0).toUpperCase()}${what.en.slice(1)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`)}</p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}

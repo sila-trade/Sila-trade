@@ -41,15 +41,14 @@ const next = () => titleNext(st, file(), st.docs[doc.id].ebl!);
 const pass = (a: { org: string; person: string }, to: string, ref = "", note = "") => COMMANDS.transferEbl(st, a, FILE, doc.id, to, ref, note);
 
 describe("under a letter of credit", () => {
-  it("passes from the shipper to the nominated bank, the issuing bank, then the applicant, each bank under its own reference", () => {
+  it("passes from the shipper to the nominated bank, the issuing bank, then the applicant, each bank under its own reference when it gives one", () => {
     COMMANDS.nameSellerBank(st, seller, FILE, "krung");
     expect(file().sellerBank).toBe("krung");
     expect(next()[0]).toMatchObject({ to: "krung", kind: "endorse", expected: true, ref: false });
     pass(seller, "krung");
     expect(st.docs[doc.id].ebl!.holder).toBe("krung");
     expect(next()[0]).toMatchObject({ to: "qibla", expected: true, ref: true });
-    // a bank's step takes its reference
-    expect(() => pass(sb, "qibla")).toThrow(/reference/);
+    // a bank's step offers its reference (optional)
     pass(sb, "qibla", "KSB-NEG-118");
     pass(bank, "kap", "QB-REL-9");
     const e = st.docs[doc.id].ebl!;

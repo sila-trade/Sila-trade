@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { actName, refIn, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
@@ -85,12 +85,12 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
       const due = collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
       if (said?.pay) return da ? tx(`You accepted the draft on ${fmtDate(said.at, "en")}; ${bank} releases the documents`, `قبلت الكمبيالة في ${fmtDate(said.at, "ar")}، ويفرج ${bank} عن المستندات`) : tx(`You told ${bank} to pay on ${fmtDate(said.at, "en")}; it releases the documents once paid`, `طلبت من ${bank} السداد في ${fmtDate(said.at, "ar")}، ويفرج عن المستندات بعد السداد`);
-      if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;
+      if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
       if (said) return da ? tx(`You told ${bank} you don't accept the draft`, `أبلغت ${bank} أنك لا تقبل الكمبيالة`) : tx(`You told ${bank} you don't pay`, `أبلغت ${bank} أنك لا تسدّد`);
       return <>{da ? tx(`Presented to you for acceptance of the draft${due ? `: ${due}` : ""}`, `قُدّمت إليك لقبول الكمبيالة${due ? `: ${due}` : ""}`) : tx(`Presented to you for payment${due ? `: ${due}` : ""}`, `قُدّمت إليك للسداد${due ? `: ${due}` : ""}`)}{" "}
         <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{da ? tx("Open and accept", "افتح واقبل") : tx("Open and pay", "افتح وسدّد")}</Link></>;
     }
-    if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;
+    if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
     return tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);
   }

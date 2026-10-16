@@ -46,7 +46,7 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
       {sets.map((x) => (
         <div key={x.id}>{x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStanding(me, s, x, lang)}` : ""}</div>
       ))}
-      {s.bankHold?.bank === org && s.bankHold.released && <div>{tx(`Goods released to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · ${s.bankHold.released.ref}`, `أُفرج عن البضاعة إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · ${s.bankHold.released.ref}`)}</div>}
+      {s.bankHold?.bank === org && s.bankHold.released && <div>{tx(`Goods released to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })}${s.bankHold.released.ref ? ` · ${s.bankHold.released.ref}` : ""}`, `أُفرج عن البضاعة إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })}${s.bankHold.released.ref ? ` · ${s.bankHold.released.ref}` : ""}`)}</div>}
     </div>
   );
 }

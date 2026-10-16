@@ -35,6 +35,8 @@ whoever acts was told to; the file never stops with nobody able to move it; nobo
 - Banking steps carry on after the declaration for the seller (its link stays open), the importer and the bank; a bank
   whose part ended no longer follows the clearance.
 - Accepted drafts: the importer is reminded a week and a day before maturity, the bank on the day.
+- A bank's own reference is optional on every act it records (credits, collections, releases, endorsements); Sila shows
+  it only when given.
 
 **Trade and government**
 - Paper originals: whoever holds them records sending them (courier and tracking, or with the truck); the importer and

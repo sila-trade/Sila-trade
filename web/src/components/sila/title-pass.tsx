@@ -34,7 +34,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
   const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
-  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (!pick.ref || !!ref.trim()) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
+  const ok = !!pick && terms && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,
   // Art. 14–16): honoured, it passes the bill on; refused, it returns it. Under a collection it presents them to the
@@ -72,7 +72,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">
           <div className="text-[13px] font-medium">{pick.kind === "return" ? tx(`Return the eBL to ${name(pick.to)}`, `إعادة البوليصة إلى ${name(pick.to)}`) : tx(`Endorse the eBL to ${name(pick.to)}`, `تظهير البوليصة إلى ${name(pick.to)}`)}</div>
-          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it", "مرجعكم لها")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it (optional)", "مرجعكم لها (اختياري)")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
           {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(x) => setTerms(x.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}

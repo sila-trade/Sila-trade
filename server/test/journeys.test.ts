@@ -259,7 +259,10 @@ describe("the paths that go wrong", () => {
     const set = sets()[0];
     COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "The goods arrived short");
     expect(titleOf("qibla")).toMatch(/Record the documents unpaid/);
-    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U1");
+    // (the bank's reference is optional: nothing in the steps or the e-mails shows an empty one)
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "");
+    for (const org of ["gulf", "ningbo", "qibla"]) expect(`${titleOf(org)} ${bodyOf(org)}`).not.toMatch(/\(\)|Reference \.|Reference ,|reference ·/);
+    expect(st.mails.filter((m) => m.shipment === id).map((m) => `${m.subject.en} ${m.body?.en ?? ""}`).join("\n")).not.toMatch(/\(\)|Reference \.|Reference ,/);
     expect(st.mails.some((m) => m.to === "ningbo" && m.kind === "decision" && /arrived short/.test(m.body?.en ?? ""))).toBe(true);
     expect(titleOf("ningbo")).toMatch(/didn't pay/);
     expect(bodyOf("ningbo")).toMatch(/Your collection instruction tells the bank to keep holding the documents/);

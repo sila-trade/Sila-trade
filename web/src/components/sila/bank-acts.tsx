@@ -31,7 +31,7 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   const last = set.acts?.[set.acts.length - 1];
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}`)
     : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
-  return `${bank}: ${L(actName(s, last.kind))} · ${last.ref}`;
+  return `${bank}: ${L(actName(s, last.kind))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
 
 /**
@@ -72,7 +72,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
-                <div className="text-[12.5px] text-muted"><span className="ltr font-mono">{x.ref}</span> · {L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
+                <div className="text-[12.5px] text-muted">{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
                 {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
                 {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docOn(s, st.docs[d]?.type ?? "OTHER") ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
               </div>
@@ -384,7 +384,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const [maturity, setMaturity] = useState("");
   const [disposal, setDisposal] = useState<Disposal | null>(null);
   const pick = acts.includes(kind) ? kind : acts[0];
-  const ok = !!ref.trim() && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
+  const ok = (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
   const said = note.trim();
   // the last day to examine the presentation (UCP 600 Art. 14 b)
   const by = (pick === "complying" || pick === "discrepant") ? examineBy(set) : undefined;
@@ -404,7 +404,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
         ))}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div><label className={label} htmlFor={`ref-${set.id}`}>{tx("Your reference", "مرجعكم")}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+        <div><label className={label} htmlFor={`ref-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
         {pick === "accepted" && <div><label className={label} htmlFor={`mat-${set.id}`}>{tx("Maturity date of the accepted draft", "تاريخ استحقاق الكمبيالة المقبولة")}</label><input id={`mat-${set.id}`} type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={cx(field, "ltr")} /></div>}
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? tx("The discrepancies", "أوجه عدم المطابقة") : tx("Note (optional)", "ملاحظة (اختيارية)")}</label>
           <textarea id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
@@ -442,7 +442,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
           { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick)) },
-          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
           ...(pick === "accepted" && maturity ? [{ label: tx("Matures on", "تستحق في"), value: fmtDate(maturity, lang) }] : []),
@@ -508,18 +508,18 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
-        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />{tx(`Released to ${imp}`, `أُفرج عنها إلى ${imp}`)} · <span className="ltr font-mono">{hold.released.ref}</span> · {fmtDate(hold.released.at, lang)}</p>
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />{tx(`Released to ${imp}`, `أُفرج عنها إلى ${imp}`)} · {hold.released.ref && <><span className="ltr font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
           <p className="text-muted">{tx(`Once ${imp} has paid or accepted, ${endorse ? "endorse the bill of lading to it" : "give the carrier your release for it"}; ${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`, `بعد سداد ${imp} أو قبولها، ${endorse ? "ظهّروا بوليصة الشحن إليها" : "أعطوا الناقل إفراجكم لصالحها"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
-          <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference", "مرجعكم")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={!ref.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا البوليصة إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
+          <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <button onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا البوليصة إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
             title={endorse ? tx(`Endorse the bill of lading on ${s.id} to ${imp}`, `تظهير بوليصة الشحن في ${s.id} إلى ${imp}`) : tx(`Your release on ${s.id} for ${imp}`, `إفراجكم في ${s.id} لصالح ${imp}`)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
               { label: tx("Released to", "أُفرج عنها إلى"), value: imp },
-              { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+              ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
             ]}
             confirmLabel={tx("Sign and release", "وقّع وأفرج")}
             onSigned={() => { releaseGoods(me.actor, s.id, ref.trim()); setSigning(false); setRef(""); }} />
@@ -578,17 +578,17 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
       <Modal open={open} onClose={() => setOpen(false)} title={tx("Decline the amendment", "الاعتذار عن التعديل")}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
+          <button disabled={!why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
         </>}>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="da-ref">{tx("Your reference", "مرجعكم")}</label><input id="da-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="da-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="da-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="da-why">{tx("Reason", "السبب")}</label><textarea id="da-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineAmendment", subject: s.id }}
         title={tx("Decline the amendment", "الاعتذار عن التعديل")}
         fields={[
-          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           { label: tx("Reason", "السبب"), value: why.trim() },
         ]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")}
@@ -611,10 +611,10 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
       <Modal open={open} onClose={() => setOpen(false)} title={tx("Decline the letter of credit", "الاعتذار عن الاعتماد المستندي")}
         footer={<>
           <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
+          <button disabled={!why.trim()} onClick={() => { setOpen(false); setSign(true); }} className={btn.danger}>{tx("Decline", "اعتذار")}</button>
         </>}>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="dc-ref">{tx("Your reference", "مرجعكم")}</label><input id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="dc-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="dc-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="dc-why">{tx("Reason", "السبب")}</label><textarea id="dc-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
@@ -622,7 +622,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineCredit", subject: s.id }}
         title={tx("Decline the letter of credit", "الاعتذار عن الاعتماد المستندي")}
         fields={[
-          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           { label: tx("Reason", "السبب"), value: why.trim() },
         ]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")}
@@ -653,7 +653,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
   const act = (k: BankActKind) => acts.find((x) => x.kind === k);
   const next = set && canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets) : [];
   const da = s.collection === "da";
-  const line = (x?: BankAct) => x && <><span className="ltr font-mono">{x.ref}</span> · {fmtDate(x.at, lang)}{x.maturity ? tx(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : ""}{x.note ? ` · ${x.note}` : ""}</>;
+  const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{x.maturity ? tx(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : ""}{x.note ? ` · ${x.note}` : ""}</>;
   const ended = act("returned") ?? act("dishonoured");
   // the documents the collection lists: each as it stands on the file, or as it came in the set
   const calls = bankCalls(st, s);
@@ -709,7 +709,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
       hint: tx("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
   ];
-  const status = ended ? tx(`${L(actName(s, ended.kind))} · ${ended.ref}`, `${L(actName(s, ended.kind))} · ${ended.ref}`)
+  const status = ended ? tx(`${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`, `${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`)
     : act("remitted") ? tx(`Done: the proceeds went to ${sel} on ${fmtDate(act("remitted")!.at, "en")}`, `اكتمل: حُوّلت الحصيلة إلى ${sel} في ${fmtDate(act("remitted")!.at, "ar")}`)
     : !tookOn ? tx(`${imp} named you as its bank for this collection. Take it on, or decline it.`, `سمّتكم ${imp} بنكاً لهذا التحصيل. اقبلوه أو اعتذروا عنه.`)
     : !set ? tx(`Waiting for ${owns(sel)} documents: ${listed.filter((i) => !isOpen(i)).length} of ${listed.length} in.`, `بانتظار مستندات ${sel}: وصل ${listed.filter((i) => !isOpen(i)).length} من ${listed.length}.`)

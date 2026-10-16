@@ -297,6 +297,8 @@ export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: s
 }
 /** The tenor in words: "60 days after sight". */
 export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${t.days} days after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${t.days} يوماً من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
+/** A bank's own reference, where it gave one (it is optional): " (QB-12)", or nothing. */
+export const refIn = (ref?: string) => (ref?.trim() ? ` (${ref.trim()})` : "");
 /** The accepted draft's maturity date, once the bank recorded the acceptance. */
 export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => x.kind === "accepted")?.maturity;
 
