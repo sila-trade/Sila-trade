@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, nextActs, presentationDue } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
-import { canAnswerCollection, canAskImporter } from "@core/policy";
+import { canAnswerCollection, canAnswerPresentation, canAskImporter } from "@core/policy";
 import { submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -156,5 +156,41 @@ describe("the collecting bank", () => {
     COMMANDS.answerCollection(st, desk, id, false, "STB-X-3", "Not our customer");
     expect(sets(id)[0].declined).toBeTruthy();
     expect(nextActs(file(id), sets(id)[0], st.bankSets)).toEqual([]);
+  });
+
+  it("presenting reaches the importer: the amount, the documents, and its answer to the bank (URC 522 Art. 26)", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const desk = bankFor(id);
+    sendListed(id);
+    COMMANDS.answerCollection(st, desk, id, true);
+    const set = sets(id)[0];
+    expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);
+    const mails = st.mails.length;
+    COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-4");
+    // the importer is asked at once, with what it pays, for which documents, and where to open them
+    const asked = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "gulf");
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((m) => m.kind === "presented" && /for payment: USD 30,000/.test(m.subject.en) && /Commercial invoice INV-1/.test(m.body?.en ?? "") && m.href === `/trade/bank-set/?id=${id}&set=${set.id}`)).toBe(true);
+    // only the importer answers, and only while the documents are with it
+    expect(canAnswerPresentation(st, file(id), imp, set)).toBe(true);
+    expect(() => COMMANDS.honourCollection(st, supplier, id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.refuseCollection(st, imp, id, set.id, " ")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    // it doesn't pay, and says why: the bank hears it at once, records it unpaid with those reasons, and the seller hears them
+    COMMANDS.refuseCollection(st, imp, id, set.id, "The goods arrived short; we pay once the supplier settles the shortage");
+    expect(sets(id)[0].drawee).toMatchObject({ pay: false, by: "p-fatima", reason: "The goods arrived short; we pay once the supplier settles the shortage" });
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /doesn't pay the collection/.test(m.subject.en) && /arrived short/.test(m.body?.en ?? ""))).toBe(true);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "unpaid", "STB-U-4", "The goods arrived short; we pay once the supplier settles the shortage");
+    const heard = [...st.notices.map((n) => ({ to: n.org, title: n.title.en, body: n.body.en })), ...st.mails.map((m) => ({ to: m.to, title: m.subject.en, body: m.body?.en ?? "" }))];
+    expect(heard.some((n) => n.to === "ningbo" && /not paid by the importer/i.test(n.title) && /arrived short/.test(n.body))).toBe(true);
+    // it may still pay while the bank holds the documents: its signed instruction, and the bank releases them
+    expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
+    COMMANDS.honourCollection(st, imp, id, set.id);
+    expect(sets(id)[0].drawee).toMatchObject({ pay: true, by: "p-fatima" });
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /pays the collection, USD 30,000/.test(m.subject.en))).toBe(true);
+    // once it has said it pays, that stands: the bank records the payment and the release
+    expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(false);
+    expect(() => COMMANDS.refuseCollection(st, imp, id, set.id, "Changed our mind")).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-4");
+    expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(false);
   });
 });

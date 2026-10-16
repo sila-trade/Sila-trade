@@ -15,13 +15,13 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
-import { actName, againstTerms, BANK_DOCS, bankSetDocs, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
+import { actName, againstTerms, BANK_DOCS, bankSetDocs, collectionDue, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
+import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -2357,9 +2357,23 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   // a collection's part ends once the proceeds are remitted to the seller (URC 522, Art. 16), or with the documents
   // returned unpaid or the draft dishonoured
   if (set.to === s.bank && s.payment === "cad" && (kind === "remitted" || kind === "dishonoured" || kind === "returned")) s.bankSettled = t;
+  // a collection presented to the importer: what it is asked to pay (or accept), for which documents, and how; at once
+  // (URC 522 Art. 5, 6: the presenting bank presents the documents to the drawee in the form received)
+  const presenting = kind === "presented" && s.payment === "cad" && !!st.orgs[s.importer];
+  if (presenting) {
+    const due = collectionDue(st, set), da = s.collection === "da", seller = orgName(st, s.exporter);
+    const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
+    const list = b(docs.map((d, i) => `${i ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).en} ${d.number}`).join(", "), docs.map((d) => `${docOn(s, d.type).ar} ${d.number}`).join("، "));
+    notify(st, wsOf(st, s.importer), s.importer,
+      da ? b(`${bank.en} presents ${owns(seller.en)} documents for acceptance of the draft${due ? `: ${due}` : ""}`, `يقدّم ${bank.ar} مستندات ${seller.ar} لقبول الكمبيالة${due ? `: ${due}` : ""}`)
+        : b(`${bank.en} presents ${owns(seller.en)} documents for payment${due ? `: ${due}` : ""}`, `يقدّم ${bank.ar} مستندات ${seller.ar} للسداد${due ? `: ${due}` : ""}`),
+      da ? b(`${list.en}. Reference ${ref.trim()}. Accept the draft and ${bank.en} releases the documents to you; or tell it why you don't.`, `${list.ar}. المرجع ${ref.trim()}. اقبلوا الكمبيالة فيفرج ${bank.ar} عن المستندات إليكم، أو أبلغوه بسبب عدم القبول.`)
+        : b(`${list.en}. Reference ${ref.trim()}. Pay ${bank.en} and it releases the documents to you; or tell it why you don't.`, `${list.ar}. المرجع ${ref.trim()}. سدّدوا ${arFor(bank.ar)} فيفرج عن المستندات إليكم، أو أبلغوه بسبب عدم السداد.`),
+      `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
+  }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
-  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter)))])
+  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer)))])
     notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id} · reference ${ref.trim()}${also.en}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id} · المرجع ${ref.trim()}${also.ar}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Recorded on ${set.id}: ${what.en} (${ref.trim()})`, `سجّل على ${set.id}: ${what.ar} (${ref.trim()})`));
 }
@@ -2398,6 +2412,42 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   notify(st, wsOf(st, set.to!), set.to!, b(waive ? `${orgName(st, a.org).en} waives the discrepancies · ${s.id}` : `${orgName(st, a.org).en} doesn't waive the discrepancies · ${s.id}`, waive ? `تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة · ${s.id}` : `لا تتنازل ${orgName(st, a.org).ar} عن أوجه عدم المطابقة · ${s.id}`),
     b(`Set ${set.id}`, `المجموعة ${set.id}`), fileHref(wsOf(st, set.to!), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Answered the refusal of ${set.id}: ${waive ? "waived" : "not waived"}`, `أجاب على رفض ${set.id}: ${waive ? "تنازل" : "لم يتنازل"}`));
+}
+
+/**
+ * The importer pays the collection presented to it (against acceptance, accepts the draft), signed: its instruction to
+ * its bank, the bank the collection came to. Paying, and releasing the documents, stay the bank's acts, recorded with its
+ * reference (URC 522 Art. 6, 7).
+ */
+export function honourCollection(st: State, a: Actor, shipId: string, setId: string) {
+  answerPresentation(st, a, shipId, setId, true, "");
+}
+
+/**
+ * The importer doesn't pay the collection presented to it (or doesn't accept the draft), and says why: the bank records
+ * it unpaid and passes the reasons on to the seller (URC 522 Art. 26(c)(iii)).
+ */
+export function refuseCollection(st: State, a: Actor, shipId: string, setId: string, reason: string) {
+  answerPresentation(st, a, shipId, setId, false, reason);
+}
+
+function answerPresentation(st: State, a: Actor, shipId: string, setId: string, pay: boolean, reason: string) {
+  const s = ship(st, shipId);
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
+  need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
+  need(canAnswerPresentation(st, s, a, set), "not_now", "Only the importer answers the collection presented to it, while it is with it", "لا يجيب على التحصيل المقدّم إلا المستورد، ما دام مقدّماً إليه");
+  need(pay || reason.trim(), "no_reason", "Say why you don't pay", "اذكروا سبب عدم السداد");
+  set.drawee = { pay, at: now(), by: a.person, ...(pay ? {} : { reason: reason.trim() }) };
+  const imp = orgName(st, a.org), bank = orgName(st, set.to!), da = s.collection === "da", due = collectionDue(st, set);
+  const said = pay ? (da ? b(`${imp.en} accepts the draft${due ? ` for ${due}` : ""}`, `تقبل ${imp.ar} الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : b(`${imp.en} pays the collection${due ? `, ${due}` : ""}`, `تسدّد ${imp.ar} التحصيل${due ? `، ${due}` : ""}`))
+    : da ? b(`${imp.en} doesn't accept the draft`, `لا تقبل ${imp.ar} الكمبيالة`) : b(`${imp.en} doesn't pay the collection`, `لا تسدّد ${imp.ar} التحصيل`);
+  addEvent(s, now(), b(`${said.en}${pay ? `; ${bank.en} releases the documents` : `: ${reason.trim()}`}`, `${said.ar}${pay ? `، ويفرج ${bank.ar} عن المستندات` : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
+  notify(st, wsOf(st, set.to!), set.to!, b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
+    pay ? (da ? b(`Set ${set.id}. Release the documents against the accepted draft and record it, with its maturity date.`, `المجموعة ${set.id}. أفرجوا عن المستندات مقابل الكمبيالة المقبولة وسجّلوا ذلك مع تاريخ استحقاقها.`)
+      : b(`Set ${set.id}. ${imp.en} instructs you to pay it from its account. Record the payment and the documents' release.`, `المجموعة ${set.id}. تطلب منكم ${imp.ar} السداد من حسابها. سجّلوا السداد والإفراج عن المستندات.`))
+      : b(`Set ${set.id}: ${reason.trim()}. Record it ${da ? "not accepted" : "unpaid"}; ${orgName(st, s.exporter).en} hears it with these reasons.`, `المجموعة ${set.id}: ${reason.trim()}. سجّلوها ${da ? "غير مقبولة" : "غير مسددة"}، فتصل ${orgName(st, s.exporter).ar} مع هذه الأسباب.`),
+    fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+  audit(st, a, "trade", b(`Answered the collection presented on ${set.id}: ${pay ? (da ? "draft accepted" : "pays") : (da ? "not accepted" : "doesn't pay")}`, `أجاب على التحصيل المقدّم في ${set.id}: ${pay ? (da ? "قبول الكمبيالة" : "السداد") : (da ? "عدم القبول" : "عدم السداد")}`));
 }
 
 /**
@@ -4619,7 +4669,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
-  "answerAmendment", "answerWaiver", "declineCredit",
+  "answerAmendment", "answerWaiver", "declineCredit", "honourCollection",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -4629,7 +4679,7 @@ const RAW = {
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
-  makeBankSet, nameBank, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
+  makeBankSet, nameBank, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

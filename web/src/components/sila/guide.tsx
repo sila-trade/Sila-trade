@@ -1,16 +1,18 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { actName, collectionDue, creditPending, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
-import { availableFrom, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { canAmend } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
+import { bankSetHref } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
 import { arDocs, owns } from "@/lib/i18n";
@@ -43,7 +45,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   // who asked for a document again: customs or an agency, named in full
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
-  const status = (st: Step): string | null => {
+  const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
     if (st.key !== "declaration") return null;
     // (to the broker its next step says it, and leads to the sheet)
@@ -54,7 +56,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     return null;
   };
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
-  function paying(st: Step): string | null {
+  function paying(st: Step): React.ReactNode {
     if (st.state === "upcoming") return null;
     const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
@@ -64,9 +66,22 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       const due = presentationDue(me.st, s, new Date(clock()).toISOString());
       if (due?.held.length) return tx(`All in; held before ${bank} on Sila's check, for ${seller} to decide`, `اكتملت، وأُوقفت قبل ${bank} على فحص صلة لتقرّر ${seller}`);
       if (due) return tx(`${owns(seller)} documents are ready for ${bank}`, `مستندات ${seller} جاهزة لـ${bank}`);
+      // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
+      if (s.payment === "cad") return collectingOf(s)?.answer === "accepted"
+        ? tx(`${owns(seller)} documents go to ${bank} with the last one in; the bank then presents them to ${me.org.id === s.importer ? "you" : L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "" })}`, `تُرسل مستندات ${seller} إلى ${bank} مع آخرها، ثم يقدّمها البنك ${me.org.id === s.importer ? "إليك" : `إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`}`)
+        : tx(`${bank} takes on the collection first; ${owns(seller)} documents then go to it with the last one in`, `يقبل ${bank} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller} مع آخرها`);
       return tx(`The documents go to ${bank} as they come in, and are presented with the last one${by ? ` (last day ${fmtDate(by, "en")})` : ""}`, `تصل المستندات إلى ${bank} عند ورودها، وتُقدَّم مع آخرها${by ? ` (آخر يوم ${fmtDate(by, "ar")})` : ""}`);
     }
     const act = last.acts?.at(-1);
+    // a collection presented to the importer: to it, what it pays and where its answer stands
+    if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
+      const due = collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
+      if (said?.pay) return da ? tx(`You accepted the draft on ${fmtDate(said.at, "en")}; ${bank} releases the documents`, `قبلت الكمبيالة في ${fmtDate(said.at, "ar")}، ويفرج ${bank} عن المستندات`) : tx(`You told ${bank} to pay on ${fmtDate(said.at, "en")}; it releases the documents once paid`, `طلبت من ${bank} السداد في ${fmtDate(said.at, "ar")}، ويفرج عن المستندات بعد السداد`);
+      if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;
+      if (said) return da ? tx(`You told ${bank} you don't accept the draft`, `أبلغت ${bank} أنك لا تقبل الكمبيالة`) : tx(`You told ${bank} you don't pay`, `أبلغت ${bank} أنك لا تسدّد`);
+      return <>{da ? tx(`Presented to you for acceptance of the draft${due ? `: ${due}` : ""}`, `قُدّمت إليك لقبول الكمبيالة${due ? `: ${due}` : ""}`) : tx(`Presented to you for payment${due ? `: ${due}` : ""}`, `قُدّمت إليك للسداد${due ? `: ${due}` : ""}`)}{" "}
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{da ? tx("Open and accept", "افتح واقبل") : tx("Open and pay", "افتح وسدّد")}</Link></>;
+    }
     if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? ` (${act.ref})` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
     return tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);

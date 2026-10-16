@@ -7,7 +7,7 @@ import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn, arDocs } from "@/lib/i18n";
 import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, COUNTRY, docOn, POSTS } from "@/lib/sila/catalog";
-import { docOf } from "@/lib/sila/engine";
+import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
 import { makeBankSet } from "@/lib/sila/store";
@@ -188,8 +188,11 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const toDrawee = s.payment === "cad" && me.org.id === s.importer && set.to === s.bank ? set.acts?.find((x) => x.kind === "presented") : undefined;
+  // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
+  const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
-    [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? set.ref) ? <span key="r" className="ltr font-mono">{k?.ref ?? set.ref}</span> : "—"],
+    [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? (set.ref || colRef)) ? <span key="r" className="ltr font-mono">{k?.ref ?? (set.ref || colRef)}</span> : "—"],
     ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
     // the seller's set goes to the buyer's bank on the file, through the seller's own bank (named when it made the set)
     [tx("Presented to", "يُقدَّم إلى"), to ? L(st.orgs[to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
@@ -209,8 +212,10 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+          {/* to the importer, a collection's documents its bank presented to it, to pay for */}
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{toDrawee ? tx("Documents presented to you", "مستندات مقدّمة إليك") : tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {toDrawee ? tx(`${docs.length} documents from ${short(set.org)}, presented by ${short(set.to)} on ${fmtDate(toDrawee.at, "en")}.`, `${arDocs(docs.length)} من ${short(set.org)}، قدّمها ${short(set.to)} في ${fmtDate(toDrawee.at, "ar")}.`)
+            : tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

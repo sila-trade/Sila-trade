@@ -200,8 +200,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 const COLLECTION = {
   title: b("Payment through the banks", "السداد عبر البنوك"),
-  detail: b("The documents the collection lists reach the importer's bank as they come into the file, and go to it for collection with the last one. The bank hands them over once the importer pays, or accepts a bill of exchange. What each bank does is recorded here with its reference.",
-    "تصل المستندات التي يذكرها التحصيل إلى بنك المستورد عند ورودها إلى الملف، وتُرسل إليه للتحصيل مع آخرها. ويسلّمها البنك للمستورد بعد أن يسدّد، أو يقبل كمبيالة. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+  detail: b("The importer's bank takes on the collection, and the documents it lists go to it with the last one in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
+    "يقبل بنك المستورد التحصيل، وتُرسل إليه المستندات التي يذكرها مع آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يقبل كمبيالة، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;

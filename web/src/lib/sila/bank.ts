@@ -268,6 +268,12 @@ export const DISPOSAL: Record<Disposal, Bi> = {
   returning: b("Returning the documents", "تعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
 };
+/** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state it. */
+export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): string {
+  const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
+  const d = docs.find((x) => x.type === "BOE") ?? docs.find((x) => x.type === "INV");
+  return d ? `${d.currency ? `${d.currency} ` : ""}${d.total!.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
+}
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind): Bi => (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**

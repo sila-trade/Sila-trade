@@ -926,6 +926,12 @@ export type BankSet = {
   declined?: string;
   /** the applicant's signed answer to the bank's refusal: whether it waives the discrepancies (UCP 600, Art. 16 (b)) */
   waiver?: { waive: boolean; at: string; by: string };
+  /**
+   * the importer's answer to a collection presented to it (URC 522): it pays, or accepts the draft, signed as its
+   * instruction to the bank; or it doesn't, with its reasons, which the bank records unpaid and passes on (Art. 26(c)(iii)).
+   * Releasing the documents stays the bank's act
+   */
+  drawee?: { pay: boolean; at: string; by: string; reason?: string };
 };
 
 /**

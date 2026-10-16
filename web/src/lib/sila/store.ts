@@ -196,6 +196,8 @@ export const presentAsTheyAre = (a: Actor, ...args: Args<"presentAsTheyAre">) =>
 export const recordBankAct = (a: Actor, ...args: Args<"recordBankAct">) => { command("recordBankAct", a, ...args); };
 export const answerAmendment = (a: Actor, ...args: Args<"answerAmendment">) => { command("answerAmendment", a, ...args); };
 export const answerWaiver = (a: Actor, ...args: Args<"answerWaiver">) => { command("answerWaiver", a, ...args); };
+export const honourCollection = (a: Actor, ...args: Args<"honourCollection">) => { command("honourCollection", a, ...args); };
+export const refuseCollection = (a: Actor, ...args: Args<"refuseCollection">) => { command("refuseCollection", a, ...args); };
 export const declineCredit = (a: Actor, ...args: Args<"declineCredit">) => { command("declineCredit", a, ...args); };
 export const answerCollection = (a: Actor, ...args: Args<"answerCollection">) => { command("answerCollection", a, ...args); };
 export const answerOrder = (a: Actor, ...args: Args<"answerOrder">) => { command("answerOrder", a, ...args); };
