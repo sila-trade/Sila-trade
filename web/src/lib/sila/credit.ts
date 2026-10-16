@@ -1,7 +1,8 @@
-import { fmtDate, fmtNum } from "../format";
+import { fmtDate, fmtNum, kwDay } from "../format";
+import { answersCall } from "./bank";
 import { type Bi, lowerFirst, owns } from "../i18n";
 import { COUNTRY, docOn, MODE, POSTS } from "./catalog";
-import { bankDocsFor, docOf, paperOf } from "./engine";
+import { bankDocsFor, creditDoc, docOf, paperOf } from "./engine";
 import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
@@ -99,4 +100,47 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
     `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });
   return rows.filter((r): r is CreditRow => !!r);
+}
+
+/** One term of the issued credit set against the importer's application, as the file states it. */
+export type CheckRow = { k: Bi; asked: Bi; issued: Bi; ok: boolean | null };
+
+/**
+ * The issued credit against what the importer applied for: the amount and its currency against the pro-forma invoice,
+ * the delivery terms, the latest shipment date against the planned sailing, the expiry against the latest shipment
+ * date, and the documents it calls for against those the application listed. A fixed rule on the credit's confirmed
+ * fields; where it differs, the applicant decides whether to ask its bank to amend it (UCP 600 Art. 10). `ok` is null
+ * where either side isn't stated.
+ */
+export function creditAgainstApplication(st: Pick<State, "docs">, s: Shipment): CheckRow[] {
+  const d = creditDoc(st, s);
+  if (!d) return [];
+  const pf = docOf(st, s, "PROFORMA");
+  const cur = (pf?.currency ?? s.currency ?? "").trim().toUpperCase(), kc = (d.currency ?? s.currency ?? "").trim().toUpperCase();
+  const money = (c: string, x?: number) => (x === undefined ? b("Not stated", "غير مذكور") : b(`${c} ${fmtNum(x, "en")}`, `${c} ${fmtNum(x, "ar")}`));
+  const day = (x?: string) => (x ? b(fmtDate(x, "en"), fmtDate(x, "ar")) : b("Not stated", "غير مذكور"));
+  const tol = d.tolerance ?? 0, rows: CheckRow[] = [];
+  const issuedAmt = money(kc, d.total);
+  rows.push({ k: b("Amount", "المبلغ"), asked: pf?.total !== undefined ? money(cur, pf.total) : b("Not stated", "غير مذكور"),
+    issued: tol ? b(`${issuedAmt.en}, ${tol}% either way`, `${issuedAmt.ar}، بزيادة أو نقص ${tol}%`) : issuedAmt,
+    ok: pf?.total === undefined || d.total === undefined ? null : kc === cur && d.total * (1 + tol / 100) >= pf.total });
+  const term = termOf(st, s);
+  if (d.incoterm?.trim()) rows.push({ k: b("Delivery terms", "شرط التسليم"), asked: b(term || "Not stated", term || "غير مذكور"), issued: b(d.incoterm.trim(), d.incoterm.trim()),
+    ok: term ? incotermOf(d.incoterm).rule === incotermOf(term).rule : null });
+  // the latest shipment date: on or after the sailing the file plans; the expiry: on or after it
+  const latest = d.latestShipment, sail = s.etd;
+  rows.push({ k: b("Latest shipment date", "آخر موعد للشحن"), asked: sail ? b(`Sailing planned ${fmtDate(sail, "en")}`, `الشحن المخطط ${fmtDate(sail, "ar")}`) : b("Not stated", "غير مذكور"), issued: day(latest),
+    ok: !latest || !sail ? null : kwDay(latest) >= kwDay(sail) });
+  rows.push({ k: b("Expiry", "انتهاء الصلاحية"), asked: latest ? b(`After the latest shipment date, ${fmtDate(latest, "en")}`, `بعد آخر موعد للشحن، ${fmtDate(latest, "ar")}`) : b("After the latest shipment date", "بعد آخر موعد للشحن"), issued: day(d.validUntil),
+    ok: !d.validUntil || !latest ? null : kwDay(d.validUntil) >= kwDay(latest) });
+  // the documents: those the application listed against those the credit calls for
+  const want = bankDocsFor(s), have = d.calls ?? [];
+  const missing = want.filter((w) => !have.some((h) => answersCall(w, h))), extra = have.filter((h) => !want.some((w) => answersCall(w, h)));
+  const names = (xs: DocType[]) => b(xs.map((x, i) => (i ? lowerFirst(docOn(s, x).en) : docOn(s, x).en)).join(", "), xs.map((x) => docOn(s, x).ar).join("، "));
+  rows.push({ k: b("Documents called for", "المستندات المطلوبة"), asked: names(want),
+    issued: !have.length ? b("Not stated", "غير مذكور") : missing.length || extra.length
+      ? b([missing.length ? `Leaves out: ${names(missing).en}` : "", extra.length ? `Also calls for: ${names(extra).en}` : ""].filter(Boolean).join(". "), [missing.length ? `لا يطلب: ${names(missing).ar}` : "", extra.length ? `ويطلب أيضاً: ${names(extra).ar}` : ""].filter(Boolean).join(". "))
+      : b("The same", "نفسها"),
+    ok: !have.length ? null : !missing.length && !extra.length });
+  return rows;
 }

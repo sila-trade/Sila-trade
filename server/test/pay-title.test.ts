@@ -196,9 +196,9 @@ describe("payment and title, every combination", () => {
     // the bank takes the documents up: examined (credit) or presented to the buyer (collection)
     if (byBank) {
       COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1");
-      plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft at Qibla Bank: USD 1,000$/, "do");
+      plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft for USD 1,000 at Qibla Bank$/, "do");
       // (the bank waits for the importer's answer; releasing is its step once the importer has paid, settled or accepted)
-      plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");
+      plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle USD 1,000$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay USD 1,000$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");
       // taken up: never presented again, whatever changes on the file
       COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-1" });
       if (due() || live().length !== 1 || refused(() => COMMANDS.presentAsTheyAre(st, actor("ningbo"), id), "not_due")) fail("taken up", "due again after the bank took the documents up");

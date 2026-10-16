@@ -476,6 +476,10 @@ export type Declaration = {
 /** What a collecting bank does with documents that went unpaid: keep holding them, return them, or have the draft
  * protested and return it. */
 export type CollectionInstruction = "hold" | "return" | "protest";
+/** What the seller may instruct once its collection went unpaid (URC 522 Art. 26(c)(iii)), as its bank would on its
+ * behalf: besides holding or returning the documents (protesting the draft), present them again on new terms (a reduced
+ * amount, the charges waived), or release them, and goods consigned to the bank, to another party it names. */
+export type UnpaidInstruction = CollectionInstruction | "amend" | "deliver";
 
 export type Originals = { how: "courier" | "bank" | "telex"; issued?: number; ref?: string; receivedAt?: string };
 
@@ -682,11 +686,13 @@ export type Shipment = {
    * bank's release (it endorses the bill of lading, or gives the carrier its release for an air waybill or a truck
    * consignment note), which the bank records here with its own reference.
    */
-  bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
+  bankHold?: { bank: string; released?: { at: string; ref: string; by: string; to?: string } };
   /** the importer's bank released the documents (or the draft was accepted): the banks' part on the file is done */
   bankSettled?: string;
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
+  /** the applicant checked the credit its bank issued (this version of it) against its application, and took it */
+  creditChecked?: { doc: string; at: string; by: string };
   /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */
   creditPending?: boolean;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
@@ -942,18 +948,24 @@ export type BankSet = {
   waiver?: { waive: boolean; at: string; by: string };
   /** the seller's instruction once a collection went unpaid, or its accepted draft was dishonoured (URC 522 Art. 26(c)):
    * the bank keeps holding the documents, returns them, or has the draft protested and returns it */
-  instruction?: { kind: CollectionInstruction; at: string; by: string; note?: string };
+  instruction?: { kind: UnpaidInstruction; at: string; by: string; note?: string; amount?: number; waiveCharges?: boolean; to?: string; against?: number };
+  /** the seller's new terms, the documents presented again on them: the amount asked, and the collection charges waived */
+  amended?: { amount?: number; waiveCharges?: boolean; at: string; by: string };
   /** when Sila last reminded the importer, or the bank, of the accepted draft's maturity */
   remindedAt?: string;
   /**
-   * the importer's answer to a collection presented to it (URC 522): it pays, or accepts the draft, signed as its
-   * instruction to the bank; or it doesn't, with its reasons, which the bank records unpaid and passes on (Art. 26(c)(iii)).
-   * Releasing the documents stays the bank's act
+   * the importer's record on what the bank asks of it: it paid the bank (under a credit, settled with it; against
+   * acceptance, signed the draft there) on `on`, under its own payment reference if it gives one; or it refuses, with
+   * its reasons, which the bank records unpaid and passes on (URC 522 Art. 26(c)(iii)). Payment is made at the bank,
+   * never in Sila: the bank confirms it and releases the documents, recorded as its own act
    */
-  drawee?: { pay: boolean; at: string; by: string; reason?: string };
-  /** against acceptance, the importer's answer to the accepted draft falling due: paid from its account, or not, with why */
-  atMaturity?: { pay: boolean; at: string; by: string; reason?: string };
+  drawee?: Answer;
+  /** against acceptance, the importer's record on the accepted draft falling due: paid at the bank, or won't be, with why */
+  atMaturity?: Answer;
 };
+
+/** The importer's record of what it did at its bank: `pay` true, it paid (or accepted, or settled) on `on`. */
+export type Answer = { pay: boolean; at: string; by: string; reason?: string; on?: string; ref?: string };
 
 /**
  * A bank's act on a set presented to it, recorded by the bank with its own reference (the decision is the bank's).
@@ -962,7 +974,7 @@ export type BankSet = {
  * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
  * (URC 522).
  */
-export const BANK_ACTS = ["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured", "remitted"] as const;
+export const BANK_ACTS = ["complying", "discrepant", "presented", "released", "accepted", "unpaid", "returned", "paid", "dishonoured", "remitted", "delivered"] as const;
 export type BankActKind = (typeof BANK_ACTS)[number];
 /** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
 export const DISPOSALS = ["holding", "waiver", "returning", "instructions"] as const;
@@ -975,6 +987,8 @@ export type BankAct = {
   disposal?: Disposal;
   /** a draft accepted: the day it falls due */
   maturity?: string;
+  /** presented: the bank's own charges it asks of the importer, where the collection instruction puts them on it */
+  charges?: { amount: number; currency: string };
 };
 
 /**

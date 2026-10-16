@@ -33,7 +33,9 @@ export function readerFrom(c: Config): ReaderCtx {
   return { engine: "rules", ocr, id: `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
-const byDefault = (r: ReaderCtx) => (r.engine === "rules" ? "prefill" : "shadow");
+// Autofill is on for every document type from the first document, whatever reads it: the sender checks each field
+// (research/21 §4); Sila may set a type back to measuring only
+const byDefault = (_r: ReaderCtx) => "prefill" as const;
 
 type Row = { id: string; reading: Reading | null; error: string | null };
 
@@ -87,14 +89,9 @@ export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: bool
   return { on: !!r, reader: r?.id ?? null, bar, min, types };
 }
 
-/** Sila turns reading onto the form on (only for a type that cleared the bar) or back to the background. */
-export async function setMode(pool: Pool, r: ReaderCtx | null, type: DocType, mode: "shadow" | "prefill", by: string) {
+/** Sila sets a type back to measuring only, or onto senders' forms again (where every type starts). */
+export async function setMode(pool: Pool, _r: ReaderCtx | null, type: DocType, mode: "shadow" | "prefill", by: string) {
   if (!entryKind(type)) throw new HttpError(422, "nothing_to_read");
-  // a model reads onto forms only a type it has cleared the bar on; Sila's own rules read every type unless set back
-  if (mode === "prefill" && r?.engine !== "rules") {
-    const t = (await stats(pool, r)).types.find((x) => x.type === type);
-    if (!r || !t?.cleared) throw new HttpError(409, "not_cleared", "this type hasn't cleared the bar yet");
-  }
   await pool.query("insert into reader_types (type, mode, changed_by) values ($1, $2, $3) on conflict (type) do update set mode = $2, changed_by = $3, changed_at = now()", [type, mode, by]);
 }
 

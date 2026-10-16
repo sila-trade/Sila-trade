@@ -48,6 +48,23 @@ whoever acts was told to; the file never stops with nobody able to move it; nobo
   the price paid from its checks; agency outcomes say what was decided and that non-final ones keep the goods held.
 - E-mails keep the kind they are sent with (a seller with nothing to send is no longer told to send documents).
 
+**Paying through the banks (owner's review, 16 Oct)**
+- Sila never pays or instructs a payment. The importer sees what its bank asks (the amount and the document it comes
+  from, the bank's charges where they are the importer's, the draft's tenor), pays at the bank as it usually does (or
+  signs the draft there), and records it in Sila with the day and its own reference. The bank confirms it and releases
+  the documents as its own act. Under a credit, the importer records settling with its bank.
+- A collection gone unpaid runs as in practice (URC 522 Art. 10, 21, 24, 26): the seller instructs the bank to hold the
+  documents while the importer may still pay, present them again on new terms (a lower amount, the charges waived),
+  release them (and goods consigned to the bank) to another party it names, against payment or free of it, return them,
+  or protest the draft. Without an instruction within 60 days of the bank's advice, the bank may return them; the seller
+  is reminded a month and a week before. Goods consigned to the bank after an unpaid collection go where the seller says.
+- The issued credit is checked against the application (amount, delivery terms, latest shipment date, expiry, documents
+  called for) by a fixed rule; the importer takes it or asks its bank to amend it, and checks each new version.
+- Goods consigned to a bank: the bank agrees by taking on the collection, and its step says so; the seller and the
+  importer hear it, and a bank that declines (or isn't collecting) leaves the seller a step to have the carrier change
+  the consignee.
+- Autofill is on for every document type from the first document; the sender checks every field.
+
 ## Checked
 
 - Journeys: 20 configurations and 5 wrong paths, no gaps.

@@ -90,10 +90,10 @@ describe("the reader in Sila", () => {
     expect(row).toMatchObject({ reader: "claude:claude-test:v1", agreed: 4, total: 5, outcome: { number: "agreed", date: "agreed", packages: "agreed", grossKg: "agreed", netKg: "corrected" } });
   });
 
-  it("reads onto the form only a type that cleared the bar, when Sila turns it on", async () => {
-    const turnOn = () => admin.call("POST", "/api/reader/mode", { type: "PL", mode: "prefill" });
-    expect((await turnOn()).statusCode).toBe(409);
-    // until then the form gets nothing from the reader
+  it("reads every type onto the form from the first document; Sila may set one back to measuring only", async () => {
+    const turn = (mode: string) => admin.call("POST", "/api/reader/mode", { type: "PL", mode });
+    expect((await turn("shadow")).statusCode).toBe(200);
+    // set back, the form gets nothing from the reader
     const f0 = await sup.upload(pdf("pl-0"));
     expect((await sup.call("POST", "/api/reader/read", { sha256: f0.sha256, type: "PL" })).json()).toEqual({ mode: "shadow" });
     // a second document read right: 2 documents, 9 of 10 fields
@@ -109,7 +109,8 @@ describe("the reader in Sila", () => {
     await sup.signed("addDocument", ["SF-26-0412", "PL", { name: "pl3.pdf", size: f3.size, sha256: f3.sha256 }, { number: "NB-PL-0003", date: "2026-10-01T06:00:00.000Z", packages: 60, grossKg: 900, netKg: 850 }]);
     await drainReads(pool, reader, quiet);
     expect((await stats(pool, reader)).types.find((t) => t.type === "PL")).toMatchObject({ documents: 3, agreed: 14, total: 15, cleared: true });
-    expect((await turnOn()).statusCode).toBe(200);
+    // on again: no accuracy bar to clear first
+    expect((await turn("prefill")).statusCode).toBe(200);
 
     answer = () => ({ number: v("NB-PL-0004"), date: v("2026-10-01"), packages: v(40, 0.62), grossKg: v(700) });
     const f4 = await sup.upload(pdf("pl-4"));

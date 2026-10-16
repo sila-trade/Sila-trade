@@ -12,7 +12,7 @@ It was drafted, then put through five rounds of critique (completeness, law and 
 |---|---|
 | **Functions** | Every action in 22 §4 runs on the server, checked by `policy.ts`, and the 40-test end-to-end suite passes against the live server, not just the in-browser demo |
 | **Documents** | Real uploads are stored in Kuwait, fingerprinted with SHA-256, versioned and shown as the file itself. The documents Sila produces are rendered on the server and sealed |
-| **Reading** | Fields come from structured entry, documents created in Sila, or a reader that clears the accuracy bar for that document type. Only the sender confirms an uncertain field |
+| **Reading** | Fields come from structured entry, documents created in Sila, or Autofill, which is on for every document type from the first document. The sender checks every field; only the sender confirms an uncertain field |
 | **Checks** | Every rule runs on the server and stores its result with the document versions it read. Server and browser give identical results on every seed file |
 | **Evidence** | Every event is hash-chained, batched, time-stamped and anchored on a public chain by an audited contract. Anyone can check a document with the open-source verifier, without trusting Sila |
 | **Title** | eBLs live in an authoritative registry, interoperate through DCSA PINT, and can move to TradeTrust contracts on corridors that use them |
@@ -63,7 +63,7 @@ It was drafted, then put through five rounds of critique (completeness, law and 
 | Gate | Opens when | Holds back |
 |---|---|---|
 | **G1 real data** | Kuwait hosting live (12.1), security baseline (12.2), penetration test passed, DPIA done | Any real customer document or personal data |
-| **G2 reading real documents** | Reader cleared the bar for that type (3.4) **and** it runs in Kuwait, or NCSC approval plus customer consent covers where it runs | AI reading of real documents |
+| **G2 reading real documents** | The reader runs in Kuwait, or NCSC approval plus customer consent covers where it runs (no per-type accuracy bar: the sender checks every field, 21 §4) | AI reading of real documents |
 | **G3 signatures with legal weight** | PACI permission (8.4); seal certificate from a source counsel accepts (8.3) | Claims of protected signatures |
 | **G4 mainnet contracts** | External audit passed, keys in HSM, multisig admin | Any mainnet deployment |
 | **G5 negotiable eBLs** | Rulebook signed off by counsel, P&I path started (9.6) | Title-carrying eBLs for real trade |
@@ -223,7 +223,7 @@ Size: **S** small, **M** medium, **L** large, relative to each other.
 | 3.1 | **Structured entry**: for each document type, a form with the fields a reader would produce. Always available, and the fallback for everything below | The pilot can run with no reader at all | M |
 | 3.2 | **Documents created in Sila**: the exporter drafts the invoice, packing list or certificate of origin as data; Sila renders and seals the PDF (a missing function in 17) | A created invoice needs no reading and passes every check | L |
 | 3.3 | Reader pipeline: page images; text layer with word boxes (pdf.js) or OCR for scans; extraction returning value, page and quoted evidence per field; evidence located to a box; format validators; confidence | Fields show with a highlight on the page | L |
-| 3.4 | Evaluation: a labelled corpus (synthetic documents rendered from the seed with realistic flaws; consented partner samples; Arabic and English; digital and scanned). Per-field precision and coverage; an accuracy bar per type (21 §4) | One command scores a reader and writes a report | L |
+| 3.4 | Evaluation: a labelled corpus (synthetic documents rendered from the seed with realistic flaws; consented partner samples; Arabic and English; digital and scanned). Per-field precision and coverage per type, to keep the reader good (21 §4) | One command scores a reader and writes a report | L |
 | 3.5 | Claude reader: `claude-opus-5-5`, structured outputs, prompt caching on the fixed instructions, server-side refusal fallback. Synthetic or consented data only until G2 | Scored on the corpus; cost per document measured | M |
 | 3.6 | In-country reader: open-weight OCR and vision model served behind the same interface; candidates chosen by the evaluation; GPU sizing for Kuwait hosting | Scored on the corpus against the Claude reader | L |
 | 3.7 | Calibrated confidence: evidence found verbatim, validators passed, two independent reads agreeing; thresholds per field from the evaluation. Uncertain fields go to the sender only; Sila's admin sees performance, never a value to change | Precision on auto-accepted fields meets the bar | M |
@@ -399,7 +399,7 @@ The open-source verifier checks all of it against a public RPC and the time-stam
 | **What it never does** | Classify goods, judge compliance, score risk, write to people, or change a confirmed value (21 §2) |
 | **Claude reader** | `claude-opus-5-5` with structured outputs, prompt caching and a server-side refusal fallback; Claude citations can't be combined with structured outputs, so the page and quote come back as fields. **Inference geography is "us" or "global" only**, so real documents need NCSC approval and the customer's consent (G2) |
 | **In-country reader** | Open-weight OCR and vision model on GPUs in Kuwait, behind the same interface; chosen by the evaluation |
-| **Accuracy bar** | Per type and field, from the labelled corpus. Below the bar, the type falls back to entry automatically. Everything read is logged with the fingerprint and reader version |
+| **Accuracy** | Measured per type and field, from the labelled corpus and from fields senders corrected. A type that falls short is improved, not switched off: the sender checks every field. Everything read is logged with the fingerprint and reader version |
 | **Cost and model choice** | Measured per document in 3.5. Moving to a cheaper model is your call, made on the measurements |
 
 ## 10. Documents and signatures

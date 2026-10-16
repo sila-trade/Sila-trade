@@ -57,7 +57,7 @@ Each rule runs on confirmed fields and codes, cites its source and gives the sam
 
 - **Fallback:** if the reader is down or unsure, the sender types the fields. Nothing downstream changes.
 - **Traceable:** each reading is logged with the document's fingerprint and the reader's version.
-- **Measured before it goes live:** fields confirmed against fields corrected, for each document type. A document type is read by AI only once it clears the accuracy bar.
+- **On for every document type, and kept good:** Autofill is on from the first document of every type. The sender checks each field before signing and corrects what is wrong; that check is theirs. Sila measures every type (fields confirmed against fields corrected) and improves the reader where it falls short, rather than switching a type off.
 - **Hosting:** in Kuwait in production; documents are never used to train a model.
 
 ## 5. Decided
@@ -67,4 +67,5 @@ Each rule runs on confirmed fields and codes, cites its source and gives the sam
 | Classifying goods from their description with AI | No. The trader's and broker's codes are checked by rule; AI would add little and make a stable check unstable |
 | AI compliance review of documents | No |
 | Who confirms an uncertain field | The sender only. The earlier Sila review queue, where Sila's staff confirmed or corrected fields, is withdrawn |
+| When Autofill is on | For every document type from the first document (owner, 16 Oct 2026). The earlier rule, a type read only once it cleared an accuracy bar, is withdrawn |
 | Anything else for AI | Needs its own decision first: the job, the measured accuracy, and the fallback |

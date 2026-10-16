@@ -14,20 +14,20 @@ import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, K
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
-import { bankAsks } from "./credit";
-import { actName, refIn, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
+import { bankAsks, creditAgainstApplication } from "./credit";
+import { actName, refIn, chargesAsked, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canCheckCredit, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
 import { originalsOwed, originalsWhat } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -192,16 +192,36 @@ function askOwner(st: State, s: Shipment, to: string, keys: string[], from: stri
  * only on that bank's release; a corrected document naming someone else lifts the hold.
  */
 function holdFor(st: State, s: Shipment, consignee?: string) {
-  if (consignee && st.orgs[consignee]?.kind === "bank") { if (s.bankHold?.bank !== consignee) s.bankHold = { bank: consignee }; }
+  if (consignee && st.orgs[consignee]?.kind === "bank") { if (s.bankHold?.bank !== consignee) { s.bankHold = { bank: consignee }; consignedToBank(st, s, consignee); } }
   else if (s.bankHold && !s.bankHold.released) delete s.bankHold;
 }
 
-/** The bank the goods are consigned to released them to the importer, under its reference: recorded once. */
-function bankReleased(st: State, s: Shipment, a: Actor, ref: string) {
+/**
+ * Goods consigned to a bank under a collection: a bank need not take delivery of goods consigned to it without its prior
+ * agreement (URC 522 Art. 10(a)). The collecting bank agrees by taking on the collection; until it has, and for any other
+ * bank, the seller and the importer hear it plainly, and the seller has the carrier name another consignee where needed.
+ */
+function consignedToBank(st: State, s: Shipment, bank: string) {
+  if (s.payment !== "cad") return;
+  const took = s.collecting?.org === bank && s.collecting.answer === "accepted";
+  if (took) return;
+  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find((d) => d?.consignee === bank), what = tr ? docOn(s, tr.type, "short") : b("transport document", "مستند النقل");
+  const nm = orgName(st, bank), declined = s.collecting?.org === bank && s.collecting.answer === "declined";
+  const msg = bank === s.bank && !declined
+    ? b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}. A bank need not take delivery of goods consigned to it without its agreement (URC 522 Art. 10): ${nm.en} agrees by taking on the collection, and then releases them once paid.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة. ولا يلزم البنك استلام بضاعة مرسلة إليه دون موافقته (المادة 10 من URC 522): ويوافق ${nm.ar} بقبوله التحصيل، ثم يفرج عنها بعد السداد.`)
+    : b(`The ${lowerFirst(what.en)} consigns the goods to ${nm.en}, which ${declined ? "declined the collection" : "isn't the bank collecting it"}. It need not take delivery of them without its agreement (URC 522 Art. 10): have the carrier name ${s.bank ? orgName(st, s.bank).en : orgName(st, s.importer).en} as consignee instead, or agree it with ${nm.en}.`, `يذكر ${what.ar} ${nm.ar} مرسلاً إليه البضاعة، وهو ${declined ? "اعتذر عن التحصيل" : "ليس البنك المحصّل"}. ولا يلزمه استلامها دون موافقته (المادة 10 من URC 522): اطلبوا من الناقل تسمية ${s.bank ? orgName(st, s.bank).ar : orgName(st, s.importer).ar} مرسلاً إليه بدلاً منه، أو اتفقوا مع ${nm.ar}.`);
+  const ok = bank === s.bank && !declined;
+  for (const p of [s.exporter, s.importer].filter((x) => !!st.orgs[x]))
+    notify(st, wsOf(st, p), p, ok ? b(`Goods consigned to ${nm.en} · ${s.id}`, `بضاعة مرسلة إلى ${nm.ar} · ${s.id}`) : b(`Goods consigned to a bank that hasn't agreed · ${s.id}`, `بضاعة مرسلة إلى بنك لم يوافق · ${s.id}`), msg, fileHref(wsOf(st, p), s.id), { mail: ok ? "update" : "correction" });
+}
+
+/** The bank the goods are consigned to released them to the importer (or, on the seller's instruction after its
+ * collection went unpaid, to the party it named: `other`), under its reference: recorded once. */
+function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: string) {
   if (!s.bankHold || s.bankHold.bank !== a.org || s.bankHold.released) return;
-  s.bankHold.released = { at: now(), ref, by: a.person };
+  s.bankHold.released = { at: now(), ref, by: a.person, ...(other ? { to: other } : {}) };
   // by sea it endorses the bill of lading to the importer; by air and road it gives its release to the carrier's agent
-  const bank = orgName(st, a.org), imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
+  const bank = orgName(st, a.org), imp = other ? b(other, other) : orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
   // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
   const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
   const how = s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${imp.en}`, `ظهّر بوليصة الشحن إلى ${imp.ar}`)
@@ -216,12 +236,16 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string) {
  * paid or accepted: it endorsed the bill of lading to the importer, or gave the carrier its release for an air waybill
  * or a truck's consignment note. The carrier's agent issues the delivery order on it. The decision is the bank's.
  */
-export function releaseGoods(st: State, a: Actor, shipId: string, ref: string) {
+export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, to = "") {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(canReleaseGoods(st, s, a), "not_the_bank", "Only the bank the goods are consigned to releases them, once", "لا يفرج عن البضاعة إلا البنك المرسلة إليه، مرة واحدة");
-  bankReleased(st, s, a, ref.trim());
-  audit(st, a, "trade", b(`Released the goods on ${s.id} to ${orgName(st, s.importer).en}${refIn(ref.trim())}`, `أفرج عن البضاعة في ${s.id} إلى ${orgName(st, s.importer).ar}${refIn(ref.trim())}`));
+  // to another party only once the collection ended unpaid, where the seller instructs (URC 522 Art. 10)
+  const other = to.trim().slice(0, 200);
+  need(!other || unpaidEnded(st, s, a.org), "not_ended", "The goods go to another party only once the collection ended unpaid", "لا يُفرج عن البضاعة لطرف آخر إلا بعد انتهاء التحصيل دون سداد");
+  bankReleased(st, s, a, ref.trim(), other || undefined);
+  const whom = other ? b(other, other) : orgName(st, s.importer);
+  audit(st, a, "trade", b(`Released the goods on ${s.id} to ${whom.en}${refIn(ref.trim())}`, `أفرج عن البضاعة في ${s.id} إلى ${whom.ar}${refIn(ref.trim())}`));
 }
 
 export type { Actor } from "./policy";
@@ -2365,7 +2389,7 @@ export function presentAsTheyAre(st: State, a: Actor, shipId: string) {
  * The bank records what it did with a set presented to it, under its own reference: its decision, carried and kept
  * on the file for the buyer and the seller alike (and in the file's record). Sila decides none of it.
  */
-export function recordBankAct(st: State, a: Actor, shipId: string, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string } = {}) {
+export function recordBankAct(st: State, a: Actor, shipId: string, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string; charges?: { amount: number; currency: string } } = {}) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
@@ -2375,6 +2399,10 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   // a refusal states what the bank does with the documents (UCP 600, Art. 16 (c)(iii))
   need(kind !== "discrepant" || !!extra.disposal, "no_disposal", "Say what you do with the documents", "اذكروا ما تفعلونه بالمستندات");
   need(kind !== "accepted" || !!extra.maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخل تاريخ استحقاق الكمبيالة المقبولة");
+  // its own charges, asked of the importer with the presentation where the collection instruction puts them on it
+  // (URC 522 Art. 21), unless the seller waived them
+  need(!extra.charges || (kind === "presented" && s.payment === "cad" && s.collectionTerms?.charges === "drawee" && !set.amended?.waiveCharges), "not_charges", "The collection charges are the seller's here", "رسوم التحصيل هنا على البائع");
+  need(!extra.charges || (extra.charges.amount > 0 && /^[A-Z]{3}$/.test(extra.charges.currency)), "bad_charges", "Give your charges as an amount and a currency", "أدخلوا رسومكم مبلغاً وعملة");
   // a draft matures on or after the day it is accepted, and is dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii))
   need(kind !== "accepted" || !extra.maturity || kwDay(extra.maturity) >= kwDay(now()), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
   const matures = (set.acts ?? []).find((x) => x.kind === "accepted")?.maturity;
@@ -2393,8 +2421,12 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   const tenorDue = kind === "accepted" ? maturityFrom(st, s, t) : undefined;
   if (tenorDue && extra.maturity && kwDay(tenorDue) !== kwDay(extra.maturity))
     goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", `The tenor in the collection instruction gives ${fmtDate(tenorDue, "en")}`, `يعطي أجل الكمبيالة في تعليمات التحصيل ${fmtDate(tenorDue, "ar")}`)], "banks");
+  // presented again on the seller's new terms: the importer answers afresh
+  const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
+  if (again) delete set.drawee;
   set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(returned.length ? { docs: returned.map((i) => i.doc!) } : {}),
-    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity } : {}) }];
+    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity } : {}),
+    ...(kind === "presented" && extra.charges ? { charges: { amount: extra.charges.amount, currency: extra.charges.currency } } : {}) }];
   const what = actName(s, kind), bank = orgName(st, a.org);
   const also = kind === "discrepant" && extra.disposal ? b(`. ${DISPOSAL[extra.disposal].en}`, `. ${DISPOSAL[extra.disposal].ar}`) : kind === "accepted" && extra.maturity ? b(`, maturing ${fmtDate(extra.maturity, "en")}`, `، تستحق في ${fmtDate(extra.maturity, "ar")}`) : b("", "");
   addEvent(s, t, b(`${bank.en}: ${lowerFirst(what.en)}${refIn(ref.trim())}${also.en}${note.trim() ? `. ${note.trim()}` : ""}`, `${bank.ar}: ${what.ar}${refIn(ref.trim())}${also.ar}${note.trim() ? `. ${note.trim()}` : ""}`), bank, "banks");
@@ -2428,19 +2460,27 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   // returned documents may still be presented again before it expires)
   // a collection's part ends once the proceeds are remitted to the seller (URC 522, Art. 16), or with the documents
   // returned unpaid or the draft dishonoured
-  if (set.to === s.bank && s.payment === "cad" && (kind === "remitted" || kind === "returned")) s.bankSettled = t;
+  if (set.to === s.bank && s.payment === "cad" && (kind === "remitted" || kind === "returned" || (kind === "delivered" && !set.instruction?.against))) s.bankSettled = t;
+  // released to another party on the seller's instruction: the goods consigned to the bank go to it too
+  const handed = kind === "delivered" && set.instruction?.kind === "deliver" ? set.instruction : undefined;
+  if (handed?.to) bankReleased(st, s, a, ref.trim(), handed.to);
   // a collection presented to the importer: what it is asked to pay (or accept), for which documents, and how; at once
   // (URC 522 Art. 5, 6: the presenting bank presents the documents to the drawee in the form received)
+  // (payment is made at the bank, never in Sila: the importer records it here, and the bank confirms it)
   const presenting = kind === "presented" && s.payment === "cad" && !!st.orgs[s.importer];
   if (presenting) {
     const due = collectionDue(st, set), da = s.collection === "da", seller = orgName(st, s.exporter);
     const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
     const list = b(docs.map((d, i) => `${i ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).en} ${d.number}`).join(", "), docs.map((d) => `${docOn(s, d.type).ar} ${d.number}`).join("، "));
+    const fee = chargesAsked(s, set);
+    const anew = again ? b(`Presented again on ${owns(seller.en)} new terms. `, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. `) : b("", "");
     notify(st, wsOf(st, s.importer), s.importer,
-      da ? b(`${bank.en} presents ${owns(seller.en)} documents for acceptance of the draft${due ? `: ${due}` : ""}`, `يقدّم ${bank.ar} مستندات ${seller.ar} لقبول الكمبيالة${due ? `: ${due}` : ""}`)
-        : b(`${bank.en} presents ${owns(seller.en)} documents for payment${due ? `: ${due}` : ""}`, `يقدّم ${bank.ar} مستندات ${seller.ar} للسداد${due ? `: ${due}` : ""}`),
-      da ? b(`${list.en}. ${ref.trim() ? `Reference ${ref.trim()}.` : ""}${s.collectionTerms?.tenor ? ` The draft is at ${tenorText(s.collectionTerms.tenor).en}.` : ""} Accept the draft and ${bank.en} releases the documents to you; or tell it why you don't.`, `${list.ar}. ${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${s.collectionTerms?.tenor ? ` الكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}.` : ""} اقبلوا الكمبيالة فيفرج ${bank.ar} عن المستندات إليكم، أو أبلغوه بسبب عدم القبول.`)
-        : b(`${list.en}. ${ref.trim() ? `Reference ${ref.trim()}. ` : ""}Pay ${bank.en} and it releases the documents to you; or tell it why you don't.`, `${list.ar}. ${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}سدّدوا ${arFor(bank.ar)} فيفرج عن المستندات إليكم، أو أبلغوه بسبب عدم السداد.`),
+      da ? b(`${bank.en} asks you to accept the draft${due ? ` for ${due}` : ""} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة${due ? ` بمبلغ ${due}` : ""} · ${s.id}`)
+        : b(`${bank.en} asks you to pay${due ? ` ${due}` : ""} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد${due ? ` ${due}` : ""} مقابل مستندات ${seller.ar} · ${s.id}`),
+      da ? b(`${anew.en}${list.en}.${refIn(ref.trim()) ? ` Its reference${refIn(ref.trim())}.` : ""}${s.collectionTerms?.tenor ? ` The draft is at ${tenorText(s.collectionTerms.tenor).en}.` : ""}${fee ? ` ${fee.en}.` : ""} Sign your acceptance on the draft at ${bank.en}, then record it in Sila: the bank releases the documents to you against it. If you won't accept it, refuse here with your reasons.`,
+          `${anew.ar}${list.ar}.${ref.trim() ? ` مرجعه ${ref.trim()}.` : ""}${s.collectionTerms?.tenor ? ` الكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}.` : ""}${fee ? ` ${fee.ar}.` : ""} وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}، ثم سجّلوه في صلة: يفرج البنك عن المستندات إليكم مقابله. وإن لم تقبلوها فارفضوها هنا مع أسبابكم.`)
+        : b(`${anew.en}${list.en}.${ref.trim() ? ` Its reference ${ref.trim()}.` : ""}${fee ? ` ${fee.en}.` : ""} Pay it at ${bank.en} as you usually do, then record the payment in Sila: the bank releases the documents to you once it has the funds. If you won't pay, refuse the documents here with your reasons.`,
+          `${anew.ar}${list.ar}.${ref.trim() ? ` مرجعه ${ref.trim()}.` : ""}${fee ? ` ${fee.ar}.` : ""} سدّدوا لدى ${bank.ar} كالمعتاد، ثم سجّلوا السداد في صلة: يفرج البنك عن المستندات إليكم بعد وصول المبلغ. وإن لم تسدّدوا فارفضوا المستندات هنا مع أسبابكم.`),
       `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
   }
   // not paid, or the accepted draft not paid at maturity: the seller hears it at once, with the importer's reasons, and
@@ -2448,25 +2488,32 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   const unpaid = s.payment === "cad" && (kind === "unpaid" || kind === "dishonoured") && !!st.orgs[s.exporter];
   if (unpaid) {
     const why = (kind === "dishonoured" ? set.atMaturity?.reason : set.drawee?.reason) ?? note.trim();
-    const terms = s.collectionTerms?.onUnpaid;
+    const terms = s.collectionTerms?.onUnpaid, until = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "en"), untilAr = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "ar");
+    const options = kind === "dishonoured" ? b("hold the accepted draft while the importer may still pay it, or have it returned (protested, where you instruct it)", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها، أو إعادتها (مع الاحتجاج إن طلبتم)")
+      : b("hold the documents while the importer may still pay, present them again on new terms, release them to another party you name, or return them", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف آخر تسمّونه، أو إعادتها");
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`),
-      b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).en}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your instruction says to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}; tell the bank if that changes.` : "Tell the bank what it does with the documents."}`,
-        `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? "تعليماتكم قائمة؛ أبلغوا البنك إن تغيّرت." : "أبلغوا البنك بما يفعله بالمستندات."}`),
+      b(`${ref.trim() ? `Reference ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).en}: ${why.replace(/[.\s]+$/, "")}.` : ""} ${terms ? `Your collection instruction says to ${terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents"}. ` : ""}Instruct ${bank.en}: ${options.en}. Without your instruction by ${until}, it may return the documents.`.trim(),
+        `${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${why ? ` ${orgName(st, s.importer).ar}: ${why.replace(/[.\s]+$/, "")}.` : ""} أعطوا ${bank.ar} تعليماتكم: ${options.ar}. وإن لم تصله تعليماتكم بحلول ${untilAr} فله إعادة المستندات.`.trim()),
       `${fileHref(wsOf(st, s.exporter), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "decision" });
   }
+  // released to the party the seller named: the importer hears the documents (and the goods) went elsewhere
+  if (handed && st.orgs[s.importer])
+    notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} released the documents to another party · ${s.id}`, `أفرج ${bank.ar} عن المستندات لطرف آخر · ${s.id}`),
+      b(`On ${owns(orgName(st, s.exporter).en)} instruction, to ${handed.to}${refIn(ref.trim())}. The collection with you has ended${s.bankHold?.bank === a.org ? ", and the goods consigned to the bank went with them" : ""}.`, `بتعليمات ${orgName(st, s.exporter).ar}، إلى ${handed.to}${refIn(ref.trim())}. انتهى التحصيل معكم${s.bankHold?.bank === a.org ? "، وذهبت معها البضاعة المرسلة إلى البنك" : ""}.`),
+      fileHref(wsOf(st, s.importer), s.id), { mail: "decision" });
   // under a credit, the applicant hears what it is asked at once, with the facts: settle what complies, or answer the
   // refusal while the bank holds the documents for it (UCP 600 Art. 7, 16(b))
   const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && !!st.orgs[s.importer];
   if (applicant) {
     const due = collectionDue(st, set), href = `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
-    notify(st, wsOf(st, s.importer), s.importer, kind === "complying" ? b(`${bank.en}: the documents comply${due ? ` · settle ${due}` : ""} · ${s.id}`, `${bank.ar}: المستندات مطابقة${due ? ` · سوّوا ${due}` : ""} · ${s.id}`) : b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
-      kind === "complying" ? b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}Tell ${bank.en} to debit your account; it then releases the documents to you.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}اطلبوا من ${bank.ar} الخصم من حسابكم، فيفرج عن المستندات إليكم.`)
+    notify(st, wsOf(st, s.importer), s.importer, kind === "complying" ? b(`${bank.en}: the documents comply${due ? ` · settle ${due} with it` : ""} · ${s.id}`, `${bank.ar}: المستندات مطابقة${due ? ` · سوّوا ${due} معه` : ""} · ${s.id}`) : b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
+      kind === "complying" ? b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}${bank.en} honours them under the credit. Settle with it as your credit facility with it provides, then record it in Sila: it releases the documents to you.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}يسدّد ${bank.ar} قيمتها بموجب الاعتماد. سوّوا معه وفق تسهيلاتكم لديه، ثم سجّلوا ذلك في صلة: فيفرج عن المستندات إليكم.`)
         : b(`${note.trim().replace(/[.\s]+$/, "")}.${also.en}. ${ref.trim() ? `Reference ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " Tell your bank whether you waive the discrepancies." : ""}`, `${note.trim().replace(/[.\s]+$/, "")}.${also.ar}. ${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة." : ""}`),
       href, { mail: "presented" });
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
-  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer) && !(unpaid && x === s.exporter) && !(applicant && x === s.importer)))])
+  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer) && !(unpaid && x === s.exporter) && !(applicant && x === s.importer) && !(handed && x === s.importer)))])
     notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id}${ref.trim() ? ` · reference ${ref.trim()}` : ""}${also.en}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id}${ref.trim() ? ` · المرجع ${ref.trim()}` : ""}${also.ar}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Recorded on ${set.id}: ${what.en}${refIn(ref.trim())}`, `سجّل على ${set.id}: ${what.ar}${refIn(ref.trim())}`));
 }
@@ -2513,6 +2560,21 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
 }
 
 /**
+ * The applicant checked the credit its bank issued against its application, and takes it: as applied, or as issued where
+ * it differs and it asks no amendment (UCP 600 Art. 10). The file records it; Sila's comparison is a fixed rule.
+ */
+export function confirmCredit(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canCheckCredit(st, s, a), "not_now", "Only the applicant checks the credit its bank issued, once for each version", "لا يراجع الاعتماد الصادر إلا طالب فتحه، مرة لكل نسخة");
+  const k = creditOf(st, s)!, off = creditAgainstApplication(st, s).filter((r) => r.ok === false);
+  s.creditChecked = { doc: k.doc, at: now(), by: a.person };
+  const imp = orgName(st, a.org);
+  addEvent(s, now(), off.length ? b(`${imp.en} checked letter of credit ${k.ref} against its application and takes it as issued, though it differs on ${off.map((r) => lowerFirst(r.k.en)).join(", ")}`, `راجعت ${imp.ar} الاعتماد ${k.ref} مقابل طلبها وقبلته كما صدر، مع اختلافه في ${off.map((r) => r.k.ar).join("، ")}`)
+    : b(`${imp.en} checked letter of credit ${k.ref} against its application: as applied`, `راجعت ${imp.ar} الاعتماد ${k.ref} مقابل طلبها: مطابق`), nameOf(st, a), "applicant");
+  audit(st, a, "trade", b(`Checked the credit on ${s.id}`, `راجع الاعتماد في ${s.id}`));
+}
+
+/**
  * The credit's bank declines the applicant's request to amend it, with its reference and reason: the credit stands as
  * issued (amending it is the bank's decision, UCP 600 Art. 10(a)). The applicant hears it.
  */
@@ -2552,44 +2614,65 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
 }
 
 /**
- * The seller tells the collecting bank what to do once the importer didn't pay (or accept), or didn't pay the accepted
- * draft at maturity: keep holding the documents, return them, or have the draft protested and return it (URC 522
- * Art. 24, 26(c)). The bank acts on it and records what it did under its reference.
+ * The seller instructs the collecting bank once the importer didn't pay (or accept), or didn't pay the accepted draft at
+ * maturity, as its own bank would on its behalf (URC 522 Art. 26(c)(iii)): hold the documents while the importer may
+ * still pay; present them again on new terms (a reduced amount, the charges waived); release them, with goods consigned
+ * to the bank, to another party it names, against payment or free of it; return them; or have the draft protested and
+ * return it (Art. 24). After a dishonoured draft, only the draft is left to hold or return. The bank acts on it, and
+ * records what it did under its reference.
  */
-export function instructCollection(st: State, a: Actor, shipId: string, setId: string, kind: CollectionInstruction, note = "") {
+export function instructCollection(st: State, a: Actor, shipId: string, setId: string, kind: UnpaidInstruction, note = "", terms: { amount?: number; waiveCharges?: boolean; to?: string; against?: number } = {}) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canInstructCollection(st, s, a, set), "not_now", "Only the seller instructs its collecting bank, once the collection went unpaid", "لا يعطي التعليمات للبنك المحصّل إلا البائع، بعد عدم السداد");
-  need(["hold", "return", "protest"].includes(kind), "bad_kind", "Choose what the bank does", "اختاروا ما يفعله البنك");
-  set.instruction = { kind, at: now(), by: a.person, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}) };
-  const what = kind === "hold" ? b("keep holding the documents", "الاحتفاظ بالمستندات") : kind === "return" ? b("return the documents", "إعادة المستندات") : b("have the draft protested and return it", "الاحتجاج على الكمبيالة وإعادتها");
+  need(["hold", "return", "protest", "amend", "deliver"].includes(kind), "bad_kind", "Choose what the bank does", "اختاروا ما يفعله البنك");
+  const advice = unpaidAdvice(set)!, dishonoured = advice.kind === "dishonoured";
+  need(!dishonoured || ["hold", "return", "protest"].includes(kind), "documents_released", "The documents went to the importer against its acceptance: hold the draft, or have it returned", "أُفرج عن المستندات للمستورد مقابل قبوله: احتفظوا بالكمبيالة أو اطلبوا إعادتها");
+  // a draft to protest: one in the documents, or the accepted one
+  need(kind !== "protest" || dishonoured || set.docs.some((id) => st.docs[id]?.type === "BOE"), "no_draft", "There is no draft in these documents to protest", "لا كمبيالة في هذه المستندات للاحتجاج عليها");
+  const full = dueFrom(st, set);
+  const amount = kind === "amend" && terms.amount !== undefined ? Math.round(terms.amount * 100) / 100 : undefined;
+  if (kind === "amend") {
+    need(amount !== undefined || !!terms.waiveCharges, "no_terms", "Give the new amount, or waive the charges", "أدخلوا المبلغ الجديد، أو تنازلوا عن الرسوم");
+    need(amount === undefined || (amount > 0 && (full?.total === undefined || amount <= full.total)), "bad_amount", "The new amount is more than nothing, and not more than the documents ask", "المبلغ الجديد أكبر من صفر ولا يزيد على ما تطلبه المستندات");
+    need(!terms.waiveCharges || s.collectionTerms?.charges === "drawee", "not_charges", "The collection charges are yours already", "رسوم التحصيل عليكم أصلاً");
+  }
+  const to = kind === "deliver" ? (terms.to ?? "").trim().slice(0, 200) : "", against = kind === "deliver" && terms.against ? Math.round(terms.against * 100) / 100 : undefined;
+  need(kind !== "deliver" || to, "no_party", "Name the party the bank releases them to", "سمّوا الطرف الذي يفرج البنك عنها إليه");
+  need(against === undefined || against > 0, "bad_amount", "Give the amount it pays, or leave it free of payment", "أدخلوا المبلغ الذي يسدّده، أو اتركوه دون سداد");
+  const t = now();
+  set.instruction = { kind, at: t, by: a.person, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}), ...(amount !== undefined ? { amount } : {}), ...(kind === "amend" && terms.waiveCharges ? { waiveCharges: true } : {}),
+    ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}) } : {}) };
+  if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
+  const what = instructionWhat(st, s, set, set.instruction);
   const seller = orgName(st, a.org), bank = orgName(st, set.to!);
-  addEvent(s, now(), b(`${seller.en} instructed ${bank.en} to ${what.en}${note.trim() ? `: ${note.trim()}` : ""}`, `طلبت ${seller.ar} من ${bank.ar} ${what.ar}${note.trim() ? `: ${note.trim()}` : ""}`), nameOf(st, a), "banks");
-  notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en}: ${what.en} · ${s.id}`, `${seller.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id}.${note.trim() ? ` ${note.trim()}` : ""} Record what you do under your reference.`, `المجموعة ${set.id}.${note.trim() ? ` ${note.trim()}` : ""} سجّلوا ما تفعلونه بمرجعكم.`), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+  addEvent(s, t, b(`${seller.en} instructed ${bank.en} to ${what.en}${note.trim() ? `: ${note.trim()}` : ""}`, `طلبت ${seller.ar} من ${bank.ar} ${what.ar}${note.trim() ? `: ${note.trim()}` : ""}`), nameOf(st, a), "banks");
+  notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en}: ${what.en} · ${s.id}`, `${seller.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id}.${note.trim() ? ` ${note.trim()}` : ""} Act on it and record what you do, under your reference.`, `المجموعة ${set.id}.${note.trim() ? ` ${note.trim()}` : ""} تصرّفوا وفقها وسجّلوا ما تفعلونه بمرجعكم.`), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   audit(st, a, wsOf(st, a.org), b(`Instructed ${bank.en} on ${set.id}: ${what.en}`, `أعطى ${bank.ar} تعليمات على ${set.id}: ${what.ar}`));
 }
 
 /**
- * The importer pays its bank, signed: its instruction to the bank the documents are with. Under a collection it pays
- * (against acceptance, accepts the draft; URC 522 Art. 6, 7), and the accepted draft when it falls due; under a credit
- * whose documents comply, it settles with the bank that honoured them (UCP 600 Art. 7, 13). Paying, and releasing the
- * documents, stay the bank's acts, recorded with its reference.
+ * The importer records what it did at its bank on what the bank asks of it: under a collection, it paid there (against
+ * acceptance, signed its acceptance on the draft there; URC 522 Art. 6, 7), and the accepted draft when it falls due;
+ * under a credit whose documents comply, it settled with the bank that honoured them (UCP 600 Art. 7, 13). Payment is
+ * made at the bank, never in Sila: the importer gives the day it paid and its own reference, and the bank confirms it,
+ * releasing the documents, as its own act under its reference.
  */
-export function honourCollection(st: State, a: Actor, shipId: string, setId: string) {
-  answerPresentation(st, a, shipId, setId, true, "");
+export function honourCollection(st: State, a: Actor, shipId: string, setId: string, on = "", ref = "") {
+  answerPresentation(st, a, shipId, setId, true, "", on, ref);
 }
 
 /**
- * The importer doesn't pay a collection (or doesn't accept the draft, or won't pay the accepted draft when it falls due),
- * and says why: the bank records it and passes the reasons on to the seller (URC 522 Art. 26(c)(iii)). A credit's
- * complying documents are honoured by the bank whatever the importer says: nothing to refuse there.
+ * The importer refuses the documents of a collection (or to accept the draft, or says it won't pay the accepted draft
+ * when it falls due), and says why: the bank records it and passes the reasons on to the seller (URC 522 Art. 26(c)(iii)).
+ * A credit's complying documents are honoured by the bank whatever the importer says: nothing to refuse there.
  */
 export function refuseCollection(st: State, a: Actor, shipId: string, setId: string, reason: string) {
   answerPresentation(st, a, shipId, setId, false, reason);
 }
 
-function answerPresentation(st: State, a: Actor, shipId: string, setId: string, pay: boolean, reason: string) {
+function answerPresentation(st: State, a: Actor, shipId: string, setId: string, pay: boolean, reason: string, on = "", ref = "") {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
@@ -2597,26 +2680,36 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   const ask = importerAsk(s, set)!;
   need(pay || ask !== "settle", "complying", "The bank honours documents that comply with the credit: settle with it", "يسدّد البنك قيمة المستندات المطابقة للاعتماد: سوِّ معه");
   need(pay || reason.trim(), "no_reason", "Say why you don't pay", "اذكروا سبب عدم السداد");
-  const answer = { pay, at: now(), by: a.person, ...(pay ? {} : { reason: reason.trim() }) };
+  const t = now(), asked = set.acts?.at(-1)?.at ?? set.presentedAt ?? t;
+  // the day it paid (accepted, settled) at the bank: today unless it says otherwise; not before the bank asked, nor ahead
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(asked)), "bad_day", `Give the day you did it at the bank: from ${fmtDate(asked, "en")} to today`, `أدخلوا يوم قيامكم بذلك لدى البنك: من ${fmtDate(asked, "ar")} إلى اليوم`);
+  const day = on ? new Date(on).toISOString() : t, yours = ref.trim().slice(0, 80);
+  const answer = { pay, at: t, by: a.person, ...(pay ? { on: day, ...(yours ? { ref: yours } : {}) } : { reason: reason.trim() }) };
   if (ask === "maturity") set.atMaturity = answer; else set.drawee = answer;
-  const imp = orgName(st, a.org), seller = orgName(st, s.exporter), due = collectionDue(st, set), matures = maturityOf(set);
-  const amt = b(due ? `, ${due}` : "", due ? `، ${due}` : "");
+  const imp = orgName(st, a.org), seller = orgName(st, s.exporter), bank = orgName(st, set.to!), due = collectionDue(st, set);
+  const amt = b(due ? ` ${due}` : "", due ? ` ${due}` : ""), when = b(fmtDate(day, "en"), fmtDate(day, "ar")), theirs = b(yours ? `, its reference ${yours}` : "", yours ? `، مرجعها ${yours}` : "");
   const said = {
-    pay: pay ? b(`${imp.en} pays the collection${amt.en}`, `تسدّد ${imp.ar} التحصيل${amt.ar}`) : b(`${imp.en} doesn't pay the collection`, `لا تسدّد ${imp.ar} التحصيل`),
-    accept: pay ? b(`${imp.en} accepts the draft${amt.en}`, `تقبل ${imp.ar} الكمبيالة${amt.ar}`) : b(`${imp.en} doesn't accept the draft`, `لا تقبل ${imp.ar} الكمبيالة`),
-    settle: b(`${imp.en} settles the credit${amt.en}`, `تسوّي ${imp.ar} الاعتماد${amt.ar}`),
-    maturity: pay ? b(`${imp.en} pays the accepted draft when it falls due${amt.en}`, `تسدّد ${imp.ar} الكمبيالة المقبولة عند استحقاقها${amt.ar}`) : b(`${imp.en} won't pay the accepted draft when it falls due`, `لن تسدّد ${imp.ar} الكمبيالة المقبولة عند استحقاقها`),
+    pay: pay ? b(`${imp.en} recorded paying${amt.en} at ${bank.en} on ${when.en}${refIn(yours)}`, `سجّلت ${imp.ar} سداد${amt.ar} لدى ${bank.ar} في ${when.ar}${refIn(yours)}`) : b(`${imp.en} refuses the documents`, `ترفض ${imp.ar} المستندات`),
+    accept: pay ? b(`${imp.en} recorded accepting the draft${amt.en} at ${bank.en} on ${when.en}`, `سجّلت ${imp.ar} قبول الكمبيالة${amt.ar} لدى ${bank.ar} في ${when.ar}`) : b(`${imp.en} refuses to accept the draft`, `ترفض ${imp.ar} قبول الكمبيالة`),
+    settle: b(`${imp.en} recorded settling${amt.en} with ${bank.en} on ${when.en}${refIn(yours)}`, `سجّلت ${imp.ar} تسوية${amt.ar} مع ${bank.ar} في ${when.ar}${refIn(yours)}`),
+    maturity: pay ? b(`${imp.en} recorded paying the accepted draft${amt.en} on ${when.en}${refIn(yours)}`, `سجّلت ${imp.ar} سداد الكمبيالة المقبولة${amt.ar} في ${when.ar}${refIn(yours)}`) : b(`${imp.en} won't pay the accepted draft when it falls due`, `لن تسدّد ${imp.ar} الكمبيالة المقبولة عند استحقاقها`),
+  }[ask];
+  const head = {
+    pay: b(`${imp.en} says it paid${amt.en}`, `تقول ${imp.ar} إنها سدّدت${amt.ar}`),
+    accept: b(`${imp.en} says it accepted the draft`, `تقول ${imp.ar} إنها قبلت الكمبيالة`),
+    settle: b(`${imp.en} says it settled${amt.en}`, `تقول ${imp.ar} إنها سوّت${amt.ar}`),
+    maturity: b(`${imp.en} says it paid the accepted draft`, `تقول ${imp.ar} إنها سدّدت الكمبيالة المقبولة`),
   }[ask];
   const then = {
-    pay: b(`${imp.en} instructs you to pay it from its account. Record the payment and the documents' release.`, `تطلب منكم ${imp.ar} السداد من حسابها. سجّلوا السداد والإفراج عن المستندات.`),
-    accept: b("Release the documents against the accepted draft and record it, with its maturity date.", "أفرجوا عن المستندات مقابل الكمبيالة المقبولة وسجّلوا ذلك مع تاريخ استحقاقها."),
-    settle: b(`${imp.en} instructs you to debit its account for the credit. Release the documents and record it.`, `تطلب منكم ${imp.ar} الخصم من حسابها لقيمة الاعتماد. أفرجوا عن المستندات وسجّلوا ذلك.`),
-    maturity: b(`${imp.en} instructs you to pay the draft from its account${matures ? ` on ${fmtDate(matures, "en")}` : ""}. Record the payment then, and remit the proceeds.`, `تطلب منكم ${imp.ar} سداد الكمبيالة من حسابها${matures ? ` في ${fmtDate(matures, "ar")}` : ""}. سجّلوا السداد حينها وحوّلوا الحصيلة.`),
+    pay: b(`On ${when.en}${theirs.en}. Once the funds are with you, record the payment and release the documents.`, `في ${when.ar}${theirs.ar}. بعد وصول المبلغ إليكم سجّلوا السداد وأفرجوا عن المستندات.`),
+    accept: b(`It signed its acceptance on ${when.en}. Record the acceptance with the draft's maturity date, and release the documents.`, `وقّعت قبولها في ${when.ar}. سجّلوا القبول مع تاريخ استحقاق الكمبيالة، وأفرجوا عن المستندات.`),
+    settle: b(`On ${when.en}${theirs.en}. Release the documents once it has settled with you, and record it.`, `في ${when.ar}${theirs.ar}. أفرجوا عن المستندات بعد تسويتها معكم، وسجّلوا ذلك.`),
+    maturity: b(`On ${when.en}${theirs.en}. Once the funds are with you, record the payment and remit the proceeds.`, `في ${when.ar}${theirs.ar}. بعد وصول المبلغ إليكم سجّلوا السداد وحوّلوا الحصيلة.`),
   }[ask];
   const unpaid = ask === "maturity" ? b("not paid at maturity", "غير مسددة عند الاستحقاق") : ask === "accept" ? b("not accepted", "غير مقبولة") : b("unpaid", "غير مسددة");
-  addEvent(s, now(), b(`${said.en}${pay ? "" : `: ${reason.trim()}`}`, `${said.ar}${pay ? "" : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
-  notify(st, wsOf(st, set.to!), set.to!, b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
-    pay ? b(`Set ${set.id}. ${then.en}`, `المجموعة ${set.id}. ${then.ar}`)
+  addEvent(s, t, b(`${said.en}${pay ? "" : `: ${reason.trim()}`}`, `${said.ar}${pay ? "" : `: ${reason.trim()}`}`), nameOf(st, a), "banks");
+  notify(st, wsOf(st, set.to!), set.to!, pay ? b(`${head.en} · ${s.id}`, `${head.ar} · ${s.id}`) : b(`${said.en} · ${s.id}`, `${said.ar} · ${s.id}`),
+    pay ? then
       : b(`Set ${set.id}: ${reason.trim()}. Record it ${unpaid.en}; ${seller.en} hears it with these reasons.`, `المجموعة ${set.id}: ${reason.trim()}. سجّلوها ${unpaid.ar}، فتصل ${seller.ar} مع هذه الأسباب.`),
     fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
   audit(st, a, "trade", b(`Answered its bank on ${set.id}: ${said.en}`, `أجاب بنكه على ${set.id}: ${said.ar}`));
@@ -2655,10 +2748,11 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   const t = now(), bank = orgName(st, a.org), r = ref.trim().slice(0, 80), why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
   const at = refIn(r);
   s.collecting = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ref: r, ...(accept ? {} : { reason: why }) };
+  const goods = s.bankHold?.bank === a.org && !s.bankHold.released;
   if (accept) {
-    addEvent(s, t, b(`${bank.en} took on the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
+    addEvent(s, t, goods ? b(`${bank.en} took on the collection${at}, agreeing to the goods consigned to it (URC 522 Art. 10)`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه (المادة 10 من URC 522)`) : b(`${bank.en} took on the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
-      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`), r ? b(`Reference ${r}`, `المرجع ${r}`) : b("The documents go to it.", "تُرسل المستندات إليه."), fileHref(wsOf(st, p), s.id), { mail: "update" });
+      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`), b(`${r ? `Reference ${r}. ` : ""}The documents go to it.${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`, `${r ? `المرجع ${r}. ` : ""}تُرسل المستندات إليه.${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
     audit(st, a, "trade", b(`Took on the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
     presentWhenReady(st, s);
     return;
@@ -2671,8 +2765,9 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.checklist = s.checklist.filter((i) => !(i.askedBy === a.org && isOpen(i) && !i.doc));
   s.bank = undefined;
   addEvent(s, t, b(`${bank.en} declined the collection${at}: ${why}`, `اعتذر ${bank.ar} عن التحصيل${at}: ${why}`), bank, "banks");
-  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}: ` : ""}${why}. Name another bank for it.`, `${r ? `المرجع ${r}: ` : ""}${why}. سمّوا بنكاً آخر له.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
-  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Your documents go to the bank ${orgName(st, s.importer).en} names next.`, `تذهب مستنداتكم إلى البنك الذي تسمّيه ${orgName(st, s.importer).ar} تالياً.`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}: ` : ""}${why}. Name another bank for it.${goods ? ` The goods are consigned to ${bank.en}: ${orgName(st, s.exporter).en} has the carrier name another consignee.` : ""}`, `${r ? `المرجع ${r}: ` : ""}${why}. سمّوا بنكاً آخر له.${goods ? ` والبضاعة مرسلة إلى ${bank.ar}: تطلب ${orgName(st, s.exporter).ar} من الناقل تسمية مرسل إليه آخر.` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  const stray = goods ? b(` The goods are consigned to ${bank.en}, which hasn't agreed to them and need not take delivery (URC 522 Art. 10): have the carrier name another consignee.`, ` والبضاعة مرسلة إلى ${bank.ar} الذي لم يوافق عليها ولا يلزمه استلامها (المادة 10 من URC 522): اطلبوا من الناقل تسمية مرسل إليه آخر.`) : b("", "");
+  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Your documents go to the bank ${orgName(st, s.importer).en} names next.${stray.en}`, `تذهب مستنداتكم إلى البنك الذي تسمّيه ${orgName(st, s.importer).ar} تالياً.${stray.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: goods ? "correction" : "update" });
   audit(st, a, "trade", b(`Declined the collection on ${s.id}${at}`, `اعتذر عن التحصيل في ${s.id}${at}`));
 }
 
@@ -3712,11 +3807,29 @@ export function remindDue(st: State, _a: Actor) {
     const due = collectionDue(st, set), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
     if ((left === 7 || left === 1) && !set.atMaturity?.pay && st.orgs[s.importer]) {
       notify(st, wsOf(st, s.importer), s.importer, b(`The draft${due ? ` for ${due}` : ""} falls due on ${fmtDate(matures, "en")} · ${s.id}`, `تستحق الكمبيالة${due ? ` بمبلغ ${due}` : ""} في ${fmtDate(matures, "ar")} · ${s.id}`),
-        b(`Tell ${orgName(st, set.to).en} to pay it from your account, or why you won't.`, `اطلبوا من ${orgName(st, set.to).ar} سدادها من حسابكم، أو أبلغوه بسبب عدم السداد.`), href(s.importer), { mail: "reminder" });
+        b(`Pay it at ${orgName(st, set.to).en} by that day, then record the payment in Sila; or tell the bank why you won't.`, `سدّدوها لدى ${orgName(st, set.to).ar} بحلول ذلك اليوم، ثم سجّلوا السداد في صلة؛ أو أبلغوا البنك بسبب عدم السداد.`), href(s.importer), { mail: "reminder" });
       set.remindedAt = now();
     } else if (left <= 0) {
       notify(st, wsOf(st, set.to), set.to, b(`The accepted draft fell due on ${fmtDate(matures, "en")} · ${s.id}`, `استحقت الكمبيالة المقبولة في ${fmtDate(matures, "ar")} · ${s.id}`),
         b("Record whether it was paid, under your reference.", "سجّلوا هل سُدّدت، بمرجعكم."), href(set.to), { mail: "bank_act" });
+      set.remindedAt = now();
+    }
+  }
+  // a collection gone unpaid with no instruction from the seller: the seller a month and a week before the 60 days are
+  // up, the bank on the day it may return the documents (URC 522 Art. 26(c)(iii))
+  for (const set of st.bankSets ?? []) {
+    const s = st.shipments.find((x) => x.id === set.shipment);
+    const last = set.acts?.at(-1), free = returnFreeFrom(set);
+    if (!s || s.cancelled || s.payment !== "cad" || !set.to || set.to !== s.bank || last?.kind !== "unpaid" || !free || unpaidInstruction(set) || ["return", "protest"].includes(s.collectionTerms?.onUnpaid ?? "")) continue;
+    if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
+    const left = kwDays(free, at), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
+    if ((left === 30 || left === 7) && st.orgs[s.exporter]) {
+      notify(st, wsOf(st, s.exporter), s.exporter, b(`Instruct ${orgName(st, set.to).en} on your unpaid documents · ${s.id}`, `أعطوا ${orgName(st, set.to).ar} تعليماتكم على مستنداتكم غير المسددة · ${s.id}`),
+        b(`Without your instruction by ${fmtDate(free, "en")}, it may return them.`, `إن لم تصله تعليماتكم بحلول ${fmtDate(free, "ar")} فله إعادتها.`), href(s.exporter), { mail: "reminder" });
+      set.remindedAt = now();
+    } else if (left === 0) {
+      notify(st, wsOf(st, set.to), set.to, b(`No instruction on the unpaid documents · ${s.id}`, `لا تعليمات على المستندات غير المسددة · ${s.id}`),
+        b(`${orgName(st, s.exporter).en} gave none in the 60 days since your advice: you may return the documents.`, `لم تعطِ ${orgName(st, s.exporter).ar} تعليمات خلال 60 يوماً من إشعاركم: يجوز لكم إعادة المستندات.`), href(set.to), { mail: "bank_act" });
       set.remindedAt = now();
     }
   }
@@ -4870,14 +4983,14 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
-  "answerAmendment", "answerWaiver", "declineCredit", "honourCollection", "setCollectionTerms", "instructCollection", "declineAmendment",
+  "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

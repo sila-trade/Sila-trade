@@ -266,7 +266,20 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           </div>}
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Documents in this set", "مستندات هذه المجموعة")}</h3>
-          <div className="mt-1.5 overflow-x-auto">
+          {/* on a phone, one document to a line; the table from a tablet up, and in print */}
+          <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px] sm:hidden print:hidden">
+            {docs.map((d, i) => (
+              <li key={d.id} className="flex gap-3 py-2">
+                <span className="w-4 shrink-0 tabular-nums text-muted">{i + 2}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{L(docOn(s, d.type))}{d.version > 1 ? ` v${d.version}` : ""}</span>
+                  <span className="block text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.date, lang)}</span>
+                  {newer(d.id) && <span className="block text-warn">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-1.5 hidden overflow-x-auto sm:block print:block">
             <table className="w-full min-w-[560px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
                 <th className="py-1.5 pe-3 text-start font-medium">{tx("Page", "الصفحة")}</th>

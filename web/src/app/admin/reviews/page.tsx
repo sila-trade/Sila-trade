@@ -9,7 +9,7 @@ import { DocModal } from "@/components/sila/paper";
 import { DOC, readField } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, arDocsOf, arN } from "@/lib/i18n";
+import { arDocs, arN } from "@/lib/i18n";
 
 /**
  * Fields Sila read with low confidence, for Sila to see how its reading performs. The company that uploaded each
@@ -24,7 +24,7 @@ type Stats = { on: boolean; reader: string | null; bar: number; min: number; typ
 
 /**
  * The live product: how the reader performs per document type, measured on every document a sender states from an
- * uploaded file. Sila reads a type onto senders' forms only once it clears the bar; the sender still confirms each field.
+ * uploaded file. Autofill reads every type onto senders' forms from the first document; the sender checks each field.
  */
 function Performance() {
   const { L } = useT();
@@ -36,7 +36,7 @@ function Performance() {
   const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
   return (
     <>
-      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. A type is read onto senders' forms once ${pct(st.bar)} of fields agree over ${st.min} documents.`, `القارئ ${st.reader}. يُقرأ النوع في نماذج المرسلين بعد أن تتطابق ${pct(st.bar)} من الحقول على ${arDocsOf(st.min)}.`) : undefined} />
+      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. Autofill reads every type onto senders' forms; each sender checks the fields before signing.`, `القارئ ${st.reader}. تقرأ التعبئة التلقائية كل نوع في نماذج المرسلين، ويراجع كل مرسل الحقول قبل التوقيع.`) : undefined} />
       {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{problem}</p>}
       <Card>
         <CardHeader title={tx("By document type", "حسب نوع المستند")} count={st?.types.length} />
@@ -54,7 +54,7 @@ function Performance() {
                 {t.mode === "prefill" ? <Badge tone="ok">{tx("On senders' forms", "في نماذج المرسلين")}</Badge> : null}
                 {t.mode === "prefill"
                   ? <button onClick={() => void set(t.type, "shadow")} className={btn.ghost}>{tx("Back to measuring only", "العودة إلى القياس فقط")}</button>
-                  : <button onClick={() => void set(t.type, "prefill")} disabled={!t.cleared} className={btn.secondary} title={t.cleared ? undefined : tx("Not cleared yet", "لم يجتز الحد بعد")}>{tx("Read onto forms", "اقرأ في النماذج")}</button>}
+                  : <button onClick={() => void set(t.type, "prefill")} className={btn.secondary}>{tx("Read onto forms", "اقرأ في النماذج")}</button>}
               </li>
             ))}
           </ul>

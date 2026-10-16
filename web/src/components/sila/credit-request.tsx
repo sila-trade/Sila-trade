@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
-import { CircleCheck, Plus } from "lucide-react";
+import { CircleAlert, CircleCheck, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { bankAsks, creditDetails, sellerInsures } from "@/lib/sila/credit";
+import { bankAsks, creditAgainstApplication, creditDetails, sellerInsures } from "@/lib/sila/credit";
+import { creditOf } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { canAskImporter } from "@/lib/sila/policy";
-import { askImporter } from "@/lib/sila/store";
+import { canAskImporter, canCheckCredit } from "@/lib/sila/policy";
+import { askImporter, confirmCredit, returnItem } from "@/lib/sila/store";
 import { seesDoc } from "@/lib/sila/view";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, Modal } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
 import { lowerFirst } from "@/lib/i18n";
 
@@ -105,6 +106,7 @@ export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
   return (
     <>
       <CreditTerms s={s} me={me} />
+      <CreditCheck s={s} me={me} />
       {asked.length > 0 && (
         <Card className="mt-6">
           <CardHeader title={tx(`Asked by ${bank}`, `بطلب من ${bank}`)} count={asked.filter(isOpen).length || undefined} />
@@ -127,5 +129,64 @@ export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
         </Card>
       )}
     </>
+  );
+}
+
+/**
+ * The credit its bank issued, against what the importer applied for: each term side by side, the differences marked by
+ * a fixed rule. The importer takes it, or asks its bank to amend it (UCP 600 Art. 10); once taken, one line.
+ */
+export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [asking, setAsking] = useState(false);
+  const [text, setText] = useState("");
+  const k = creditOf(me.st, s), d = k ? me.st.docs[k.doc] : undefined;
+  if (!k || !d || me.st.orgs[d.submittedBy]?.kind !== "bank") return null;
+  const can = canCheckCredit(me.st, s, me.actor), checked = s.creditChecked?.doc === d.id ? s.creditChecked : undefined;
+  if (!can && !checked) return null;
+  const rows = creditAgainstApplication(me.st, s), off = rows.filter((r) => r.ok === false);
+  const bank = L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
+  const lc = s.checklist.find((i) => i.type === "LC" && i.doc === d.id);
+  const draft = off.map((r) => (lang === "en" ? `${r.k.en}: applied for ${r.asked.en}; the credit says ${r.issued.en}.` : `${r.k.ar}: المطلوب ${r.asked.ar}؛ وفي الاعتماد ${r.issued.ar}.`)).join(" ");
+  if (checked) return (
+    <Card className="mt-6" id="credit-check">
+      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبك")} />
+      <p className="flex items-center gap-2 px-5 py-3.5 text-[13px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{tx(`You took credit ${k.ref}`, `قبلت الاعتماد ${k.ref}`)} · {L(me.st.people[checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(checked.at, lang)}</p>
+    </Card>
+  );
+  return (
+    <Card className="mt-6" id="credit-check">
+      <CardHeader title={tx("The credit against your application", "الاعتماد مقابل طلبك")}
+        sub={off.length ? tx(`Credit ${k.ref} from ${bank} differs on ${off.length === 1 ? "one term" : `${off.length} terms`}.`, `يختلف الاعتماد ${k.ref} من ${bank} في ${off.length === 1 ? "شرط واحد" : `${off.length} شروط`}.`) : tx(`Credit ${k.ref} from ${bank}.`, `الاعتماد ${k.ref} من ${bank}.`)} />
+      <ul className="divide-y divide-line">
+        {rows.map((r) => (
+          <li key={r.k.en} className="grid gap-1 px-5 py-3 text-[13px] sm:grid-cols-[10rem_1fr_1fr_1.25rem] sm:gap-3">
+            <span className="font-medium">{L(r.k)}</span>
+            <span className="min-w-0 break-words text-muted"><span className="sm:hidden">{tx("Applied for: ", "المطلوب: ")}</span>{L(r.asked)}</span>
+            <span className={cx("min-w-0 break-words", r.ok === false ? "text-bad" : "text-fg")}><span className="text-muted sm:hidden">{tx("Credit: ", "الاعتماد: ")}</span>{L(r.issued)}</span>
+            <span className="hidden sm:block">{r.ok === false ? <CircleAlert className="size-4 text-bad" /> : r.ok ? <CircleCheck className="size-4 text-ok" /> : null}</span>
+          </li>
+        ))}
+      </ul>
+      {can && (
+        <div className="border-t border-line px-5 py-4">
+          {asking ? (
+            <div className="max-w-xl space-y-3">
+              <div><label className={label} htmlFor="amend-text">{tx(`What ${bank} amends (it reads this)`, `ما يعدّله ${bank} (يقرؤه البنك)`)}</label><textarea id="amend-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} className={field} /></div>
+              <div className="flex flex-wrap gap-2">
+                <button disabled={!text.trim() || !lc} onClick={() => { returnItem(me.actor, s.id, lc!.key, { en: text.trim(), ar: text.trim() }); setAsking(false); }} className={btn.primary}>{tx(`Send to ${bank}`, `أرسل إلى ${bank}`)}</button>
+                <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => { setText(draft); setAsking(true); }} className={off.length ? btn.primary : btn.secondary}>{tx("Ask the bank to amend it", "اطلب من البنك تعديله")}</button>
+              <button onClick={() => confirmCredit(me.actor, s.id)} className={off.length ? btn.secondary : btn.primary}>{off.length ? tx("Take it as issued", "اقبله كما صدر") : tx("Take it", "اقبله")}</button>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }

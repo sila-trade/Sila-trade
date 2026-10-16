@@ -3,6 +3,7 @@ import { CARRIAGE_TYPES, DOC_GROUPS, docOn, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { kwDay, kwDays } from "../format";
+import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
 
@@ -264,6 +265,7 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   paid: { name: b("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها") },
   dishonoured: { name: b("Draft not paid at maturity", "لم تُسدَّد الكمبيالة في موعد استحقاقها") },
   remitted: { name: b("Proceeds remitted to the seller", "حُوّلت الحصيلة إلى البائع") },
+  delivered: { name: b("Released to another party on the seller's instruction", "أُفرج عنها لطرف آخر بتعليمات البائع") },
 };
 /** What a refusing bank does with the documents, as its notice states it (UCP 600 Art. 16 c iii). */
 export const DISPOSAL: Record<Disposal, Bi> = {
@@ -302,12 +304,58 @@ export const refIn = (ref?: string) => (ref?.trim() ? ` (${ref.trim()})` : "");
 /** The accepted draft's maturity date, once the bank recorded the acceptance. */
 export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => x.kind === "accepted")?.maturity;
 
-/** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state it. */
-export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): string {
+/** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state
+ * it; or the amount the seller's new terms ask, once it gave them. */
+export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"] }): string {
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
   const d = docs.find((x) => x.type === "BOE") ?? docs.find((x) => x.type === "INV");
-  return d ? `${d.currency ? `${d.currency} ` : ""}${d.total!.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
+  const total = set.amended?.amount ?? d?.total;
+  return total !== undefined ? `${d?.currency ? `${d.currency} ` : ""}${total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
 }
+/** The document the amount asked comes from: the draft, else the invoice. */
+export function dueFrom(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): Doc | undefined {
+  const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
+  return docs.find((x) => x.type === "BOE") ?? docs.find((x) => x.type === "INV");
+}
+/** Without the seller's instruction this many days after the bank's advice that its documents went unpaid, the bank may
+ * return them to it (URC 522 Art. 26(c)(iii)). */
+export const UNPAID_WAIT_DAYS = 60;
+/** The bank's latest advice that the importer didn't pay (or accept), or didn't pay the accepted draft at maturity. */
+export const unpaidAdvice = (set: Pick<BankSet, "acts">) => [...(set.acts ?? [])].reverse().find((x) => x.kind === "unpaid" || x.kind === "dishonoured");
+/** The seller's instruction given since that advice, if any (URC 522 Art. 26(c)(iii)). */
+export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
+  const advised = unpaidAdvice(set);
+  return advised && set.instruction && set.instruction.at >= advised.at ? set.instruction : undefined;
+}
+/**
+ * The bank's charges a collection asks of the importer with the documents, where the seller's instruction puts them
+ * on it and it didn't waive them (URC 522 Art. 21): with the amount the bank gave when it presented them, if it did.
+ */
+export function chargesAsked(s: Pick<Shipment, "collectionTerms">, set: Pick<BankSet, "acts"> & { amended?: BankSet["amended"] }): Bi | undefined {
+  if (s.collectionTerms?.charges !== "drawee" || set.amended?.waiveCharges) return undefined;
+  const c = [...(set.acts ?? [])].reverse().find((x) => x.kind === "presented")?.charges;
+  const amt = c ? `${c.currency} ${c.amount.toLocaleString("en-GB", { maximumFractionDigits: 3 })}` : "";
+  return c ? b(`The bank's charges, ${amt}, are yours`, `ورسوم البنك، ${amt}، عليكم`) : b("The bank's collection charges are yours", "ورسوم التحصيل لدى البنك عليكم");
+}
+/** An amount in the currency the documents ask it in: "USD 45,000". */
+export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
+/**
+ * The seller's instruction on unpaid documents, in words, as the bank acts on it: "present the documents again for
+ * USD 45,000", "release the documents and the goods consigned to it to Gulf Foods, against payment of USD 40,000".
+ */
+export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bankHold">, set: Pick<BankSet, "docs" | "acts" | "to">, ins: NonNullable<BankSet["instruction"]>): Bi {
+  const dishonoured = unpaidAdvice(set)?.kind === "dishonoured", goods = !!s.bankHold && s.bankHold.bank === set.to;
+  const amt = ins.amount !== undefined ? inDue(st, set, ins.amount) : "", against = ins.against !== undefined ? inDue(st, set, ins.against) : "";
+  switch (ins.kind) {
+    case "hold": return dishonoured ? b("hold the accepted draft while the importer may still pay it", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها") : b("hold the documents while the importer may still pay", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد");
+    case "return": return dishonoured ? b("return the accepted draft", "إعادة الكمبيالة المقبولة") : b("return the documents", "إعادة المستندات");
+    case "protest": return b("have the draft protested and return it", "الاحتجاج على الكمبيالة وإعادتها");
+    case "amend": return b(`present the documents again${amt ? ` for ${amt}` : ""}${ins.waiveCharges ? `${amt ? "," : ""} without the collection charges` : ""}`, `تقديم المستندات مجدداً${amt ? ` بمبلغ ${amt}` : ""}${ins.waiveCharges ? " دون رسوم التحصيل" : ""}`);
+    case "deliver": return b(`release the documents${goods ? " and the goods consigned to it" : ""} to ${ins.to}, ${against ? `against payment of ${against}` : "free of payment"}`, `الإفراج عن المستندات${goods ? " والبضاعة المرسلة إليه" : ""} إلى ${ins.to}، ${against ? `مقابل سداد ${against}` : "دون سداد"}`);
+  }
+}
+/** The day after which, without the seller's instruction, the bank may return the documents. */
+export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind): Bi => (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**
@@ -317,7 +365,7 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
+export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined"> & { instruction?: BankSet["instruction"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too), and so is
   // one the bank declined the collection of
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
@@ -331,15 +379,25 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<
   }
   if (s.payment === "cad") {
     if (done.some((k) => k === "remitted" || k === "returned")) return [];
-    // dishonoured at maturity: the accepted draft goes back to the seller, protested where it instructed (URC 522 Art. 24, 26)
-    if (done.includes("dishonoured")) return ["returned"];
     // paid (against payment, or the accepted draft at maturity): the proceeds go to the seller without delay (URC 522, Art. 16)
     if (done.includes("paid") || done.includes("released")) return ["remitted"];
+    // released to another party on the seller's instruction: against payment, the proceeds follow; free of it, it ends
+    if (done.includes("delivered")) return set.instruction?.kind === "deliver" && set.instruction.against ? ["remitted"] : [];
+    // dishonoured at maturity: the accepted draft goes back to the seller, protested where it instructed; while the
+    // bank still holds it, the importer may pay it late (URC 522 Art. 24, 26)
+    if (done.includes("dishonoured")) return ["paid", "returned"];
     if (!done.length) return ["presented"];
     // against acceptance: the accepted draft is paid, or not, at its maturity
     if (done.includes("accepted")) return ["paid", "dishonoured"];
     const take = s.collection === "da" ? "accepted" as const : "released" as const;
-    return done.includes("unpaid") ? [take, "returned"] : [take, "unpaid"];
+    if (done.at(-1) !== "unpaid") return [take, "unpaid"];
+    // unpaid: the bank holds the documents for the seller's instruction (the importer may still pay), and acts on it:
+    // presents them again on the new terms, releases them to the party it names, or returns them (protesting the
+    // draft where it says so). Without an instruction within 60 days of its advice, it may return them (Art. 26(c)(iii))
+    const ins = unpaidInstruction(set), standing = s.collectionTerms?.onUnpaid;
+    const free = returnFreeFrom(set), lapsed = !!free && kwDay(at) >= kwDay(free);
+    const back = ins ? ins.kind === "return" || ins.kind === "protest" : standing === "return" || standing === "protest" || lapsed;
+    return [take, ...(ins?.kind === "amend" ? ["presented" as const] : []), ...(ins?.kind === "deliver" ? ["delivered" as const] : []), ...(back ? ["returned" as const] : [])];
   }
   return [];
 }
@@ -360,7 +418,7 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
     lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
   ];
   if (transport?.ebl) parts.push({ en: "The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", ar: "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة." });
-  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "A sea waybill: the original issued is presented; the goods are delivered to the consignee it names without one.", ar: "بوليصة بحرية غير قابلة للتداول: يُقدَّم الأصل الصادر، وتُسلَّم البضاعة إلى المرسل إليه المسمّى فيها دون أصل." });
+  else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "بوليصة الشحن البحرية غير القابلة للتداول ليست سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيها دون تقديمها." });
   else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّمت البوليصة في بلد الشحن (إفراج برقي): لا أصول تتبعها." });
   else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `البوليصة هنا نسخة: قدّم الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };

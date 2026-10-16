@@ -176,7 +176,7 @@ describe("the collecting bank", () => {
     // the importer is asked at once, with what it pays, for which documents, and where to open them
     const asked = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "gulf");
     expect(asked.length).toBeGreaterThan(0);
-    expect(asked.every((m) => m.kind === "presented" && /for payment: USD 30,000/.test(m.subject.en) && /Commercial invoice INV-1/.test(m.body?.en ?? "") && m.href === `/trade/bank-set/?id=${id}&set=${set.id}`)).toBe(true);
+    expect(asked.every((m) => m.kind === "presented" && /asks you to pay USD 30,000/.test(m.subject.en) && /Commercial invoice INV-1/.test(m.body?.en ?? "") && m.href === `/trade/bank-set/?id=${id}&set=${set.id}`)).toBe(true);
     // only the importer answers, and only while the documents are with it
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(true);
     expect(() => COMMANDS.honourCollection(st, supplier, id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
@@ -184,16 +184,16 @@ describe("the collecting bank", () => {
     // it doesn't pay, and says why: the bank hears it at once, records it unpaid with those reasons, and the seller hears them
     COMMANDS.refuseCollection(st, imp, id, set.id, "The goods arrived short; we pay once the supplier settles the shortage");
     expect(sets(id)[0].drawee).toMatchObject({ pay: false, by: "p-fatima", reason: "The goods arrived short; we pay once the supplier settles the shortage" });
-    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /doesn't pay the collection/.test(m.subject.en) && /arrived short/.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /refuses the documents/.test(m.subject.en) && /arrived short/.test(m.body?.en ?? ""))).toBe(true);
     COMMANDS.recordBankAct(st, desk, id, set.id, "unpaid", "STB-U-4", "The goods arrived short; we pay once the supplier settles the shortage");
     const heard = [...st.notices.map((n) => ({ to: n.org, title: n.title.en, body: n.body.en })), ...st.mails.map((m) => ({ to: m.to, title: m.subject.en, body: m.body?.en ?? "" }))];
     expect(heard.some((n) => n.to === "ningbo" && /not paid by the importer/i.test(n.title) && /arrived short/.test(n.body))).toBe(true);
-    // it may still pay while the bank holds the documents: its signed instruction, and the bank releases them
+    // it may still pay at the bank while the bank holds the documents, and records it: the bank confirms and releases them
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
     COMMANDS.honourCollection(st, imp, id, set.id);
     expect(sets(id)[0].drawee).toMatchObject({ pay: true, by: "p-fatima" });
-    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /pays the collection, USD 30,000/.test(m.subject.en))).toBe(true);
-    // once it has said it pays, that stands: the bank records the payment and the release
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /says it paid USD 30,000/.test(m.subject.en))).toBe(true);
+    // once it has recorded paying, that stands: the bank records the payment and the release
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(false);
     expect(() => COMMANDS.refuseCollection(st, imp, id, set.id, "Changed our mind")).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-4");

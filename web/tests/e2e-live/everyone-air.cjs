@@ -120,18 +120,20 @@ let t;
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
     const asked2 = await main(col);
     // (its documents to send on lead the file; the payment step says what it is asked to pay, and opens them)
-    ok(/Presented to you for payment: USD 46,200/.test(asked2), `presented, the importer sees the amount it is asked to pay (${asked2.split("\n").filter((l) => /Presented to you|Pay Burgan/.test(l)).join(" / ")})`);
-    await col.getByRole("link", { name: /^Open and pay$/ }).first().click(); await col.waitForTimeout(1800);
+    ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank asks it to pay (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
+    await col.getByRole("link", { name: /^Open the documents$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
     const set2 = await main(col);
     ok(/Documents presented to you/.test(set2) && /Presented to you for payment/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
-    await col.getByRole("button", { name: /^Pay from your account$/ }).click();
-    await signHere(col, PW.colleague);
+    // (it pays at the bank, outside Sila, and records it here: no signature, nothing moves in Sila)
+    await col.getByRole("button", { name: /^Record your payment$/ }).click();
+    await col.locator("input[id^=pref-]").first().fill("TT-46200");
+    await col.getByRole("button", { name: /^Record it$/ }).click();
     const paid = await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay));
-    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay), "the importer's instruction to pay reaches the bank, signed");
+    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay && x.drawee.ref === "TT-46200"), "the importer records its payment at the bank, with its reference");
     // the bank sees it, and records the payment and the release, then the proceeds sent to the seller
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt2 = await main(bk);
-    ok(/told you on .* to pay it from its account/.test(bt2), "the bank sees the importer's instruction to pay");
+    ok(/recorded paying .*TT-46200/.test(bt2), "the bank sees the importer's record of its payment");
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");

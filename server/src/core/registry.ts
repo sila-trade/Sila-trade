@@ -146,19 +146,23 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerOrder: spec(t(id, z.boolean(), text(500).optional()), onFile, { link: true }),
   answerCollection: spec(t(id, z.boolean(), text(80).optional(), text(1000).optional()), onFile, { link: true }),
   recordBankAct: spec(t(id, id, z.enum(BANK_ACTS), text(80), text(1000).optional(), z.array(id).max(40).optional(),
-    z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional() }).strict().optional()), onFile, { link: true }),
+    z.object({ disposal: z.enum(DISPOSALS).optional(), maturity: iso.optional(), charges: z.object({ amount: z.number().positive().max(1e9), currency: z.string().regex(/^[A-Z]{3}$/) }).strict().optional() }).strict().optional()), onFile, { link: true }),
   answerAmendment: spec(t(id, id, z.boolean()), onFile, { link: true }),
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
-  honourCollection: spec(t(id, id), onFile, { ws: ["trade"] }),
+  // the applicant checked the credit its bank issued against its application, and takes it
+  confirmCredit: spec(t(id), onFile, { ws: ["trade"] }),
+  // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
+  honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional() }).strict()), onFile, { link: true }),
-  instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest"]), text(1000).optional()), onFile, { link: true }),
+  instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),
+    z.object({ amount: z.number().positive().max(1e12).optional(), waiveCharges: z.boolean().optional(), to: text(200).optional(), against: z.number().positive().max(1e12).optional() }).strict().optional()), onFile, { link: true }),
   refuseCollection: spec(t(id, id, text(1000)), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
   askImporter: spec(t(id, z.array(docType).min(1).max(20)), onFile, { link: true }),
-  releaseGoods: spec(t(id, text(80)), onFile, { link: true }),
+  releaseGoods: spec(t(id, text(80), text(200).optional()), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
   recordBrief: spec(t(z.string().regex(/^[a-z]{2,20}$/), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), briefFigures, pdfMade), (a) => ({ briefsOf: a[0] as string }), { system: true }),
@@ -334,7 +338,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
   // (with the D/A collections whose accepted draft falls due after the declaration)
   remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] },
-    { where: "not cancelled and data->>'payment' = 'cad' and data->>'collection' = 'da' and data->>'bankSettled' is null", params: [] }], kybOrgs: true }), { system: true }),
+    { where: "not cancelled and data->>'payment' = 'cad' and data->>'bankSettled' is null", params: [] }], kybOrgs: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

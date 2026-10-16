@@ -255,10 +255,11 @@ export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; 
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === s.exporter && !!x.to && !x.declined);
 /** The seller instructs the collecting bank once the importer didn't pay (or accept), or the accepted draft went unpaid at
  * maturity: once for each (URC 522 Art. 26(c)). */
-export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; at: string }[]; instruction?: { at: string } }) => {
+export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; at: string }[]; instruction?: { at: string; kind: string } }) => {
   const last = set.acts?.at(-1);
+  // one instruction on each advice of non-payment; holding is "pending further instructions", so another may follow it
   return s.payment === "cad" && !s.cancelled && a.org === s.exporter && !!person(st, a) && !!set.to && set.to === s.bank && !!last
-    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(set.instruction && set.instruction.at >= last.at);
+    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(set.instruction && set.instruction.at >= last.at && set.instruction.kind !== "hold");
 };
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
@@ -266,6 +267,19 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
   && (!eblActive(st, s) || s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.form === "straight" && e.holder === a.org && st.docs[id]?.consignee === a.org; }));
+/** The applicant checks the credit its bank issued against its application, once for each version, while no amendment
+ * it asked is open (UCP 600 Art. 10). */
+export const canCheckCredit = (st: St, s: Shipment, a: Actor) => {
+  if (s.payment !== "lc" || s.cancelled || a.org !== s.importer || !person(st, a)) return false;
+  const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined, lc = s.checklist.find((i) => i.type === "LC");
+  return !!d && st.orgs[d.submittedBy]?.kind === "bank" && s.creditChecked?.doc !== d.id && !lc?.amendAsked && d.amendment?.state !== "pending";
+};
+/** A collection that ended unpaid with the documents back (or the accepted draft dishonoured and returned): goods consigned
+ * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
+export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: string) => {
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank);
+  return s.payment === "cad" && sets.some((x) => x.acts?.some((y) => y.kind === "returned")) && !sets.some((x) => x.acts?.some((y) => y.kind === "released" || y.kind === "accepted" || y.kind === "paid"));
+};
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** ...and removes someone it added there (Sila's own staff are managed apart). */

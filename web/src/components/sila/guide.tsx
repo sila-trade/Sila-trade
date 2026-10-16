@@ -76,19 +76,19 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
     if (act && me.org.id === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
       const due = collectionDue(me.st, last), lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity, matures = maturityOf(last);
-      if (said?.pay) return lc ? tx(`You told ${bank} to debit your account; it releases the documents`, `طلبت من ${bank} الخصم من حسابك، ويفرج عن المستندات`) : tx(`${bank} pays the draft from your account${matures ? ` on ${fmtDate(matures, "en")}` : ""}`, `يسدّد ${bank} الكمبيالة من حسابك${matures ? ` في ${fmtDate(matures, "ar")}` : ""}`);
+      if (said?.pay) return lc ? tx(`You recorded settling with ${bank}; it releases the documents`, `سجّلت التسوية مع ${bank}، ويفرج عن المستندات`) : tx(`You recorded paying the draft; ${bank} confirms it`, `سجّلت سداد الكمبيالة، ويؤكّده ${bank}`);
       if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغت ${bank} أنك لن تسدّد الكمبيالة`);
       return <>{lc ? tx(`The documents comply: settle${due ? ` ${due}` : ""} with ${bank}`, `المستندات مطابقة: سوِّ${due ? ` ${due}` : ""} مع ${bank}`) : tx(`Draft accepted${due ? `: ${due}` : ""}${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, `قُبلت الكمبيالة${due ? `: ${due}` : ""}${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}`)}{" "}
-        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open and pay", "افتح وسدّد")}</Link></>;
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
     }
     // a collection presented to the importer: to it, what it pays and where its answer stands
     if (act && s.payment === "cad" && me.org.id === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
       const due = collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
-      if (said?.pay) return da ? tx(`You accepted the draft on ${fmtDate(said.at, "en")}; ${bank} releases the documents`, `قبلت الكمبيالة في ${fmtDate(said.at, "ar")}، ويفرج ${bank} عن المستندات`) : tx(`You told ${bank} to pay on ${fmtDate(said.at, "en")}; it releases the documents once paid`, `طلبت من ${bank} السداد في ${fmtDate(said.at, "ar")}، ويفرج عن المستندات بعد السداد`);
+      if (said?.pay) return da ? tx(`You recorded accepting the draft on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `سجّلت قبول الكمبيالة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`) : tx(`You recorded paying on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `سجّلت السداد في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
       if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
-      if (said) return da ? tx(`You told ${bank} you don't accept the draft`, `أبلغت ${bank} أنك لا تقبل الكمبيالة`) : tx(`You told ${bank} you don't pay`, `أبلغت ${bank} أنك لا تسدّد`);
-      return <>{da ? tx(`Presented to you for acceptance of the draft${due ? `: ${due}` : ""}`, `قُدّمت إليك لقبول الكمبيالة${due ? `: ${due}` : ""}`) : tx(`Presented to you for payment${due ? `: ${due}` : ""}`, `قُدّمت إليك للسداد${due ? `: ${due}` : ""}`)}{" "}
-        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{da ? tx("Open and accept", "افتح واقبل") : tx("Open and pay", "افتح وسدّد")}</Link></>;
+      if (said) return da ? tx(`You refused to accept the draft`, `رفضت قبول الكمبيالة`) : tx(`You refused the documents`, `رفضت المستندات`);
+      return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولك الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}
+        <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
     }
     if (act) return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
