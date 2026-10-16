@@ -34,7 +34,7 @@ import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
-import { AmendmentAnswer, CollectionSteps, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
+import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { actName, creditConfirmed, creditOf, examineBy, nextActs, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
@@ -323,7 +323,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                     <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   </span>
                   // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
-                  : it.type === "LC" && bank && it.owner === org.id ? <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button>
+                  : it.type === "LC" && bank && it.owner === org.id ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
+                  // refused, or returned, by the bank under the credit: a corrected version is presented again
+                  : s.payment === "lc" && it.doc && !submitBlockers(st, s, { org: org.id, person: person.id }, it).some((x) => !x.flag) ? <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>
                   : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
             );
@@ -341,6 +343,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <OriginalsCard s={s} me={me} />
+      <CollectionTerms s={s} me={me} />
       <SentByYou s={s} me={me} />
       {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
       {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
@@ -651,7 +654,7 @@ function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }
   // with that customer alone, the others also with the buyer and its broker, and the seller with the forwarder it
   // booked the carriage through (C and D terms), which settle the booking between them
   const bank = me.org.kind === "bank";
-  const sellers = s.forwarder && sellerCarries(s.incoterm) ? [s.exporter, s.forwarder].filter((x) => x !== me.org.id && [s.exporter, s.forwarder].includes(me.org.id)) : [];
+  const sellers = s.forwarder ? [s.exporter, s.forwarder].filter((x) => x !== me.org.id && [s.exporter, s.forwarder].includes(me.org.id)) : [];
   const first = asker && me.st.orgs[asker] ? asker : s.importer;
   const parties = [...new Set([first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers]), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;

@@ -246,8 +246,24 @@ export const canAnswerCollection = (st: Pick<State, "orgs" | "people" | "mandate
 /** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
 export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((id) => st.docs[id]?.ebl?.state === "active");
 /** The bank the goods are consigned to releases them apart only without an eBL: with one, endorsing it to the importer releases them. */
+/** The credit's bank declines an amendment the applicant asked of it (amending is its decision, UCP 600 Art. 10(a)). */
+export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: string; owner: string; amendAsked?: unknown }) =>
+  bankingLive(s) && s.payment === "lc" && it.type === "LC" && !!it.amendAsked && it.owner === a.org && kind(st, a) === "bank" && !!person(st, a);
+/** The seller's collection instruction (URC 522 Art. 4): given, or changed, before its documents go for collection. */
+export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; org: string; to?: string; declined?: unknown }[] }, s: Shipment, a: Actor) =>
+  bankingLive(s) && s.payment === "cad" && a.org === s.exporter && !!person(st, a)
+  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === s.exporter && !!x.to && !x.declined);
+/** The seller instructs the collecting bank once the importer didn't pay (or accept), or the accepted draft went unpaid at
+ * maturity: once for each (URC 522 Art. 26(c)). */
+export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; at: string }[]; instruction?: { at: string } }) => {
+  const last = set.acts?.at(-1);
+  return s.payment === "cad" && !s.cancelled && a.org === s.exporter && !!person(st, a) && !!set.to && set.to === s.bank && !!last
+    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(set.instruction && set.instruction.at >= last.at);
+};
+/** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
+ * stay at its disposal until it releases them). */
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
+  !s.cancelled && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
   && (!eblActive(st, s) || s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.form === "straight" && e.holder === a.org && st.docs[id]?.consignee === a.org; }));
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */

@@ -41,6 +41,8 @@ const bankFor = (id: string) => {
   return { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
 };
 const sets = (id: string) => (st.bankSets ?? []).filter((x) => x.shipment === id);
+/** the seller's collection instruction (URC 522 Art. 4), which its documents go for collection with */
+const terms = (id: string) => COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(file(id).collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
@@ -85,7 +87,7 @@ describe("the collecting bank", () => {
     const id = open({ payment: "cad", collection: "dp" });
     const desk = bankFor(id);
     // named, it is asked at once on its link to take the collection on
-    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /names you as its bank for the collection/.test(m.subject.en))).toBe(true);
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "collection_asked" && /names you as its bank for the collection/.test(m.subject.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(true);
     // its own asks of the importer, under a collection too
     expect(canAskImporter(st, file(id), desk)).toBe(true);
@@ -93,6 +95,7 @@ describe("the collecting bank", () => {
     // all in, but the bank hasn't taken it on: nothing goes to it yet
     expect(sets(id)).toHaveLength(0);
     expect(presentationDue(st, file(id), AT)).toBeUndefined();
+    terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-1");
     expect(collectingOf(file(id))).toMatchObject({ answer: "accepted", ref: "STB-COL-1" });
     // taken on with everything in: presented to it at once, in the seller's name, marked as Sila's
@@ -113,6 +116,7 @@ describe("the collecting bank", () => {
   it("against acceptance: accepted, paid at maturity, then remitted", () => {
     const id = open({ payment: "cad", collection: "da" });
     const desk = bankFor(id);
+    terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-2");
     // (the seller's draft among them, which a collection against acceptance needs: URC 522, Art. 7)
     sendListed(id);
@@ -147,6 +151,7 @@ describe("the collecting bank", () => {
     const id = open({ payment: "cad", collection: "dp" });
     const desk = bankFor(id);
     // as before this change: the set went to the bank with the last document, the bank never asked to answer
+    terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-3");
     sendListed(id);
     COMMANDS.presentAsTheyAre(st, supplier, id);
@@ -162,6 +167,7 @@ describe("the collecting bank", () => {
     const id = open({ payment: "cad", collection: "dp" });
     const desk = bankFor(id);
     sendListed(id);
+    terms(id);
     COMMANDS.answerCollection(st, desk, id, true);
     const set = sets(id)[0];
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);

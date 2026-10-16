@@ -473,6 +473,10 @@ export type Declaration = {
  * credit), or not needed at all (telex release). One original goes to the shipping agent for the delivery order.
  */
 /** A paper bill's originals: how they travel, how many the carrier issued (the full set), the courier's reference */
+/** What a collecting bank does with documents that went unpaid: keep holding them, return them, or have the draft
+ * protested and return it. */
+export type CollectionInstruction = "hold" | "return" | "protest";
+
 export type Originals = { how: "courier" | "bank" | "telex"; issued?: number; ref?: string; receivedAt?: string };
 
 export type Question = {
@@ -642,6 +646,13 @@ export type Shipment = {
    * has taken the collection on.
    */
   collecting?: { org: string; answer: "accepted" | "declined"; at: string; by: string; ref: string; reason?: string };
+  /**
+   * The seller's collection instruction, which goes with its documents to the collecting bank (URC 522 Art. 4): the
+   * account the proceeds are paid to and the bank it is with, who bears the collection charges, whether the draft is
+   * protested if it isn't paid or accepted, what the bank does with the documents then, and under D/A the draft's tenor.
+   */
+  collectionTerms?: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction;
+    tenor?: { days: number; from: "sight" | "bl" }; at: string; by: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;
   /** The bill of lading being prepared and issued in Sila. */
@@ -929,6 +940,11 @@ export type BankSet = {
   declined?: string;
   /** the applicant's signed answer to the bank's refusal: whether it waives the discrepancies (UCP 600, Art. 16 (b)) */
   waiver?: { waive: boolean; at: string; by: string };
+  /** the seller's instruction once a collection went unpaid, or its accepted draft was dishonoured (URC 522 Art. 26(c)):
+   * the bank keeps holding the documents, returns them, or has the draft protested and returns it */
+  instruction?: { kind: CollectionInstruction; at: string; by: string; note?: string };
+  /** when Sila last reminded the importer, or the bank, of the accepted draft's maturity */
+  remindedAt?: string;
   /**
    * the importer's answer to a collection presented to it (URC 522): it pays, or accepts the draft, signed as its
    * instruction to the bank; or it doesn't, with its reasons, which the bank records unpaid and passes on (Art. 26(c)(iii)).

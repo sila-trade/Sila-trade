@@ -44,7 +44,8 @@ export const released = (s: Shipment, org: string, id: string) =>
 export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" {
   if (s.cancelled) return "cancelled";
   if (r.until) return (r.state === "open" && (Date.parse(r.until) > at || bankRole(s, r.to))) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
-  if (isDeclared(s)) return holdsTitle || s.checklist.some((i) => i.owner === r.to && isOpen(i)) ? "live" : "closed";
+  // (the seller follows its credit or collection past the declaration, until the importer's bank's part ends)
+  if (isDeclared(s)) return holdsTitle || s.checklist.some((i) => i.owner === r.to && isOpen(i)) || (r.to === s.exporter && (s.payment === "lc" || s.payment === "cad") && !!s.bank && !s.bankSettled) ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
   return on.includes(r.to) ? "live" : "closed";

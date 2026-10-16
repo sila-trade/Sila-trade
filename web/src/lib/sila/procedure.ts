@@ -25,7 +25,7 @@ import { owns } from "../i18n";
 //   That is Sila's last step: the broker files the declaration in MicroClear from its sheet, and customs' result, the
 //   duty, the agencies' releases, customs' release and the port follow in the systems that own them.
 
-type St = Pick<State, "orgs" | "people" | "mandates" | "docs">;
+type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets">>;
 
 const day = (iso: string): Bi => ({
   en: new Intl.DateTimeFormat(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
@@ -71,7 +71,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (it.owner !== a.org && !addsFor(st, s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
-  if (!isOpen(it) && !amending) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  // (a credit's documents the bank refused, or returned, are corrected as new versions and presented again, whether or
+  // not the refusal named them: UCP 600 Art. 16)
+  const refused = s.payment === "lc" && !!it.doc && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
+    && x.docs.includes(it.doc!) && ["discrepant", "returned"].includes(x.acts?.at(-1)?.kind ?? ""));
+  if (!isOpen(it) && !amending && !refused) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call

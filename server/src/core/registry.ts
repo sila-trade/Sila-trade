@@ -151,8 +151,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   answerWaiver: spec(t(id, id, z.boolean()), onFile, { ws: ["trade"] }),
   honourCollection: spec(t(id, id), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
+  setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
+    tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional() }).strict()), onFile, { link: true }),
+  instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest"]), text(1000).optional()), onFile, { link: true }),
   refuseCollection: spec(t(id, id, text(1000)), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
+  declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
   askImporter: spec(t(id, z.array(docType).min(1).max(20)), onFile, { link: true }),
   releaseGoods: spec(t(id, text(80)), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
@@ -328,7 +332,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => ({}), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
-  remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }], kybOrgs: true }), { system: true }),
+  // (with the D/A collections whose accepted draft falls due after the declaration)
+  remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] },
+    { where: "not cancelled and data->>'payment' = 'cad' and data->>'collection' = 'da' and data->>'bankSettled' is null", params: [] }], kybOrgs: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

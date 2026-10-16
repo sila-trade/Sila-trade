@@ -173,6 +173,8 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
   if (s.cancelled || s.bankSettled || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") || !s.bank || !st.orgs[s.bank]) return undefined;
   // a collection's documents go to the bank once it has taken the collection on (URC 522, Art. 1(c))
   if (s.payment === "cad" && collectingOf(s)?.answer !== "accepted") return undefined;
+  // and with the seller's collection instruction: documents never go for collection without one (URC 522 Art. 4(a))
+  if (s.payment === "cad" && !s.collectionTerms) return undefined;
   const p = presentation(st, s, at);
   if (!p) return undefined;
   const last = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined).sort((x, y) => (x.presentedAt ?? "").localeCompare(y.presentedAt ?? "")).at(-1);
@@ -181,7 +183,9 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
     if (acts.some((k) => k.kind === "complying" || k.kind === "released" || k.kind === "accepted" || k.kind === "presented" || k.kind === "paid")) return undefined;
     const refusal = [...acts].reverse().find((k) => k.kind === "discrepant");
     // with the bank, not refused: it is examining them; refused, it is presented again once what went back is corrected
-    if (!refusal?.docs?.length || refusal.docs.some((d) => p.docs.includes(d))) return undefined;
+    // (a refusal naming no document: once any of the set's documents was replaced by a corrected version)
+    if (!refusal) return undefined;
+    if (refusal.docs?.length ? refusal.docs.some((d) => p.docs.includes(d)) : p.docs.every((d) => last.docs.includes(d))) return undefined;
   }
   return p;
 }
@@ -283,6 +287,16 @@ export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">
   if (last === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
   return undefined;
 }
+/** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
+ * transport document's date. */
+export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: string): string | undefined {
+  const t = s.collectionTerms?.tenor;
+  if (!t) return undefined;
+  const from = t.from === "bl" ? TRANSPORT.map((x) => docOf(st, s, x)).find(Boolean)?.date : acceptedAt;
+  return from ? addDays(from, t.days) : undefined;
+}
+/** The tenor in words: "60 days after sight". */
+export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${t.days} days after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${t.days} يوماً من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
 /** The accepted draft's maturity date, once the bank recorded the acceptance. */
 export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => x.kind === "accepted")?.maturity;
 
@@ -314,7 +328,9 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection">, set: Pick<
     return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
   }
   if (s.payment === "cad") {
-    if (done.some((k) => k === "remitted" || k === "returned" || k === "dishonoured")) return [];
+    if (done.some((k) => k === "remitted" || k === "returned")) return [];
+    // dishonoured at maturity: the accepted draft goes back to the seller, protested where it instructed (URC 522 Art. 24, 26)
+    if (done.includes("dishonoured")) return ["returned"];
     // paid (against payment, or the accepted draft at maturity): the proceeds go to the seller without delay (URC 522, Art. 16)
     if (done.includes("paid") || done.includes("released")) return ["remitted"];
     if (!done.length) return ["presented"];

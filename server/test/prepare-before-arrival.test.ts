@@ -55,9 +55,11 @@ describe("the declaration before the goods arrive", () => {
     const p = planOf(s.broker!);
     expect(p?.title).toBe("Prepared: approved once the delivery order is in");
     expect(p?.body).toMatch(/only after arrival, against the delivery order/);
-    // the goods are in and the agent's order is due: the importer's step leads to it, and the broker waits on the agent
+    // the goods are in and the agent's order is due: the broker, who clears the goods, collects it at the agent's
+    // counter (outside Sila), and the agent issues it into the file
     s.eta = new Date(Date.parse(AT) - 86_400_000).toISOString();
     const q = planOf(s.broker!);
-    expect(q?.title).toMatch(/^Waiting on .* for the delivery order$|^Prepared: approved once the delivery order is in$/);
+    expect(q?.title).toMatch(/^Collect the delivery order from /);
+    expect(q?.offline).toBe(true);
   });
 });
