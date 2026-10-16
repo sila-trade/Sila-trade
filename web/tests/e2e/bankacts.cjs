@@ -24,7 +24,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // the seller makes its set: the importer's bank on the file is where it is presented
     await as("trade", "siam", "p-somchai"); await go("/trade/bank-set/?id=SF-26-0415");
-    ok(new RegExp(t("Through your bank", "عبر بنكك")).test(await body()) && /Qibla Bank|بنك القبلة/.test(await body()), `${lang} maker: presented to the importer's bank, through the seller's own`);
+    // (its own bank, if it presents through one, it names when it presents the set)
+    ok(new RegExp(t("Presented to\\s+Qibla Bank", "يُقدَّم إلى\\s+بنك القبلة")).test(await body()), `${lang} maker: presented to the importer's bank`);
     await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForURL(/set=BDS-/); await p.waitForTimeout(600);
     ok(await p.getByRole("button", { name: t("Present to Qibla Bank", "قدّمها إلى بنك القبلة") }).count() === 1, `${lang} set: the seller presents it from here`);
     await p.getByRole("button", { name: t("Present to Qibla Bank", "قدّمها إلى بنك القبلة") }).click(); await p.waitForTimeout(400);
