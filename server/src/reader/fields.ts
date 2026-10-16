@@ -63,6 +63,9 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
+/** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil"] };
+const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
@@ -92,7 +95,7 @@ export const readerKind = (t: DocType) => entryKind(t);
 export function toolFor(type: DocType) {
   const kind = entryKind(type);
   if (!kind) return null;
-  const props: Record<string, unknown> = Object.fromEntries(SCALARS[kind].map((k) => [k, read(F[k])]));
+  const props: Record<string, unknown> = Object.fromEntries(scalarsOf(type, kind).map((k) => [k, read(F[k])]));
   if (kind === "invoice" || kind === "packing" || kind === "origin") {
     props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries(LINE_FIELDS[kind].map((k) => [k, read(LINE_SPEC[k])])) } };
   }
@@ -148,7 +151,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
     if (!has) { if (read) fields[k] = "extra"; return; }
     fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
   };
-  for (const k of SCALARS[kind]) {
+  for (const k of scalarsOf(type, kind)) {
     if (k === "consigneeName" || k === "producerName" || k === "calls") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }

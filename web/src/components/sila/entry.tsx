@@ -42,6 +42,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   const k = kindOf(type);
   if (k) Object.assign(e, { lines: [blank("")] });
   if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
+  // a proforma states how long it is valid: paid in advance, the importer pays within it
+  if (type === "PROFORMA") Object.assign(e, { validUntil: "" });
   if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
@@ -283,6 +285,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
+        {type === "PROFORMA" && date("validUntil", tx("Valid until, if it says", "سارية حتى، إن ذكرت"))}
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
         {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}

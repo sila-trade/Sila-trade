@@ -73,13 +73,21 @@ export function applyTariff(st: State, s: Shipment) {
 /**
  * Under a credit the dates follow it: the importer's credit comes a week before the goods ship and the seller's proforma
  * before that (never before the day after the file opens); once the credit is in, what it calls for from the seller is
- * due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)). Paid in
- * advance, the payment takes the credit's place: the importer pays a week before the goods ship, against the proforma.
+ * due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)).
+ * Paid in advance, the sale sets the day, not Sila (docs/build/TRADE-FLOWS.md S3, P1): the seller issues its proforma on
+ * accepting the order, which no rule times, and the importer pays within the validity the proforma states, if it states
+ * one; the seller makes and ships once the money is in.
  */
 function paymentDates(st: State, s: Shipment) {
-  if (s.payment !== "lc" && s.payment !== "advance") return;
+  if (s.payment === "advance") {
+    const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && !!i.doc);
+    const valid = pf?.doc ? st.docs[pf.doc]?.validUntil : undefined;
+    for (const it of s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i))) it.dueAt = it.rule === "P-SETTLE" ? valid : undefined;
+    return;
+  }
+  if (s.payment !== "lc") return;
   const floor = addDays(s.createdAt, 1), later = (x: string, y: string) => (kwDay(x) >= kwDay(y) ? x : y), sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
-  const lc = s.checklist.find((i) => (s.payment === "lc" ? i.type === "LC" : i.rule === "P-SETTLE") && i.owner === s.importer && isOpen(i));
+  const lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   if (lc && s.etd) lc.dueAt = later(addDays(s.etd, -PERIODS.creditLeadDays), floor);
   for (const pf of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i)))
     if (lc?.dueAt) pf.dueAt = later(addDays(lc.dueAt, -PERIODS.proformaLeadDays), floor);

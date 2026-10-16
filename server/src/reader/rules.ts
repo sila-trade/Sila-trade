@@ -1,7 +1,7 @@
 import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from "@core/catalog";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
-import type { ReadLine, ReadValue, Reading } from "./fields";
+import { EXTRA, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { ocrText, type OcrConfig } from "./ocr";
 import { hasText, pdfText, type TextLine } from "./text";
 
@@ -13,7 +13,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r10";
+export const RULES_VERSION = "r11";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -489,7 +489,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     if (o) lines = [...lines, ...o.lines].sort((a, b) => a.page - b.page || b.y - a.y);
   }
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
-  const reading = readRows(kind, lines, generic ? GENERIC_NO : undefined);
+  const reading = readRows(kind, lines, generic ? GENERIC_NO : undefined, EXTRA[type]);
   return { reading: generic ? Object.fromEntries(Object.entries(reading).filter(([k]) => k === "number" || k === "date")) as Reading : reading, ms: Date.now() - started };
 }
 
@@ -497,7 +497,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
 const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference)$/;
 
 /** The rules on a document's lines. */
-export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind]): Reading {
+export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = []): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
@@ -529,7 +529,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (top) put("date", top.s, Math.min(0.7, top.conf));
   }
 
-  const asked = (k: Scalar) => FIELDS[kind].includes(k);
+  const asked = (k: Scalar) => FIELDS[kind].includes(k) || extra.includes(k);
   if (asked("currency")) {
     const c = labeled(rows, LABEL.currency!);
     // a code that is one is sure, unless the OCR wasn't sure it read it
@@ -820,7 +820,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // a certificate of origin's legalisation, where it says so
   if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, 0.8);
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, 0.9); }
-  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || FIELDS[kind].includes(k as Scalar))) as Reading;
+  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
 }
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */

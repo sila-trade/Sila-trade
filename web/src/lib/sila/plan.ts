@@ -872,8 +872,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (i.type === "SETTLE" && advancePending(s)) {
       const pf = st.docs[s.checklist.find((x) => x.type === "PROFORMA" && !!x.doc)?.doc ?? ""];
       const amount = pf?.total && pf.currency ? ` ${money(pf.currency.toUpperCase(), pf.total)}` : "";
+      // the proforma's own validity, where it states one, is the day to pay by (nothing else sets one)
+      const within = pf?.validUntil ? tx(` within the proforma's validity, by ${day(pf.validUntil, "en")}`, ` خلال مدة سريان الفاتورة المبدئية، بحلول ${day(pf.validUntil, "ar")}`) : "";
       return { tone: "do", title: tx(`Pay ${name(s.exporter)} against its proforma invoice`, `ادفع إلى ${name(s.exporter)} بموجب فاتورتها المبدئية`), offline: true,
-        body: `${tx(`Pay${amount} through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it, and makes and ships once the money reaches its account.`, `ادفع${amount} عبر بنكك خارج صلة، ثم ارفع تأكيد التحويل من بنكك (MT103): تتتبّع به ${name(s.exporter)} الدفعة، وتجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${then}`,
+        body: `${tx(`Pay${amount}${within} through your bank, outside Sila. Then upload your bank's transfer confirmation (MT103): ${name(s.exporter)} traces the payment with it, and makes and ships once the money reaches its account.`, `ادفع${amount}${within} عبر بنكك خارج صلة، ثم ارفع تأكيد التحويل من بنكك (MT103): تتتبّع به ${name(s.exporter)} الدفعة، وتجهّز البضاعة وتشحنها بعد وصول المبلغ إلى حسابها.`)}${then}`,
         primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفع تأكيد التحويل") }, ...(pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلع على الفاتورة المبدئية") } } : {}) };
     }
     // no broker on the file yet: the appointment comes with choosing one
