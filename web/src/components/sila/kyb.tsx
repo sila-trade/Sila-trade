@@ -72,7 +72,8 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
   );
 }
 
-/** A sanctions alert's possible matches, for the reviewer to compare: the list, the reference, the name and how close. */
+/** A sanctions alert's possible matches, for the reviewer to compare: the list, the reference, the name, and the words
+ * that matched and how (the same word, or the same name in another spelling), with those left over. */
 export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[] }) {
   const { L } = useT();
   const tx = useTx();
@@ -84,7 +85,9 @@ export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[
         {ms.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
             <span className="font-medium">{m.listed}</span>
-            <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span> · {tx(`${Math.round(m.score * 100)}% of the name`, `${Math.round(m.score * 100)}% من الاسم`)}</span>
+            <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span></span>
+            {m.words?.length ? <span className="block text-[12px] text-muted">{tx("Matched: ", "تطابق: ")}{m.words.map((w, i) => <span key={i}>{i > 0 && " · "}<bdi>{w.ours}</bdi>{w.how === "same" ? tx(", the same word", "، الكلمة نفسها") : <> = <bdi>{w.listed}</bdi>{tx(", another spelling", "، بتهجئة أخرى")}</>}</span>)}</span> : null}
+            {m.unmatched && (m.unmatched.ours.length || m.unmatched.listed.length) ? <span className="block text-[12px] text-muted">{tx("Not matched: ", "دون تطابق: ")}{[...m.unmatched.ours.map((w) => tx(`${w} (ours)`, `${w} (لدينا)`)), ...m.unmatched.listed.map((w) => tx(`${w} (listed)`, `${w} (في القائمة)`))].join(" · ")}</span> : null}
             {(m.countries?.length || m.programs?.length) ? <span className="block text-[12px] text-faint">{[...(m.countries ?? []), ...(m.programs ?? [])].join(" · ")}</span> : null}
           </li>
         ))}

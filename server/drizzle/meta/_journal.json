@@ -204,6 +204,20 @@
       "when": 1792014851628,
       "tag": "0028_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792191026088,
+      "tag": "0029_sanction_no_score",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792191027172,
+      "tag": "0030_sanction_words",
+      "breakpoints": true
     }
   ]
 }

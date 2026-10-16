@@ -16,7 +16,7 @@ import { attentionOf, signalsOf, valueReview, type ValueFinding } from "@/lib/si
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
-import { OrgLine, rel, useNow, useTx } from "./bits";
+import { AnswerBy, byOf, OrgLine, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 import { sharedAt } from "@/lib/sila/brief";
@@ -157,6 +157,7 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [declared, setDeclared] = useState("");
+  const [by, setBy] = useState("");
   const inv = docOf(st, s, "INV");
   if (!inv) return (
     <Card>
@@ -176,8 +177,9 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
       {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
       {review?.stake && me?.ws === "customs" && (() => {
         const asked = s.checklist.some((i) => i.question && i.type === "REMIT" && !i.doc);
-        return <div className="border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
-          : <button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }])} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلب إثبات الثمن المدفوع")}</button>}</div>;
+        return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
+          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلب إثبات الثمن المدفوع")}</button>
+            <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
@@ -189,7 +191,6 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
               {many && <div className="mb-1 truncate font-medium text-fg">{L(x.line.desc)} <span className="ltr font-mono text-[12px] font-normal text-faint">{x.line.hs}</span></div>}
               <ul className="space-y-1.5">
                 <Found name={tx("Kuwait's import prices for the product", "أسعار واردات الكويت من المنتج")} f={x.bench} />
-                <Found name={tx("Other shipments of the code", "شحنات أخرى بالرمز نفسه")} f={x.peers} />
               </ul>
             </div>
           ))}

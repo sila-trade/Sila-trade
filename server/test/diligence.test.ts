@@ -17,7 +17,7 @@ import { diligenceDue, diligenceFrom, type DiligenceCtx } from "../src/diligence
 import { importTariff } from "../src/reference/tariff";
 import { refreshLists, screenDue, screeningFrom } from "../src/screening/screening";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { score, words } from "../src/screening/match";
+import { nameMatch, words } from "../src/screening/match";
 import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
@@ -127,9 +127,9 @@ describe("the rules", () => {
     expect(registryProblem("55512", "QA")).toBeUndefined();
   });
   it("a company's name against its register's: the legal form in any language set aside", () => {
-    expect(score("company", words("Arçelik A.Ş."), words("ARÇELİK ANONİM ŞİRKETİ"))).toBe(1);
-    expect(score("company", words("Porcelanosa S.A."), words("PORCELANOSA SOCIEDAD ANONIMA"))).toBe(1);
-    expect(score("company", words("Opple Lighting Co., Ltd."), words("Opple Lighting Youxian Gongsi"))).toBe(1);
+    expect(nameMatch("company", words("Arçelik A.Ş."), words("ARÇELİK ANONİM ŞİRKETİ"))?.unmatched).toEqual({ ours: [], listed: [] });
+    expect(nameMatch("company", words("Porcelanosa S.A."), words("PORCELANOSA SOCIEDAD ANONIMA"))?.unmatched).toEqual({ ours: [], listed: [] });
+    expect(nameMatch("company", words("Opple Lighting Co., Ltd."), words("Opple Lighting Youxian Gongsi"))?.unmatched).toEqual({ ours: [], listed: [] });
   });
   it("country risk: FATF's lists and comprehensive embargoes; Sila's home jurisdiction is its own assessment's", () => {
     expect(countryRisk("IR")).toBe("embargo");

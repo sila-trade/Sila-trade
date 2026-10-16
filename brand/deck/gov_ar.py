@@ -40,7 +40,7 @@ TEXT = {
     "Value against Kuwait's own imports": "القيمة مقابل واردات الكويت نفسها",
     "Each invoice line is compared with what Kuwait pays for the same product from the same country, in its own trade statistics.":
         "يُقارَن كل بند في الفاتورة بما تدفعه الكويت للمنتج نفسه من البلد نفسه، في إحصاءاتها التجارية.",
-    "Under 70%: worth a check. Under half: look closely.": "دون 70%: يستحق المراجعة. دون النصف: يستحق التدقيق.",
+    "Under half: look closely, as the EU's published method sets it. A post may set its own level.": "دون النصف: يستحق التدقيق، كما تحدده الطريقة المنشورة للاتحاد الأوروبي. ولكل مركز أن يحدد مستواه.",
     "Value against the export declaration": "القيمة مقابل بيان التصدير",
     "Where the exporter's export declaration is on file, each product's quantity and value are compared with the invoice. Customs can ask for it from the file.":
         "إذا كان بيان التصدير الصادر عن المصدّر في الملف، تُقارَن كمية كل منتج وقيمته بالفاتورة. ويمكن للجمارك طلبه من الملف.",

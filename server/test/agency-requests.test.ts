@@ -60,9 +60,10 @@ describe("documents an agency asks for again", () => {
     expect(said.some((x) => /^PAFN asked Gulf .+ for amended packing list: No batch number/.test(x))).toBe(true);
   });
 
-  it("passed on by the importer, reach the supplier in one e-mail with what was asked and by whom", () => {
+  it("passed on by the importer, reach the supplier in one e-mail with what was asked, by whom and by when", () => {
     const id = sentIn();
-    COMMANDS.askDocuments(st, pafn(), id, ASKS);
+    // the day to answer by is the agency's to give
+    COMMANDS.askDocuments(st, pafn(), id, ASKS, new Date(Date.now() + 5 * 86_400_000).toISOString());
     const keys = file(id).checklist.filter((i) => i.question).map((i) => i.key);
     // the supplier can't send them before the importer asks it to
     expect(() => COMMANDS.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" })).toThrow();

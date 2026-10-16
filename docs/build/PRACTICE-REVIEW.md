@@ -2,8 +2,31 @@
 
 16 October 2026. Every period, threshold and rule in the platform that rests on Sila's own judgement rather than on a
 law, a trade rule (UCP 600, URC 522, Incoterms, ISBP) or the practice researched in `docs/build/TRADE-FLOWS.md`. Each
-item gives what Sila does now, what the standard is in practice with its source, and a proposal. Nothing in this list
-has been changed: each waits for the owner's decision.
+item gives what Sila does now, what the standard is in practice with its source, and a proposal. The owner's decisions
+of 16 October are in the next section; the items below keep what Sila did before them.
+
+## Decisions, 16 October 2026
+
+| Item | Decision | What Sila does now |
+|---|---|---|
+| A1 | Fix | The credit is due by the day the proforma states for opening it ("Credit to be opened by, if it says", read by Autofill), else by the day the goods are due to ship. The proforma has no due date. `creditLeadDays` and `proformaLeadDays` are gone |
+| A2 | Keep | 2 days before arrival by sea and air, 1 by road |
+| A3 | Explained | No change |
+| A4 | Fix | No expected day for an agency's release. (No rule was due "before release" any more; the fallback is removed with its period) |
+| A5 | Fix | The officer may give a day to answer by when asking for documents; without one, the request has no due date |
+| A6 | Fix | A transport document can be sent whenever the carrier issues it; its own date moves the file's departure |
+| A7 | Open | Proposal in the reply: the appointment per shipment, as GCC Common Customs Law Art. 111 has it |
+| A8 | Fix | No notice until a post's head sets one; until then officers hear of new files in their daily e-mail. New databases no longer carry the demo's notice days (5, 3, 2, 2) |
+| A9 | Open | Verification asked only when an eBL passes through the supplier (already so); the 14-day period, open |
+| A10 | Explained | No change yet |
+| A11 | Keep | The certificate of origin due by the shipping date |
+| B1 | Fix | One level: under half of Kuwait's import price, the level of the EU's published method; the head of a post may set its own (10% to 90%) |
+| B2 | Fix | The per-kilo comparison with other shipments at the post is removed |
+| B3 | Explained | No change |
+| B4 | Open | Proposal in the reply: rounding to the whole kilogram, as DOCDEX 241 and UCP 600 Art. 14(d) |
+| B5 | Explained | No change |
+| B6 | Fix | Every signal states the fixed rule that gave it its level, under its line on the customs file |
+| B7 | Fix | No score. Two words match when they are the same word or the same name in another spelling (the transliteration skeleton); no near spellings. A person: every word of the shorter name, the longer at most half as long again. A company: every distinctive word of the shorter name, and no other on the longer, or one other where two or more matched. Each match carries the words that matched, how, and those left over, and the reviewer sees them |
 
 Found by reading every period in `web/src/lib/sila/periods.ts`, every document rule in `catalog.ts` (who owes it and
 by when), every numeric threshold in the checks (`engine.ts`, `signals.ts`, `valuation.ts`, `server/src/screening`)

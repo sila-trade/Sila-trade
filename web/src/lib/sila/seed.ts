@@ -423,10 +423,11 @@ export function seed(nowIso = new Date().toISOString()): State {
     { at: at(-3, 10), who: b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs", post: "shuwaikh" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];
-  // each customs post's own settings; Shuwaikh's head approved the document rules for its lane
+  // each customs post's own settings, as its head set them; Shuwaikh's head approved the document rules for its lane
+  const set = (by: string) => ({ at: at(-20, 9), by });
   st.posts = {
-    shuwaikh: { notice: 5, off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
-    shuaiba: { notice: 3, off: [] }, airport: { notice: 2, off: [] }, nuwaiseeb: { notice: 2, off: [] },
+    shuwaikh: { notice: 5, noticeBy: set("p-fahad"), off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
+    shuaiba: { notice: 3, noticeBy: set("p-shuaiba"), off: [] }, airport: { notice: 2, noticeBy: set("p-airport"), off: [] }, nuwaiseeb: { notice: 2, noticeBy: set("p-nuwaiseeb"), off: [] },
   };
   // what the agencies check, on the documents: Al-Dhow has brought in dates, molasses and turmeric before (not dried
   // chillies); the molasses is short-dated; the tiles reuse the inspection report from the earlier shipment; the tyres

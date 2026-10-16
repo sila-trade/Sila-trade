@@ -24,7 +24,7 @@ import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipmen
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
-import { useNow, useTx, WithRefs } from "./bits";
+import { AnswerBy, byOf, useNow, useTx, WithRefs } from "./bits";
 import { StepList, type Step } from "./steps";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
@@ -137,17 +137,18 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
   const fine = groups.filter((g) => worst(g) === "pass" && !!g.doc);
   const asked = (g: About) => askedFor(s, me.org.id, g.doc);
   const toAsk = wrong.filter((g) => g.doc && !asked(g));
+  const [by, setBy] = useState("");
   const askAll = () => askDocuments(me.actor, s.id, toAsk.map((g) => {
     const said = g.checks.filter((c) => c.state === "fail" || c.state === "warn");
     const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
     // a certificate is replaced by whoever issued it; the supplier's own papers are amended
-    const by = reissuedByIssuer(g.doc!)
+    const please = reissuedByIssuer(g.doc!)
       ? { en: "Please send a replacement from the authority that issued it", ar: "يرجى إرسال نسخة بديلة من الجهة التي أصدرتها" }
       : { en: "Please send an amended one", ar: "يرجى إرسال نسخة معدّلة" };
     return { type: g.doc!, text: ahead
-      ? { en: `${en}. ${by.en} before the goods arrive.`, ar: `${ar}. ${by.ar} قبل وصول البضاعة.` }
-      : { en: `${en}. ${by.en}.`, ar: `${ar}. ${by.ar}.` } };
-  }));
+      ? { en: `${en}. ${please.en} before the goods arrive.`, ar: `${ar}. ${please.ar} قبل وصول البضاعة.` }
+      : { en: `${en}. ${please.en}.`, ar: `${ar}. ${please.ar}.` } };
+  }), byOf(by));
   const names = (gs: About[]) => gs.map((g) => L(g.name)).join(tx(", ", "، "));
   return (
     <div className="space-y-3">
@@ -173,7 +174,8 @@ function DocumentCheck({ s, me, checks, ahead }: { s: Shipment; me: Me; checks: 
       )}
       {coming.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" /><span>{tx("Not sent yet: ", "لم تُرسل بعد: ")}{names(coming)}</span></p>}
       {fine.length > 0 && <p className="flex items-start gap-2 text-muted"><CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span>{tx("In order: ", "سليمة: ")}{names(fine)}</span></p>}
-      {toAsk.length > 0 && <button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for ${reissuedByIssuer(toAsk[0].doc!) ? "a" : "an"} ${lowerFirst(againName(toAsk[0].doc!).en)}`, `اطلب ${againName(toAsk[0].doc!).ar}`) : tx(`Ask for the ${toAsk.length} documents again`, `اطلب المستندات مجدداً (${toAsk.length})`)}</button>}
+      {toAsk.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button onClick={askAll} className={cx(btn.primary, "w-full sm:w-auto")}>{toAsk.length === 1 ? tx(`Ask for ${reissuedByIssuer(toAsk[0].doc!) ? "a" : "an"} ${lowerFirst(againName(toAsk[0].doc!).en)}`, `اطلب ${againName(toAsk[0].doc!).ar}`) : tx(`Ask for the ${toAsk.length} documents again`, `اطلب المستندات مجدداً (${toAsk.length})`)}</button>
+        <AnswerBy id="agency-by" value={by} onChange={setBy} /></div>}
       <div><More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More></div>
     </div>
   );

@@ -56,7 +56,8 @@ function forbidden(c: Config): { why: string; re: RegExp }[] {
   if (c.mode !== "land") out.push({ why: `a ${c.mode} file has no truck or road consignment note`, re: /\btruck\b|road consignment|\bCMR\b|الشاحنة|سند النقل البري/i });
   if (c.mode === "sea" && c.billKind === "swb") out.push(
     { why: "a sea waybill is not a bill of lading", re: /bill of lading|\bB\/L\b|\beBL\b|بوليصة الشحن|البوليصة الإلكترونية/i },
-    { why: "a sea waybill passes no title: nothing endorsed or surrendered", re: /endors|surrender|\boriginals\b|full set|ظهّر|مظهّر|تظهير|الأصول/i },
+    // (under a credit or a collection the bank still takes the originals of the documents: UCP 600 Art. 17(a), URC 522)
+    { why: "a sea waybill passes no title: nothing endorsed or surrendered", re: banks ? /endors|surrender|full set|ظهّر|مظهّر|تظهير/i : /endors|surrender|\boriginals\b|full set|ظهّر|مظهّر|تظهير|الأصول/i },
   );
   if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|البوليصة الإلكترونية/i });
   if (!credit) out.push({ why: "no letter of credit on this file", re: /letter of credit|\bthe credit\b|credit's|under (the|a) credit|beneficiary|الاعتماد المستندي|بموجب الاعتماد|المستفيد/i });

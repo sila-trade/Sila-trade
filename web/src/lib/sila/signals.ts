@@ -1,16 +1,15 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
-import { POSTS } from "./catalog";
 import { atCustoms } from "./policy";
 import { fmtDate } from "../format";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, land, originClaim, postNotice } from "./engine";
 import { isApproval } from "./process";
-import { hasRate, toKwd } from "./tariff";
+import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
+import { LOOK_CLOSELY, valuationOf, valuationText, valueLevel } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -22,15 +21,15 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export type Level = "high" | "medium" | "low";
 /** `stake`: the duty, in dinars, a value well under Kuwait's imports of the same goods would carry */
-/** `text`: one line, for a list; `more`: what is behind it, with its legal basis, for the file. */
-export type Signal = { key: string; level: Level; text: Bi; more?: Bi; stake?: number };
+/** `text`: one line, for a list; `more`: what is behind it, with its legal basis, for the file; `why`: the fixed rule
+ * that gave it its level, so the officer reads why it is listed where it is. */
+export type Signal = { key: string; level: Level; text: Bi; why: Bi; more?: Bi; stake?: number };
 
 const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
 
 /** "1 day", "5 days"; "يوم واحد", "يومين", "5 أيام", "12 يوماً" */
 const count = (n: number) => b(`${n} day${n === 1 ? "" : "s"}`, n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`);
 
-/** Value per kilo of each invoice line, in dinars, keyed by the 6-digit HS code. */
 /**
  * What a line's value is compared at: its share of the file's CIF value, as customs values it and as the benchmarks
  * are; none until that value is complete (an FOB or EXW price waits for its freight invoice).
@@ -40,22 +39,14 @@ export function cifUplift(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
   return v.complete && v.rated ? valueUplift(v) : undefined;
 }
 
-function perKg(st: Pick<State, "docs">, s: Shipment) {
-  const inv = docOf(st, s, "INV");
-  const uplift = cifUplift(st, s);
-  if (uplift === undefined) return [];
-  const lines = inv?.lines ?? s.lines;
-  return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: (toKwd(l.value, inv?.currency ?? s.currency) * uplift) / l.grossKg })).filter((x) => Number.isFinite(x.kwd));
-}
-
-/** One comparison of a declared value: what it found (in line, worth a check, well under), or why there was none. */
+/** One comparison of a declared value: what it found (in line, or under the level worth a close look), or why there was none. */
 export type ValueFinding = { state: "ok" | "warn" | "bad" | "none"; text: Bi; stake?: number };
 
 /**
  * What Sila compared the declared value with, line by line, as customs reads it on the file: Kuwait's import prices
- * for the product from that country (UN Comtrade), the other shipments of the same code at the post, and the export
- * declaration. Each says what it found, or why there was nothing to compare with, so the officer sees what was checked,
- * not only what was flagged. Advisory: the customs value is decided in MicroClear (WTO Valuation Agreement).
+ * for the product from that country (UN Comtrade), and the export declaration. Each says what it found, or why there was
+ * nothing to compare with, so the officer sees what was checked, not only what was flagged. Advisory: the customs value
+ * is decided in MicroClear (WTO Valuation Agreement).
  */
 export function valueReview(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
@@ -63,12 +54,9 @@ export function valueReview(st: State, s: Shipment) {
   const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s);
   const n = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
-  const post = POSTS[s.post] ? b(`at ${POSTS[s.post].name.en}`, `في ${POSTS[s.post].name.ar}`) : b("at this post", "في هذا المركز");
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  // the other files at the post, per kilo, by code (another trader's file is never shown, only the median)
-  const others = st.shipments.filter((x) => x.id !== s.id && atCustoms(x) && x.post === s.post).flatMap((x) => perKg(st, x));
-  const mine = new Map(perKg(st, s).map((x) => [x.hs, x.kwd]));
+  const level = valueLevel(st, s.post);
   const lines = inv.lines.map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
@@ -80,7 +68,7 @@ export function valueReview(st: State, s: Shipment) {
       const v = valuationOf(l, { currency, uplift }, st.benchmarks);
       if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no imports of HS ${hs6} from ${from.en}`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات من الرمز ${hs6} من ${from.ar}`) };
       else {
-        const state = v.ratio < LOOK_CLOSELY ? "bad" as const : v.ratio < WORTH_A_CHECK ? "warn" as const : "ok" as const;
+        const state = v.ratio < level ? "bad" as const : "ok" as const;
         const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${from.en}: ${money(v.benchmark).en} (UN Comtrade, ${v.years}, CIF), ${Math.round(v.ratio * 100)}%`,
           `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${from.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${v.years}، CIF)، ${Math.round(v.ratio * 100)}%`);
         // the export declaration, when it prices the line, gives the duty at stake instead
@@ -88,17 +76,7 @@ export function valueReview(st: State, s: Shipment) {
         bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
       }
     }
-    let peers: ValueFinding;
-    const own = mine.get(hs6);
-    const same = others.filter((o) => o.hs === hs6).map((o) => o.kwd).sort((a, c) => a - c);
-    if (own === undefined) peers = { state: "none", text: uplift === undefined ? b("Compared once the freight invoice is in", "يُقارن حين تصل فاتورة الشحن") : b("No gross weight on the invoice line", "لا وزن قائماً في بند الفاتورة") };
-    else if (same.length < 2) peers = { state: "none", text: b(`Fewer than two other shipments of HS ${hs6} ${post.en} to compare with`, `أقل من شحنتين أخريين للرمز ${hs6} ${post.ar} للمقارنة`) };
-    else {
-      const median = same[Math.floor(same.length / 2)];
-      const text = b(`${money(own).en} a kilo; the middle of ${same.length} other shipments ${post.en}: ${money(median).en}`, `${money(own).ar} للكيلو؛ والوسيط في ${same.length} شحنات أخرى ${post.ar}: ${money(median).ar}`);
-      peers = { state: own < median * 0.5 ? "bad" : "ok", text };
-    }
-    return { line: l, bench, peers };
+    return { line: l, bench };
   });
   const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
   const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
@@ -108,6 +86,12 @@ export function valueReview(st: State, s: Shipment) {
   return { lines, export: exportFinding, stake };
 }
 
+/**
+ * Each signal's level comes from a fixed rule, given with it (`why`): high where duty is at stake or the goods or a party
+ * can't pass as they are (a duty-free claim the certificate doesn't back, a document on another file, figures that don't
+ * add up, an agency's suspension, a confirmed sanctions match, a value under the post's level); medium where a check
+ * failed with nothing at stake, a claim isn't shown yet, or an approval is still missing close to arrival; low for notice.
+ */
 export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const out: Signal[] = [];
   // what the checks found; a duty-free origin that isn't backed, or an invoice under the export declaration, with the
@@ -119,16 +103,21 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const claim = c.key === "origin" ? originClaim(st, s) : undefined;
     const stake = claim?.state === "fail" || claim?.state === "warn" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
-    const level = claim?.state === "fail" ? "high" : c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium";
+    const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the certificate does not back the duty-free claim: the duty is at stake", "لأن الشهادة لا تُثبت الإعفاء المطلوب: الرسوم معرّضة للخطر")]
+      : c.state === "warn" ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
+        : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
+          : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]
+            : stake > 0 ? ["high", b("Because duty is at stake on it", "لأن الرسوم معرّضة للخطر بسببه")]
+              : ["medium", b("Because a check failed, with no duty at stake on it", "لأن فحصاً لم يُجتز، دون رسوم معرّضة للخطر")];
     // a duty-free claim reads in one line; what isn't met, and why in law, is on the file
     const head = claim ? (claim.state === "fail" ? b("Duty-free origin claim not met", "لم يثبت الإعفاء بالمنشأ") : b("Duty-free origin claim not shown", "الإعفاء بالمنشأ غير مُثبت")) : undefined;
-    out.push({ key: `check-${c.key}`, level, text: head ?? c.detail, ...(head ? { more: c.detail } : {}), ...(stake > 0 ? { stake } : {}) });
+    out.push({ key: `check-${c.key}`, level, why, text: head ?? c.detail, ...(head ? { more: c.detail } : {}), ...(stake > 0 ? { stake } : {}) });
   }
   // an agency has suspended imports of the goods
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
     const o = st.orgs[m.org]?.short ?? b("An agency", "جهة");
     const t = measureText(st, m);
-    out.push({ key: `measure-${m.id}`, level: "high", text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
+    out.push({ key: `measure-${m.id}`, level: "high", why: b(`Because ${o.en} has suspended these imports`, `لأن ${o.ar} أوقفت هذه الواردات`), text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
   }
   // the supplier: only what outside sources found on it, a change in its registry nobody has cleared yet, or a sanctions
   // match Sila's reviewer confirmed (a possible match it hasn't looked at is name likeness, not a finding); how far Sila's
@@ -137,31 +126,20 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const confirmed = [...(exp?.kyb?.alerts ?? []), ...(exp?.alerts ?? [])].filter((x) => x.kind === "sanctions" && x.state === "confirmed");
   for (const a of exp ? [...openAlerts(exp).filter((x) => x.kind === "registry"), ...confirmed] : []) {
     const sure = a.state === "confirmed" ? b(". Sila's reviewer confirmed it", ". أكّده مراجع صلة") : b("", "");
-    out.push({ key: `supplier-${a.id}`, level: "high", text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
+    const why = a.kind === "sanctions" ? b("Because the supplier is on a sanctions list, as Sila's reviewer confirmed", "لأن المورد مدرج في قائمة عقوبات، كما أكّد مراجع صلة")
+      : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
+    out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${a.text.en.charAt(0).toLowerCase()}${a.text.en.slice(1)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
   }
-  // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
-  // (not for a product the export declaration already prices: that is the stronger evidence)
-  const valued = new Set<string>();
+  // the invoice's values against Kuwait's imports of the same product from the same country, under the post's level: the
+  // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
-  const uplift = cifUplift(st, s);
+  const uplift = cifUplift(st, s), level = valueLevel(st, s.post), pct = Math.round(level * 100);
+  const whose = level === LOOK_CLOSELY && !st.posts?.[s.post]?.belowBy ? b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي") : b("the level the post's head set", "وهو المستوى الذي حدّده رئيس المركز");
   for (const l of uplift === undefined ? [] : docOf(st, s, "INV")?.lines ?? []) {
-    if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) { valued.add(l.hs); continue; }
+    if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift }, st.benchmarks);
-    if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
-    valued.add(l.hs);
-    out.push({ key: `valuation-${l.hs}`, level: v.ratio < LOOK_CLOSELY ? "high" : "medium", text: valuationText(l, v), stake: v.stake });
-  }
-  // value per kilo far below other shipments of the same code (unless the benchmark already says so)
-  const mine = perKg(st, s).filter((l) => !valued.has(l.hs));
-  if (mine.length) {
-    // only files shared with customs at the same post: one trader's prices are not shown against another's otherwise
-    const others = st.shipments.filter((x) => x.id !== s.id && atCustoms(x) && x.post === s.post).flatMap((x) => perKg(st, x));
-    for (const l of mine) {
-      const same = others.filter((o) => o.hs === l.hs).map((o) => o.kwd).sort((a, c) => a - c);
-      if (same.length < 2) continue;
-      const median = same[Math.floor(same.length / 2)];
-      if (l.kwd < median * 0.5) out.push({ key: `value-${l.hs}`, level: "high", text: b(`${l.desc.en}: ${HOME.currency.code} ${l.kwd.toFixed(2)} a kilo, under half the ${HOME.currency.code} ${median.toFixed(2)} on other shipments of HS ${l.hs}`, `${l.desc.ar}: ${l.kwd.toFixed(2)} ${HOME.currency.ar} للكيلو، أقل من نصف ${median.toFixed(2)} ${HOME.currency.ar} في شحنات أخرى للرمز ${l.hs}`) });
-    }
+    if (!v || v.ratio >= level || v.stake <= 0) continue;
+    out.push({ key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)
@@ -172,14 +150,14 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // (one the broker applied for says so, with the agency's reference)
   for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
     const ap = it.progress, ref = ap?.ref ? ` (${ap.ref})` : "";
-    out.push({ key: `approval-${it.type}`, level: "medium", text: ap
+    out.push({ key: `approval-${it.type}`, level: "medium", why: b("Because the approval is still missing within 7 days of arrival", "لأن الموافقة ما زالت ناقصة قبل الوصول بسبعة أيام أو أقل"), text: ap
       ? b(`${it.label.en} applied for on ${fmtDate(ap.appliedAt, "en")}${ref}, not in yet; ${when.en}`, `قُدّم طلب ${it.label.ar} في ${fmtDate(ap.appliedAt, "ar")}${ref} ولم يصل بعد، ${when.ar}`)
       : b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
   }
-  // less notice than the post asks for
-  const want = st.posts?.[s.post]?.notice;
+  // less notice than the post's head asks for
+  const want = postNotice(st, s.post);
   const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / DAY) : Infinity;
-  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival; the post asks for ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
+  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival; the post asks for ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }
 

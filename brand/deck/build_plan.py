@@ -1005,7 +1005,9 @@ slide(f"""
 def html(slides=None, title="Sila business plan"):
     out = []
     for i, (body, src, hero) in enumerate(SLIDES if slides is None else slides, 1):
-        back = f'<img class="hero" src="{IMG}/{hero}" alt="">' if hero else ""
+        # "dark": a section's opening, deep navy instead of a picture
+        back = (f'<div class="hero" style="background:radial-gradient(140% 120% at 0% 0%, {mix("#ffffff", .1, NAVY)} 0%, {NAVY} 55%)"></div>' if hero == "dark"
+                else f'<img class="hero" src="{IMG}/{hero}" alt="">' if hero else "")
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
         out.append(f'<section class="slide">{back}{body}{foot}</section>')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'

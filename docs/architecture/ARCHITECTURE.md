@@ -280,7 +280,7 @@ Decision record: [ADR 0013](../adr/0013-reference-data-and-screening.md).
 |---|---|---|
 | Fetching | `server/src/lib/get.ts` | GET with a time limit and size cap, following redirects, through the environment's proxy when it has one |
 | Sanctions lists | `server/src/screening/lists.ts`, tables `sanction_lists`, `sanction_entries` | UN, EU and US SDN lists parsed element by element; each list's version kept with its publication date and hash |
-| Matching | `server/src/screening/match.ts` | Folding, legal forms and particles, transliteration skeletons, near spellings; an index by word, skeleton and prefix |
+| Matching | `server/src/screening/match.ts` | Folding, legal forms and particles, transliteration skeletons; word-by-word rules with the matched words kept, no score; an index by word, skeleton and prefix |
 | Screening | `server/src/screening/screening.ts`, tables `screened`, `sanction_hits`, command `screened` | Who is due (new, renamed, or lists changed); a possible match raised once, to the verification's evidence or as an alert |
 | For Sila | `GET /api/screening`, `POST /api/screening/run`, Admin › Monitoring › Sanctions lists | Each list's state and errors; screening now |
 | Registry check | `server/src/registries/gleif.ts`, `GET /api/registries/lei` | The Global LEI register's record for a company, with its registration authority named |

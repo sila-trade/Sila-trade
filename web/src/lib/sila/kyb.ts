@@ -26,6 +26,12 @@ export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
 export const LISTS = b("UN, EU, US and UK sanctions and restricted-party lists", "قوائم العقوبات والجهات المقيّدة للأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة");
 
 /** Each sanctions list Sila screens against, by name. */
+/** Closer matches first: more words the same, then more words matched, then fewer left over (an order, never a number shown). */
+export const closerMatch = (a: SanctionMatch, b: SanctionMatch) => {
+  const same = (m: SanctionMatch) => (m.words ?? []).filter((w) => w.how === "same").length;
+  const left = (m: SanctionMatch) => (m.unmatched?.ours.length ?? 0) + (m.unmatched?.listed.length ?? 0);
+  return same(b) - same(a) || (b.words?.length ?? 0) - (a.words?.length ?? 0) || left(a) - left(b);
+};
 export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
   un: b("UN Security Council list", "قائمة مجلس الأمن"),
   eu: b("EU sanctions list", "قائمة عقوبات الاتحاد الأوروبي"),

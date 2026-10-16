@@ -12,7 +12,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium" | "marks"
+  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "eta" | "bic" | "payBank" | "payBic" | "payAccount";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
@@ -42,6 +42,7 @@ const F: Record<Scalar, Spec> = {
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
   latestShipment: { type: "string", format: "date", about: "the latest date the credit allows the goods to ship (YYYY-MM-DD)" },
+  creditBy: { type: "string", format: "date", about: "on a proforma paid by letter of credit: the date the buyer is to open the credit by, if it states one (YYYY-MM-DD)" },
   marks: { type: "string", about: "the shipping marks printed on the packages (marks and numbers), as printed" },
   creditRef: { type: "string", about: "the number of the documentary credit (letter of credit) the invoice is drawn under, as printed" },
   calls: { type: "string", about: "each document the credit calls for, as its documents-required clause lists them, separated by semicolons" },
@@ -64,7 +65,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil"] };
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
@@ -128,7 +129,7 @@ function same(k: string, a: unknown, b: unknown): boolean {
     return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.005;
   }
   if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
-  if (["date", "validUntil", "produced", "latestShipment", "eta"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
+  if (["date", "validUntil", "produced", "latestShipment", "creditBy", "eta"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
   if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
   return norm(a) === norm(b);
 }

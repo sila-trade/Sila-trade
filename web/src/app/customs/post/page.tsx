@@ -11,7 +11,8 @@ import { DOC, LAYER, MODE, POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { approvePostRules, setPostConfig } from "@/lib/sila/store";
-import type { Layer, Rule } from "@/lib/sila/types";
+import type { Layer, PostConfig, Rule } from "@/lib/sila/types";
+import { postNotice } from "@/lib/sila/engine";
 import { arDays, arN, enDays } from "@/lib/i18n";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
@@ -31,7 +32,9 @@ export default function PostSettings() {
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
   const post = postOf(me);
-  const c = st.posts[post] ?? { notice: 3, off: [] };
+  const c: PostConfig = st.posts[post] ?? { off: [] };
+  const notice = postNotice(st, post);
+  const below = c.belowBy && c.below ? c.below : undefined;
   const mode = POSTS[post].mode;
   // the customs rules that can apply here: every mode-free rule, and those for this post's mode (the payment's documents
   // are the parties' contract, not the post's)
@@ -89,9 +92,21 @@ export default function PostSettings() {
             <Card>
               <CardHeader title={tx("Notice", "الإشعار المسبق")} />
               <div className="px-5 py-4 text-[13px]">
-                <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent", "عدد الأيام قبل الوصول لإرسال الملف")}</label>
-                <input id="notice" type="number" min={1} max={30} value={c.notice} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className={cx(field, "w-28")} />
-                <p className="mt-2 text-[12.5px] text-muted">{tx("Files sent later are flagged.", "تُعلَّم الملفات المرسلة بعد ذلك.")}</p>
+                <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent, if you set them", "عدد الأيام قبل الوصول لإرسال الملف، إن حدّدتموها")}</label>
+                <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={tx("None", "لا شيء")} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
+                <p className="mt-2 text-[12.5px] text-muted">{notice
+                  ? tx("Files sent later are flagged, and officers are e-mailed at once about files arriving within it.", "تُعلَّم الملفات المرسلة بعد ذلك، ويُبلَّغ الموظفون فوراً بالملفات الواصلة خلالها.")
+                  : tx("None set: officers hear of new files in their daily e-mail.", "لم تُحدَّد: يعلم الموظفون بالملفات الجديدة في رسالتهم اليومية.")}</p>
+              </div>
+            </Card>
+            <Card>
+              <CardHeader title={tx("Value worth a close look", "القيمة التي تستحق التدقيق")} />
+              <div className="px-5 py-4 text-[13px]">
+                <label className={label} htmlFor="below">{tx("Under this share of Kuwait's import price, in %", "دون هذه النسبة من سعر واردات الكويت، بالمئة")}</label>
+                <input id="below" type="number" min={10} max={90} value={below ?? ""} placeholder="50" onChange={(e) => { const n = Math.round(Number(e.target.value) || 0); if (!n || (n >= 10 && n <= 90)) setPostConfig(me.actor, post, { below: n }); }} className={cx(field, "w-28")} />
+                <p className="mt-2 text-[12.5px] text-muted">{below
+                  ? tx("Set by the post's head.", "حدّده رئيس المركز.")
+                  : tx("None set: half, the level of the EU's published method.", "لم تُحدَّد: النصف، وهو مستوى الطريقة المنشورة للاتحاد الأوروبي.")}</p>
               </div>
             </Card>
           </div>
@@ -118,7 +133,7 @@ export default function PostSettings() {
         );
       })}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" act={{ name: "approvePostRules", subject: post }} title={tx(`Document rules for ${L(POSTS[post].name)}`, `قواعد المستندات لـ${L(POSTS[post].name)}`)}
-        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(enDays(c.notice), `${arDays(c.notice)}`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
+        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: notice ? tx(enDays(notice), `${arDays(notice)}`) : tx("None set", "لم يُحدَّد") }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
         confirmLabel={tx("Sign the rules", "وقّع القواعد")} onSigned={() => approvePostRules(me.actor, post)} />
     </>
   );

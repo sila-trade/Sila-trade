@@ -14,7 +14,7 @@ import { readBlob } from "../core/blobs";
 import { hasText, pdfText } from "../reader/text";
 import { readExtract, readLetter } from "./extract";
 import { arN } from "../../../web/src/lib/i18n";
-import { fold, score, words } from "../screening/match";
+import { closer, fold, nameMatch, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
 import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
 import { OPERATOR } from "@core/gov";
@@ -133,11 +133,12 @@ async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit
   try {
     const lei = leiOf(o), given = o.kyb?.given?.registryNo?.trim();
     const ours = words(o.name.en), same = ours.join(" ");
-    // how well a record's name is the company's: the same words outright (a short name like BRF too), else the match rule
-    const fitOf = (n: string) => (same && words(n).join(" ") === same ? 1 : score("company", ours, words(n)) ?? 0);
-    const fit = (r: LeiRecord) => Math.max(fitOf(r.legalName), ...r.otherNames.map(fitOf));
+    // whether a record's name is the company's: the same words outright (a short name like BRF too), else the match rule;
+    // of several, the one with every word the same first, then the closer match
+    const fitOf = (n: string) => (same && words(n).join(" ") === same ? { words: ours.map((w) => ({ ours: w, listed: w, how: "same" as const })), unmatched: { ours: [], listed: [] } } : nameMatch("company", ours, words(n)));
+    const fit = (r: LeiRecord) => [fitOf(r.legalName), ...r.otherNames.map(fitOf)].filter((m) => !!m).sort(closer)[0];
     const kept = (r: LeiRecord) => r.status === "ACTIVE" && ["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(r.registration.status);
-    const best = (rs: LeiRecord[]) => rs.filter((r) => (!o.country || r.country === o.country) && fit(r) > 0).sort((x, y) => fit(y) - fit(x) || Number(kept(y)) - Number(kept(x)))[0];
+    const best = (rs: LeiRecord[]) => rs.filter((r) => (!o.country || r.country === o.country) && !!fit(r)).sort((x, y) => closer(fit(x)!, fit(y)!) || Number(kept(y)) - Number(kept(x)))[0];
     let record: LeiRecord | undefined, byNumber = false, byLei = false;
     if (lei) { record = (await lookUpLei(lei, ctx.src.get, ctx.src.gleif)).find((r) => r.lei === lei); byLei = !!record; }
     if (!record && given) for (const n of new Set([given, plainNo(given)])) {
@@ -152,7 +153,7 @@ async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit
     // the record's name that is the company's (a register may keep the English name among its other names), else one in
     // Latin letters, as the company's own is written
     const all = [record.legalName, ...record.otherNames].filter(Boolean);
-    const name = all.filter((n) => fitOf(n) > 0).sort((x, y) => fitOf(y) - fitOf(x))[0] ?? all.find((n) => /\p{Script=Latin}/u.test(n)) ?? record.legalName;
+    const name = all.filter((n) => !!fitOf(n)).sort((x, y) => closer(fitOf(x)!, fitOf(y)!))[0] ?? all.find((n) => /\p{Script=Latin}/u.test(n)) ?? record.legalName;
     const where = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` as ${record.registeredAs}` : ""}` : "";
     const whereAr = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` برقم ${record.registeredAs}` : ""}` : "";
     // an LEI or a number the company gave is only the company's if the register holds it under the company's name, in its
@@ -273,7 +274,7 @@ async function vatCheck(ctx: DiligenceCtx, p: Party): Promise<VatRead | undefine
   try {
     const r = await checkVat(ctx.src.get, vat.code, vat.number, ctx.src.vies);
     const ours = words(p.org.name.en), same = ours.join(" ");
-    const fits = !!r.name && (words(r.name).join(" ") === same || (score("company", ours, words(r.name)) ?? 0) > 0);
+    const fits = !!r.name && (words(r.name).join(" ") === same || !!nameMatch("company", ours, words(r.name)));
     return { number: `${vat.code}${vat.number}`, valid: r.valid, ...(r.name ? { name: r.name.slice(0, 300) } : {}), fits };
   } catch { return undefined; }
 }

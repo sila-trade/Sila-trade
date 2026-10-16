@@ -88,11 +88,11 @@ async function main() {
 
   for (const [i, id] of ids.entries()) {
     const o = { ...(await pool.query<{ data: Org }>("select data from orgs where id = $1", [id])).rows[0].data, id };
-    const hits = (await pool.query<{ list: string; ref: string; listed: string; score: number }>("select list, ref, listed, score from sanction_hits where org = $1 order by score desc", [id])).rows;
+    const hits = (await pool.query<{ list: string; ref: string; listed: string; words: { ours: string; listed: string; how: string }[] }>("select list, ref, listed, words from sanction_hits where org = $1 order by jsonb_array_length(words) desc", [id])).rows;
     const v = verdict(o), r = riskOf(o);
     console.log(`\n## ${companies[i].name} (${companies[i].country}, ${companies[i].email.split("@")[1]})`);
     console.log(`risk: ${r?.risk ?? "-"} (${r?.level ?? "-"})${v.fail.length ? `  REFUSED: ${v.fail.map((x) => x.en).join("; ")}` : ""}`);
-    if (hits.length) console.log(`sanctions: ${hits.slice(0, 5).map((h) => `${h.list.toUpperCase()} ${h.ref} "${h.listed}" ${h.score.toFixed(2)}`).join(" | ")}${hits.length > 5 ? ` (+${hits.length - 5})` : ""}`);
+    if (hits.length) console.log(`sanctions: ${hits.slice(0, 5).map((h) => `${h.list.toUpperCase()} ${h.ref} "${h.listed}" (${h.words.map((w) => (w.how === "same" ? w.ours : `${w.ours}=${w.listed}`)).join(", ")})`).join(" | ")}${hits.length > 5 ? ` (+${hits.length - 5})` : ""}`);
     else console.log("sanctions: no match");
     for (const c of o.dd?.checks ?? []) console.log(`  ${c.key.padEnd(9)} ${c.state.padEnd(6)} ${c.note.en}${c.items?.length ? ` · ${c.items.slice(0, 3).map((x) => x.label).join(" | ")}` : ""}`);
     if (o.kyb?.given) console.log(`  gave registration ${o.kyb.given.registryNo}: registry check ${o.kyb.checks.registry.state}${o.kyb.checks.registry.ref ? ` (${o.kyb.checks.registry.ref})` : ""}`);

@@ -30,8 +30,8 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): 
   if (!s.eta) return undefined;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
   if (m === "before_arrival") { const t = addDays(s.eta, -PERIODS.beforeArrivalDays[s.mode]); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
-  // an agency's release follows its check of the goods, after they arrive
-  if (m === "before_release") return addDays(s.eta, PERIODS.releaseAfterArrivalDays);
+  // an agency releases when it decides, in its own system: Sila sets no expected day (PAFN Resolution 6/2023 sets none)
+  if (m === "before_release") return undefined;
   return addDays(s.eta, PERIODS.declarationAfterArrivalDays);
 }
 
@@ -261,15 +261,17 @@ export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_s
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
+/** The notice a post's head set, in days before arrival; none until a head sets one. */
+export const postNotice = (st: Pick<State, "posts">, post: string) => { const c = st.posts?.[post]; return c?.noticeBy && c.notice ? c.notice : undefined; };
+
 /**
- * When an item can first exist. A transport document is issued when the goods are loaded; the delivery order on the
- * day they arrive, as Sila takes it (isActionable, submitDocument). Everything else can be sent from the day the file opens.
+ * When an item can first exist: the delivery order on the day the goods arrive, as Sila takes it (isActionable,
+ * submitDocument). Everything else can be sent from the day the file opens: a carrier issues its transport document when
+ * it has the goods, on a day of its own, and that document's date moves the file's departure (UCP 600 Art. 20(a)(ii)).
  */
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   // from the start of that day, so nothing is due on a day it can't yet be sent
   const day = dayStart;
-  // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
-  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -PERIODS.transportDocBeforeDepartureDays)) : undefined;
   if (it.type === "DO") return s.eta ? day(s.eta) : undefined;
   return undefined;
 }
@@ -303,7 +305,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   const from = availableFrom(it, s);
   return !from || new Date(from).getTime() <= now;
 };
-/** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival, a certificate before the report it is made from). */
+/** Open, but its time hasn't come (the delivery order before arrival, a certificate before the report it is made from). */
 export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
 export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < PERIODS.remindWithinDays;

@@ -30,7 +30,6 @@ export type Problem = keyof typeof PROBLEMS;
 /** The signals on shared files, as the brief names them. */
 export const SIGNALS = {
   valuation: b("Value well under Kuwait's imports of the same goods", "قيمة دون واردات الكويت من السلع نفسها"),
-  value: b("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى"),
   supplier: b("Supplier on a sanctions list or changed in its registry", "مورد في قائمة عقوبات أو تغيّر في سجله التجاري"),
   approval: b("Approval missing near arrival", "موافقة ناقصة قرب الوصول"),
   notice: b("Sent later than the post asks", "أُرسل متأخراً عمّا يطلبه المركز"),

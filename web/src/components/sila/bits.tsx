@@ -11,7 +11,7 @@ import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
-import { fmtDate, relDays } from "@/lib/format";
+import { fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
@@ -82,6 +82,21 @@ export function useTx() {
   // initials are spelled out the first time a text uses them (spell.ts)
   return (en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en));
 }
+
+/**
+ * The day an officer gives for an answer, with what it asks for: the asker's to set (no rule sets one for it), so it is
+ * optional, and without one the request has no due date. `value` is a day (YYYY-MM-DD); `byOf` turns it into the time.
+ */
+export function AnswerBy({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
+  const tx = useTx();
+  return (
+    <label htmlFor={id} className="inline-flex items-center gap-2 text-[12.5px] text-muted">
+      {tx("Answer by, if you set a day", "الرد قبل، إن حدّدتم يوماً")}
+      <input id={id} type="date" min={kwDay(nowCache)} value={value} onChange={(e) => onChange(e.target.value)} className="ltr rounded-md border border-line-strong bg-surface-solid px-2 py-1 text-[12.5px] text-fg outline-none focus:border-sea-400" />
+    </label>
+  );
+}
+export const byOf = (day: string) => (day ? homeAt(day, "09:00") : undefined);
 
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {
   const { L } = useT();

@@ -7,7 +7,7 @@ import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { EXT, LISTS, PARSE, type ListId, type Listed } from "./lists";
-import { Index, type Hit } from "./match";
+import { closer, Index, type Hit } from "./match";
 import { OPERATOR } from "@core/gov";
 
 // Sanctions screening (research/18 §6, docs/adr/0021): Sila fetches the UN, EU, US and UK lists every day, keeps who they name, and
@@ -149,9 +149,9 @@ export function matchesOf(index: Index, s: Pick<Subject, "kind" | "names">): Hit
   const best = new Map<string, Hit>();
   for (const name of s.names) for (const h of index.screen({ kind: s.kind, name })) {
     const k = `${h.list}:${h.ref}`;
-    if (!best.has(k) || best.get(k)!.score < h.score) best.set(k, h);
+    if (!best.has(k) || closer(h, best.get(k)!) < 0) best.set(k, h);
   }
-  return [...best.values()].sort((a, b) => b.score - a.score);
+  return [...best.values()].sort(closer);
 }
 
 /** Possible matches for names that aren't parties on Sila (a company's parents, say), against the lists as they stand. */
@@ -161,7 +161,9 @@ export async function screenNames(pool: Pool, kind: "company" | "person", names:
   return matchesOf(await indexFor(pool, version), { kind, names });
 }
 
-const toMatch = (h: Hit): SanctionMatch => ({ list: h.list, ref: h.ref.slice(0, 60), listed: h.listed.slice(0, 300), score: h.score, countries: h.countries.slice(0, 20).map((c) => c.slice(0, 80)), programs: h.programs.slice(0, 20).map((p) => p.slice(0, 80)) });
+const cut = (ws: string[]) => ws.slice(0, 20).map((w) => w.slice(0, 80));
+const toMatch = (h: Hit): SanctionMatch => ({ list: h.list, ref: h.ref.slice(0, 60), listed: h.listed.slice(0, 300),
+  words: h.words.slice(0, 20).map((w) => ({ ours: w.ours.slice(0, 80), listed: w.listed.slice(0, 80), how: w.how })), unmatched: { ours: cut(h.unmatched.ours), listed: cut(h.unmatched.listed) }, countries: h.countries.slice(0, 20).map((c) => c.slice(0, 80)), programs: h.programs.slice(0, 20).map((p) => p.slice(0, 80)) });
 
 /**
  * Screen everyone who is due: new, renamed, or screened against older lists. New possible matches (never raised for
@@ -196,7 +198,7 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
       const key = `screen:${s.subject}:${version}:${createHash("sha256").update(fresh.map((h) => `${h.list}:${h.ref}`).join(",")).digest("hex").slice(0, 16)}`;
       const out = await execute(pool, SYSTEM, "screened", [s.org, { ...(s.person ? { person: s.person } : {}), ...(s.signatory ? { signatory: true } : {}), name: s.names[0].slice(0, 300), matches: fresh.slice(0, 50).map(toMatch) }], key);
       if (out.changed) publish?.({ orgs: [...out.orgs, OPERATOR], shipments: out.shipments });
-      for (const h of fresh) await pool.query("insert into sanction_hits (subject, list, ref, org, name, listed, score) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [s.subject, h.list, h.ref, s.org, s.names[0], h.listed, h.score]);
+      for (const h of fresh) await pool.query("insert into sanction_hits (subject, list, ref, org, name, listed, words) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [s.subject, h.list, h.ref, s.org, s.names[0], h.listed, JSON.stringify(h.words)]);
       if (fresh.length) { raised++; log.info({ subject: s.subject, matches: fresh.length, closest: `${fresh[0].list}:${fresh[0].ref}` }, "possible sanctions match"); }
     }
     await pool.query(`insert into screened (subject, org, name, lists, matches, at) values ($1, $2, $3, $4, $5, now())

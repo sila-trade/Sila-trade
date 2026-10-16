@@ -1,6 +1,6 @@
 import type { Getter } from "../lib/get";
 import { leiRecord, type LeiRecord } from "../registries/gleif";
-import { score, words } from "../screening/match";
+import { closer, nameMatch, type NameMatch, words } from "../screening/match";
 
 // The free, public sources Sila's due diligence reads (docs/adr/0021), one function each, every one a fixed rule on what
 // the source returns: Wikidata for politically exposed people, GLEIF for a company's parents, RDAP for when a domain
@@ -18,7 +18,7 @@ const plain = (s: string) => s.replace(/["\\\n\r\t]/g, " ").replace(/\s+/g, " ")
 // ---------------------------------------------------------------- politically exposed people (Wikidata, public domain)
 
 export type Position = { label: string; start?: string; end?: string };
-export type PepHit = { qid: string; label: string; positions: Position[]; score: number };
+export type PepHit = { qid: string; label: string; positions: Position[]; match: NameMatch };
 /** How long after leaving a public position someone is still treated as politically exposed. */
 export const PEP_YEARS = 5;
 
@@ -54,14 +54,13 @@ export async function peps(src: Sources, name: string, lang: "en" | "ar", now = 
   const cutoff = new Date(now - PEP_YEARS * 365.25 * 86_400_000).toISOString().slice(0, 10);
   const out: PepHit[] = [];
   for (const [qid, e] of by) {
-    const best = Math.max(0, ...[...e.names].map((n) => score("person", ours, words(n)) ?? 0));
-    if (!best) continue;
+    const named = [...e.names].map((n) => ({ n, m: nameMatch("person", ours, words(n)) })).filter((x): x is { n: string; m: NameMatch } => !!x.m).sort((a, b) => closer(a.m, b.m));
+    if (!named.length) continue;
     const recent = [...e.positions.values()].filter((p) => !p.end || p.end >= cutoff);
     if (!recent.length) continue;
-    const label = [...e.names].sort((a, b) => (score("person", ours, words(b)) ?? 0) - (score("person", ours, words(a)) ?? 0))[0];
-    out.push({ qid, label, positions: recent.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "")), score: Math.round(best * 100) / 100 });
+    out.push({ qid, label: named[0].n, positions: recent.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "")), match: named[0].m });
   }
-  return out.sort((a, b) => b.score - a.score);
+  return out.sort((a, b) => closer(a.match, b.match));
 }
 
 // ---------------------------------------------------------------- ownership (GLEIF's relationship records)

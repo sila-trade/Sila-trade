@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
 import { dutyLine, hasRate, toKwd } from "./tariff";
-import type { Line, Shipment } from "./types";
+import type { Line, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -34,8 +34,14 @@ const BENCHMARK: Benchmarks = {
   "940599-CN": { usdKg: 2.80, years: "2023–2024" },
 };
 
-/** Under 70% of the benchmark is worth a check; under half, a close look. */
-export const WORTH_A_CHECK = 0.7, LOOK_CLOSELY = 0.5;
+/**
+ * One level: a value under half the benchmark is worth a close look, the level of the EU's published method (OLAF's
+ * lowest acceptable price, half a cleaned average; WCO guidelines on valuation databases: a risk tool, never a value).
+ * The head of a post may set its own (`below`, in percent).
+ */
+export const LOOK_CLOSELY = 0.5;
+/** The level a post looks closely at: the one its head set, or the published one. */
+export const valueLevel = (st: Pick<State, "posts">, post: string) => { const c = st.posts?.[post]; return c?.belowBy && c.below ? c.below / 100 : LOOK_CLOSELY; };
 
 const PER: Record<"kg" | "item" | "m2", Bi> = { kg: b("a kilo", "للكيلو"), item: b("each", "للقطعة"), m2: b("a square metre", "للمتر المربع") };
 const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²": "m2" };

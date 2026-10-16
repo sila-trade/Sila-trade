@@ -86,7 +86,12 @@ export type KybAlert = {
 /** A name on a sanctions list that screening found close to a company's name or its signatory's. */
 /** the lists Sila screens against (docs/adr/0021) */
 export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
-export type SanctionMatch = { list: SanctionList; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
+/**
+ * A possible match on a sanctions list, and why: the words of the two names matched one to one (`same`: the same word;
+ * `spelling`: the same name in another spelling), and those left over on each side. No score: the rule is met or not.
+ * (Matches recorded before the words were kept have none.)
+ */
+export type SanctionMatch = { list: SanctionList; ref: string; listed: string; words?: { ours: string; listed: string; how: "same" | "spelling" }[]; unmatched?: { ours: string[]; listed: string[] }; countries?: string[]; programs?: string[] };
 /**
  * `since`: verified (by Sila's reviewer, on its application) and monitored since. `asked`: Sila asked the supplier, on
  * its link, for what verifies it, by `due` (`lapsed`: the day passed with nothing given, and Sila's reviewers were told).
@@ -164,7 +169,12 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
  */
 export type Brief = { id: string; post: string; month: string; at: string; figures: import("./brief").BriefFigures; pdf: { sha256: string; size: number; pages: number } };
 
-export type PostConfig = { notice: number; off: string[]; approved?: { at: string; by: string; rules: string[] } };
+/** `notice`: the days before arrival the head asks a file to be sent, once a head sets them (`noticeBy`): no rule sets a
+ * pre-arrival notice, each administration sets its own (WTO Trade Facilitation Agreement Art. 7.1), so there is none
+ * until then. */
+/** `below`: the share of Kuwait's import price, in percent, under which a value is worth a close look, once a head sets
+ * one (`belowBy`); until then the published level, half (valuation.ts). */
+export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string }; below?: number; belowBy?: { at: string; by: string }; off: string[]; approved?: { at: string; by: string; rules: string[] } };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
@@ -268,6 +278,7 @@ export type Doc = {
   validUntil?: string; // a letter of credit: its expiry
   /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
   latestShipment?: string;
+  creditBy?: string; // a proforma under a credit: the day the buyer is to open the credit by, if it says
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
@@ -490,6 +501,7 @@ export type Question = {
   at: string;
   text: Bi;
   type?: DocType; // the document it is about
+  answerBy?: string; // the day the officer gave for the answer, if it gave one (no rule sets one: the asker does)
   state: "open" | "answered";
   answer?: { text: Bi; by: string; at: string; doc?: string };
   /** the conversation after the question: the importer's side answering, the officer replying, in order */

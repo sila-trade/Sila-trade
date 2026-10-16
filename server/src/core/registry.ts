@@ -45,7 +45,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
+  latestShipment: iso.optional(), creditBy: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
   amendment: text(40).optional(),
   marks: text(500).optional(),
   payBank: text(140).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(60).optional(),
@@ -206,9 +206,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
   markReviewed: spec(t(id), onFile, { ws: ["customs"] }),
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
-  askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30)), onFile, { ws: ["customs", "agency"] }),
+  askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), off: z.array(id).max(200).optional() }).strict()), () => ({}), { ws: ["customs"] }),
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), below: z.number().int().min(0).max(90).optional(), off: z.array(id).max(200).optional() }).strict()), () => ({}), { ws: ["customs"] }),
   approvePostRules: spec(t(id), () => ({}), { ws: ["customs"] }),
 
   // ---- agencies
@@ -269,7 +269,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
     person: id.optional(), signatory: z.boolean().optional(), name: text(300),
-    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(60), listed: text(300), score: z.number().min(0).max(1), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
+    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(60), listed: text(300),
+      words: z.array(z.object({ ours: text(80), listed: text(80), how: z.enum(["same", "spelling"]) }).strict()).min(1).max(20),
+      unmatched: z.object({ ours: z.array(text(80)).max(20), listed: z.array(text(80)).max(20) }).strict(), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
   }).strict()), (a) => {
     const r = a[1] as { person?: string };
     return { orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };

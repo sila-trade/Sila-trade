@@ -1,10 +1,12 @@
 import type { ListId, Listed } from "./lists";
 
-// Matching a name against the lists: a fixed rule on the names, with no model in it (research/21). Names are folded
-// to plain letters (accents, Arabic letter forms, punctuation), legal forms and name particles are set aside, and the
-// remaining words are compared one to one: the same word, the same transliteration skeleton (Mohammed, Muhammad), or
-// a near spelling. A company matches when its distinctive words match; a person when every word of the shorter name
-// matches and the two names are about the same length. A match is only ever a possible match: Sila's reviewer decides.
+// Matching a name against the lists: fixed rules on the names, checked word by word, with no model and no score in it
+// (research/21). Names are folded to plain letters (accents, Arabic letter forms, punctuation), legal forms and name
+// particles are set aside, and the remaining words are compared one to one: the same word, or the same name in another
+// spelling (its transliteration skeleton: Mohammed, Muhammad). A person matches when both names have two words or more,
+// every word of the shorter name matches, and the longer has at most half as many words again; a company when every
+// distinctive word of the shorter name matches and the longer has no other, or one other where two or more matched.
+// Each match says which words matched and how. A match is only ever a possible match: Sila's reviewer decides.
 
 /** Legal forms, joining words and name particles: never what makes a name. */
 const STOP = new Set(("co company companies corp corporation inc incorporated ltd limited llc llp lp plc wll spc sae saog saoc pjsc psc jsc ojsc cjsc ooo oao zao pao ao "
@@ -44,75 +46,57 @@ export function skeleton(w: string): string {
   return (lead ? "a" : x[0]) + rest;
 }
 
-export function jaroWinkler(a: string, b: string): number {
-  if (a === b) return 1;
-  const la = a.length, lb = b.length;
-  if (!la || !lb) return 0;
-  const range = Math.max(0, Math.floor(Math.max(la, lb) / 2) - 1);
-  const ma = new Array<boolean>(la).fill(false), mb = new Array<boolean>(lb).fill(false);
-  let m = 0;
-  for (let i = 0; i < la; i++) {
-    for (let j = Math.max(0, i - range); j < Math.min(lb, i + range + 1); j++) {
-      if (mb[j] || a[i] !== b[j]) continue;
-      ma[i] = mb[j] = true; m++; break;
-    }
-  }
-  if (!m) return 0;
-  let t = 0, k = 0;
-  for (let i = 0; i < la; i++) {
-    if (!ma[i]) continue;
-    while (!mb[k]) k++;
-    if (a[i] !== b[k]) t++;
-    k++;
-  }
-  const jaro = (m / la + m / lb + (m - t / 2) / m) / 3;
-  let p = 0;
-  while (p < Math.min(4, la, lb) && a[p] === b[p]) p++;
-  return jaro + p * 0.1 * (1 - jaro);
-}
+// two words are one name when they are the same word, or long enough to carry a name (four letters) and the same
+// skeleton: in a short word one letter is another name (Khalid, Khalil), and a near spelling is never enough
+const howSame = (a: string, b: string): WordMatch["how"] | undefined => (a === b ? "same"
+  : a.length >= 4 && b.length >= 4 && skeleton(a).length >= 3 && skeleton(a) === skeleton(b) ? "spelling" : undefined);
 
-// a near spelling (a typo, a dropped letter) only between long words: in a short name one letter is another name
-// (Khalid, Khalil), which only the transliteration skeleton may bridge
-const sameWord = (a: string, b: string) => a === b
-  || (a.length >= 4 && b.length >= 4 && ((skeleton(a).length >= 3 && skeleton(a) === skeleton(b)) || (a.length >= 7 && b.length >= 7 && jaroWinkler(a, b) >= 0.93)));
-const weight = (w: string) => (COMMON.has(w) ? 0.3 : 1);
+/** A word of the name screened and the listed word it matched: the same word, or the same name in another spelling. */
+export type WordMatch = { ours: string; listed: string; how: "same" | "spelling" };
+/** Why two names match: the words matched one to one, and the words of each name left over. */
+export type NameMatch = { words: WordMatch[]; unmatched: { ours: string[]; listed: string[] } };
 
 export type Subject = { kind: "company" | "person"; name: string };
-export type Hit = { list: ListId; ref: string; kind: Listed["kind"]; listed: string; score: number; programs: string[]; countries: string[] };
+export type Hit = { list: ListId; ref: string; kind: Listed["kind"]; listed: string; programs: string[]; countries: string[] } & NameMatch;
 
 /**
- * How well two names match, 0 to 1: the share of their words (weighted, common company words count less) matched one
- * to one. Null when the rule for the subject's kind isn't met.
+ * Whether two names match under the rule for the subject's kind, and on which words; null when they don't. Words are
+ * paired one to one, the same word first, so another spelling never takes a word the same one needed.
  */
-export function score(kind: Subject["kind"], s: string[], l: string[]): number | null {
+export function nameMatch(kind: Subject["kind"], s: string[], l: string[]): NameMatch | null {
   if (!s.length || !l.length) return null;
-  const used = new Array<boolean>(l.length).fill(false);
-  let wm = 0, m = 0, distinct = 0;
-  const matched = new Array<boolean>(s.length).fill(false);
-  // exact words first, then near ones, so a near spelling never takes a word an exact one needed
-  for (const pass of [true, false]) {
-    s.forEach((w, i) => {
-      if (matched[i]) return;
-      const j = l.findIndex((x, k) => !used[k] && (pass ? x === w : sameWord(w, x)));
-      if (j < 0) return;
-      used[j] = matched[i] = true; m++; wm += weight(w);
-      if (!COMMON.has(w)) distinct++;
-    });
-  }
-  const ws = s.reduce((n, w) => n + weight(w), 0), wl = l.reduce((n, w) => n + weight(w), 0);
-  const dice = (2 * wm) / (ws + wl);
+  const used = new Array<boolean>(l.length).fill(false), matched = new Array<boolean>(s.length).fill(false);
+  const pairs: WordMatch[] = [];
+  for (const pass of ["same", "spelling"] as const) s.forEach((w, i) => {
+    if (matched[i]) return;
+    const j = l.findIndex((x, k) => !used[k] && (pass === "same" ? x === w : howSame(w, x) === "spelling"));
+    if (j < 0) return;
+    used[j] = matched[i] = true;
+    pairs.push({ ours: w, listed: l[j], how: pass });
+  });
+  const unmatched = { ours: s.filter((_, i) => !matched[i]), listed: l.filter((_, k) => !used[k]) };
+  const short = Math.min(s.length, l.length), long = Math.max(s.length, l.length);
   if (kind === "person") {
-    // two words at least on both sides, every word of the shorter name matched, and about the same length
-    if (s.length < 2 || l.length < 2 || m < Math.min(s.length, l.length) || dice < 0.75) return null;
-    return dice;
+    // two words at least on both sides, every word of the shorter name matched, the longer at most half as long again
+    if (short < 2 || pairs.length < short || long > short * 1.5) return null;
+    return { words: pairs, unmatched };
   }
-  // a company: some distinctive word matched, every distinctive word of the shorter name matched
+  // a company: every distinctive word of the shorter name matched, and no other distinctive word on the longer, or one
+  // other where two or more matched (Ningbo Seating is Ningbo Seating Furniture; Melli Logistics isn't Melli Bank)
   const ds = s.filter((w) => !COMMON.has(w)), dl = l.filter((w) => !COMMON.has(w));
-  if (!distinct || distinct < Math.min(ds.length, dl.length) || dice < 0.8) return null;
+  const distinct = pairs.filter((p) => !COMMON.has(p.ours)).length;
+  if (!distinct || distinct < Math.min(ds.length, dl.length) || Math.max(ds.length, dl.length) - distinct > (distinct >= 2 ? 1 : 0)) return null;
   // one distinctive word on each side: only the same word, and a long enough one to mean something
   if (ds.length === 1 && dl.length === 1 && (ds[0] !== dl[0] || ds[0].length < 4)) return null;
-  return dice;
+  return { words: pairs, unmatched };
 }
+
+/** Closer first: more words the same, then more words matched, then fewer left over. An order, never shown as a number. */
+export const closer = (a: NameMatch, b: NameMatch) => {
+  const same = (m: NameMatch) => m.words.filter((w) => w.how === "same").length;
+  const left = (m: NameMatch) => m.unmatched.ours.length + m.unmatched.listed.length;
+  return same(b) - same(a) || b.words.length - a.words.length || left(a) - left(b);
+};
 
 /** The lists, indexed by word, skeleton and prefix for screening many names quickly. */
 export class Index {
@@ -151,21 +135,21 @@ export class Index {
     const w = words(subject.name);
     if (!w.length) return [];
     const kind = subject.kind === "person" ? "person" : "entity";
-    const seen = new Set<number>(), best = new Map<number, { score: number; name: number }>();
+    const seen = new Set<number>(), best = new Map<number, { m: NameMatch; name: number }>();
     for (const k of new Set(w.flatMap(keys))) for (const ni of this.by.get(k) ?? []) {
       if (seen.has(ni)) continue;
       seen.add(ni);
       const ei = this.entryOf[ni];
       if (this.entries[ei].e.kind !== kind) continue;
-      const sc = score(subject.kind, w, this.words[ni]);
-      if (sc === null) continue;
+      const m = nameMatch(subject.kind, w, this.words[ni]);
+      if (!m) continue;
       const was = best.get(ei);
-      if (!was || sc > was.score) best.set(ei, { score: sc, name: this.nameOf[ni] });
+      if (!was || closer(m, was.m) < 0) best.set(ei, { m, name: this.nameOf[ni] });
     }
     return [...best].map(([ei, b]) => {
       const { list, e } = this.entries[ei];
-      return { list, ref: e.ref, kind: e.kind, listed: e.names[b.name], score: Math.round(b.score * 100) / 100, programs: e.programs, countries: e.countries };
-    }).sort((a, b) => b.score - a.score);
+      return { list, ref: e.ref, kind: e.kind, listed: e.names[b.name], ...b.m, programs: e.programs, countries: e.countries };
+    }).sort(closer);
   }
 }
 

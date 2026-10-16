@@ -13,7 +13,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { importTariff } from "../src/reference/tariff";
 import { parseEU, parseOFAC, parseUK, parseUN, parseUS } from "../src/screening/lists";
-import { Index, score, skeleton, words } from "../src/screening/match";
+import { Index, nameMatch, skeleton, words } from "../src/screening/match";
 import { refreshLists, screenDue, screeningFrom, type ScreeningCtx } from "../src/screening/screening";
 import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
@@ -110,9 +110,11 @@ describe("matching a name", () => {
     expect(skeleton("usama")).toBe(skeleton("osama"));
     // different names, not spellings of one
     expect(skeleton("hassan")).not.toBe(skeleton("hussein"));
-    expect(index.screen({ kind: "person", name: "Osama Bin Laden" })[0]).toMatchObject({ list: "ofac", ref: "SDN-6365", score: 1 });
+    // each match says which words matched, and how: no score
+    expect(index.screen({ kind: "person", name: "Osama Bin Laden" })[0]).toMatchObject({ list: "ofac", ref: "SDN-6365", unmatched: { ours: [], listed: [] } });
+    expect(nameMatch("person", words("Mohammed Al-Zawahiri"), words("Muhammad Zawahiri"))?.words).toEqual([{ ours: "zawahiri", listed: "zawahiri", how: "same" }, { ours: "mohammed", listed: "muhammad", how: "spelling" }]);
     expect(index.screen({ kind: "person", name: "Al-Zawahiri Ayman" }).map((h) => h.ref)).toContain("QDi.006");
-    expect(index.screen({ kind: "person", name: "صدام حسين التكريتي" })[0]).toMatchObject({ ref: "IQi.001", score: 1 });
+    expect(index.screen({ kind: "person", name: "صدام حسين التكريتي" })[0]).toMatchObject({ ref: "IQi.001", unmatched: { ours: [], listed: [] } });
     expect(index.screen({ kind: "company", name: "Mahan Air Co. Ltd" }).map((h) => `${h.list}:${h.ref}`).sort()).toEqual(["eu:EU.12240.1", "ofac:SDN-12927"]);
     expect(index.screen({ kind: "company", name: "Al-Rasheed Trust" })[0]).toMatchObject({ ref: "QDe.005" });
     // the UK and US lists
@@ -122,12 +124,15 @@ describe("matching a name", () => {
   });
   it("doesn't match on legal forms, common company words, or a person's single name", () => {
     expect(words("Gulf Horizon Trading Co. W.L.L.")).toEqual(["gulf", "horizon", "trading"]);
-    expect(score("company", words("General Trading Company"), words("General Trading Est."))).toBeNull();
+    expect(nameMatch("company", words("General Trading Company"), words("General Trading Est."))).toBeNull();
     expect(index.screen({ kind: "company", name: "Gulf Horizon Trading Co. W.L.L." })).toEqual([]);
     expect(index.screen({ kind: "company", name: "Melli Logistics" })).toEqual([]);
     expect(index.screen({ kind: "person", name: "Usama" })).toEqual([]);
-    // one letter apart in a short name is another name: Khalid isn't Khalil
-    expect(score("person", words("Khalid Al-Qahtani"), words("Qahtan KHALIL"))).toBeNull();
+    // one letter apart is another name, never a near spelling: Khalid isn't Khalil, Hassan isn't Hassen
+    expect(nameMatch("person", words("Khalid Al-Qahtani"), words("Qahtan KHALIL"))).toBeNull();
+    // a person: the longer name at most half as long again (two words don't make a four-word name)
+    expect(nameMatch("person", words("Ali Hassan"), words("Ali Hassan Mahmoud Saleh"))).toBeNull();
+    expect(nameMatch("person", words("Ali Hassan"), words("Ali Hassan Mahmoud"))).not.toBeNull();
     // a listed person's name isn't a company's
     expect(index.screen({ kind: "company", name: "Usama bin Ladin" })).toEqual([]);
   });

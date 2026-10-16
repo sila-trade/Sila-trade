@@ -13,7 +13,7 @@ import { askDocuments } from "@/lib/sila/store";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
-import { OrgLine, useTx } from "./bits";
+import { AnswerBy, byOf, OrgLine, useTx } from "./bits";
 import { DocInline } from "./doc-inline";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
@@ -107,6 +107,10 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
   const other = c.key === "duplicate" ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
+  const [by, setBy] = useState("");
+  // the documents the check is on: customs asks for a corrected one, which the importer sends or passes on
+  const askable = c.state === "fail" ? [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
+    .filter((t) => !s.checklist.some((i) => i.question && i.type === t && i.state !== "checked" && !i.doc)) : [];
   return (
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
       {other && <OtherFile s={s} other={other} st={st} me={me} />}
@@ -122,11 +126,9 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       </dl>
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {/* the documents the check is on: customs asks for a corrected one, which the importer sends or passes on */}
-          {c.state === "fail" && [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
-            .filter((t) => !s.checklist.some((i) => i.question && i.type === t && i.state !== "checked" && !i.doc))
-            .map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }])} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلب ${L(docOn(s, t))} مصحّحة`)}</button>)}
+          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلب ${L(docOn(s, t))} مصحّحة`)}</button>)}
           <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسأل المخلّص")}</a>
+          {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>
       )}
     </div>

@@ -687,7 +687,8 @@ export const sanctionHits = pgTable("sanction_hits", {
   org: text("org").notNull(),
   name: text("name").notNull(),
   listed: text("listed").notNull(),
-  score: doublePrecision("score").notNull(),
+  /** the words that matched, one to one, and how: the same word, or the same name in another spelling */
+  words: jsonb("words").$type<{ ours: string; listed: string; how: "same" | "spelling" }[]>().notNull().default([]),
   at: ts("at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.subject, t.list, t.ref] }), index("sanction_hits_org").on(t.org)]);
 

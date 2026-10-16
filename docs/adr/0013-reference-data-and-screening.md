@@ -13,9 +13,11 @@ publishers' own data, current, and never present anything it did not fetch or a 
   Weak and low-quality aliases are left out, as the lists advise.
 - **Screening.** Every trading company, brokerage, carrier and bank on Sila, and the people with admin rights who act
   for them, are screened: when they arrive or change their name, and everyone again whenever a list changes. Matching
-  is a fixed rule (folded letters, legal forms and particles set aside, word-by-word comparison with transliteration
-  skeletons and near spellings; a company needs its distinctive words matched, a person every word of the shorter
-  name), never a model. A possible match is raised once per company or person and listed entry, through a system
+  is a fixed rule checked word by word, never a model and never a score (folded letters, legal forms and particles set
+  aside; two words match when they are the same word or the same name in another spelling, its transliteration
+  skeleton; no near spellings; a company needs every distinctive word of the shorter name matched and no other on the
+  longer, or one other where two or more matched, a person every word of the shorter name and the longer at most half as long again). Each match
+  carries the words that matched and how, and those left over, for the reviewer to read. A possible match is raised once per company or person and listed entry, through a system
   command (`screened`): on the evidence of a company waiting for verification, or as a "sanctions" alert that holds the
   company until Sila's reviewer clears or confirms it with a signature. Nothing is decided by screening itself.
 - **Registry check.** Sila's reviewer looks a company up in the Global LEI register (GLEIF) and records the record they

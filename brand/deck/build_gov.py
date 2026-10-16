@@ -21,6 +21,25 @@ SLIDES = []
 BOLD = '<b style="font-weight:600">'
 
 
+# No decorative icons in this deck: a head says what a card or line is about. Only marks that carry meaning stay (the
+# arrows of a flow, the checks of a checklist).
+def bubble(*_a, **_k):
+    return ""
+
+
+def item(_icon, head, line, color=SEA, bg=SEA_SOFT, size=52, hs=22, ls=19):
+    """a short head and one line under it"""
+    return (f'<div><div style="font-size:{hs}px;font-weight:600;line-height:1.3;color:{NAVY}">{head}</div>'
+            f'<p style="font-size:{ls}px;line-height:1.45;color:{BODY};margin-top:4px">{line}</p></div>')
+
+
+def plain(body):
+    """a business plan slide without its decorative icons: the round badges, and the icon that opens a note"""
+    import re
+    body = re.sub(r'<div style="width:\d+px;height:\d+px;border-radius:50%;background:[^"]*;display:flex;align-items:center;justify-content:center;flex:none"><svg.*?</svg></div>', "", body)
+    return re.sub(r'(padding:16px 26px">)<svg.*?</svg>', r"\1", body)
+
+
 def slide(body, src="", hero=None):
     SLIDES.append((body, src, hero))
 
@@ -38,13 +57,14 @@ def place(x, y, w, inner):
     return at(1920 - x - w if AR else x, y, w, inner)
 
 
-def divider(hero, x, head, line, points):
-    """a section's opening: the Blender picture, the section's name, its promise and what it holds"""
-    rows = "".join(f'<div class="row" style="align-items:center;gap:16px;margin-top:18px">{bubble(i, 48, SEA, "#ffffff")}'
-                   f'<span style="font-size:23px;font-weight:500;color:{NAVY}">{t}</span></div>' for i, t in points)
-    slide(place(x, 300, 1800 - x if x > 900 else 860, f'<div style="font-size:76px;font-weight:600;line-height:1.08;color:{NAVY}">{head}</div>'
-                             f'<p style="margin-top:26px;font-size:30px;line-height:1.35;color:{INK}">{line}</p>'
-                             f'<div style="margin-top:40px">{rows}</div>'), hero=hero)
+def divider(head, line, points):
+    """a section's opening, the same for every section: dark, its name and promise, and what the section holds"""
+    rows = "".join(f'<p style="font-size:27px;line-height:1.35;font-weight:500;color:#fff;margin-top:{0 if k == 0 else 26}px">{t}</p>'
+                   for k, t in enumerate(points))
+    slide(at(120, 0, 1680, f'<div style="height:1080px;display:grid;grid-template-columns:1fr 1fr;gap:120px;align-items:center">'
+                           f'<div><div style="font-size:84px;font-weight:600;line-height:1.08;color:#fff">{head}</div>'
+                           f'<p style="margin-top:30px;font-size:30px;line-height:1.4;color:{PALE}">{line}</p></div>'
+                           f'<div style="border-left:2px solid {mix("#ffffff", .2, NAVY)};padding:8px 0 8px 56px">{rows}</div></div>'), hero="dark")
 
 
 def shot(name, x, y, w, ratio, caption=""):
@@ -57,13 +77,13 @@ def shot(name, x, y, w, ratio, caption=""):
 
 def card(icon, head, text, h=None, pad="30px 32px"):
     return (f'<div class="card" style="padding:{pad};{f"height:{h}px;" if h else ""}display:flex;flex-direction:column">'
-            f'<div class="row" style="align-items:center;gap:16px">{bubble(icon, 52)}<div class="h3" style="font-size:23px">{head}</div></div>'
+            f'<div class="h3" style="font-size:23px">{head}</div>'
             f'<p style="font-size:19px;line-height:1.5;color:{BODY};margin-top:16px">{text}</p></div>')
 
 
 def band(icon, text, color=SEA, bg=SEA_SOFT, y=None, x=120, w=1680):
     inner = (f'<div style="min-height:70px;border-radius:14px;background:{bg};border:1px solid {mix(color, .22, bg)};display:flex;'
-             f'align-items:center;gap:16px;padding:16px 26px">{ic(icon, 26, color)}<span style="font-size:20px;line-height:1.45;color:{NAVY}">{text}</span></div>')
+             f'align-items:center;gap:16px;padding:16px 26px"><span style="font-size:20px;line-height:1.45;color:{NAVY}">{text}</span></div>')
     return at(x, y, w, inner) if y is not None else inner
 
 
@@ -139,8 +159,8 @@ slide(f"""
 def pairs(head, rows, band_icon, band_text, src, band_color=OK, band_bg=OK_SOFT):
     """a party's import today, row by row, beside what it has with Sila"""
     out = [title(head),
-           at(120, 192, 810, f'<div class="row" style="align-items:center;gap:12px">{ic("hourglass", 26, BAD)}<span style="font-size:22px;font-weight:600;color:{BAD}">Today</span></div>'),
-           at(990, 192, 810, f'<div class="row" style="align-items:center;gap:12px">{ic("circle-check", 26, OK)}<span style="font-size:22px;font-weight:600;color:{OK}">With Sila</span></div>')]
+           at(120, 192, 810, f'<div class="row" style="align-items:center;gap:12px"><span style="font-size:22px;font-weight:600;color:{BAD}">Today</span></div>'),
+           at(990, 192, 810, f'<div class="row" style="align-items:center;gap:12px"><span style="font-size:22px;font-weight:600;color:{OK}">With Sila</span></div>')]
     y0, rh, gap = 244, 132, 16
     for k, ((i1, h1, l1), (i2, h2, l2)) in enumerate(rows):
         y = y0 + k * (rh + gap)
@@ -152,9 +172,9 @@ def pairs(head, rows, band_icon, band_text, src, band_color=OK, band_bg=OK_SOFT)
 
 
 # ================================================================================================= customs
-divider("hero-shield-right.jpg", 120, "For customs", "Each import shared with the post, checked and ranked before it lands",
-        [("list-checks", "The pre-arrival desk at every post"), ("coins", "Value and origin, with the duty at stake"),
-         ("qr-code", "Tools for every officer"), ("server", "Beside MicroClear, not instead of it")])
+divider("For customs", "Each import shared with the post, checked and ranked before it lands",
+        ["The pre-arrival desk at every post", "Value and origin, with the duty at stake", "Tools for every officer",
+         "Beside MicroClear, not instead of it"])
 
 pairs("Customs sees shared imports before they land, already checked", [
     (("ship", "Within 36 hours of entering port", "The sea manifest is due then; no law requires sea or air cargo data before arrival."),
@@ -180,12 +200,12 @@ slide(f"""
 {at(1240, 204, 560, "".join(f'<div style="margin-bottom:{0 if k == len(DESK) - 1 else 26}px">{item(a, b, c, size=50, hs=23, ls=19)}</div>' for k, (a, b, c) in enumerate(DESK)))}
 """, src="The Sila platform as it runs, on its sample files (15 Oct 2026): the customs desk.")
 
-slide(plan_slide("Each document is checked against the others and the law").replace(P.tick("A credit's amounts, dates and the documents it calls for", OK, 20, BODY, 22), ""),
+slide(plain(plan_slide("Each document is checked against the others and the law")).replace(P.tick("A credit's amounts, dates and the documents it calls for", OK, 20, BODY, 22), ""),
       src="Kuwait&#39;s customs tariff; the GCC Common Customs Law and the GCC Economic Agreement (2001); UN Comtrade; the rules core of the Sila platform as built.")
 
 VALUE3 = [("scale", "Value against Kuwait&#39;s own imports",
            "Each invoice line is compared with what Kuwait pays for the same product from the same country, in its own trade statistics.",
-           "Under 70%: worth a check. Under half: look closely."),
+           "Under half: look closely, as the EU&#39;s published method sets it. A post may set its own level."),
           ("file-search", "Value against the export declaration",
            "Where the exporter&#39;s export declaration is on file, each product&#39;s quantity and value are compared with the invoice. Customs can ask for it from the file.",
            "An invoice under 95% of the export value is flagged."),
@@ -196,14 +216,14 @@ VALUE3 = [("scale", "Value against Kuwait&#39;s own imports",
 slide(f"""
 {title("Low values and unbacked duty-free claims, with the duty at stake")}
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px">
-{"".join(f'<div class="card" style="padding:34px 34px 30px;height:500px;display:flex;flex-direction:column">{bubble(i, 60)}<div class="h3" style="font-size:26px;margin-top:22px">{h}</div>'
+{"".join(f'<div class="card" style="padding:34px 34px 30px;height:440px;display:flex;flex-direction:column"><div class="h3" style="font-size:26px">{h}</div>'
          f'<p style="font-size:21px;line-height:1.5;color:{BODY};margin-top:12px">{t}</p>'
          f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:18px;border-top:1px solid {LINE}">{r}</p></div>' for i, h, t, r in VALUE3)}
 </div>
-{at(120, 740, 1680, f'<div class="card dark" style="padding:30px 38px;display:grid;grid-template-columns:1fr 1fr;gap:44px">'
-    f'<div class="row" style="gap:18px;align-items:flex-start">{ic("coins", 32, PALE)}<div><div style="font-size:22px;font-weight:600;color:#fff">The duty at stake</div>'
+{at(120, 680, 1680, f'<div class="card dark" style="padding:30px 38px;display:grid;grid-template-columns:1fr 1fr;gap:44px">'
+    f'<div class="row" style="gap:18px;align-items:flex-start"><div><div style="font-size:22px;font-weight:600;color:#fff">The duty at stake</div>'
     f'<p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">The gap, times the quantity, times the line&#39;s duty rate: on each file and in each post&#39;s monthly brief.</p></div></div>'
-    f'<div class="row" style="gap:18px;align-items:flex-start">{ic("scale", 32, PALE)}<div><div style="font-size:22px;font-weight:600;color:#fff">A pointer, never a customs value</div>'
+    f'<div class="row" style="gap:18px;align-items:flex-start"><div><div style="font-size:22px;font-weight:600;color:#fff">A pointer, never a customs value</div>'
     f'<p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">The transaction value stays the basis, as the WTO Valuation Agreement sets it; the officer decides, and traders never see the benchmark.</p></div></div></div>')}
 """, src="UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner, 2023–2024; GCC Common Customs Law (Law 10/2003) Art. 1(32), 15, 85 and 88; the GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement.")
 
@@ -216,8 +236,8 @@ TOOLS = [("qr-code", "Scan to verify", "Scan the QR on a document printed from S
 
 slide(f"""
 {title("Tools for every officer, with nothing to install on government systems")}
-<div style="position:absolute;left:120px;top:206px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:350px;gap:32px">
-{"".join(f'<div class="card" style="padding:36px 36px;display:flex;flex-direction:column">{bubble(i, 64)}<div class="h3" style="font-size:27px;margin-top:26px">{h}</div>'
+<div style="position:absolute;left:120px;top:206px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:300px;gap:32px">
+{"".join(f'<div class="card" style="padding:36px 36px;display:flex;flex-direction:column"><div class="h3" style="font-size:27px">{h}</div>'
          f'<p style="font-size:21.5px;line-height:1.5;color:{BODY};margin-top:12px">{t}</p></div>' for i, h, t in TOOLS)}
 </div>
 """, src="The Sila platform as built: look-up and verify, questions, the integrity brief, the filing package, the WCO dataset; WCO Data Model.")
@@ -239,7 +259,7 @@ def flow(y=236, h=200):
         bx = x0 + i * (bw + gap)
         mc = i >= 2
         out.append(at(round(bx), y, round(bw), f'<div class="card{" dark" if i == 3 else ""}" style="height:{h}px;padding:26px 28px;display:flex;flex-direction:column">'
-                                               f'{ic(icon, 34, PALE if i == 3 else SEA)}<div style="font-size:22px;font-weight:600;margin-top:16px;color:{"#fff" if i == 3 else NAVY}">{head}</div>'
+                                               f'<div style="font-size:22px;font-weight:600;color:{"#fff" if i == 3 else NAVY}">{head}</div>'
                                                f'<p style="font-size:17.5px;line-height:1.45;margin-top:6px;color:{PALE if i == 3 else BODY}">{line}</p></div>'))
         if i < len(FLOW) - 1:
             out.append(at(round(bx + bw + 14), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
@@ -260,9 +280,8 @@ slide(f"""
 """, src="Cabinet Resolution 73/2015 (the single window); KGAC&#39;s import procedure in MicroClear; WCO Data Model; the Sila platform as built.")
 
 # ================================================================================================= the approving authorities
-divider("hero-globe-right.jpg", 120, "For the approving authorities", "Each authority on Sila sees its own shipments before arrival, checked against its own regulation",
-        [("flask-conical", "The plan, set before the goods land"), ("book-open", "Every authority Kuwait&#39;s tariff names"),
-         ("scale", "Decisions stay in each authority&#39;s system")])
+divider("For the approving authorities", "Each authority on Sila sees its own shipments before arrival, checked against its own regulation",
+        ["The plan, set before the goods land", "Every authority Kuwait&#39;s tariff names", "Decisions stay in each authority&#39;s system"])
 
 pairs("Each authority on Sila sees its imports early", [
     (("inbox", "On filing", "An authority first sees a shipment when its declaration reaches it through the single window."),
@@ -309,7 +328,6 @@ def body_rows():
         live = abbr in DESKS
         rows.append(f'<div style="height:60px;border-radius:12px;padding:0 20px;display:flex;align-items:center;gap:14px;'
                     f'{f"background:{NAVY};color:#fff" if live else f"background:#fff;border:1px solid {CARD_LINE};color:{NAVY}"}">'
-                    f'{ic("flask-conical" if live else "check", 20, PALE if live else SEA, 2)}'
                     f'<span style="font-size:17px;font-weight:{600 if live else 500};line-height:1.25">{name}</span></div>')
     return (f'<div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(8,60px);gap:12px 16px">{"".join(rows)}</div>'
             f'<div style="display:flex;gap:36px;margin-top:22px;font-size:17px;color:{BODY}">'
@@ -321,11 +339,8 @@ def join_card():
     rows = []
     for k, (i, h, t) in enumerate(JOIN):
         last = k == len(JOIN) - 1
-        rail = "" if last else f'<div style="position:absolute;left:23px;top:52px;bottom:-14px;width:2px;background:{RULE_DARK}"></div>'
-        rows.append(f'<div style="position:relative;display:flex;gap:18px;padding-bottom:{0 if last else 36}px">{rail}'
-                    f'<div style="width:48px;height:48px;border-radius:50%;background:{mix("#ffffff", .1, NAVY)};display:flex;align-items:center;justify-content:center;flex:none">{ic(i, 24, PALE)}</div>'
-                    f'<div style="padding-top:2px"><div style="font-size:21px;font-weight:600;color:#fff;line-height:1.3">{h}</div>'
-                    f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:5px">{t}</p></div></div>')
+        rows.append(f'<div style="padding-bottom:{0 if last else 34}px"><div style="font-size:21px;font-weight:600;color:#fff;line-height:1.3">{h}</div>'
+                    f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:5px">{t}</p></div>')
     return (f'<div class="card dark" style="padding:32px 34px;height:620px;display:flex;flex-direction:column">'
             f'<div style="font-size:23px;font-weight:600;color:#fff">How an authority joins</div><div style="margin-top:28px;flex:1">{"".join(rows)}</div></div>')
 
@@ -338,10 +353,9 @@ slide(f"""
 """, src="Kuwait&#39;s customs tariff (the approving bodies by number); Cabinet Resolution 73/2015 (KGAC&#39;s single window connects 18 agencies: its WTO notification, June 2025); PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; the regulatory corpus of the Sila platform (Oct 2026).")
 
 # ================================================================================================= the state
-divider("hero-containers-left.jpg", 1110, "For government as a whole", "The duty owed, from companies it can trust, on documents that can be proven",
-        [("coins", "Duty at stake shown before assessment"), ("user-check", "Every party screened, every importer verified"),
-         ("link", "Every document and act provable"), ("globe", "Kuwait&#39;s agenda and commitments"),
-         ("lock", "Built for government use, starting with one post")])
+divider("For government as a whole", "The duty owed, from companies it can trust, on documents that can be proven",
+        ["Duty at stake shown before assessment", "Every party screened, every importer verified", "Every document and act provable",
+         "Kuwait&#39;s agenda and commitments", "Built for government use, starting with one post"])
 
 pairs("Duty and trade integrity, in view before the goods arrive", [
     (("coins", "KD 240m on scanned copies", "Customs revenue a year (KD 201m in the ten months to January 2024), on copies that can&#39;t be checked against their issuer."),
@@ -355,8 +369,16 @@ pairs("Duty and trade integrity, in view before the goods arrive", [
     "chart-no-axes-column", "Each post&#39;s monthly brief gives the duty at stake found before arrival, file by file.",
     "Customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; FATF mutual evaluation of Kuwait (2024); FATF–Egmont Group, Trade-based money laundering (2020); WTO TFA Art. 7.1, Kuwait&#39;s notification; WCO Data Model.")
 
-proof = plan_slide("Every document and every act on Sila can be proven")
+proof = plain(plan_slide("Every document and every act on Sila can be proven"))
 proof = (proof.replace(" The evidence outlives any one system, so it can carry into the customs system of 2030.", " The evidence outlives any one system."))
+# without their icons, the plan's cards close up: the chain's steps, the three uses and the line under them
+for a, b_ in [('padding:30px 20px;height:210px;text-align:center;display:flex;flex-direction:column;align-items:center"><div style="font-size:22px;font-weight:600;margin-top:18px">',
+               'padding:30px 20px;height:140px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:22px;font-weight:600">'),
+              ('y1="316"', 'y1="276"'), ('y2="316"', 'y2="276"'),
+              ('top:500px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px', 'top:410px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px'),
+              ('padding:36px 36px;height:270px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px;margin-top:22px">', 'padding:36px 36px;height:220px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">'),
+              ('left:120px;top:830px', 'left:120px;top:680px')]:
+    proof = proof.replace(a, b_)
 slide(proof, src="The Sila platform as built: the evidence ledger, open verification, signatures, company screening and daily sanctions screening; Law 20/2014 on electronic transactions.")
 
 AGENDA = P.EVENTS[:5]
@@ -413,7 +435,7 @@ def start_strip(y=206, h=210, gap=44):
     for i, (icon, head, line) in enumerate(START):
         bx = 120 + i * (bw + gap)
         out.append(at(round(bx), y, round(bw), f'<div class="card" style="height:{h}px;padding:28px 28px;display:flex;flex-direction:column">'
-                                               f'{bubble(icon, 52)}<div style="font-size:22px;font-weight:600;margin-top:18px">{head}</div>'
+                                               f'<div style="font-size:22px;font-weight:600">{head}</div>'
                                                f'<p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:6px">{line}</p></div>'))
         if i < len(START) - 1:
             out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
@@ -424,9 +446,9 @@ slide(f"""
 {title("Start with one post: free, with nothing to integrate")}
 {start_strip()}
 {at(120, 470, 820, f'<div class="card" style="padding:32px 36px;height:400px"><div class="h3" style="font-size:24px">What the post measures, from MicroClear and the brief</div>'
-    + "".join(tick(t, SEA, 21, NAVY, 24, "chart-no-axes-column") for t in MEASURE) + '</div>')}
+    + "".join(f'<p style="font-size:21px;line-height:1.4;color:{NAVY};margin-top:22px">{t}</p>' for t in MEASURE) + '</div>')}
 {at(980, 470, 820, f'<div class="card dark" style="padding:32px 36px;height:400px;display:flex;flex-direction:column;justify-content:space-between">'
-    + "".join(f'<div class="row" style="align-items:center;gap:18px">{ic(i, 32, PALE)}<span style="font-size:22px;font-weight:600;line-height:1.35;color:#fff">{t}</span></div>' for i, t in [
+    + "".join(f'<p style="font-size:22px;font-weight:600;line-height:1.35;color:#fff">{t}</p>' for i, t in [
         ("badge-check", "No cost to customs or the authorities"), ("server", "MicroClear and each authority&#39;s system untouched"),
         ("scale", "Every decision stays with customs and the authorities"), ("users", "Any post or authority can join on the same terms")])
     + '</div>')}

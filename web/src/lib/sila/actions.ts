@@ -2,14 +2,14 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill } from "./engine";
+import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf } from "./process";
 import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
-import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
+import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
@@ -27,7 +27,7 @@ import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, re
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
 import { originalsOwed, originalsWhat } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -71,9 +71,10 @@ export function applyTariff(st: State, s: Shipment) {
  * calls for, and not sent yet, comes off it. The seller hears what was added, on its request.
  */
 /**
- * Under a credit the dates follow it: the importer's credit comes a week before the goods ship and the seller's proforma
- * before that (never before the day after the file opens); once the credit is in, what it calls for from the seller is
- * due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)).
+ * Under a credit the sale sets the day, not Sila (docs/build/PRACTICE-REVIEW.md A1): the importer opens its credit by
+ * the date the proforma states for it, and where it states none, by the day the goods are due to ship (a seller ships
+ * against a credit it holds); the proforma itself has no due date. Once the credit is in, what it calls for from the
+ * seller is due by its last day to present, or before arrival where customs needs it sooner (UCP 600 Art. 14(c), 6(d)).
  * Paid in advance, the sale sets the day, not Sila (docs/build/TRADE-FLOWS.md S3, P1): the seller issues its proforma on
  * accepting the order, which no rule times, and the importer pays within the validity the proforma states, if it states
  * one; the seller makes and ships once the money is in.
@@ -86,11 +87,11 @@ function paymentDates(st: State, s: Shipment) {
     return;
   }
   if (s.payment !== "lc") return;
-  const floor = addDays(s.createdAt, 1), later = (x: string, y: string) => (kwDay(x) >= kwDay(y) ? x : y), sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
+  const sooner = (x: string, y: string) => (kwDay(x) <= kwDay(y) ? x : y);
   const lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  if (lc && s.etd) lc.dueAt = later(addDays(s.etd, -PERIODS.creditLeadDays), floor);
-  for (const pf of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i)))
-    if (lc?.dueAt) pf.dueAt = later(addDays(lc.dueAt, -PERIODS.proformaLeadDays), floor);
+  const pf = s.checklist.find((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && !!i.doc);
+  if (lc) lc.dueAt = (pf?.doc ? st.docs[pf.doc]?.creditBy : undefined) ?? s.etd;
+  for (const it of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i))) it.dueAt = undefined;
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const by = presentBy(st, s), calls = bankCalls(st, s);
   if (!by) return;
@@ -351,12 +352,14 @@ const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${
 /**
  * The file reaches the post with the first documents customs is sent (the supplier's invoice among them: view.ts
  * toRelease): the desk lists it from now, with one notice. The officers are e-mailed at once when the goods arrive
- * within the post's notice window; otherwise the notice waits for their daily e-mail. Nothing more per document.
+ * within the notice the post's head set; otherwise, and at a post that set none, the notice waits for their daily
+ * e-mail (no rule sets a pre-arrival notice: each administration sets its own, WTO Trade Facilitation Agreement Art. 7.1).
  */
 function reachCustoms(st: State, s: Shipment, docs: Bi) {
   if (s.customs.reachedAt) return;
   s.customs.reachedAt = now();
-  const soon = !!s.eta && kwDays(s.eta, clock()) <= (st.posts[s.post]?.notice ?? PERIODS.postNoticeDays);
+  const notice = postNotice(st, s.post);
+  const soon = !!notice && !!s.eta && kwDays(s.eta, clock()) <= notice;
   notify(st, "customs", CUSTOMS, b("New file sent in", "ملف جديد مرسل"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}: ${docs.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}: ${docs.ar}`),
     `/customs/pack/?id=${s.id}`, { post: s.post, ...(soon ? { mail: "customs_file" as MailKind } : {}) });
 }
@@ -618,7 +621,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "creditBy" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -3896,7 +3899,7 @@ export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, 
       const issuer = base?.owner ?? (FROM_ABROAD.includes(q.type) ? s.exporter : undefined);
       const owner = issuer && onImporterSide(s, issuer) ? issuer : s.importer;
       s.checklist.push({ key: `Q-${q.id}-${uid("R").slice(-4)}`, type: q.type, label: base?.doc ? againName(q.type) : b(docOn(s, q.type).en, docOn(s, q.type).ar),
-        owner, due: "before_arrival", dueAt: addDays(t, PERIODS.questionAnswerDays), state: "to_submit", addedBy: "customs", reason: text, question: q.id,
+        owner, due: "before_arrival", ...(q.answerBy ? { dueAt: q.answerBy } : {}), state: "to_submit", addedBy: "customs", reason: text, question: q.id,
         ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}) });
     }
     const who = q.org ? st.orgs[q.org]?.short ?? b("", "") : b("Customs", "الجمارك");
@@ -4034,11 +4037,12 @@ export function sendDigests(st: State, _a: Actor) {
     const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
     if (ws === "customs" && p.digest) {
-      // each post's files arriving within its notice; an officer at the pre-arrival desk (no post) gets every post's
-      const notice = (post: string) => st.posts[post]?.notice ?? PERIODS.postNoticeDays;
+      // each post's files arriving within the notice its head set (a post that set none has no such line); an officer
+      // at the pre-arrival desk (no post) gets every post's
+      const notice = (post: string) => postNotice(st, post) ?? 0;
       const coming = (post: string) => st.shipments.filter((s) => s.post === post && !s.cancelled && atCustoms(s) && !!s.eta && kwDays(s.eta, day) >= 0 && kwDays(s.eta, day) <= notice(post)).length;
       for (const post of (p.post ? [p.post] : Object.keys(POSTS)).reverse()) {
-        const n = coming(post);
+        const n = notice(post) ? coming(post) : 0;
         if (n) lines.unshift(b(`${n} file${n > 1 ? "s" : ""} arriving at ${POSTS[post]?.name.en ?? post} in the next ${enDays(notice(post))}`, `يصل إلى ${POSTS[post]?.name.ar ?? post} خلال ${arDaysOf(notice(post))} القادمة: ${arFiles(n)}`));
       }
     }
@@ -4058,22 +4062,30 @@ export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "
 }
 
 /** The head of a post sets how much notice it asks for and which rules beyond the baseline apply there. */
-export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: number; off?: string[] }) {
+export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: number; below?: number; off?: string[] }) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = st.posts[post] ?? { notice: 3, off: [] };
-  st.posts[post] = { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) };
+  const cur: PostConfig = st.posts[post] ?? { off: [] };
+  // the notice is the head's to set, or to clear (0)
+  const notice = c.notice === undefined ? { notice: cur.notice, noticeBy: cur.noticeBy } : c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : { notice: undefined, noticeBy: undefined };
+  // so is the level of value worth a close look (0 goes back to the published one)
+  need(c.below === undefined || c.below === 0 || (c.below >= 10 && c.below <= 90), "bad_level", "The level is between 10% and 90%", "النسبة بين 10% و90%");
+  const below = c.below === undefined ? { below: cur.below, belowBy: cur.belowBy } : c.below ? { below: c.below, belowBy: { at: now(), by: a.person } } : { below: undefined, belowBy: undefined };
+  st.posts[post] = { ...cur, ...notice, ...below, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) };
+  if (!st.posts[post].noticeBy) { delete st.posts[post].notice; delete st.posts[post].noticeBy; }
+  if (!st.posts[post].belowBy) { delete st.posts[post].below; delete st.posts[post].belowBy; }
 }
 
 /** The head signs the post's document rules: the rules on at that moment are the ones that apply to new files there. */
 export function approvePostRules(st: State, a: Actor, post: string) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
-  const cur = st.posts[post] ?? { notice: 3, off: [] };
+  const cur: PostConfig = st.posts[post] ?? { off: [] };
   // the rules that apply at this post: active, not turned off, and for its mode of transport
   const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
   st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
-  audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${enDays(cur.notice)}' notice)`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}، والإشعار قبل ${arDaysOf(cur.notice)})`), post);
+  const notice = postNotice(st, post);
+  audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules${notice ? `, ${enDays(notice)}' notice` : ""})`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}${notice ? `، والإشعار قبل ${arDaysOf(notice)}` : ""})`), post);
 }
 
 export function markReviewed(st: State, a: Actor, shipId: string) {
@@ -4110,13 +4122,16 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
 /**
  * Documents asked for by customs or an agency, all at once: each becomes a question, and an item on the checklist of
  * whoever owes it (one in already is asked for again, amended or replaced; one not on the file yet by name). The
- * importer and its broker hear once with every document; each party that owes one hears once with its own.
+ * importer and its broker hear once with every document; each party that owes one hears once with its own. The day to
+ * answer by is the asker's to give (GCC Common Customs Law Art. 27(1), PAFN Resolution 6/2023 Art. 56 set their own);
+ * without one, the request has no due date.
  */
-export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[]) {
+export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: DocType; text: Bi }[], answerBy?: string) {
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't sent to you", "الملف غير مرسل إليك");
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف"); // (customs and the agencies ask on the declaration too)
   need(asks.length && asks.every((x) => x.text.en.trim()), "no_text", "Say what is wrong with each document", "اذكر ما في كل مستند");
+  need(!answerBy || kwDay(answerBy) >= kwDay(now()), "bad_day", "The day to answer by is today or later", "يوم الرد اليوم أو بعده");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? b("Customs", "الجمارك");
   // named in full to the parties: a supplier abroad doesn't know the initials
@@ -4124,7 +4139,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const by = agency ? agency.short : b("customs", "الجمارك");
   const items = asks.map(({ type, text }) => {
     const qid = uid("Q");
-    s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
+    s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, ...(answerBy ? { answerBy } : {}), state: "open" });
     // the request is the importer's to answer, as it decides (the supplier's document, or another way: an inspection in
     // Kuwait): its broker's own document stays the broker's; another party's (the supplier's, or one issued in the
     // exporting country) waits with the importer to pass on
@@ -4135,7 +4150,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
       : b(`${docOn(s, type).en}, asked by ${by.en}`, `${docOn(s, type).ar}، بطلب من ${by.ar}`);
     const item: ChecklistItem = {
       key: `Q-${qid}`, type, label,
-      owner, due: "before_arrival", dueAt: addDays(now(), PERIODS.questionAnswerDays), state: "to_submit", addedBy: "customs", reason: text, question: qid,
+      owner, due: "before_arrival", ...(answerBy ? { dueAt: answerBy } : {}), state: "to_submit", addedBy: "customs", reason: text, question: qid,
       ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}),
     };
     s.checklist.push(item);
@@ -4146,12 +4161,13 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
   const line = (it: ChecklistItem): Bi => b(`${it.label.en}: ${bare(it.reason!.en)}`, `${it.label.ar}: ${bare(it.reason!.ar)}`);
   const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(`the ${lowerFirst(its[0].label.en)}`, its[0].label.ar) : b(`${its.length} documents`, arDocsOf(its.length, true));
-  const due = fmtDate(items[0].dueAt!, "en"), dueAr = fmtDate(items[0].dueAt!, "ar");
+  const due = answerBy ? fmtDate(answerBy, "en") : "", dueAr = answerBy ? fmtDate(answerBy, "ar") : "";
   // the importer and its broker, only: what was asked and by when; the supplier hears once the importer passes it on
   const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));
   for (const p of [s.importer, s.broker].filter((x, i, xs): x is string => !!x && xs.indexOf(x) === i)) {
     notify(st, wsOf(st, p), p, b(`${full.en} asks for ${what(items).en}`, `${full.ar} تطلب ${what(items).ar}`),
-      issuers.length ? b(`Before ${due}. From the file, ask ${issuers.map((o) => o.en).join(" or ")} for ${items.length === 1 ? "it" : "them"}, or reply instead.`, `المهلة حتى ${dueAr}. يمكنكم من الملف ${items.length === 1 ? "طلبه" : "طلبها"} من ${issuers.map((o) => o.ar).join(" أو ")}، أو الرد ${items.length === 1 ? "دونه" : "دونها"}.`) : b(`Before ${due}.`, `المهلة حتى ${dueAr}.`),
+      b(`${due ? `Before ${due}. ` : ""}${issuers.length ? `From the file, ask ${issuers.map((o) => o.en).join(" or ")} for ${items.length === 1 ? "it" : "them"}, or reply instead.` : `Send ${items.length === 1 ? "it" : "them"} from the file, or reply instead.`}`.trim(),
+        `${dueAr ? `المهلة حتى ${dueAr}. ` : ""}${issuers.length ? `يمكنكم من الملف ${items.length === 1 ? "طلبه" : "طلبها"} من ${issuers.map((o) => o.ar).join(" أو ")}، أو الرد ${items.length === 1 ? "دونه" : "دونها"}.` : `${items.length === 1 ? "أرسلوه" : "أرسلوها"} من الملف، أو ردّوا ${items.length === 1 ? "دونه" : "دونها"}.`}`.trim()),
       fileHref(wsOf(st, p), s.id), { mail: "question", lines: items.map(line) });
   }
   audit(st, a, agency ? "agency" : "customs", b(`Asked for ${items.map((i) => lowerFirst(i.label.en)).join(", ")} on ${s.id}`, `طلب ${items.map((i) => i.label.ar).join("، ")} في ${s.id}`), s.post);
@@ -4437,7 +4453,7 @@ function NOT_SCREENED() { return { label: SCREENING, ok: null, note: b("Not scre
 export function screened(st: State, _a: Actor | null, org: string, r: Screened) {
   const o = st.orgs[org];
   if (!o) return;
-  const ms = [...r.matches].sort((x, y) => y.score - x.score).slice(0, 20);
+  const ms = [...r.matches].sort(closerMatch).slice(0, 20);
   const pending = st.verifications.find((v) => v.org === org && !v.person && v.state === "pending_review");
   const top = ms[0];
   const more = ms.length > 1 ? b(`, and ${ms.length - 1} more`, `، و${ms.length - 1} غيرها`) : b("", "");
@@ -4450,7 +4466,7 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
     if (!line) pending.evidence.push({ label: SCREENING, ok: !top, note: text, ...(top ? { matches: ms } : {}) });
     else if (top) {
       line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false;
-      line.matches = [...(line.matches ?? []), ...ms].sort((x, y) => y.score - x.score).filter((m, i, all) => all.findIndex((n) => n.list === m.list && n.ref === m.ref) === i).slice(0, 20);
+      line.matches = [...(line.matches ?? []), ...ms].sort(closerMatch).filter((m, i, all) => all.findIndex((n) => n.list === m.list && n.ref === m.ref) === i).slice(0, 20);
     }
     else if (line.ok === null) { line.ok = true; line.note = text; }
     if (top) notify(st, "admin", OPERATOR, b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/verifications/");
