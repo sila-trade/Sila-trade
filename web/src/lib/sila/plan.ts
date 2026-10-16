@@ -453,7 +453,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
           body: tx(`${buyer} didn't ${da ? "accept the draft" : "pay"} (${last.ref}, ${day(last.at, "en")}). ${k === "hold" ? `${seller} asks you to keep holding them.` : `${seller} gives its instructions here; without them within 60 days you may return the documents.`} If ${buyer} ${da ? "accepts" : "pays"} after all, release them here.`, `لم ${da ? "تقبل" : "تسدّد"} ${buyer}${da ? " الكمبيالة" : ""} (${last.ref}، ${day(last.at, "ar")}). ${k === "hold" ? `تطلب ${seller} الاحتفاظ بها.` : `تعطي ${seller} تعليماتها هنا؛ وإن لم تصل خلال 60 يوماً يجوز لكم إعادة المستندات.`} وإن ${da ? "قبلت" : "سدّدت"} ${buyer} لاحقاً فأفرجوا عنها هنا.`), primary: open };
       }
       const once = s.payment === "lc" ? tx(`Once ${buyer} settles under the credit`, `عندما تسدّد ${buyer} بموجب الاعتماد`) : da ? tx(`Once ${buyer} accepts the bill of exchange`, `عندما تقبل ${buyer} الكمبيالة`) : tx(`Once ${buyer} pays`, `عندما تدفع ${buyer}`);
-      return { tone: "do", title: tx(`Release the documents to ${buyer}`, `أفرجوا عن المستندات إلى ${buyer}`),
+      // (until the importer answers, the bank waits on it: the release is its step once it has)
+      return { tone: "wait", title: s.payment === "lc" ? tx(`Waiting for ${buyer} to settle`, `بانتظار تسوية ${buyer}`) : da ? tx(`Waiting for ${buyer} to accept the draft`, `بانتظار قبول ${buyer} الكمبيالة`) : tx(`Waiting for ${buyer} to pay`, `بانتظار سداد ${buyer}`),
         body: held ? `${once}${tx(`, endorse the eBL to it: that releases the documents${goods ? " and the goods consigned to you" : ""}.`, `، ظهّروا البوليصة الإلكترونية إليها: فيُفرج ذلك عن المستندات${goods ? " والبضاعة المرسلة إليكم" : ""}.`)}`
           : `${once}${tx(`, record the release here under your reference${goods ? ": it releases the goods consigned to you too" : ""}.`, `، سجّلوا الإفراج هنا بمرجعكم${goods ? "، ويُفرج معه عن البضاعة المرسلة إليكم" : ""}.`)}`,
         primary: held ? titlePass : open };
@@ -504,6 +505,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const end = ended?.acts?.at(-1);
     if (ended && end && !nextActs(s, ended, st.bankSets).length) return { tone: "done", title: L(actName(s, end.kind)), body: tx(`Reference ${end.ref}, ${day(end.at, "en")}. Your part on this file is done.`, `المرجع ${end.ref}، ${day(end.at, "ar")}. انتهى دوركم في هذا الملف.`),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتح المستندات") } };
+    // (its part ended: the clearance that follows is the importer's and its broker's, never the bank's to follow)
+    if (s.bankSettled && (s.bank === me.org.id || s.sellerBank === me.org.id)) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"), body: tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`) };
   }
 
   // ---- declared: the licensed broker approved the declaration, Sila's last step. The broker files it in MicroClear;
@@ -539,7 +542,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
-      : { tone: "done", title: tx("Declared", "اعتُمد البيان"), body: `${tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`)} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منك بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
+      : { tone: "done", title: tx("Declared", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in MicroClear.`, `اعتمد ${broker} البيان${on} ويقدّمه في مايكروكلير.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منك بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
   // gives the delivery order outside Sila (the broker adds it), or names the agent first
@@ -757,6 +760,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         primary: { kind: "passOn", keys, label: keys.length > 1 ? tx(`Ask ${name(i.from)} for them`, `اطلبها من ${name(i.from)}`) : tx(`Ask ${name(i.from)} for it`, `اطلبه من ${name(i.from)}`) },
         secondary: { kind: "submit", key: i.key, label: tx("Submit it yourself", "قدّمه بنفسك") } };
     }
+    // the credit asked of a bank: whether to issue it is the bank's decision; the importer's date is what it needs
+    if (i.type === "LC" && me.org.kind === "bank") return { tone: "do", title: tx("Issue the letter of credit, or decline it", "أصدروا الاعتماد المستندي أو اعتذروا عنه"),
+      body: tx(`${name(s.importer)} applied for it${i.dueAt ? `, and needs it by ${day(i.dueAt, "en")} for the goods to ship${s.etd ? ` on ${day(s.etd, "en")}` : ""}` : ""}. Upload the credit as issued (its number, amount, latest shipment date, expiry and the documents it calls for), or decline the application with your reason.`, `تقدّمت ${name(s.importer)} بطلبه${i.dueAt ? `، وتحتاجه بحلول ${day(i.dueAt, "ar")} لشحن البضاعة${s.etd ? ` في ${day(s.etd, "ar")}` : ""}` : ""}. ارفعوا الاعتماد كما صدر (رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها)، أو اعتذروا عن الطلب مع ذكر السبب.`),
+      primary: { kind: "submit", key: i.key, label: tx("Upload the credit", "ارفعوا الاعتماد") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
     // no broker on the file yet: the appointment comes with choosing one
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دورك: اختر المخلّص للشحنة ${s.id}`),
       body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${meanwhile}`,
@@ -775,7 +782,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !s.originalsSent) {
     const what = originalsWhat(s, owedOriginals);
     return { tone: "do", title: tx(`Send the originals to ${name(owedOriginals.to)}`, `أرسل الأصول إلى ${name(owedOriginals.to)}`),
-      body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} travel with the truck. Record it here once they are on board.`, `${what.ar} ترافق الشاحنة. سجّل ذلك هنا عند تسليمها للسائق.`)
+      body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّل ذلك هنا عند تسليمها للسائق.`)
         : tx(`${upperFirst(what.en)}, by courier: ${owedOriginals.bills ? `one is handed to ${s.agent ? name(s.agent) : "the shipping agent"} for the delivery order` : "the agency at the port takes them as originals"}. Record the courier and its tracking number here.`, `${what.ar}، بالبريد السريع: ${owedOriginals.bills ? `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : "الوكيل الملاحي"} لإذن التسليم` : "تأخذها الجهة في المنفذ أصولاً"}. سجّل شركة البريد ورقم التتبع هنا.`),
       primary: { kind: "link", href: "#originals", label: tx("Record sending them", "سجّل الإرسال") }, secondary: message(s.importer) };
   }
