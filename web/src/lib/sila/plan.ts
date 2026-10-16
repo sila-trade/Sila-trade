@@ -69,7 +69,8 @@ export type Action =
  * `help`: a term the step turns on, explained on demand beside its title. `auto`: the importer's choice, under the step,
  * to send the file's documents on automatically, with whom they would go to.
  */
-export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true };
+/** `offline`: the step is taken outside Sila (at a counter, in another system), and Sila records what comes of it. */
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~") || stepRank(a) - stepRank(b);
@@ -196,7 +197,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (said?.pay) return { tone: "wait", title: tx(`${bankName} pays the draft from your account`, `يسدّد ${bankName} الكمبيالة من حسابك`), body: tx(`You told it on ${day(said.at, "en")} to pay the draft${due ? ` for ${due}` : ""}${matures ? ` on ${day(matures, "en")}` : ""}. It records the payment here.`, `طلبت منه في ${day(said.at, "ar")} سداد الكمبيالة${due ? ` بمبلغ ${due}` : ""}${matures ? ` في ${day(matures, "ar")}` : ""}، ويسجّل السداد هنا.`), primary: { ...open, label: tx("Open the documents", "افتح المستندات") } };
       if (said) return { tone: "wait", title: tx("You told the bank you won't pay the draft", "أبلغت البنك أنك لن تسدّد الكمبيالة"), body: `${sentence(said.reason ?? "")}${tx(`${bankName} records it and tells ${name(s.exporter)}. You can still pay it.`, `يسجّل ${bankName} ذلك ويبلغ ${name(s.exporter)}، ويمكنك سدادها.`)}`, primary: open, secondary: message(s.bank) };
       const soon = !!matures && Date.parse(matures) - now <= 7 * DAY;
-      return { tone: soon ? "do" : "wait", title: tx(`Pay the draft${due ? ` for ${due}` : ""}${matures ? ` by ${day(matures, "en")}` : ""}`, `سدّد الكمبيالة${due ? ` بمبلغ ${due}` : ""}${matures ? ` بحلول ${day(matures, "ar")}` : ""}`),
+      return { tone: soon ? "do" : "wait", title: soon ? tx(`Pay the draft${due ? ` for ${due}` : ""}${matures ? ` by ${day(matures, "en")}` : ""}`, `سدّد الكمبيالة${due ? ` بمبلغ ${due}` : ""}${matures ? ` بحلول ${day(matures, "ar")}` : ""}`)
+        : tx(`Draft accepted${due ? `: ${due}` : ""}${matures ? `, due ${day(matures, "en")}` : ""}`, `قُبلت الكمبيالة${due ? `: ${due}` : ""}${matures ? `، تستحق في ${day(matures, "ar")}` : ""}`),
         body: tx(`You accepted it at ${bankName}${ref}. Tell the bank to pay it from your account when it falls due, or say why you won't.`, `قبلتها لدى ${bankName}${ref}. اطلب من البنك سدادها من حسابك عند استحقاقها، أو أبلغه بسبب عدم السداد.`), primary: open, secondary: message(s.bank) };
     }
     // a collection presented to the importer (URC 522): what it pays, or the draft it accepts, for which documents; it
@@ -338,7 +340,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       return isBroker && s.broker === me.org.id
         ? { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in MicroClear.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
-        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`${broker} filed it in MicroClear${at}, temporary declaration ${no}.`, `قدّمه ${broker} في مايكروكلير${at}، البيان المؤقت ${no}.`)}${isImporter ? ` ${tx("The duty payment request comes to you on Customs eServices.", "يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك.")} ${L(agencyDecides(st, s))}` : ""}`.trim() };
+        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`${broker} filed it in MicroClear${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في مايكروكلير${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${tx("The duty payment request comes to you on Customs eServices.", "يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك.")} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),
@@ -423,10 +425,19 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // a sea waybill, like a telex release, needs no original
     const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
     const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared: it is approved and filed in MicroClear against it.", " البيان مُعدّ: ويُعتمد ويُقدَّم في مايكروكلير مقابله.") : "";
-    return { tone: "wait", title: tx(`Waiting on ${agentName} for the delivery order`, `بانتظار ${agentName} لإذن التسليم`),
-      body: `${paper ? tx(`They issue it into this file once their charges are settled and an endorsed original bill of lading is handed in.`, `تصدره في هذا الملف بعد تسوية رسومها وتسليم أصل بوليصة الشحن مظهّراً.`)
-        : tx("They issue it into this file once their charges are settled.", "تصدره في هذا الملف بعد تسوية رسومها.")}${prepared}`,
-      primary: isBroker && d.state === "draft" ? { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتح ورقة البيان") } : message(s.agent), secondary: isBroker && d.state === "draft" ? message(s.agent) : undefined };
+    // the delivery order is collected at the agent's counter: whoever clears the goods (the broker, else the importer)
+    // settles the agent's charges and, against a bill of lading, hands in an original endorsed by the importer
+    const collector = s.broker ?? s.importer, mine = me.org.id === collector;
+    const releasedBy = paper && s.originals?.how === "bank" && s.bank ? name(s.bank) : "";
+    const sheet = isBroker && d.state === "draft" ? { kind: "link" as const, href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتح ورقة البيان") } : undefined;
+    if (mine) return { tone: "do", offline: true, title: tx(`Collect the delivery order from ${agentName}`, `استلم إذن التسليم من ${agentName}`),
+      body: `${paper ? tx(`Settle ${owns(agentName)} charges and hand in an original bill of lading endorsed by ${isImporter ? "you" : name(s.importer)}${releasedBy ? ` (${releasedBy} releases the originals to ${isImporter ? "you" : name(s.importer)})` : ""}. ${agentName} then issues the delivery order into this file.`, `سدّد رسوم ${agentName} وسلّم أصل بوليصة شحن مظهّراً من ${isImporter ? "قبلك" : name(s.importer)}${releasedBy ? ` (يفرج ${releasedBy} عن الأصول ${isImporter ? "إليك" : `إلى ${name(s.importer)}`})` : ""}. ثم تصدر ${agentName} إذن التسليم في هذا الملف.`)
+        : tx(`Settle ${owns(agentName)} charges for the consignee the transport document names: ${agentName} then issues the delivery order into this file.`, `سدّد رسوم ${agentName} عن المرسل إليه المسمّى في مستند النقل، ثم تصدر ${agentName} إذن التسليم في هذا الملف.`)}${prepared}`,
+      primary: sheet ?? message(s.agent), ...(sheet ? { secondary: message(s.agent) } : {}) };
+    return { tone: "wait", title: tx(`Waiting for the delivery order from ${agentName}`, `بانتظار إذن التسليم من ${agentName}`),
+      body: paper ? tx(`${name(collector)} collects it: give it an original bill of lading endorsed by you${releasedBy ? `, which ${releasedBy} releases to you` : ""}; it settles ${owns(agentName)} charges and hands the bill in.`, `تستلمه ${name(collector)}: أعطها أصل بوليصة شحن مظهّراً منك${releasedBy ? `، يفرج عنه ${releasedBy} إليك` : ""}، فتسدّد رسوم ${agentName} وتسلّم البوليصة.`)
+        : tx(`${name(collector)} collects it once ${owns(agentName)} charges are settled.`, `تستلمه ${name(collector)} بعد تسوية رسوم ${agentName}.`),
+      primary: message(collector) };
   }
   if (isBroker) {
     const sheet = `/broker/declaration/?id=${s.id}`;

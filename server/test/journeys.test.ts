@@ -53,7 +53,7 @@ function planOf(org: string): Plan | undefined {
 }
 const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 const act = (a?: Plan["primary"]) => (a ? `${a.label} [${a.kind}]` : "-");
-const line = (p?: Plan) => (p ? `${p.tone} | ${p.title} | ${p.body} | ▶ ${act(p.primary)}${p.secondary ? ` · ${act(p.secondary)}` : ""}` : "(no step)");
+const line = (p?: Plan) => (p ? `${p.tone}${p.offline ? " (outside Sila)" : ""} | ${p.title} | ${p.body} | ▶ ${act(p.primary)}${p.secondary ? ` · ${act(p.secondary)}` : ""}` : "(no step)");
 
 let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step = 0;
 /** what each party is told now (only what changed), and what it heard since the last step */
@@ -68,7 +68,8 @@ function snapshot(where: string) {
     const p = planOf(org), l = line(p);
     if (seenPlans[org] !== l) { log.push(`  ${nm(org)}: ${l}`); seenPlans[org] = l; }
     // told to do something, with no way to do it in Sila but a message
-    if (p && (p.tone === "do" || p.tone === "fix") && (!p.primary || p.primary.kind === "message") && (!p.secondary || p.secondary.kind === "message"))
+    // (a step taken at a counter or in another system is marked so: Sila records what comes of it)
+    if (p && (p.tone === "do" || p.tone === "fix") && !p.offline && (!p.primary || p.primary.kind === "message") && (!p.secondary || p.secondary.kind === "message"))
       problems.push(`${where}: ${nm(org)} is told "${p.title}" with nothing to do it with but a message`);
   }
 }
