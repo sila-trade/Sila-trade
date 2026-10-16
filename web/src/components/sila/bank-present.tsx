@@ -8,14 +8,14 @@ import { docOn } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { collectingOf } from "@/lib/sila/engine";
-import { canPresentNow } from "@/lib/sila/policy";
+import { canPresentNow, canSendSetOriginals } from "@/lib/sila/policy";
 import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { useTx } from "./bits";
-import { setStanding } from "./bank-acts";
+import { SendOriginalsForm, setStanding } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { owns } from "@/lib/i18n";
 
@@ -76,6 +76,8 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
       <Card id="bank" className={className}>
         <CardHeader title={tx(`Presented to ${bank}`, `قُدّمت إلى ${bank}`)} sub={`${setStanding(me, s, set, lang)}${by && !set.acts?.length ? tx(`; it examines them by ${fmtDate(by, "en")}`, `؛ ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتح")}</Link>} />
+        {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
+        {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
       </Card>
     );
   }

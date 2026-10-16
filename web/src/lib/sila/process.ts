@@ -4,7 +4,7 @@ import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engi
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
-import { nextActs } from "./bank";
+import { bankOpen } from "./bank";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -130,7 +130,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     const due = docState(supplier) === "done" && docState(shipping) === "done";
-    const state: StepState = last ? (nextActs(s, last, presented).length ? "now" : "done") : due ? "now" : "upcoming";
+    const state: StepState = last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
     docs.push({ key: "payment", who: [s.exporter, s.bank], items: [], state, when: last?.presentedAt });
   }
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });

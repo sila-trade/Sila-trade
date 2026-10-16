@@ -35,7 +35,7 @@ import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, refIn, creditConfirmed, creditOf, examineBy, nextActs, presentationDue } from "@/lib/sila/bank";
+import { actName, refIn, creditConfirmed, creditOf, examineBy, bankOpen, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -120,7 +120,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const space = bank ? bankSpace(st, s, org.id) : undefined;
   // a bank's page leads with where it stands: a set presented to it to decide on (by when, under a credit), the sets
   // that go through it, or its part on the file
-  const due = bank ? (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org.id && nextActs(s, x, st.bankSets).length > 0) : undefined;
+  const due = bank ? (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org.id && bankOpen(s, x, st.bankSets)) : undefined;
   const dueBy = due && s.payment === "lc" ? examineBy(due) : undefined;
   const ref = bank ? creditOf(st, s)?.ref : undefined;
   const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
@@ -222,7 +222,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
             : items.length > 0 && !left ? (presentFirst && presented
-              ? `${tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? `${refIn(bankSaid.ref)}` : ""}.` : ""}`
+              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}${bankSaid && mySet?.to ? ` ${L(st.orgs[mySet.to]?.short ?? { en: "", ar: "" })}: ${L(actName(s, bankSaid.kind))}${bankSaid.ref ? `${refIn(bankSaid.ref)}` : ""}.` : ""}`
               : presentFirst && heldAtBank
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
               : presentFirst

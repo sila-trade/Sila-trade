@@ -35,8 +35,16 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the seller presents; the bank refuses, the invoice back to the seller for correction
     await present();
     const first = (await sets())[0];
+    // the originals follow by courier; the bank records them received before it examines them (UCP 600 Art. 14(b))
+    await p.locator(`#oc-${first.id}`).fill("DHL"); await p.locator(`#ot-${first.id}`).fill("DHL-4471");
+    await p.getByRole("button", { name: t("Record sending them", "سجّل الإرسال") }).click(); await p.waitForTimeout(400);
+    ok((await sets())[0].originalsSent?.ref === "DHL-4471", `${lang} the seller records the originals sent`);
     await p.evaluate(() => localStorage.removeItem("sila_session"));
     await go(`/request/bank-set/?t=t-0415-bank&set=${first.id}`);
+    ok((await p.getByLabel(t("Record what you did", "سجّلوا ما قمتم به")).count()) === 0 && new RegExp(t("Record the originals received", "سجّلوا استلام الأصول")).test(await body()), `${lang} bank: nothing to examine before the originals are in`);
+    await p.locator(`#or-${first.id}`).fill("QB-IN-26-0415");
+    await p.getByRole("button", { name: t("Record them received", "سجّلوا الاستلام") }).click(); await p.waitForTimeout(500);
+    ok((await sets())[0].received?.ref === "QB-IN-26-0415", `${lang} bank: the originals received, under its reference`);
     await p.locator("label", { hasText: t("Discrepant, refused", "غير مطابق، مرفوض") }).locator("input").check();
     await p.locator(`#ref-${first.id}`).fill("QB-TF-26-5120");
     await p.locator(`#note-${first.id}`).fill(t("Invoice amount exceeds the credit", "مبلغ الفاتورة يتجاوز الاعتماد"));

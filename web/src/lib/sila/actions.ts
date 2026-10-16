@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canCheckCredit, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canCheckCredit, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -2324,11 +2324,11 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
     ? b(`The documents ${s.payment === "lc" ? "the credit calls for" : "the collection lists"} are all in: presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en} (set ${set.id})`, `اكتملت المستندات ${s.payment === "lc" ? "التي يطلبها الاعتماد" : "التي يذكرها التحصيل"}: قُدّمت إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar} (المجموعة ${set.id})`)
     : b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar}`), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
   if (set.via) notify(st, wsOf(st, set.via), set.via, b(`Documents presented through you ${kindOf.en} · ${s.id}`, `مستندات مقدّمة عبركم ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en} to ${orgName(st, bank).en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar} إلى ${orgName(st, bank).ar}: ${arDocs(set.docs.length)}`), fileHref(wsOf(st, set.via), s.id), { mail: "update" });
-  const examine = s.payment === "lc" ? examineBy(set) : undefined;
-  notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents${examine ? `, to examine by ${fmtDate(examine, "en")}` : ""}`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}${examine ? `، للفحص بحلول ${fmtDate(examine, "ar")}` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
+  // the scans now, to check ahead; the originals follow by courier, and the bank examines or presents them once it has them
+  notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents, as scans to check ahead. Record the originals received once they reach you.`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}، صوراً للاطلاع المسبق. سجّلوا استلام الأصول عند وصولها.`), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers); the
   // seller too, when Sila presented on its last document
-  if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), b(`All ${set.docs.length} ${kindOf.en}${examine ? `; it examines them by ${fmtDate(examine, "en")}` : ""}`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}${examine ? `؛ ويفحصها بحلول ${fmtDate(examine, "ar")}` : ""}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+  if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
     notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));
@@ -2419,7 +2419,7 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   // examined after the five banking days the rules give it: a fact on the file, not Sila's to judge (UCP 600 Art. 14 b, 16 f)
   const by = examineBy(set);
   if ((kind === "complying" || kind === "discrepant") && by && kwDay(t) > kwDay(by))
-    goneAhead(st, s, a, "bank:examined", [flag("examined_late", `Examined after ${fmtDate(by, "en")}, the fifth banking day after the presentation`, `فُحصت بعد ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم`)], "banks");
+    goneAhead(st, s, a, "bank:examined", [flag("examined_late", `Examined after ${fmtDate(by, "en")}, the fifth banking day after the originals were received`, `فُحصت بعد ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد استلام الأصول`)], "banks");
   // the maturity is the bank's to record; one that differs from the tenor the seller's instruction gives is flagged
   const tenorDue = kind === "accepted" ? maturityFrom(st, s, t) : undefined;
   if (tenorDue && extra.maturity && kwDay(tenorDue) !== kwDay(extra.maturity))
@@ -2539,6 +2539,54 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, ref: strin
     : b(`${no.en}: ${list.en}. ${line.en} The bank releases the documents to you once paid.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`, `${no.ar}: ${list.ar}. ${line.ar} ويفرج البنك عن المستندات إليكم بعد السداد.${lc ? "" : " وإن لم تسدّدوا فارفضوها في صلة مع أسبابكم."}`);
   notify(st, wsOf(st, s.importer), s.importer, head, again ? b(`Presented again on ${owns(seller.en)} new terms. ${what.en}`, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. ${what.ar}`) : what,
     `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
+}
+
+/**
+ * The seller records sending a set's originals to the importer's bank: by courier, itself or through its own bank (the
+ * nominated or remitting bank, which forwards them). The bank has the scans to check ahead; it examines or presents the
+ * originals once it records them received.
+ */
+export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: string, courier: string, ref = "") {
+  const s = ship(st, shipId);
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
+  need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
+  need(canSendSetOriginals(st, s, a, set), "not_now", "Only the seller records sending the originals, until the bank has them", "لا يسجّل إرسال الأصول إلا البائع، إلى أن يتسلّمها البنك");
+  need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
+  const t = now(), bank = orgName(st, set.to!), seller = orgName(st, a.org), tracking = ref.trim().slice(0, 80);
+  set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
+  const via = b(`by ${courier.trim()}${tracking ? ` (${tracking})` : ""}`, `عبر ${courier.trim()}${tracking ? ` (${tracking})` : ""}`);
+  addEvent(s, t, b(`${seller.en} sent the originals of set ${set.id} to ${bank.en} ${via.en}`, `أرسلت ${seller.ar} أصول المجموعة ${set.id} إلى ${bank.ar} ${via.ar}`), nameOf(st, a), "banks");
+  notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en} sent the originals · ${s.id}`, `أرسلت ${seller.ar} الأصول · ${s.id}`),
+    b(`Set ${set.id}, ${via.en}. Record them received once they reach you${s.payment === "lc" ? ": you examine them within five banking days of receipt" : ", then present them"}.`, `المجموعة ${set.id}، ${via.ar}. سجّلوا استلامها عند وصولها${s.payment === "lc" ? ": وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها" : "، ثم قدّموها"}.`),
+    fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+  if (st.orgs[s.importer]) notify(st, wsOf(st, s.importer), s.importer, b(`${seller.en} sent the originals to ${bank.en} · ${s.id}`, `أرسلت ${seller.ar} الأصول إلى ${bank.ar} · ${s.id}`), b(`Set ${set.id}, ${via.en}.`, `المجموعة ${set.id}، ${via.ar}.`), fileHref(wsOf(st, s.importer), s.id), { mail: "update" });
+  audit(st, a, wsOf(st, a.org), b(`Sent the originals of ${set.id} to ${bank.en}`, `أرسل أصول ${set.id} إلى ${bank.ar}`));
+}
+
+/**
+ * The importer's bank records the originals received, under its own reference (the number it registers the credit's
+ * bill or the collection under). Under a credit its five banking days to examine them run from now (UCP 600 Art.
+ * 14(b)); under a collection it presents them to the importer (URC 522 Art. 6). Originals of a credit received after
+ * the last day for presenting are kept on the file for the bank to decide (Art. 14(c), 29); through a nominated bank,
+ * the presentation to that bank is what counts.
+ */
+export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "") {
+  const s = ship(st, shipId);
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
+  need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
+  need(canReceiveOriginals(st, s, a, set), "not_now", "Only the bank the set went to records its originals received, once", "لا يسجّل استلام الأصول إلا البنك الذي أُرسلت إليه المجموعة، مرة واحدة");
+  const t = now(), bank = orgName(st, a.org), yours = ref.trim().slice(0, 80);
+  set.received = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
+  const by = s.payment === "lc" ? presentBy(st, s) : undefined;
+  if (by && !set.through && kwDay(t) > kwDay(by))
+    goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)], "banks");
+  const examine = s.payment === "lc" ? examineBy(set) : undefined;
+  addEvent(s, t, b(`${bank.en} received the originals of set ${set.id}${refIn(yours)}`, `تسلّم ${bank.ar} أصول المجموعة ${set.id}${refIn(yours)}`), bank, "banks");
+  const then = s.payment === "lc" ? b(`It examines them by ${fmtDate(examine, "en")}.`, `ويفحصها بحلول ${fmtDate(examine, "ar")}.`)
+    : b(`It presents them to ${orgName(st, s.importer).en}.`, `ويقدّمها إلى ${orgName(st, s.importer).ar}.`);
+  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+    notify(st, wsOf(st, p), p, b(`${bank.en} received the originals · ${s.id}`, `تسلّم ${bank.ar} الأصول · ${s.id}`), b(`Set ${set.id}${yours ? `, reference ${yours}` : ""}. ${then.en}`, `المجموعة ${set.id}${yours ? `، المرجع ${yours}` : ""}. ${then.ar}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+  audit(st, a, "trade", b(`Received the originals of ${set.id}${refIn(yours)}`, `تسلّم أصول ${set.id}${refIn(yours)}`));
 }
 
 /**
@@ -5067,7 +5115,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, authoriseDebit, adviseImporter, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, authoriseDebit, adviseImporter, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

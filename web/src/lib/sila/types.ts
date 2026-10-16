@@ -936,6 +936,11 @@ export type BankSet = {
   /** the seller's own bank on Sila it went through (the bank the credit nominates, the remitting bank): it sees the set */
   via?: string;
   presentedAt?: string;
+  /** the originals on paper: the seller's record of sending them to that bank (by courier, itself or through its own
+   * bank), and the bank's record of receiving them under its own reference. The scans let it check ahead; it examines
+   * (a credit, UCP 600 Art. 14(b)) or presents (a collection, URC 522 Art. 6) the originals once it holds them */
+  originalsSent?: { at: string; by: string; courier?: string; ref?: string };
+  received?: { at: string; by: string; ref?: string };
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */

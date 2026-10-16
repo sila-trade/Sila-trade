@@ -54,10 +54,12 @@ describe("a presentation", () => {
 
   it("gives the bank five banking days, the weekend aside; a refusal after them is on the file", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
-    // presented on a Thursday: Friday and Saturday aren't banking days, so the fifth falls on the next Thursday
+    // the originals received on a Thursday: Friday and Saturday aren't banking days, so the fifth falls on the next
+    // Thursday (UCP 600 Art. 14(b): the days run from the presentation of the originals)
     const thursday = Date.parse("2026-10-15T08:00:00.000Z");
     setEnv({ now: () => thursday });
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-9");
     const s = st.bankSets!.find((x) => x.id === set)!;
     expect(examineBy(s)!.slice(0, 10)).toBe("2026-10-22");
     setEnv({ now: () => thursday + 9 * 86_400_000 });
@@ -80,6 +82,7 @@ describe("a collection against acceptance", () => {
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-1");
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set);
     COMMANDS.recordBankAct(st, bank, FILE, set, "presented", "QB-P-1", "", [], advice(set));
     expect(() => COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1")).toThrow(expect.objectContaining({ code: "no_maturity" }));
     COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-A-1", "", [], { maturity: "2027-01-15T12:00:00.000Z" });

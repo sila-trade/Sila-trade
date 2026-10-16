@@ -106,6 +106,7 @@ describe("the collecting bank", () => {
     expect(set).toMatchObject({ to: desk.org, auto: true });
     expect(st.notices.some((n) => n.org === "gulf" && /took on the collection/.test(n.title.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(false);
+    COMMANDS.receiveOriginals(st, desk, id, set.id);
     COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-1", "", [], advice(set.id));
     COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-1");
     // paid and released: the proceeds go to the seller, and only then is its part done
@@ -127,6 +128,7 @@ describe("the collecting bank", () => {
     COMMANDS.presentAsTheyAre(st, supplier, id);
     const set = sets(id)[0];
     expect(set?.to).toBe(desk.org);
+    COMMANDS.receiveOriginals(st, desk, id, set.id);
     COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-2", "", [], advice(set.id));
     COMMANDS.recordBankAct(st, desk, id, set.id, "accepted", "STB-A-2", "", [], { maturity: new Date(Date.parse(AT) + 60 * 86_400_000).toISOString() });
     setEnv({ now: () => Date.parse(AT) + 61 * 86_400_000 });
@@ -174,6 +176,7 @@ describe("the collecting bank", () => {
     COMMANDS.answerCollection(st, desk, id, true);
     const set = sets(id)[0];
     expect(canAnswerPresentation(st, file(id), imp, set)).toBe(false);
+    COMMANDS.receiveOriginals(st, desk, id, set.id);
     const mails = st.mails.length;
     COMMANDS.recordBankAct(st, desk, id, set.id, "presented", "STB-P-4", "", [], advice(set.id));
     // the importer is asked at once, with what it pays, for which documents, and where to open them

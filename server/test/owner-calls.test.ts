@@ -86,8 +86,11 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     for (const d of set.docs) expect(seesDoc(st, file(), bank.id, d)).toBe(true);
     expect(st.notices.some((n) => n.org === "gulf" && /presented the documents/.test(n.title.en))).toBe(true);
     expect(() => COMMANDS.presentBankSet(st, seller, FILE, id, "")).toThrow(expect.objectContaining({ code: "already_presented" }));
-    // the bank's decision, in order, with its own reference where it gives one; only the bank records it
-    expect(nextActs(file(), set)).toEqual(["complying", "discrepant"]);
+    // the bank's decision, in order, with its own reference where it gives one; only the bank records it, once the
+    // originals are with it
+    expect(nextActs(file(), set)).toEqual([]);
+    COMMANDS.receiveOriginals(st, desk, FILE, id, "NBK-IN-1");
+    expect(nextActs(file(), sets().find((x) => x.id === id)!)).toEqual(["complying", "discrepant"]);
     expect(() => COMMANDS.recordBankAct(st, imp, FILE, id, "complying", "NBK-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-1")).toThrow(expect.objectContaining({ code: "no_discrepancies" }));
@@ -114,6 +117,7 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "AE07 0331 2345", charges: "drawer", protest: false, onUnpaid: "hold" });
     COMMANDS.answerCollection(st, desk, FILE, true, "COLL-5530");
     const id = sets()[0].id;
+    COMMANDS.receiveOriginals(st, desk, FILE, id);
     expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
     expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.recordBankAct(st, desk, FILE, id, "presented", "COLL-5531", "", [], advice(id));

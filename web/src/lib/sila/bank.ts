@@ -49,7 +49,11 @@ export function addBankingDays(iso: string, n: number): string {
  * 600 Art. 14 b). Sent through the seller's own bank, the documents reach it on a day Sila doesn't see: no date is
  * given, rather than one counted from the seller's step.
  */
-export const examineBy = (set: Pick<BankSet, "presentedAt" | "through">) => (set.presentedAt && !set.through ? addBankingDays(set.presentedAt, PERIODS.examinationBankingDays) : undefined);
+/** The last day a credit's bank may examine the documents: five banking days after the day it received the originals
+ * (UCP 600 Art. 14(b)); none while they are on their way. */
+export const examineBy = (set: Pick<BankSet, "received">) => (set.received ? addBankingDays(set.received.at, PERIODS.examinationBankingDays) : undefined);
+/** A set at the importer's bank whose originals it hasn't recorded receiving: it neither examines nor presents them yet. */
+export const awaitingOriginals = (set: Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined">) => !!set.to && !set.received && !set.acts?.length && !set.replacedBy && !set.declined;
 
 /**
  * Whether the credit counts: it is in, from the importer's bank on its link (or the importer's own signed copy). Sila
@@ -388,7 +392,7 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined"> & { instruction?: BankSet["instruction"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
+export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too), and so is
   // one the bank declined the collection of
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
@@ -396,6 +400,8 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
   const done = (set.acts ?? []).map((x) => x.kind);
   // refused with notice that the documents are being returned, they go back: no release after it (UCP 600 Art. 16(c)(iii)(c))
   const returning = (set.acts ?? []).some((x) => x.kind === "discrepant" && x.disposal === "returning");
+  // nothing is examined or presented before the bank holds the originals (UCP 600 Art. 14(b), URC 522 Art. 6)
+  if (!done.length && !set.received) return [];
   if (s.payment === "lc") {
     if (done.some((k) => k === "released" || k === "returned")) return [];
     return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
@@ -423,6 +429,13 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
     return [take, ...(ins?.kind === "amend" ? ["presented" as const] : []), ...(ins?.kind === "deliver" ? ["delivered" as const] : []), ...(back ? ["returned" as const] : [])];
   }
   return [];
+}
+
+/** Whether a set is before its bank: the originals to receive, or its next act to record. */
+export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<typeof nextActs>[1], all: Parameters<typeof nextActs>[2] = [], at = nowIso()): boolean {
+  if (nextActs(s, set, all, at).length) return true;
+  const later = (all ?? []).some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
+  return awaitingOriginals(set) && !later;
 }
 
 /** A bank set's transport document: the bill of lading or sea waybill in it, if any. */

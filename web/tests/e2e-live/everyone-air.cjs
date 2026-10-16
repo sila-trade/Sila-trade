@@ -111,6 +111,12 @@ let t;
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
 
+    // the originals reach it by courier: it records them received, under its collection number, before it presents
+    // them (URC 522 Art. 6)
+    await bk.locator("input[id^=or-]").first().fill("BB-IN-1");
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-1"));
+    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     // it presents them to the importer with its advice, as a collecting bank's advice of documents arrived: its number,
     // the amount (the invoice's), and how it is paid, here by debit of the importer's account on its signed
     // authorisation (URC 522 Art. 5, 6)

@@ -161,6 +161,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the importer's record of what it did at its bank (paid, accepted, settled there): the day and its own reference
   honourCollection: spec(t(id, id, iso.optional(), text(80).optional()), onFile, { ws: ["trade"] }),
   sendOriginals: spec(t(id, text(80).optional(), text(80).optional()), onFile, { link: true }),
+  sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
+  receiveOriginals: spec(t(id, id, text(80).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional() }).strict()), onFile, { link: true }),
   instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),

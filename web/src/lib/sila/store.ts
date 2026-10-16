@@ -200,6 +200,8 @@ export const honourCollection = (a: Actor, ...args: Args<"honourCollection">) =>
 export const confirmCredit = (a: Actor, ...args: Args<"confirmCredit">) => { command("confirmCredit", a, ...args); };
 export const authoriseDebit = (a: Actor, ...args: Args<"authoriseDebit">) => { command("authoriseDebit", a, ...args); };
 export const adviseImporter = (a: Actor, ...args: Args<"adviseImporter">) => { command("adviseImporter", a, ...args); };
+export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };
+export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => { command("receiveOriginals", a, ...args); };
 export const sendOriginals = (a: Actor, ...args: Args<"sendOriginals">) => { command("sendOriginals", a, ...args); };
 export const setCollectionTerms = (a: Actor, ...args: Args<"setCollectionTerms">) => { command("setCollectionTerms", a, ...args); };
 export const instructCollection = (a: Actor, ...args: Args<"instructCollection">) => { command("instructCollection", a, ...args); };

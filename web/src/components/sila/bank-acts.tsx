@@ -4,12 +4,12 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, adviceHow, adviceTotal, answersCall, bankCalls, collectionDue, creditOf, DISPOSAL, dueFrom, money, examineBy, importerAsk, instructionWhat, maturityOf, nextActs, presentBy, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { actName, adviceHow, adviceTotal, answersCall, bankCalls, collectionDue, creditOf, DISPOSAL, dueFrom, money, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { unpaidEnded, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, eblActive } from "@/lib/sila/policy";
-import { adviseImporter, authoriseDebit, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
+import { unpaidEnded, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import { adviseImporter, authoriseDebit, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import type { AdviceGiven } from "@/lib/sila/actions";
 import type { BankAct, BankActKind, BankSet, CollectionInstruction, Disposal, Shipment, UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -31,8 +31,11 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   if (set.replacedBy) return lang === "en" ? `Replaced by ${set.replacedBy}` : `حلّت محلها ${set.replacedBy}`;
   const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
   const last = set.acts?.[set.acts.length - 1];
-  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}`)
-    : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
+  // before the bank holds the originals: where they are
+  const orig = set.received ? "" : set.originalsSent ? (lang === "en" ? `; originals sent by ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "en")}` : `؛ أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
+    : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
+  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
+    : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
   return `${bank}: ${L(actName(s, last.kind))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
 
@@ -66,6 +69,20 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.org]?.short ?? { en: "", ar: "" })}{set.through ? tx(`, through ${set.through}`, `، عبر ${set.through}`) : ""} · {fmtDate(set.presentedAt, lang, true)}</div>
             </div>
           </li>
+          {set.originalsSent && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{tx(`Originals sent by ${set.originalsSent.courier ?? ""}`, `أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""}`)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · {fmtDate(set.originalsSent.at, lang, true)}</div>
+            </div>
+          </li>}
+          {set.received && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
+            </div>
+          </li>}
           {(set.acts ?? []).map((x, i, all) => (<Fragment key={i}>
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -103,12 +120,48 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
       {set.to && s.payment === "cad" && s.collectionTerms && me.org.id !== s.importer && <TermsLine s={s} />}
       {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{tx(`${owns(L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }))} instruction`, `تعليمات ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}: </span>{upperFirst(L(instructionWhat(st, s, set, set.instruction)))}{set.instruction.note ? ` · ${set.instruction.note}` : ""} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
       {canActOnSet(st, me.actor, set) && !set.advice && !set.drawee?.pay && ((s.payment === "cad" && ["presented", "unpaid"].includes(set.acts?.at(-1)?.kind ?? "")) || (s.payment === "lc" && set.acts?.at(-1)?.kind === "complying" && set.to === s.bank)) && <SendAdvice s={s} me={me} set={set} />}
+      {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
+      {canReceiveOriginals(st, s, me.actor, set) && <ReceiveOriginalsForm s={s} me={me} set={set} />}
       {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
       {canInstructCollection(st, s, me.actor, set) && <InstructBank s={s} me={me} set={set} />}
       {canAnswerWaiver(st, s, me.actor, set) && <WaiverAnswer s={s} me={me} set={set} />}
       {canAnswerPresentation(st, s, me.actor, set) && <PresentationAnswer s={s} me={me} set={set} />}
       {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{tx(`Endorsing the eBL to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} releases these documents and the goods, under your reference.`, `تظهير البوليصة الإلكترونية إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} يُفرج عن هذه المستندات والبضاعة، بمرجعكم.`)}</p>}
     </Card>
+  );
+}
+
+/** The seller records sending the set's originals to the importer's bank: the courier and its tracking number. */
+export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [courier, setCourier] = useState("");
+  const [ref, setRef] = useState("");
+  const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), by = s.payment === "lc" ? presentBy(me.st, s) : undefined;
+  return (
+    <div id="set-originals" className="border-t border-line px-5 py-4">
+      <h3 className="text-[13.5px] font-semibold">{tx(`Send the originals to ${bank}`, `أرسل الأصول إلى ${bank}`)}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{s.payment === "lc" ? tx(`It examines the originals${by ? `; they must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`) : tx("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد.")}</p>
+      <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
+        <div><label className={label} htmlFor={`oc-${set.id}`}>{tx("Courier", "شركة البريد")}</label><input id={`oc-${set.id}`} value={courier} maxLength={80} onChange={(e) => setCourier(e.target.value)} className={field} /></div>
+        <div><label className={label} htmlFor={`ot-${set.id}`}>{tx("Tracking number", "رقم التتبع")}</label><input id={`ot-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+      </div>
+      <button disabled={!courier.trim()} onClick={() => sendSetOriginals(me.actor, s.id, set.id, courier.trim(), ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record sending them", "سجّل الإرسال")}</button>
+    </div>
+  );
+}
+
+/** The importer's bank records the set's originals received, under its own reference; then it examines or presents them. */
+function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+  const tx = useTx();
+  const [ref, setRef] = useState("");
+  return (
+    <div className="border-t border-line px-5 py-4">
+      <h3 className="text-[13.5px] font-semibold">{tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted">{s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
+      <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+      <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim())} className={cx(btn.primary, "mt-3")}>{tx("Record them received", "سجّلوا الاستلام")}</button>
+    </div>
   );
 }
 
@@ -612,7 +665,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
       <CardHeader title={through ? tx("Presented through you", "مقدّمة عبركم") : s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
       <ul className="divide-y divide-line">
         {sets.map((x) => {
-          const todo = x.to === me.org.id && nextActs(s, x, me.st.bankSets).length > 0;
+          const todo = x.to === me.org.id && bankOpen(s, x, me.st.bankSets);
           return (
             <li key={x.id}>
               <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">

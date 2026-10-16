@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, resolveReview } from "@core/actions";
-import { examineBy, presentationDue, dueFrom } from "@core/bank";
+import { examineBy, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -41,13 +41,19 @@ describe("the documents under a credit", () => {
     const set = sets()[0];
     expect(set).toMatchObject({ org: "siam", to: "qibla" });
     expect(set.docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "COO", "INV", "PL"]);
-    expect(examineBy(set)).toBeTruthy();
+    // the scans are in; the five banking days run once the originals reach the bank (UCP 600 Art. 14(b))
+    expect(examineBy(set)).toBeUndefined();
+    expect(nextActs(file(), set)).toEqual([]);
     expect(file().events.some((e) => /^The documents the credit calls for are all in: presented to Qibla Bank/.test(e.action.en))).toBe(true);
     // the bank is told, and the seller
     expect([...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))].some((m) => m.to === "siam" && /presented to Qibla Bank/.test(m.subject.en))).toBe(true);
     // once: nothing more is due while the bank examines it
     expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())).toBeUndefined();
-    // the bank decides
+    // the seller sends the originals; the bank records them received, then decides
+    expect(() => COMMANDS.receiveOriginals(st, seller, FILE, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.sendSetOriginals(st, seller, FILE, set.id, "DHL", "DHL-0415");
+    COMMANDS.receiveOriginals(st, bank, FILE, set.id, "QB-IN-9");
+    expect(examineBy(sets()[0])).toBeTruthy();
     COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9", "", [], advice(set.id));
     expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
   });
@@ -88,6 +94,7 @@ describe("the documents under a credit", () => {
     confirmCoo();
     const first = sets()[0];
     const inv = itemOf("INV").doc!;
+    COMMANDS.receiveOriginals(st, bank, FILE, first.id);
     COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-3", "Invoice doesn't state the credit number", [inv], { disposal: "holding" });
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(sets()).toHaveLength(1);

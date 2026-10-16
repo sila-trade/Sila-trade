@@ -14,7 +14,7 @@ import { bankSetHref } from "./bank-set";
 import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
 import { canAnswerCollection } from "@/lib/sila/policy";
-import { examineBy, nextActs } from "@/lib/sila/bank";
+import { examineBy, bankOpen, nextActs } from "@/lib/sila/bank";
 import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
@@ -69,11 +69,12 @@ export function BankDesk({ me }: { me: Me }) {
     if (canAnswerCollection(st, s, me.actor)) return tx("Take on the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
     const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
     if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
-    const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && nextActs(s, x, st.bankSets).length > 0);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && bankOpen(s, x, st.bankSets));
     // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
     const by = set && examineBy(set);
     if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
       : set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
+      : !set.received ? tx(`Record the originals of ${set.id} when they reach you`, `سجّلوا استلام أصول ${set.id} عند وصولها`)
       : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
       : tx(`Examine the documents presented in ${set.id}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة في ${set.id}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`);
     // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for

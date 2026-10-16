@@ -1,12 +1,12 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { creditConfirmed, creditOf, importerAsk } from "./bank";
+import { awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
 import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
 import { isLicensed } from "./roles";
-import type { ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
+import type { BankSet, ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -213,6 +213,13 @@ export const canPresentNow = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer === "accepted")) && a.org === s.exporter && !!s.bank && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
+type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined" | "originalsSent">;
+/** The seller records sending a set's originals to the importer's bank (by courier, itself or through its own bank), once,
+ * while that bank hasn't recorded them received. */
+export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
+  bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent;
+/** The bank the set went to records its originals received, under its own reference, before it examines or presents them. */
+export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */
 export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string) =>
   bankingLive(s) && a.org === s.exporter && !!person(st, a) && st.docs[docId]?.type === "LC" && st.docs[docId]?.amendment?.state === "pending" && docsOn(s).includes(docId);

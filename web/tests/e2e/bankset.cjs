@@ -32,8 +32,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // bank as they came in, and are presented to it with the last one (no set to make first)
     await p.getByRole("button", { name: /Embassy of Kuwait, Bangkok/ }).first().click(); await p.waitForTimeout(600);
     { const next = p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`);
-      ok(new RegExp(t("^Waiting for Qibla Bank's decision", "^بانتظار قرار بنك القبلة")).test(await next.innerText()) && await next.getByRole("link", { name: t("Open the set", "افتح المجموعة") }).count() === 1,
-        `${lang} seller: once every document the credit calls for is in, they are presented to the bank with the last one`); }
+      // (the scans go at once; the originals follow by courier, for the bank to examine)
+      ok(new RegExp(t("^Send the originals to Qibla Bank", "^أرسل الأصول إلى بنك القبلة")).test(await next.innerText()) && await next.getByRole("link", { name: t("Record sending them", "سجّل الإرسال") }).count() === 1,
+        `${lang} seller: once every document the credit calls for is in, they are presented to the bank with the last one, and it sends the originals`); }
 
     // making it: what the credit calls for is picked
     await go("/trade/bank-set/?id=SF-26-0415");
@@ -67,7 +68,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // the importer follows the presentation from its next step: its bank examines the documents
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415");
-    ok(new RegExp(t("^Qibla Bank is examining the documents", "^يفحص بنك القبلة المستندات")).test(await p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`).innerText()), `${lang} importer: its bank examines the seller's presentation`);
+    ok(new RegExp(t("^Waiting for the originals at Qibla Bank", "^بانتظار وصول الأصول إلى بنك القبلة")).test(await p.locator(`section[aria-label="${t("Next step", "الخطوة التالية")}"]`).innerText()), `${lang} importer: its bank examines the seller's presentation once the originals reach it`);
     // its broker has no set to make: the banking is the sale's
     const bp = Object.values(s.people).find((x) => x.org === "bahar" && !x.left)?.id;
     await as("broker", "bahar", bp); await go("/broker/bank-set/?id=SF-26-0415");

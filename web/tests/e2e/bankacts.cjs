@@ -35,12 +35,20 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     let x = await set();
     ok(x && x.to === "qibla" && x.through === "Bangkok Commercial Bank" && !!x.presentedAt, `${lang} presented to Qibla Bank through the seller's bank`);
     ok(new RegExp(t("Presented to Qibla Bank", "قُدّمت إلى بنك القبلة")).test(await body()), `${lang} set: shows where it was presented`);
+    // the originals go by courier, through its bank; the issuing bank records them received, under its reference
+    await p.locator(`#oc-${x.id}`).fill("DHL"); await p.locator(`#ot-${x.id}`).fill("DHL-4471");
+    await p.getByRole("button", { name: t("Record sending them", "سجّل الإرسال") }).click(); await p.waitForTimeout(400);
+    x = await set();
+    ok(x.originalsSent?.courier === "DHL", `${lang} seller: the originals sent, by courier`);
 
     // the bank, on its link: the presentation is the one thing it does here
     await p.evaluate(() => localStorage.removeItem("sila_session"));
     await go("/request/?t=t-0415-bank");
     ok(new RegExp(t("Presented under the credit", "مقدّمة بموجب الاعتماد")).test(await body()) && (await body()).includes(x.id), `${lang} bank link: the presented set`);
     await p.getByRole("link", { name: new RegExp(x.id) }).click(); await p.waitForURL(/request\/bank-set/); await p.waitForTimeout(700);
+    await p.locator(`#or-${x.id}`).fill("QB-IN-26-0415");
+    await p.getByRole("button", { name: t("Record them received", "سجّلوا الاستلام") }).click(); await p.waitForTimeout(500);
+    ok((await set()).received?.ref === "QB-IN-26-0415", `${lang} bank: the originals received, under its reference`);
     ok(new RegExp(t("Record what you did", "سجّلوا ما قمتم به")).test(await body()), `${lang} bank: records what it did`);
     await p.locator("label", { hasText: t("Discrepant, refused", "غير مطابق، مرفوض") }).locator("input").check();
     await p.locator(`#ref-${x.id}`).fill("QB-TF-26-4471");

@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { dueFrom, importerAsk, maturityFrom, maturityOf, nextActs } from "@core/bank";
+import { dueFrom, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { creditAgainstApplication } from "@core/credit";
+import { originalsOwed } from "@core/originals";
 import { canAnswerPresentation } from "@core/policy";
 import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -128,11 +129,14 @@ function move(): boolean {
   for (const org of parties()) {
     const p = planOf(org);
     if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.kind === "link" && p.primary.href === "#credit-check") { doing(org, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(org), id)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") { doing(org, "sends the originals by courier", () => COMMANDS.sendOriginals(st, actor(org), id, "DHL", `DHL-${step}`)); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#collection") { doing(org, "gives its collection instruction", () => COMMANDS.setCollectionTerms(st, actor(org), id, { account: "CN12 3456 7890", charges: "drawer", protest: false, onUnpaid: "hold", ...(file().collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) })); return true; }
   }
   // the banks: what the bank records next on the documents presented to it, the importer's answer first
   const set = sets()[0];
+  // the originals reach the importer's bank: it records them under its reference before it examines or presents
+  if (set && s.bank && set.to && set.originalsSent && !set.received && !set.acts?.length) { doing(set.to, "records the originals received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`)); return true; }
   if (set && s.bank) {
     const ask = importerAsk(s, set);
     // (an accepted draft: paid when it falls due, the importer told a week ahead)
@@ -217,7 +221,7 @@ function openFile(pay: Pay, form: Form) {
   const { label: _l, ...d } = FORMS[form];
   id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
 }
-const presented = () => { const x = sets()[0]; return !!x?.to && !x.acts?.length; };
+const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 
 describe("the paths that go wrong", () => {
   it("credit refused without naming a document: the applicant doesn't waive, the seller corrects and presents again", () => {
@@ -239,7 +243,10 @@ describe("the paths that go wrong", () => {
     expect(refusals(submitBlockers(st, file(), actor("ningbo"), inv))).toEqual([]);
     submit(inv.key, "ningbo");
     expect(sets()[0].id).not.toBe(set.id);
-    expect(presented()).toBe(true);
+    // presented again, as scans: the corrected originals reach the bank before it examines them again
+    expect(sets()[0].to).toBe("qibla");
+    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Send the originals to Qibla Bank" });
+    upTo(presented);
   });
 
   it("credit refused with notice of return: the waybill's issuer is asked, the bank returns them, nobody is told to settle", () => {
@@ -345,7 +352,7 @@ describe("the paths that go wrong", () => {
 
   it("the bank's advice asks to debit the importer's account: it signs the bank's debit authorisation, and the bank debits and releases", () => {
     openFile("dp", "air");
-    upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
+    upTo(() => sets()[0]?.to !== undefined && !!sets()[0]?.received && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
     // presenting without an advice is refused: the importer pays on it
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "no_advice" }));
@@ -366,6 +373,36 @@ describe("the paths that go wrong", () => {
     expect(titleOf("qibla")).toMatch(/^Remit the proceeds/);
   });
 
+  it("paid through the banks, the original certificates go with the documents to the importer's bank, never straight to the importer", () => {
+    openFile("dp", "swb");
+    const told: string[] = [];
+    upTo(() => { const t = titleOf("ningbo"); if (t) told.push(t); return presented(); });
+    expect(told).not.toContain("Send the originals to Gulf Horizon Trading");
+    expect(told).toContain("Send the originals to Qibla Bank");
+    expect(originalsOwed(st, file())).toMatchObject({ how: "bank", to: "qibla" });
+  });
+
+  it("on open account, the originals go by courier once the goods are shipped, with the transport document", () => {
+    openFile("open", "swb");
+    upTo(() => !!file().checklist.find((i) => i.type === "PHYTO")?.doc);
+    expect(titleOf("ningbo")).not.toMatch(/^Send the originals/);
+    expect(originalsOwed(st, file())).toBeUndefined();
+    upTo(() => !!file().checklist.find((i) => i.type === "BL")?.doc);
+    expect(titleOf("ningbo")).toBe("Send the originals to Gulf Horizon Trading");
+  });
+
+  it("a credit's originals that reach the bank after the last day for presenting are on the file for the bank to decide", () => {
+    openFile("lc", "paper");
+    upTo(() => !!sets()[0]?.originalsSent);
+    const set = sets()[0];
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Record the originals received" });
+    now = Date.parse(presentBy(st, file())!) + 2 * DAY;
+    COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-L");
+    expect(file().wentAhead?.some((w) => w.step === "bank:received" && w.open.some((x) => x.code === "received_late"))).toBe(true);
+    expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["complying", "discrepant"]);
+    expect(() => COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
   it("documents presented before advices were kept: the importer waits for the bank's advice, which the bank sends", () => {
     openFile("dp", "air");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
@@ -383,7 +420,7 @@ describe("the paths that go wrong", () => {
   it("the bank's charges, where the importer bears them, are on its advice", () => {
     openFile("dp", "air");
     COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456 7890", charges: "drawee", protest: false, onUnpaid: "hold" });
-    upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
+    upTo(() => sets()[0]?.to !== undefined && !!sets()[0]?.received && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", charges: { amount: 25, currency: "KWD" }, how: "either", account: "KW81QIBL0000000000000123" } });
     expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /Pay USD 1,000 \+ KWD 25 \(with its charges\)/.test(m.body?.en ?? ""))).toBe(true);
@@ -392,7 +429,7 @@ describe("the paths that go wrong", () => {
 
   it("the bank's charges are the seller's where its instruction says so: the advice can't put them on the importer", () => {
     openFile("dp", "air");
-    upTo(() => sets()[0]?.to !== undefined && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
+    upTo(() => sets()[0]?.to !== undefined && !!sets()[0]?.received && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P", "", [], { advice: { amount: 1000, currency: "USD", charges: { amount: 25, currency: "KWD" }, how: "debit" } })).toThrow(expect.objectContaining({ code: "not_charges" }));
   });

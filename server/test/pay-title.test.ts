@@ -165,7 +165,13 @@ describe("payment and title, every combination", () => {
       const set = sets()[0];
       if (sets().length !== 1 || set.to !== "qibla" || JSON.stringify(set.docs.map((x) => st.docs[x].type).sort()) !== JSON.stringify(expected)) fail("presented", `sets ${JSON.stringify(sets().map((x) => [x.to, x.docs.map((y) => st.docs[y].type)]))}, expected one of ${expected}`);
       if (!short && !file().events.some((e) => /are all in: presented to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
-      plan("qibla", "presented", pay === "lc" ? /^Examine the documents$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
+      // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them
+      plan("qibla", "presented", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
+      plan("ningbo", "presented", /^Send the originals to Qibla Bank$/, "do");
+      COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1");
+      plan("qibla", "originals sent", /^Record the originals received$/, "do");
+      COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-1");
+      plan("qibla", "originals in", pay === "lc" ? /^Examine the documents$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
     } else if (sets().length || due()) fail("transport in", "a presentation without the banks");
     // the broker prepares the declaration once everything it is made from is in, before the goods arrive and before any
     // bank's release; it is approved against the delivery order, after arrival
@@ -191,10 +197,15 @@ describe("payment and title, every combination", () => {
       const again = live()[0];
       if (sets().length !== 2 || again.id === sets()[0].id || sets()[0].replacedBy !== again.id || !again.docs.includes(item("INV").doc!)) fail("corrected", "the corrected set wasn't presented in place of the refused one");
       check("corrected");
+      plan("qibla", "corrected", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
+      COMMANDS.sendSetOriginals(st, actor("ningbo"), id, again.id, "DHL", "DHL-2");
+      COMMANDS.receiveOriginals(st, actor("qibla"), id, again.id, "QB-IN-2");
       plan("qibla", "corrected", /^Examine the documents$/, "do");
     }
     // the bank takes the documents up: examined (credit) or presented to the buyer (collection)
     if (byBank) {
+      // the originals reach it first (UCP 600 Art. 14(b), URC 522 Art. 6)
+      if (!live()[0].received) COMMANDS.receiveOriginals(st, actor("qibla"), id, live()[0].id);
       // with its advice to the importer: the amount it asks, and how it is paid
       COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "lc" ? "complying" : "presented", "QB-1", "", [], { advice: { amount: 1000, currency: "USD", how: "either", account: "KW81QIBL0000000000000123" } });
       plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft for USD 1,000 at Qibla Bank$/, "do");
@@ -228,7 +239,7 @@ describe("payment and title, every combination", () => {
       check("released");
     }
     if (d.mode !== "land") {
-      if (agent) plan("gma", "arrived", /submit the delivery order/, "do");
+      if (agent) plan("gma", "arrived", /^Issue the delivery order for Gulf Horizon Trading$/, "do");
       send("DO");
       check("delivery order in");
       const left = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code);
