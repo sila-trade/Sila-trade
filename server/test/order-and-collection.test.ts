@@ -93,7 +93,6 @@ describe("the collecting bank", () => {
     // all in, but the bank hasn't taken it on: nothing goes to it yet
     expect(sets(id)).toHaveLength(0);
     expect(presentationDue(st, file(id), AT)).toBeUndefined();
-    expect(() => COMMANDS.answerCollection(st, desk, id, true, " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-1");
     expect(collectingOf(file(id))).toMatchObject({ answer: "accepted", ref: "STB-COL-1" });
     // taken on with everything in: presented to it at once, in the seller's name, marked as Sila's

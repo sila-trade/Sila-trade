@@ -435,7 +435,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
   const tookOn = answer?.answer === "accepted" || acts.length > 0;
   const steps: Step[] = [
     { name: tx("Take on the collection", "قبول التحصيل"), done: tx("You took on the collection", "قبلتم التحصيل"),
-      state: tookOn ? "done" : "current", meta: answer ? <><span className="ltr font-mono">{answer.ref}</span> · {fmtDate(answer.at, lang)}</> : undefined,
+      state: tookOn ? "done" : "current", meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
     { name: tx(`${owns(sel)} documents`, `مستندات ${sel}`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
       state: set ? "done" : tookOn ? "current" : "later",
@@ -487,37 +487,23 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
 function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const { L } = useT();
-  const [ref, setRef] = useState("");
   const [why, setWhy] = useState("");
   const [declining, setDeclining] = useState(false);
-  const [sign, setSign] = useState<boolean | null>(null);
   if (!canAnswerCollection(me.st, s, me.actor)) return null;
   const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" }), sel = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
   return (
     <div className="space-y-3">
-      <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}. Once you take it on, they come to you here.`, `ترسل ${sel} مستنداتها عبركم إلى ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}. بعد قبولكم تصلكم هنا.`)}</p>
-      <div className="max-w-xs"><label className={label} htmlFor="col-ref">{tx("Your reference", "مرجعكم")}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+      <p className="text-muted">{tx(`${sel} sends its documents through you to ${imp}, ${s.collection === "da" ? "against acceptance of a draft" : "against payment"}.`, `ترسل ${sel} مستنداتها عبركم إلى ${imp}، ${s.collection === "da" ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.`)}</p>
       {declining && <div><label className={label} htmlFor="col-why">{tx(`Why you decline it (${imp} reads this)`, `سبب الاعتذار (تقرؤه ${imp})`)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
-          <button disabled={!ref.trim()} onClick={() => setSign(true)} className={btn.primary}>{tx("Take on the collection", "اقبلوا التحصيل")}</button>
+          <button onClick={() => answerCollection(me.actor, s.id, true)} className={btn.primary}>{tx("Take on the collection", "اقبلوا التحصيل")}</button>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
         </> : <>
-          <button disabled={!ref.trim() || !why.trim()} onClick={() => setSign(false)} className={btn.danger}>{tx("Decline the collection", "اعتذروا عن التحصيل")}</button>
+          <button disabled={!why.trim()} onClick={() => answerCollection(me.actor, s.id, false, "", why.trim())} className={btn.danger}>{tx("Decline the collection", "اعتذروا عن التحصيل")}</button>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </>}
       </div>
-      <SignDrawer open={sign !== null} onClose={() => setSign(null)} tone="company" signer={signer(me)} act={{ name: "answerCollection", subject: s.id }}
-        title={sign ? tx(`Take on the collection on ${s.id}`, `قبول التحصيل في ${s.id}`) : tx(`Decline the collection on ${s.id}`, `الاعتذار عن التحصيل في ${s.id}`)}
-        fields={[
-          { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-          { label: tx("Drawer", "الساحب"), value: sel },
-          { label: tx("Drawee", "المسحوب عليه"), value: imp },
-          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
-          ...(sign === false ? [{ label: tx("Reason", "السبب"), value: why.trim() }] : []),
-        ]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")}
-        onSigned={() => { answerCollection(me.actor, s.id, !!sign, ref.trim(), sign ? "" : why.trim()); setSign(null); }} />
     </div>
   );
 }

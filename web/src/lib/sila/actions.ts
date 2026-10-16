@@ -2422,22 +2422,22 @@ export function declineCredit(st: State, a: Actor, shipId: string, ref: string, 
 }
 
 /**
- * The bank the importer named for its collection answers it, under its own reference (URC 522, Art. 1(c)): taken on,
+ * The bank the importer named for its collection answers it, with its own reference if it gives one (URC 522, Art. 1(c)): taken on,
  * the seller's documents go to it (with the last of them, at once if they are all in); declined, with its reason, it is
  * no longer the file's bank, what was sent to it is no longer its to see, and the importer names another bank.
  */
-export function answerCollection(st: State, a: Actor, shipId: string, accept: boolean, ref: string, reason = "") {
+export function answerCollection(st: State, a: Actor, shipId: string, accept: boolean, ref = "", reason = "") {
   const s = ship(st, shipId);
   need(canAnswerCollection(st, s, a), "not_now", "Only the bank named for the collection answers it, before it acts on its documents", "لا يجيب على التحصيل إلا البنك المسمّى له، قبل أن يتصرف في مستنداته");
-  need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص به");
   need(accept || reason.trim(), "no_reason", "Say why", "اذكر السبب");
   const t = now(), bank = orgName(st, a.org), r = ref.trim().slice(0, 80), why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
+  const at = r ? ` (${r})` : "";
   s.collecting = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ref: r, ...(accept ? {} : { reason: why }) };
   if (accept) {
-    addEvent(s, t, b(`${bank.en} took on the collection (${r})`, `قبل ${bank.ar} التحصيل (${r})`), bank, "banks");
+    addEvent(s, t, b(`${bank.en} took on the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
-      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`), b(`Reference ${r}`, `المرجع ${r}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
-    audit(st, a, "trade", b(`Took on the collection on ${s.id} (${r})`, `قبل التحصيل في ${s.id} (${r})`));
+      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`), r ? b(`Reference ${r}`, `المرجع ${r}`) : b("The documents go to it.", "تُرسل المستندات إليه."), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    audit(st, a, "trade", b(`Took on the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
     presentWhenReady(st, s);
     return;
   }
@@ -2448,10 +2448,10 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   // what it asked the importer for and hasn't come is no longer asked
   s.checklist = s.checklist.filter((i) => !(i.askedBy === a.org && isOpen(i) && !i.doc));
   s.bank = undefined;
-  addEvent(s, t, b(`${bank.en} declined the collection (${r}): ${why}`, `اعتذر ${bank.ar} عن التحصيل (${r}): ${why}`), bank, "banks");
-  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Reference ${r}: ${why}. Name another bank for it.`, `المرجع ${r}: ${why}. سمّوا بنكاً آخر له.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  addEvent(s, t, b(`${bank.en} declined the collection${at}: ${why}`, `اعتذر ${bank.ar} عن التحصيل${at}: ${why}`), bank, "banks");
+  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}: ` : ""}${why}. Name another bank for it.`, `${r ? `المرجع ${r}: ` : ""}${why}. سمّوا بنكاً آخر له.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
   if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Your documents go to the bank ${orgName(st, s.importer).en} names next.`, `تذهب مستنداتكم إلى البنك الذي تسمّيه ${orgName(st, s.importer).ar} تالياً.`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
-  audit(st, a, "trade", b(`Declined the collection on ${s.id} (${r})`, `اعتذر عن التحصيل في ${s.id} (${r})`));
+  audit(st, a, "trade", b(`Declined the collection on ${s.id}${at}`, `اعتذر عن التحصيل في ${s.id}${at}`));
 }
 
 /**
@@ -4598,7 +4598,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
-  "answerAmendment", "answerWaiver", "declineCredit", "answerCollection",
+  "answerAmendment", "answerWaiver", "declineCredit",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
