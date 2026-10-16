@@ -342,16 +342,16 @@ describe("the paths that go wrong", () => {
     if (file().broker) expect(seesDoc(st, file(), file().broker!, doc.id)).toBe(false);
     // the importer's step: what the advice asks, paid through the bank, then marked here
     expect(titleOf("gulf")).toMatch(/^Pay Qibla Bank USD [\d,]+ for the documents$/);
-    expect(bodyOf("gulf")).toContain(`with its advice ${adv.ref}.`);
-    expect(bodyOf("gulf")).toContain("through Qibla Bank, at the branch or in its online banking, as its advice says. Then mark it paid here");
+    expect(bodyOf("gulf")).toContain(`with its request for payment ${adv.ref}.`);
+    expect(bodyOf("gulf")).toContain("through Qibla Bank, at the branch or in its online banking, as its request says. Then mark it paid here");
     expect(bodyOf("gulf")).not.toMatch(/debit|transfer|IBAN|account/i);
-    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`^Advice ${adv.ref}: `).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`^Request for payment ${adv.ref}: `).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
     // not a day ahead, nor before the bank asked
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now + 2 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now - 40 * DAY), "")).toThrow(expect.objectContaining({ code: "bad_day" }));
     COMMANDS.honourCollection(st, actor("gulf"), id, set.id, iso(now));
     expect(sets()[0].drawee).toMatchObject({ pay: true });
-    expect(st.mails.some((m) => m.to === "qibla" && m.kind === "bank_act" && /marked your advice .* paid/.test(m.subject.en) && /Once the funds are with you/.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === "qibla" && m.kind === "bank_act" && /marked your request .* as paid/.test(m.subject.en) && /Once the funds are with you/.test(m.body?.en ?? ""))).toBe(true);
     expect(titleOf("qibla")).toMatch(/^Confirm Gulf Horizon Trading's payment and release the documents$/);
     expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Qibla Bank confirms your payment" });
     expect(bodyOf("gulf")).toMatch(/^You marked it paid on .*\. Once the bank has the funds/);
@@ -364,7 +364,7 @@ describe("the paths that go wrong", () => {
     upTo(() => sets()[0]?.to !== undefined && !!sets()[0]?.received && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Present the documents to Gulf Horizon Trading" });
-    expect(planOf("qibla")?.primary).toMatchObject({ kind: "link", label: "Send your advice" });
+    expect(planOf("qibla")?.primary).toMatchObject({ kind: "link", label: "Send your request" });
     expect((planOf("qibla")?.primary as { href: string }).href).toMatch(/#advice$/);
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "advice_first" }));
     // its number and what it asks, as the bank confirmed them; the importer can't send it
@@ -374,13 +374,13 @@ describe("the paths that go wrong", () => {
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: iso(now + 3 * DAY) });
     expect(sets()[0].acts?.at(-1)).toMatchObject({ kind: "presented", ref: "QB-ADV" });
     expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 1,000 for the documents");
-    expect(bodyOf("gulf")).toMatch(/Pay USD 1,000 by .* through Qibla Bank, at the branch or in its online banking, as its advice says\./);
+    expect(bodyOf("gulf")).toMatch(/Pay USD 1,000 by .* through Qibla Bank, at the branch or in its online banking, as its request says\./);
     // a new advice in its place while the importer hasn't answered; none once it has
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "b.pdf", size: 10 }, { number: "QB-ADV-2", currency: "USD", total: 1010 });
     expect(sets()[0].advice).toMatchObject({ ref: "QB-ADV-2", amount: 1010 });
     expect(st.docs[sets()[0].advice!.doc!]).toMatchObject({ version: 2 });
     expect(sets()[0].acts?.filter((x) => x.kind === "presented")).toHaveLength(1);
-    expect(st.mails.some((m) => m.to === "gulf" && /^A new advice in place of the last\./.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === "gulf" && /^A new request in place of the last\./.test(m.body?.en ?? ""))).toBe(true);
     COMMANDS.honourCollection(st, actor("gulf"), id, set.id);
     expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "c.pdf", size: 10 }, { number: "QB-ADV-3", currency: "USD", total: 1 })).toThrow(expect.objectContaining({ code: "not_now" }));
   });
@@ -389,9 +389,9 @@ describe("the paths that go wrong", () => {
     openFile("lc", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "complying" && !sets()[0]?.advice);
     const set = sets()[0];
-    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank's advice" });
+    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank's request for payment" });
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your advice");
+    expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your request for payment");
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-BILL", currency: "USD", total: 1000 });
     expect(titleOf("gulf")).toBe("Settle USD 1,000 with Qibla Bank");
     expect(bodyOf("gulf")).toMatch(/Then mark it settled here\.$/);
@@ -432,9 +432,9 @@ describe("the paths that go wrong", () => {
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
     const set = sets()[0];
     delete set.advice;
-    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank's advice" });
+    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank's request for payment" });
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your advice");
+    expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your request for payment");
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV-L", currency: "USD", total: 1000 });
     expect(sets()[0].acts?.filter((x) => x.kind === "presented")).toHaveLength(1);
     expect(titleOf("gulf")).toBe("Pay Qibla Bank USD 1,000 for the documents");

@@ -17,7 +17,8 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
   const register = async (kind, fields) => {
     await p.goto(B + `/register/?kind=${kind}`, { waitUntil: "networkidle" });
     for (const [f, v] of Object.entries(fields)) await p.fill(f, v);
-    await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(1200);
+    // registering moves on to the workspace: wait for it before the next page, or the two navigations collide
+    await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForURL((u) => !u.pathname.startsWith("/register"), { timeout: 15000 }); await p.waitForTimeout(400);
   };
   const addAll = async () => {
     for (let i = 0; i < 6 && await p.getByRole("button", { name: /^Add$/ }).count(); i++) {
@@ -62,7 +63,7 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
     await p.getByRole("button", { name: /A new supplier/ }).click();
     await p.fill("#new-name", "Ningbo Seating Co."); await p.fill("#new-email", "sales@ningboseating.cn"); await p.locator("#new-country").selectOption("CN");
     await cont.click(); await pickGoods(p, [CHAIRS]); await cont.click();
-    await transport(p, "Ningbo", { term: /^FOB/, payment: /Pay later/ }); await cont.click();
+    await transport(p, "Ningbo", { term: /^FOB/, payment: /^Open account/ }); await cont.click();
     await p.getByRole("button", { name: /^Choose later/ }).click();
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(800);
     const file = new URL(p.url()).searchParams.get("id");

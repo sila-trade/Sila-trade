@@ -117,9 +117,9 @@ let t;
     await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-1"));
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
-    // it presents them to the importer by uploading its advice of the documents, as its own system issues it, with its
+    // it presents them to the importer by uploading its request for payment, as its own system issues it, with its
     // number, the amount it asks and the currency confirmed (URC 522 Art. 5, 6)
-    await bk.getByRole("button", { name: /^Upload your advice$/ }).first().click(); await bk.waitForTimeout(500);
+    await bk.getByRole("button", { name: /^Upload the request$/ }).first().click(); await bk.waitForTimeout(500);
     await bk.locator("input[type=file]").first().setInputFiles(t.file("Bank-advice-BB-P-1.pdf", "Advice of documents BB-P-1")); await bk.waitForTimeout(1500);
     await bk.fill("#e-number", "BB-P-1");
     await bk.selectOption("#e-currency", "USD");
@@ -130,20 +130,20 @@ let t;
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
     const asked2 = await main(col);
     // (its documents to send on lead the file; the payment step says what it is asked to pay, and opens the advice)
-    ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank's advice asks (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
-    await col.getByRole("link", { name: /^Open the advice$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
+    ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank's request asks (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
+    await col.getByRole("link", { name: /^Open the request$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
     const set2 = await main(col);
     ok(/Documents presented to you/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
-    ok(/advice\s*BB-P-1/i.test(set2) && /USD 46,200/.test(set2) && /through Burgan/.test(set2) && !/IBAN|debit authorisation/i.test(set2), `the importer reads the bank's advice: its number and what it asks, paid through the bank (${set2.split("\n").filter((l) => /advice|USD|through/i.test(l)).slice(0, 4).join(" / ")})`);
+    ok(/request for payment/i.test(set2) && /BB-P-1/.test(set2) && /USD 46,200/.test(set2) && /through Burgan/.test(set2) && !/IBAN|debit authorisation/i.test(set2), `the importer reads the bank's request for payment: its number and what it asks, paid through the bank (${set2.split("\n").filter((l) => /request|USD|through/i.test(l)).slice(0, 4).join(" / ")})`);
     // (it pays through the bank, outside Sila, and marks the advice paid here)
     await col.getByRole("button", { name: /^Mark it paid$/ }).click();
     await col.getByRole("button", { name: /^Confirm$/ }).click();
     const paid = await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay));
-    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay), "the importer marks the bank's advice paid");
+    ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay), "the importer marks the bank's request as paid");
     // the bank sees it, confirms the funds in its own system, and records the release, then the proceeds sent to the seller
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt2 = await main(bk);
-    ok(/marked your advice paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the advice marked paid, and its step is to confirm and release");
+    ok(/marked your request as paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the request marked paid, and its step is to confirm and release");
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");

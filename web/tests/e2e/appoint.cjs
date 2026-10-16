@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       await p.getByRole("button", { name: /A new supplier/ }).click();
       await p.fill("#new-name", supplier); await p.fill("#new-email", email); await p.locator("#new-country").selectOption("CN");
       await cont.click(); await pickGoods(p, [goods]); await cont.click();
-      await transport(p, "Foshan", { term: /^FOB/, payment: /Pay later/ }); await cont.click();
+      await transport(p, "Foshan", { term: /^FOB/, payment: /^Open account/ }); await cont.click();
       await broker();
       await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(800);
       return new URL(p.url()).searchParams.get("id");

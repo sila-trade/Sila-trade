@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/Something else.*Cover letter.*Note.*Verified copy.*Other document/.test(t), "something else: cover letter, note, verified copy, other");
   ok(/Insurance certificate/.test(t) === !/^(CIF|CIP)/.test(s.incoterm) && !/Insurance policy/.test(t), `insurance offered to the importer only when it insures, once (${s.incoterm})`);
   ok(t.indexOf("Purchase order") < t.indexOf("Inspection certificate"), "commercial documents first");
-  ok(/Advance remittance/.test(t) === (s.payment === "advance"), `advance remittance only when paid in advance (${s.payment})`);
+  ok(/Remittance advice/.test(t) === (s.payment === "advance"), `remittance advice only under advance payment (${s.payment})`);
   await p.screenshot({ path: `${OUT}/importer-sea.png`, fullPage: true });
   // an owed item whose time hasn't come says what it usually waits for (PAI's certificate follows the declaration, and is
   // applied for with the supplier's inspection report first); sending it now is the owner's call

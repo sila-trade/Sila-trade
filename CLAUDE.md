@@ -28,6 +28,11 @@ Every product, design and engineering decision should move us toward that goal. 
   mode or setting (ultracode or any other), a reminder, or a task that would benefit from them is not a request. Do the
   work yourself.
 
+- **Testing, fast first.** `scripts/check.sh` before a commit (typecheck, lint of changed web files, the server core
+  tests in parallel: about a minute). Add `--db` when server code or the database changed, `--e2e "bank decl"` for the
+  browser suites a change touches (they run side by side), `--full` before a deploy. One server lane alone:
+  `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
+
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.
 - `web/`: the Next.js prototype (static export, deployed on Render from `platform-frontend`). See `web/AGENTS.md`. Every action in `lib/sila/store.ts` checks who may take it in `lib/sila/policy.ts`; a new action gets its rule there too.
@@ -40,6 +45,7 @@ A working product, not a slide deck. One light "ice" theme everywhere; never dar
 - Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.
 - No decorative labels: no letter-spaced eyebrow tags above titles, numbered "(01)" markers, progress dots, rules or coordinates. A card has one title (plus an optional count and a one-line description).
 - Structure, not a swarm of facts: a screen leads with where things stand and the one thing to do now. Finished work collapses to one line (who, when, the reference); lists show what needs attention, and the rest (passing checks, evidence, legal references, requirement notes) opens on demand. A row never repeats what its heading already says, and a status shows once per screen. A job with an order is a step list (`components/sila/steps.tsx`).
+- Names come from practice: every process, act and document carries the name the trade and its rules use (UCP 600, URC 522, ISBP, Incoterms, the banks', carriers' and agencies' own documents, Kuwait customs), in English and in Arabic. Never a coined name; where practice has several, the most common one.
 - Badges only for real status (checked, overdue, released). Everything else is plain text.
 - Icons: plain line icons (lucide). No 3D renders inside the app.
 - Logo: the front-on cut-crystal S with the "Sila" wordmark in the same sans.

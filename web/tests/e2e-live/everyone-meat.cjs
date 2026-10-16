@@ -25,7 +25,7 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^(Land|Road)/ }).click();
   await col.getByRole("button", { name: /^DAP/ }).first().click();
-  await col.getByRole("button", { name: /Paid in advance/ }).click();
+  await col.getByRole("button", { name: /^Advance payment/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   if (await col.locator("#post option[value=nuwaiseeb]").count()) await col.selectOption("#post", "nuwaiseeb");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);

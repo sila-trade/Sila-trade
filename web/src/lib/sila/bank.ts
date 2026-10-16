@@ -319,13 +319,15 @@ export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"
   return total !== undefined ? `${d?.currency ? `${d.currency} ` : ""}${total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
 }
 export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
-/** What the bank's advice asks, in one line: "USD 50,000". */
+/** The bank's request to the importer, as practice names it: for payment, or (against acceptance) for acceptance of the draft. */
+export const requestName = (s: Pick<Shipment, "payment" | "collection">): Bi => (s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد"));
+/** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself. */
 export function adviceLine(a: Advice, bank: Bi): Bi {
   const by = a.payBy ? b(` by ${fmtDate(a.payBy, "en")}`, ` بحلول ${fmtDate(a.payBy, "ar")}`) : b("", "");
-  return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its advice says.`,
-    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر إشعاره.`);
+  return b(`Pay ${adviceTotal(a)}${by.en} through ${bank.en}, at the branch or in its online banking, as its request says.`,
+    `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }
 
 /** The document the amount asked comes from: the draft, else the invoice. */

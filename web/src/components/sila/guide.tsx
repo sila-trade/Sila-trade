@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { actName, refIn, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy, adviceTotal } from "@/lib/sila/bank";
+import { actName, refIn, collectionDue, maturityOf, creditPending, examineBy, presentationDue, presentBy, adviceTotal, requestName } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { availableFrom, collectingOf, isDeclared, isLater, isOpen } from "@/lib/sila/engine";
@@ -77,7 +77,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (act && me.org.id === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
       const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last), lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity, matures = maturityOf(last);
       if (said?.pay) return tx(`You marked it paid; ${bank} confirms it${lc ? " and releases the documents" : ""}`, `علّمته مسدّداً، ويؤكّده ${bank}${lc ? " ويفرج عن المستندات" : ""}`);
-      if (!last.advice && lc) return tx(`Waiting for ${owns(bank)} advice`, `بانتظار إشعار ${bank}`);
+      if (!last.advice && lc) return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (said) return tx(`You told ${bank} you won't pay the draft`, `أبلغت ${bank} أنك لن تسدّد الكمبيالة`);
       return <>{lc ? tx(`The documents comply: settle${due ? ` ${due}` : ""} with ${bank}`, `المستندات مطابقة: سوِّ${due ? ` ${due}` : ""} مع ${bank}`) : tx(`Draft accepted${due ? `: ${due}` : ""}${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, `قُبلت الكمبيالة${due ? `: ${due}` : ""}${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}`)}{" "}
         <Link href={bankSetHref(me, s, last.id)} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتح")}</Link></>;
@@ -87,7 +87,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       const due = last.advice ? adviceTotal(last.advice) : collectionDue(me.st, last), da = s.collection === "da", said = last.drawee;
       if (said?.pay) return da ? tx(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents`, `علّمت الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات`)
         : tx(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}; ${bank} releases the documents once it has the funds`, `علّمته مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank} عن المستندات بعد وصول المبلغ`);
-      if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} advice`, `بانتظار إشعار ${bank}`);
+      if (!last.advice && act.kind === "presented") return tx(`Waiting for ${owns(bank)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank}`);
       if (act.kind === "unpaid") return `${bank}: ${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
       if (said) return da ? tx(`You refused to accept the draft`, `رفضت قبول الكمبيالة`) : tx(`You refused the documents`, `رفضت المستندات`);
       return <>{da ? tx(`${bank} asks you to accept the draft${due ? ` for ${due}` : ""}`, `يطلب ${bank} قبولك الكمبيالة${due ? ` بمبلغ ${due}` : ""}`) : tx(`${bank} asks you to pay${due ? ` ${due}` : ""}`, `يطلب ${bank} سداد${due ? ` ${due}` : " المبلغ"}`)}{" "}

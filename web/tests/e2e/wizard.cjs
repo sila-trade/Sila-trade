@@ -64,7 +64,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /Letter of credit/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(/Paid by letter of credit Pro-forma invoice Before shipping · .*Cerámica Levante Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the supplier's pro-forma first, then the credit, owed by the importer`);
     ok(/Cerámica Levante books and pays the transport to Kuwait and insures the goods/.test(await main()) && /banks examine the supplier's documents/.test(await main()), `${tag} what CIF and a credit mean for the file`);
-    await p.getByRole("button", { name: /Pay later/ }).click(); await p.waitForTimeout(300); t = await need();
+    await p.getByRole("button", { name: /^Open account/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(!/Paid by letter of credit/.test(t) && /No bank handles the documents/.test(await main()), `${tag} pay later: no credit, no bank`);
     await p.getByRole("button", { name: /^FOB/ }).click(); await p.waitForTimeout(200);
     ok(/You book and pay the main transport/.test(await main()), `${tag} FOB: the importer books the transport`);
@@ -86,7 +86,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
   await p.getByRole("button", { name: /^CFR/ }).click();
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: the payment still to say");
-  await p.getByRole("button", { name: /Pay later/ }).click();
+  await p.getByRole("button", { name: /^Open account/ }).click();
   // by sea, the bill of lading the buyer and seller agreed on: chosen, never assumed
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: by sea, the bill of lading still to choose");
   ok(!(await p.getByRole("button", { name: /^Electronic bill of lading/ }).count()), "no eBL to choose: the bill is uploaded as the carrier issued it");

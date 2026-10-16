@@ -21,7 +21,7 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^(Land|Road)/ }).click();
   await col.getByRole("button", { name: /^DAP|^EXW|^FCA/ }).first().click().catch(() => {});
-  await col.getByRole("button", { name: /Paid in advance/ }).click();
+  await col.getByRole("button", { name: /^Advance payment/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   // by road the importer names the border post the trucks cross at
   await col.selectOption("#post", "nuwaiseeb");

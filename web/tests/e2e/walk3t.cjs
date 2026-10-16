@@ -73,7 +73,7 @@ let n = 0;
     // ---------------- A. by road from Riyadh, GCC origin, food
     log("\n=== A. LAND: dates from Najd through Nuwaiseeb");
     const soon = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);
-    const A = await newFile({ importer: ["dhow", "p-saud"], supplier: /Najd Food/, origin: "SA", post: "nuwaiseeb", payment: /Pay later/, codes: ["080410290000"], mode: "Road", place: "Riyadh", term: /DAP/, eta: soon });
+    const A = await newFile({ importer: ["dhow", "p-saud"], supplier: /Najd Food/, origin: "SA", post: "nuwaiseeb", payment: /^Open account/, codes: ["080410290000"], mode: "Road", place: "Riyadh", term: /DAP/, eta: soon });
     let s = await file(A);
     ok(s.post === "nuwaiseeb" && s.checklist.some((i) => i.type === "CMR") && !s.checklist.some((i) => i.type === "DO" || i.type === "PRE" || i.type === "BL"), "road file: Nuwaiseeb, road note, no delivery order");
     log("IMP 1:", await card()); await shot("A-imp-opened");
@@ -117,7 +117,7 @@ let n = 0;
 
     // ---------------- B. by air, no forwarder
     log("\n=== B. AIR: gearbox parts from Hansa, no forwarder");
-    const Bid = await newFile({ importer: ["sahara", "p-hamad"], broker: /Al-Mirqab Brokerage/, supplier: /Hansa Antriebstechnik/, payment: /Paid in advance/, codes: ["848210000000"], mode: "Air", place: "Frankfurt", term: /CPT/ });
+    const Bid = await newFile({ importer: ["sahara", "p-hamad"], broker: /Al-Mirqab Brokerage/, supplier: /Hansa Antriebstechnik/, payment: /^Advance payment/, codes: ["848210000000"], mode: "Air", place: "Frankfurt", term: /CPT/ });
     s = await file(Bid); log("FILE", Bid, "post", s.post, "| checklist:", items(s), "| forwarder", s.forwarder, "| agent", s.agent);
     log("IMP 1:", await card()); await shot("B-imp-opened");
     ok(s.post === "airport" && s.checklist.some((i) => i.type === "AWB"), "air file: airport, air waybill");

@@ -16,8 +16,10 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
-export function docOn(s: Pick<Shipment, "mode" | "billKind"> | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
+  // the bank's request to the importer is for acceptance of the draft under documents against acceptance
+  if (t === "BANKADV" && s?.payment === "cad" && s.collection === "da") return form === "short" ? { en: "Request for acceptance", ar: "طلب القبول" } : { en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" };
   return DOC[t]?.[form] ?? { en: t, ar: t };
 }
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
@@ -191,8 +193,8 @@ export const LAYER: Record<Layer, Bi> = {
 
 /** How the importer pays, in plain words, and what it means for the original documents. */
 export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
-  { k: "advance", name: b("Paid in advance", "دفع مقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
-  { k: "open", name: b("Pay later (open account)", "الدفع لاحقاً (حساب مفتوح)"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
+  { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
+  { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
   { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];

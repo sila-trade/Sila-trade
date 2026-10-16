@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// The server tests in two lanes that run at the same time: the core tests (the rules, in memory) with their files in
+// parallel, and the database tests (each wipes the one test database, so one file at a time) beside them.
+//   node scripts/test.mjs            both lanes
+//   node scripts/test.mjs core       the core lane only (no Postgres or Keycloak needed)
+//   node scripts/test.mjs db         the database lane only
+//   node scripts/test.mjs core -t "advice"   anything after the lane goes to vitest as it is
+// The database lane checks Postgres and Keycloak first and stops at once, saying which is down, rather than failing
+// forty files one by one.
+import { spawn } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import net from "node:net";
+
+const here = new URL("..", import.meta.url).pathname;
+const lane = ["core", "db"].includes(process.argv[2]) ? process.argv[2] : "both";
+const extra = lane === "both" ? process.argv.slice(2) : process.argv.slice(3);
+const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
+const db = files.filter((f) => readFileSync(`${here}test/${f}`, "utf8").includes("freshDb")).map((f) => `test/${f}`);
+
+const up = (port) => new Promise((ok) => { const s = net.connect(port, "127.0.0.1"); s.once("connect", () => { s.end(); ok(true); }); s.once("error", () => ok(false)); });
+const run = (name, args) => new Promise((done) => {
+  const t = Date.now();
+  const p = spawn("npx", ["vitest", "run", ...args, ...extra], { cwd: here, stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { out += d; });
+  p.on("close", (code) => {
+    // the summary and every failure; the passing files stay quiet
+    const lines = out.split("\n").filter((l) => /FAIL|✗|×|Error:|AssertionError|Test Files|Tests  |expected/.test(l));
+    console.log(`\n── ${name}: ${code === 0 ? "passed" : "FAILED"} in ${Math.round((Date.now() - t) / 1000)}s`);
+    console.log(lines.slice(0, 60).join("\n"));
+    done(code ?? 1);
+  });
+});
+
+const lanes = [];
+if (lane !== "db") lanes.push(run("core", ["--fileParallelism", ...db.map((f) => `--exclude=${f}`)]));
+if (lane !== "core") {
+  const [pg, kc] = await Promise.all([up(5432), up(8180)]);
+  if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }
+  else lanes.push(run("db", ["--no-file-parallelism", ...db]));
+}
+const codes = await Promise.all(lanes);
+process.exit(codes.some((c) => c !== 0) ? 1 : 0);

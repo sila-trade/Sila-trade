@@ -15,7 +15,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
-import { actName, adviceLine, adviceTotal, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
+import { actName, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -2392,7 +2392,7 @@ export function presentAsTheyAre(st: State, a: Actor, shipId: string) {
  */
 export function recordBankAct(st: State, a: Actor, shipId: string, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string } = {}) {
   const s = ship(st, shipId);
-  need(kind !== "presented" || s.payment !== "cad", "advice_first", "Send your advice to the importer: it presents the documents to it", "أرسلوا إشعاركم إلى المستورد: فهو تقديم المستندات إليه");
+  need(kind !== "presented" || s.payment !== "cad", "advice_first", `Send the importer your ${requestName(s).en}: it presents the documents to it`, `أرسلوا ${requestName(s).ar} إلى المستورد: فهو تقديم المستندات إليه`);
   bankAct(st, a, s, setId, kind, ref, note, docs, extra);
 }
 function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string } = {}) {
@@ -2493,7 +2493,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   if (applicant) {
     const href = `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
     if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} accepted the documents as complying · ${s.id}`, `قبل ${bank.ar} المستندات مطابقةً · ${s.id}`),
-      b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}It sends you its advice of what you settle, and releases the documents to you once you have.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}ويرسل إليكم إشعاره بما تسوّونه، ويفرج عن المستندات إليكم بعد التسوية.`), href, { mail: "presented" });
+      b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}It sends you its request for payment, and releases the documents to you once you have settled.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}ويرسل إليكم إشعاره بما تسوّونه، ويفرج عن المستندات إليكم بعد التسوية.`), href, { mail: "presented" });
     else notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
       b(`${note.trim().replace(/[.\s]+$/, "")}.${also.en}. ${ref.trim() ? `Reference ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " Tell your bank whether you waive the discrepancies." : ""}`, `${note.trim().replace(/[.\s]+$/, "")}.${also.ar}. ${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة." : ""}`),
       href, { mail: "presented" });
@@ -2512,7 +2512,7 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc", seller = orgName(st, s.exporter);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const list = b(docs.map((d, i) => `${i ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).en} ${d.number}`).join(", "), docs.map((d) => `${docOn(s, d.type).ar} ${d.number}`).join("، "));
-  const line = adviceLine(adv, bank), total = adviceTotal(adv), no = adv.ref ? b(`Advice ${adv.ref}`, `الإشعار ${adv.ref}`) : b(`${bank.en}'s advice`, `إشعار ${bank.ar}`);
+  const line = adviceLine(adv, bank), total = adviceTotal(adv), rq = requestName(s), no = adv.ref ? b(`${upperFirst(rq.en)} ${adv.ref}`, `${rq.ar} ${adv.ref}`) : b(`${bank.en}'s ${rq.en}`, `${rq.ar} من ${bank.ar}`);
   const head = lc ? b(`${bank.en} honours ${owns(seller.en)} documents under the credit: settle ${total} · ${s.id}`, `يسدّد ${bank.ar} قيمة مستندات ${seller.ar} بموجب الاعتماد: سوّوا ${total} · ${s.id}`)
     : da ? b(`${bank.en} asks you to accept the draft for ${total} · ${s.id}`, `يطلب ${bank.ar} قبولكم الكمبيالة بمبلغ ${total} · ${s.id}`)
     : b(`${bank.en} asks you to pay ${total} for ${owns(seller.en)} documents · ${s.id}`, `يطلب ${bank.ar} سداد ${total} مقابل مستندات ${seller.ar} · ${s.id}`);
@@ -2521,7 +2521,7 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
         `${no.ar}: ${list.ar}.${s.collectionTerms?.tenor ? ` الكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}.` : ""} وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}${adv.payBy ? ` بحلول ${fmtDate(adv.payBy, "ar")}` : ""}، ثم علّموها مقبولة في صلة: فيفرج البنك عن المستندات إليكم مقابل قبولها. وإن لم تقبلوها فارفضوها في صلة مع أسبابكم.`)
     : b(`${no.en}: ${list.en}. ${line.en} Then mark it ${lc ? "settled" : "paid"} in Sila: the bank releases the documents to you once it has the funds.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`,
         `${no.ar}: ${list.ar}. ${line.ar} ثم علّموه ${lc ? "مسوّى" : "مسدّداً"} في صلة: فيفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.${lc ? "" : " وإن لم تسدّدوا فارفضوها في صلة مع أسبابكم."}`);
-  const lead = again ? b(`Presented again on ${owns(seller.en)} new terms. `, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. `) : corrected ? b("A new advice in place of the last. ", "إشعار جديد بدلاً من السابق. ") : b("", "");
+  const lead = again ? b(`Presented again on ${owns(seller.en)} new terms. `, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. `) : corrected ? b("A new request in place of the last. ", "إشعار جديد بدلاً من السابق. ") : b("", "");
   notify(st, wsOf(st, s.importer), s.importer, head, b(`${lead.en}${what.en}`, `${lead.ar}${what.ar}`),
     `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
 }
@@ -2537,8 +2537,8 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
-  need(canSendAdvice(st, s, a, set), "not_now", "Only the importer's bank sends its advice, on documents it holds for the importer, until it has paid", "لا يرسل الإشعار إلا بنك المستورد، على مستندات يحتفظ بها له، حتى يسدّد");
-  need(fabricating() || entered?.number?.trim(), "no_number", "Give the advice's number, as it is printed on it", "أدخلوا رقم الإشعار كما هو مطبوع عليه");
+  need(canSendAdvice(st, s, a, set), "not_now", "Only the importer's bank sends its request to the importer, on documents it holds for it, until it has paid", "لا يرسل الإشعار إلا بنك المستورد، على مستندات يحتفظ بها له، حتى يسدّد");
+  need(fabricating() || entered?.number?.trim(), "no_number", "Give the request's number, as it is printed on it", "أدخلوا رقم الطلب كما هو مطبوع عليه");
   need(fabricating() || (Number(entered?.total) > 0 && /^[A-Z]{3}$/.test(entered?.currency ?? "")), "bad_advice", "Give the amount it asks and the currency", "أدخلوا المبلغ المطلوب وعملته");
   need(!entered?.validUntil || (!Number.isNaN(Date.parse(entered.validUntil)) && kwDay(entered.validUntil) >= kwDay(now())), "bad_day", "The day to pay by is today or later", "يوم السداد اليوم أو بعده");
   const t = now(), due = dueFrom(st, set);
@@ -2554,8 +2554,8 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   // under a collection the advice presents the documents to the importer (and again, on the seller's new terms)
   if (s.payment === "cad" && nextActs(s, set, st.bankSets).includes("presented")) return bankAct(st, a, s, set.id, "presented", doc.number ?? "");
   const bank = orgName(st, a.org);
-  addEvent(s, t, b(`${bank.en} ${old ? "sent a new advice" : "sent its advice"} to ${orgName(st, s.importer).en}${refIn(doc.number)}: ${adviceTotal(set.advice)}`, `أرسل ${bank.ar} ${old ? "إشعاراً جديداً" : "إشعاره"} إلى ${orgName(st, s.importer).ar}${refIn(doc.number)}: ${adviceTotal(set.advice)}`), bank, "banks");
-  audit(st, a, "trade", b(`Sent its advice on ${set.id}${refIn(doc.number)}`, `أرسل إشعاره على ${set.id}${refIn(doc.number)}`));
+  addEvent(s, t, b(`${bank.en} ${old ? `sent a new ${requestName(s).en}` : `sent its ${requestName(s).en}`} to ${orgName(st, s.importer).en}${refIn(doc.number)}: ${adviceTotal(set.advice)}`, `أرسل ${bank.ar} ${old ? "إشعاراً جديداً" : "إشعاره"} إلى ${orgName(st, s.importer).ar}${refIn(doc.number)}: ${adviceTotal(set.advice)}`), bank, "banks");
+  audit(st, a, "trade", b(`Sent its ${requestName(s).en} on ${set.id}${refIn(doc.number)}`, `أرسل إشعاره على ${set.id}${refIn(doc.number)}`));
   adviceNotice(st, s, set, bank, false, !!old);
 }
 
@@ -2770,7 +2770,7 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   need(pay || ask !== "settle", "complying", "The bank honours documents that comply with the credit: settle with it", "يسدّد البنك قيمة المستندات المطابقة للاعتماد: سوِّ معه");
   need(pay || reason.trim(), "no_reason", "Say why you don't pay", "اذكروا سبب عدم السداد");
   // the importer pays (or accepts) on the bank's advice, through the bank: marking it done needs the advice
-  need(!pay || ask === "maturity" || !!set.advice, "no_advice", `${orgName(st, set.to!).en} hasn't sent its advice yet`, `لم يرسل ${orgName(st, set.to!).ar} إشعاره بعد`);
+  need(!pay || ask === "maturity" || !!set.advice, "no_advice", `${orgName(st, set.to!).en} hasn't sent its ${requestName(s).en} yet`, `لم يرسل ${orgName(st, set.to!).ar} ${requestName(s).ar} بعد`);
   const t = now(), asked = set.acts?.at(-1)?.at ?? set.presentedAt ?? t;
   // the day it paid (accepted, settled) at the bank: today unless it says otherwise; not before the bank asked, nor ahead
   need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(asked)), "bad_day", `Give the day you did it at the bank: from ${fmtDate(asked, "en")} to today`, `أدخلوا يوم قيامكم بذلك لدى البنك: من ${fmtDate(asked, "ar")} إلى اليوم`);
@@ -2780,15 +2780,15 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   const imp = orgName(st, a.org), seller = orgName(st, s.exporter), bank = orgName(st, set.to!), adv = set.advice?.ref ? ` ${set.advice.ref}` : "";
   const when = b(fmtDate(day, "en"), fmtDate(day, "ar")), theirs = b(yours ? `, its reference ${yours}` : "", yours ? `، مرجعها ${yours}` : "");
   const said = {
-    pay: pay ? b(`${imp.en} marked ${owns(bank.en)} advice${adv} paid on ${when.en}${refIn(yours)}`, `علّمت ${imp.ar} إشعار ${bank.ar}${adv} مسدّداً في ${when.ar}${refIn(yours)}`) : b(`${imp.en} refuses the documents`, `ترفض ${imp.ar} المستندات`),
+    pay: pay ? b(`${imp.en} marked ${owns(bank.en)} request${adv} as paid on ${when.en}${refIn(yours)}`, `علّمت ${imp.ar} طلب ${bank.ar}${adv} مسدّداً في ${when.ar}${refIn(yours)}`) : b(`${imp.en} refuses the documents`, `ترفض ${imp.ar} المستندات`),
     accept: pay ? b(`${imp.en} marked the draft accepted at ${bank.en} on ${when.en}`, `علّمت ${imp.ar} الكمبيالة مقبولة لدى ${bank.ar} في ${when.ar}`) : b(`${imp.en} refuses to accept the draft`, `ترفض ${imp.ar} قبول الكمبيالة`),
-    settle: b(`${imp.en} marked ${owns(bank.en)} advice${adv} settled on ${when.en}${refIn(yours)}`, `علّمت ${imp.ar} إشعار ${bank.ar}${adv} مسوّى في ${when.ar}${refIn(yours)}`),
+    settle: b(`${imp.en} marked ${owns(bank.en)} request${adv} as settled on ${when.en}${refIn(yours)}`, `علّمت ${imp.ar} طلب ${bank.ar}${adv} مسوّى في ${when.ar}${refIn(yours)}`),
     maturity: pay ? b(`${imp.en} marked the accepted draft paid on ${when.en}${refIn(yours)}`, `علّمت ${imp.ar} الكمبيالة المقبولة مسدّدة في ${when.ar}${refIn(yours)}`) : b(`${imp.en} won't pay the accepted draft when it falls due`, `لن تسدّد ${imp.ar} الكمبيالة المقبولة عند استحقاقها`),
   }[ask];
   const head = {
-    pay: b(`${imp.en} marked your advice${adv} paid`, `علّمت ${imp.ar} إشعاركم${adv} مسدّداً`),
+    pay: b(`${imp.en} marked your request${adv} as paid`, `علّمت ${imp.ar} طلبكم${adv} مسدّداً`),
     accept: b(`${imp.en} marked the draft accepted`, `علّمت ${imp.ar} الكمبيالة مقبولة`),
-    settle: b(`${imp.en} marked your advice${adv} settled`, `علّمت ${imp.ar} إشعاركم${adv} مسوّى`),
+    settle: b(`${imp.en} marked your request${adv} as settled`, `علّمت ${imp.ar} طلبكم${adv} مسوّى`),
     maturity: b(`${imp.en} marked the accepted draft paid`, `علّمت ${imp.ar} الكمبيالة المقبولة مسدّدة`),
   }[ask];
   const then = {
@@ -3920,7 +3920,7 @@ export function remindDue(st: State, _a: Actor) {
       set.remindedAt = now();
     } else if (left === 0) {
       notify(st, wsOf(st, set.to), set.to, b(`No instruction on the unpaid documents · ${s.id}`, `لا تعليمات على المستندات غير المسددة · ${s.id}`),
-        b(`${orgName(st, s.exporter).en} gave none in the 60 days since your advice: you may return the documents.`, `لم تعطِ ${orgName(st, s.exporter).ar} تعليمات خلال 60 يوماً من إشعاركم: يجوز لكم إعادة المستندات.`), href(set.to), { mail: "bank_act" });
+        b(`${orgName(st, s.exporter).en} gave none in the 60 days since your advice of non-payment: you may return the documents.`, `لم تعطِ ${orgName(st, s.exporter).ar} تعليمات خلال 60 يوماً من إشعاركم: يجوز لكم إعادة المستندات.`), href(set.to), { mail: "bank_act" });
       set.remindedAt = now();
     }
   }

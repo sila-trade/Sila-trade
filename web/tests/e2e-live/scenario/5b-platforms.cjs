@@ -244,7 +244,7 @@ stage("platforms", async (k) => {
     const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
     const fan = await k.as(C.FANAR.personEmail, /\/trade\//);
     const fC = { goods: CB.goods, supplier: { ...CB.supplier }, place: CB.place };
-    const o2 = await F.openFile(brk, fC, { forClient: ctx.orgs?.fanar, codes: ["854449100000"], payment: /Paid in advance/, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: day(0), eta: day(6), incoterm: "CFR", tag: "cable" });
+    const o2 = await F.openFile(brk, fC, { forClient: ctx.orgs?.fanar, codes: ["854449100000"], payment: /^Advance payment/, bill: /^Electronic bill of lading/, mode: /^Sea$/, etd: day(0), eta: day(6), incoterm: "CFR", tag: "cable" });
     const id2 = o2.id; ctx.cable = { id: id2, supTok: o2.supTok };
     ok(!!id2 && o2.s?.importer === ctx.orgs?.fanar, `the broker opens ${id2} for Al-Fanar: power cable from Sohar, paid in advance`);
     await go(fan, "/trade/settings/", 1800);

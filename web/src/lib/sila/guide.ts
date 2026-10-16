@@ -61,7 +61,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival issues the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويصدر عند الوصول إذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
-    tip: b("Paid in advance, a sea waybill needs no originals at all.", "إذا دُفعت البضاعة مقدماً فلا تحتاج البوليصة البحرية غير القابلة للتداول إلى أصول."),
+    tip: b("Under advance payment, a sea waybill needs no originals at all.", "إذا دُفعت البضاعة مقدماً فلا تحتاج البوليصة البحرية غير القابلة للتداول إلى أصول."),
   },
   SWB: {
     what: b("The shipping line's receipt and contract for the goods. It is not a document of title: the line delivers to the consignee it names, with no originals to present.", "إيصال الخط الملاحي وعقده للبضاعة، وليست سند ملكية: يسلّم الخط البضاعة إلى المرسل إليه المسمّى فيها دون أصول تُقدَّم."),

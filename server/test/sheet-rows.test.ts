@@ -18,7 +18,7 @@ describe("terms of payment on the sheet", () => {
       const row = rows(s.id).find((r) => r.k === "Terms of payment");
       expect(row?.group).toBe("value");
       if (s.payment === "lc") { const lc = docOf(st, s, "LC"); expect(row?.v).toContain("Letter of credit"); if (lc) expect(row?.v).not.toContain(lc.number); }
-      if (s.payment === "open") expect(row?.v).toBe("Pay later (open account)");
+      if (s.payment === "open") expect(row?.v).toBe("Open account");
     }
     const none = st.shipments.find((x) => !x.payment);
     if (none) expect(rows(none.id).some((r) => r.k === "Terms of payment")).toBe(false);

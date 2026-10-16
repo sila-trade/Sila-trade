@@ -40,7 +40,7 @@ stage("dairy", async (k) => {
 
   // ---------------------------------------------------------------- the file, and a correction to its details
   // the order starts as the milk alone; the cheese is added once the supplier confirms it
-  const o = await F.openFile(col, f, { codes: [f.lines[0].hs], payment: /Paid in advance/, mode: /^(Land|Road)/, post: "nuwaiseeb", etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
+  const o = await F.openFile(col, f, { codes: [f.lines[0].hs], payment: /^Advance payment/, mode: /^(Land|Road)/, post: "nuwaiseeb", etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
   const id = o.id; ctx.dairy = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.mode === "land" && o.s?.post === "nuwaiseeb" && o.s?.payment === "advance", `${C.SANABEL.colleague.name} opens ${id}: dairy from Al Ain by road through Nuwaiseeb, paid in advance`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);

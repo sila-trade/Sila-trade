@@ -201,7 +201,7 @@ describe("the collecting bank", () => {
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
     COMMANDS.honourCollection(st, imp, id, set.id);
     expect(sets(id)[0].drawee).toMatchObject({ pay: true, by: "p-fatima" });
-    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /marked your advice STB-P-4 paid/.test(m.subject.en))).toBe(true);
+    expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /marked your request STB-P-4 as paid/.test(m.subject.en))).toBe(true);
     // once it has recorded paying, that stands: the bank records the payment and the release
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(false);
     expect(() => COMMANDS.refuseCollection(st, imp, id, set.id, "Changed our mind")).toThrow(expect.objectContaining({ code: "not_now" }));
