@@ -1,0 +1,53 @@
+# Journey audit, 16 Oct 2026
+
+Every way a file runs, walked by whoever Sila tells to act, and checked against the rules that govern each step
+(UCP 600 for credits, URC 522 for collections, Kuwait's import and agency rules). The walk is `server/test/journeys.test.ts`:
+20 configurations (letter of credit, D/P and D/A collections, open account, advance payment, each by sea on a bill of
+lading, by sea on a waybill under FOB, by air and by road) plus five paths that go wrong. `JOURNEY_OUT=<dir>` writes
+each party's step at every point of each journey.
+
+What every journey must hold: a party told to act has a way to act in Sila (or the step is marked as taken outside it);
+whoever acts was told to; the file never stops with nobody able to move it; nobody is left with a step at the end.
+
+## Found and fixed
+
+**Letters of credit**
+- A refusal leads each party by the bank's notice: the applicant is asked to waive only while the bank holds the
+  documents for it; returning them, the bank is told to return them, and nobody is told to settle.
+- A refusal that names no document no longer blocks a corrected presentation: the seller sends a corrected version of
+  any refused document and the documents go to the bank again, by the credit's last day to present.
+- After a waiver (or none), the bank's step says what it now decides; the seller hears the applicant's answer.
+- A refused carrier's document is asked of its issuer, in the seller's name.
+- The bank's own step for issuing the credit leaves the decision with it; it can decline a requested amendment; the
+  seller accepts or rejects an amendment before its documents.
+- Dates follow the credit: the credit a week before sailing, the proforma before it, the seller's documents by the last
+  day to present (or before arrival where customs needs them sooner); a sailing after the latest shipment date is said.
+- The applicant hears a complying or refused presentation at once, with the amount or the discrepancies.
+
+**Collections**
+- The seller's collection instruction (proceeds account, charges, protest, what to do if unpaid, the D/A tenor) goes
+  with its documents (URC 522 Art. 4); the bank and the importer see it, and the tenor sets the maturity.
+- Unpaid, or a draft dishonoured at maturity: the seller hears at once with the reasons and instructs the bank (hold,
+  return, protest and return); the bank holds or acts on it; the collection ends with the documents or the draft back.
+- A collection ended unpaid tells the importer and the seller where things stand; the goods consigned to the bank stay
+  at its disposal, released by it when it decides.
+- A bank re-named after declining is asked again.
+- Banking steps carry on after the declaration for the seller (its link stays open), the importer and the bank; a bank
+  whose part ended no longer follows the clearance.
+- Accepted drafts: the importer is reminded a week and a day before maturity, the bank on the day.
+
+**Trade and government**
+- Paper originals: whoever holds them records sending them (courier and tracking, or with the truck); the importer and
+  the broker see where they are when the delivery order is collected.
+- Another party's correction no longer hides one's own steps, and its reason stays with the importer and its broker.
+- The FOB forwarder is told to book the carriage; a declined order ends the seller's part and holds the forwarder.
+- A declaration with a correction open is not approved.
+- Customs and agency questions lead the importer's and broker's steps; customs asks for corrected documents or proof of
+  the price paid from its checks; agency outcomes say what was decided and that non-final ones keep the goods held.
+- E-mails keep the kind they are sent with (a seller with nothing to send is no longer told to send documents).
+
+## Checked
+
+- Journeys: 20 configurations and 5 wrong paths, no gaps.
+- Server suite: every file passes (Keycloak must be running for the account tests).
+- Browser tests: bank, bank acts, bank flow, bank set, agency, customs, declaration.
