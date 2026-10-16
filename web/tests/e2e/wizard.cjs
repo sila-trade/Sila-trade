@@ -62,7 +62,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/You book the transport[\s\S]*EXW[\s\S]*FOB[\s\S]*The supplier books the transport[\s\S]*CFR[\s\S]*CIF/.test(await main()), `${tag} terms grouped by who books the transport`);
     // paid by letter of credit: the credit joins the checklist, the importer's
     await p.getByRole("button", { name: /Letter of credit/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/Paid by letter of credit Pro-forma invoice Before shipping · .*Cerámica Levante Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the supplier's pro-forma first, then the credit, owed by the importer`);
+    ok(/Paid by letter of credit Proforma invoice Before shipping · .*Cerámica Levante Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the supplier's pro-forma first, then the credit, owed by the importer`);
     ok(/Cerámica Levante books and pays the transport to Kuwait and insures the goods/.test(await main()) && /banks examine the supplier's documents/.test(await main()), `${tag} what CIF and a credit mean for the file`);
     await p.getByRole("button", { name: /^Open account/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(!/Paid by letter of credit/.test(t) && /No bank handles the documents/.test(await main()), `${tag} pay later: no credit, no bank`);

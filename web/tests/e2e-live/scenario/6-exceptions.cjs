@@ -50,7 +50,7 @@ stage("exceptions", async (k) => {
   if (await add.count()) {
     await add.first().click(); await sp.waitForTimeout(600);
     const dlg = sp.getByRole("dialog");
-    await dlg.getByRole("button", { name: /Pro-forma invoice/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
+    await dlg.getByRole("button", { name: /Proforma invoice/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
     const pf = { ...f, importer: C.RAWABI, incoterm: "CFR Shuwaikh", currency: "USD", pol: "Izmir (Alsancak)", pod: "Shuwaikh Port", lines: [{ desc: "Cotton upholstery fabric, 280 cm, 420 g/m²", hs: "520932000000", qty: 6000, unit: "m", price: 4.9, origin: "TR" }],
       supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884" } };
     const file = await k.pdf("fabric-proforma.pdf", { ...C.invoice(pf, { number: "EGE-PI-2026-0388", date: day(-6), payment: "30% advance, 70% against copy B/L" }), title: "Proforma invoice" });

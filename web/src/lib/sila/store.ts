@@ -198,6 +198,7 @@ export const answerAmendment = (a: Actor, ...args: Args<"answerAmendment">) => {
 export const answerWaiver = (a: Actor, ...args: Args<"answerWaiver">) => { command("answerWaiver", a, ...args); };
 export const honourCollection = (a: Actor, ...args: Args<"honourCollection">) => { command("honourCollection", a, ...args); };
 export const confirmCredit = (a: Actor, ...args: Args<"confirmCredit">) => { command("confirmCredit", a, ...args); };
+export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => { command("confirmPayment", a, ...args); };
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => { command("sendAdvice", a, ...args); };
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => { command("sendSetOriginals", a, ...args); };
 export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => { command("receiveOriginals", a, ...args); };

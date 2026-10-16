@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
 import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -278,6 +278,10 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   && (!eblActive(st, s) || s.docs.some((id) => { const e = st.docs[id]?.ebl; return e?.state === "active" && e.form === "straight" && e.holder === a.org && st.docs[id]?.consignee === a.org; }));
 /** The applicant checks the credit its bank issued against its application, once for each version, while no amendment
  * it asked is open (UCP 600 Art. 10). */
+/** Paid in advance: the seller confirms the importer's payment reached its account, once, while the file waits for it
+ * (whether the transfer confirmation is in or not: the money in its account is what it ships on). */
+export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.exporter && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s);
 export const canCheckCredit = (st: St, s: Shipment, a: Actor) => {
   if (s.payment !== "lc" || s.cancelled || a.org !== s.importer || !person(st, a)) return false;
   const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined, lc = s.checklist.find((i) => i.type === "LC");

@@ -695,6 +695,13 @@ export type Shipment = {
   creditChecked?: { doc: string; at: string; by: string };
   /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */
   creditPending?: boolean;
+  /**
+   * Under advance payment: the seller confirmed the importer's payment reached its account (`on`, the day it says it
+   * arrived). It ships, and is asked for its shipping documents, from then.
+   */
+  advanceReceived?: { on: string; at: string; by: string };
+  /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
+  advancePending?: boolean;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };

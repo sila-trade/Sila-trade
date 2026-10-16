@@ -76,6 +76,20 @@ export const heldForCredit = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: 
 export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => s.creditPending
   ?? (s.payment === "lc" && !isDeclared(s) && s.checklist.some((x) => x.type === "PROFORMA" || x.rule === "P-PROFORMA") && !creditConfirmed(st, s));
 
+/**
+ * Paid in advance, the seller makes and ships once the money is in its account: until it confirms that, it owes only
+ * what comes before the order (its proforma, which the importer pays against, and the product's own papers, which the
+ * buyer checks before paying), and the importer's forwarder nothing. Files opened before the proforma came first don't
+ * wait.
+ */
+export const BEFORE_PAYMENT: DocType[] = ["PROFORMA", "GTEC", "SDS"];
+export const advancePending = (s: Shipment) => s.advancePending
+  ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && s.checklist.some((x) => x.rule === "P-PROFORMA"));
+export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>
+  ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && advancePending(s);
+/** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the credit, or for the payment. */
+export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i);
+
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
 export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
 

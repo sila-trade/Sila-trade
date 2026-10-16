@@ -61,7 +61,8 @@ function forbidden(c: Config): { why: string; re: RegExp }[] {
   if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|البوليصة الإلكترونية/i });
   if (!credit) out.push({ why: "no letter of credit on this file", re: /letter of credit|\bthe credit\b|credit's|under (the|a) credit|beneficiary|الاعتماد المستندي|بموجب الاعتماد|المستفيد/i });
   if (!collection) out.push({ why: "no collection on this file", re: /documentary collection|for collection|the collection\b|documents against (payment|acceptance)|التحصيل المستندي|للتحصيل|مستندات التحصيل/i });
-  if (!banks) out.push({ why: "no bank on this file", re: /\bbank\b|\bbanks\b|البنك|البنوك/i });
+  // (paid in advance, the importer pays through its own bank: named only as the payer's, never as a party on the file)
+  if (!banks) out.push({ why: "no bank on this file", re: c.payment === "advance" ? /(?<!\b(?:your|its|their) )\bbanks?\b(?! transfer)|البنك|البنوك/i : /\bbank\b|\bbanks\b|البنك|البنوك/i });
   // (the airline's cargo agent is "وكيل الشحن (الجوي) لشركة الطيران": no forwarder)
   if (!c.forwarder) out.push({ why: "no forwarder on this file", re: /\bforwarder\b|وكيل الشحن(?! الجوي لشركة| لشركة الطيران)/i });
   return out;

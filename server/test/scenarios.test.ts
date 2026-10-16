@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { heldForCredit } from "@core/bank";
+import { advancePending, heldBack } from "@core/bank";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -86,7 +86,7 @@ function invariants(id: string, where: string) {
   for (const r of st.requests.filter((x) => x.shipment === id && x.state === "open"))
     for (const k of r.keys) {
       const it = s.checklist.find((i) => i.key === k);
-      if (it && isOpen(it) && heldForCredit(st, s, it)) problems.push(`${r.to} asked for ${it.type} before the credit counts`);
+      if (it && isOpen(it) && heldBack(st, s, it)) problems.push(`${r.to} asked for ${it.type} before the credit counts, or before the payment arrived`);
     }
   // 2. the banks' papers and steps reach nobody outside the sale and its banks
   const outside = [s.broker, s.forwarder, s.agent, s.line, "kgac", "pafn", "pai"].filter((x): x is string => !!x && !!st.orgs[x]);
@@ -116,7 +116,7 @@ function invariants(id: string, where: string) {
   for (const org of parties) {
     const p = planOf(org, id);
     if (!p || !p.title.trim() || !p.body.trim()) { problems.push(`${org} has no next step`); continue; }
-    const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldForCredit(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
+    const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldBack(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
       && gateOf(i) !== "release" && !fromFiling(i) && !i.progress);
     if (owes && p.tone !== "do" && p.tone !== "fix") problems.push(`${org} owes a document but its step says "${p.title}"`);
     if (/request e-mailed|request went to them/i.test(p.body) && /^Waiting on /.test(p.title)) {
@@ -149,7 +149,9 @@ describe("every kind of import, walked through", () => {
         problems.push(...invariants(id, "credit issued"));
         continue;
       }
-      const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldForCredit(st, s, i)
+      // paid in advance: once the importer's transfer confirmation is in, the seller confirms the money arrived
+      if (advancePending(s) && s.checklist.some((i) => i.rule === "P-SETTLE" && !!i.doc)) { COMMANDS.confirmPayment(st, actor("ningbo"), id); problems.push(...invariants(id, "paid in advance")); continue; }
+      const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldBack(st, s, i)
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }

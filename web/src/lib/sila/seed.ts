@@ -503,7 +503,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   };
   // the demo's files asked for every optional document their goods would take
   s.asked = st.rules.filter((r) => r.optional).map((r) => r.id);
-  s.checklist = buildChecklist(s, st.rules);
+  // (its files paid in advance are well under way, opened before the proforma came first: they run as such files do)
+  s.checklist = buildChecklist(s, st.rules.filter((r) => d.payment !== "advance" || (r.id !== "P-PROFORMA" && r.id !== "P-SETTLE")));
   s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r));
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];

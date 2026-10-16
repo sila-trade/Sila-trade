@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const mine = s.checklist.filter((i) => i.owner === "gulf" && (i.state === "to_submit" || i.state === "needs_correction"));
   ok(/Still needed from you\s*\d+/.test(t) && mine.every((i) => t.includes(i.label.en)), `importer: still needed from you lists its ${mine.length} open items (${mine.map((i) => i.type).join(", ")})`);
   ok(/Also for this shipment/.test(t) && /Purchase order/.test(t) && /Sales contract/.test(t), "importer: purchase order and sales contract offered");
-  ok(!/Land pre-clearance|Road consignment|Air waybill|Customs declaration|Customs release|Gate pass|Pro-forma invoice|Booking confirmation/.test(t), "importer, sea: nothing for road or air, nothing a broker or exporter issues");
+  ok(!/Land pre-clearance|Road consignment|Air waybill|Customs declaration|Customs release|Gate pass|Proforma invoice|Booking confirmation/.test(t), "importer, sea: nothing for road or air, nothing a broker or exporter issues");
   ok(/Something else.*Cover letter.*Note.*Verified copy.*Other document/.test(t), "something else: cover letter, note, verified copy, other");
   ok(/Insurance certificate/.test(t) === !/^(CIF|CIP)/.test(s.incoterm) && !/Insurance policy/.test(t), `insurance offered to the importer only when it insures, once (${s.incoterm})`);
   ok(t.indexOf("Purchase order") < t.indexOf("Inspection certificate"), "commercial documents first");
@@ -57,7 +57,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     d = await openAdd(); t = (await d.innerText()).replace(/\s+/g, " ");
     const declared = !!s.declaration.tempNo, released = !!(s.declaration.releasedAt || s.declaration.finalNo);
     ok(/Customs declaration/.test(t) === declared && /Customs release/.test(t) === (released) && /Gate pass/.test(t) === (released && s.mode === "sea"), `broker ${id} (${s.mode}, ${declared ? "declared" : "not declared"}${released ? ", released" : ""}): customs papers match its stage`);
-    ok(!/Purchase order|Sales contract|Pro-forma invoice|Insurance policy/.test(t), `broker ${id}: no importer or exporter documents`);
+    ok(!/Purchase order|Sales contract|Proforma invoice|Insurance policy/.test(t), `broker ${id}: no importer or exporter documents`);
     if (s.mode !== "land") ok(!/Land pre-clearance|TIR carnet/.test(t), `broker ${id}: nothing for road`);
     await p.screenshot({ path: `${OUT}/broker-${id}.png`, fullPage: true });
     await p.keyboard.press("Escape");

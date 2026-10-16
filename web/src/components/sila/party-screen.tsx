@@ -34,8 +34,9 @@ import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
+import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { actName, refIn, creditConfirmed, creditOf, examineBy, bankOpen, presentationDue } from "@/lib/sila/bank";
+import { actName, refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -153,7 +154,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
-  const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA"));
+  // (paid in advance, likewise: until the money reaches the seller, only what comes before the order)
+  const payWait = advancePending(s) && s.checklist.some((i) => i.owner === org.id && heldForAdvance(s, i));
+  const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i));
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
@@ -219,6 +222,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               : s.eta && hasArrived(s) ? tx(`The goods arrived on ${fmtDate(s.eta, "en")}. Upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `وصلت البضاعة في ${fmtDate(s.eta, "ar")}. ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
               : tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`))
             // all in: where things stand, and under the banks what comes next
+            : payWait && !left ? (org.id === s.exporter
+              ? tx(`${L(st.orgs[s.importer].short)} pays against your proforma invoice, through its bank. Once the money is in your account, confirm it here: you are then asked for your shipping documents.`, `تدفع ${L(st.orgs[s.importer].short)} بموجب فاتورتكم المبدئية عبر بنكها. بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا، ثم تُطلب منكم مستندات الشحن.`)
+              : tx(`${L(st.orgs[s.exporter].short)} makes and ships once ${owns(L(st.orgs[s.importer].short))} payment reaches it. You are then asked here for the transport document.`, `تجهّز ${L(st.orgs[s.exporter].short)} البضاعة وتشحنها بعد وصول دفعة ${L(st.orgs[s.importer].short)} إليها، ثم يُطلب منكم هنا مستند النقل.`))
+            : payWait && org.id === s.exporter ? tx(`${L(from?.short ?? { en: "", ar: "" })} pays in advance against your proforma invoice. Your shipping documents are asked here once the money reaches your account.`, `تدفع ${L(from?.short ?? { en: "", ar: "" })} مقدّماً بموجب فاتورتكم المبدئية، وتُطلب مستندات الشحن هنا بعد وصول المبلغ إلى حسابكم.`)
             : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
             : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
             : items.length > 0 && !left ? (presentFirst && presented
@@ -267,6 +274,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
       {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
+      {/* paid in advance: the seller confirms the money reached it, then ships */}
+      {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />

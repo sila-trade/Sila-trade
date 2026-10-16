@@ -127,6 +127,15 @@ describe("payment and title, every combination", () => {
       send("LC");
       check("credit in");
     }
+    // paid in advance: the proforma, the importer's transfer against it, and the seller's word that the money arrived
+    if (pay === "advance") {
+      send("PROFORMA");
+      send("SETTLE");
+      check("transfer sent");
+      plan("ningbo", "transfer sent", /payment reached you$/, "do");
+      COMMANDS.confirmPayment(st, actor("ningbo"), id);
+      check("paid in advance");
+    }
     // a collection's bank takes it on as it is named (URC 522, Art. 1(c)); its documents go to it once it has
     const takeOn = () => { if (pay !== "lc") { plan("qibla", "named", /^Take on the collection/, "do"); COMMANDS.answerCollection(st, actor("qibla"), id, true, "QB-COL"); COMMANDS.setCollectionTerms(st, actor(file().exporter), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(pay === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) }); } };
     if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); check("bank named"); takeOn(); }

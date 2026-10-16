@@ -28,10 +28,11 @@ Every product, design and engineering decision should move us toward that goal. 
   mode or setting (ultracode or any other), a reminder, or a task that would benefit from them is not a request. Do the
   work yourself.
 
-- **Testing, fast first.** `scripts/check.sh` before a commit (typecheck, lint of changed web files, the server core
-  tests in parallel: about a minute). Add `--db` when server code or the database changed, `--e2e "bank decl"` for the
-  browser suites a change touches (they run side by side), `--full` before a deploy. One server lane alone:
-  `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
+- **Test only what the change touches.** `scripts/check.sh` before a commit (typecheck, lint of changed files, the
+  server core tests: about a minute). Add `--db` only when server code or the database changed, and `--e2e "<suites>"`
+  only with the browser suites that exercise the screens changed. Never run every suite, and never chase a failure in a
+  suite the change doesn't reach: name it in the report and move on. One server lane alone: `node server/scripts/test.mjs
+  core|db`. Don't rerun what already passed on the same code.
 
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.

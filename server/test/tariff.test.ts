@@ -72,7 +72,7 @@ describe("the supplier's invoice decides the approvals", () => {
     // the importer opened the file with the code it had, an oven's, and asked for the inspection report KUCAS clears it on
     const id = (await run(seat("trade", "sahara", "p-hamad"), "createShipment", [{ mode: "sea", country: "TR",
       locode: "TRALI", post: "shuaiba", etd: day(3), eta: day(17), exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", share: false,
-      codes: ["851660000001"], value: 42000, payment: "advance", asked: ["G-KTIR"] }])).result as string;
+      codes: ["851660000001"], value: 42000, payment: "open", asked: ["G-KTIR"] }])).result as string;
     const before = await fileOf(id);
     expect(types(before)).toEqual(expect.arrayContaining(["KTIR"]));
     const supplier = await supplierOf(id, "izmir", "p-emre");

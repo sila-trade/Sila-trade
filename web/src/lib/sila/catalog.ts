@@ -325,9 +325,15 @@ export const RULES: Rule[] = [
     source: b("Incoterms 2020, CIF and CIP, article A5: the seller insures and provides the buyer with the insurance document", "قواعد إنكوترمز 2020، CIF وCIP، البند A5: يؤمّن البائع ويقدّم إلى المشتري مستند التأمين"),
     note: b("The cover the seller takes out under the terms, from shipment to the destination", "التغطية التي يبرمها البائع بموجب شروط التسليم، من الشحن حتى الوجهة") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
-  // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma
-  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600); Kuwaiti banks' credit application forms", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600)؛ نماذج طلب فتح الاعتماد لدى البنوك الكويتية"),
-    note: b("The goods, quantities, prices, Incoterm and the credit's terms: the importer applies for the credit with it", "البضاعة وكمياتها وأسعارها وشرط التسليم وشروط الاعتماد: يطلب المستورد الاعتماد بموجبها") },
+  // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma; paid
+  // in advance, the importer pays against it
+  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc", "advance"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600); Kuwaiti banks' credit application forms; under advance payment, the sale's terms", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600)؛ نماذج طلب فتح الاعتماد لدى البنوك الكويتية؛ وفي الدفع المقدّم، شروط البيع"),
+    note: b("The goods, quantities, prices and Incoterm: the importer applies for its credit, or pays in advance, against it", "البضاعة وكمياتها وأسعارها وشرط التسليم: يطلب المستورد اعتماده، أو يدفع مقدّماً، بموجبها") },
+  // paid in advance: the importer's bank's confirmation of the transfer it sent against the proforma, which the seller
+  // traces the payment with; the seller ships once the money is in its account (an MT103 shows the transfer was sent,
+  // not that it arrived)
+  { id: "P-SETTLE", layer: "payment", type: "SETTLE", owner: "importer", due: "before_shipping", when: { payments: ["advance"] }, active: true, source: b("Under advance payment, the sale's terms: the buyer pays against the seller's proforma invoice before the goods ship", "في الدفع المقدّم، شروط البيع: يدفع المشتري بموجب الفاتورة المبدئية للبائع قبل شحن البضاعة"),
+    note: b("Your bank's copy of the SWIFT MT103 for the transfer: the seller traces the payment with it, and ships once the money is in its account", "نسخة بنكك من رسالة SWIFT MT103 للتحويل: يتتبّع بها البائع الدفعة، ويشحن بعد وصول المبلغ إلى حسابه") },
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the

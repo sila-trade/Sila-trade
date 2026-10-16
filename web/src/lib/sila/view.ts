@@ -4,7 +4,7 @@ import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
-import { bankSetDefault, creditConfirmed, creditPending, notForBank } from "./bank";
+import { advancePending, bankSetDefault, creditConfirmed, creditPending, notForBank } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
@@ -83,6 +83,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // the credit, to its beneficiary, once it counts (from a bank Sila confirmed): a copy for reference, the operative
   // credit being the one its own bank advised (UCP 600, Art. 9)
   if (d.type === "LC" && s.payment === "lc" && org === s.exporter && creditConfirmed(st, s)) return true;
+  // paid in advance, the importer's transfer confirmation, to the seller it paid: it traces the payment with it
+  if (d.type === "SETTLE" && s.payment === "advance" && org === s.exporter && d.submittedBy === s.importer) return true;
   // and to the seller's bank on the file, which advises it and presents under it (UCP 600, Art. 9, 12)
   if (d.type === "LC" && s.payment === "lc" && !!s.sellerBank && org === s.sellerBank && creditConfirmed(st, s)) return true;
   // the buyer's bank sees the documents its credit (or the collection) calls for as they come into the file: they are
@@ -300,7 +302,7 @@ const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEv
   e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
-const BANK_STEPS = ["telex", "consigned", "bank:lc", "credit:early", "bank:present", "bank:examined"];
+const BANK_STEPS = ["telex", "consigned", "bank:lc", "credit:early", "payment:early", "bank:present", "bank:examined"];
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
 const CREDIT_STEPS = ["submit:LC", "submit:PROFORMA", "submit:BOE"];
 /** A document a bank refused in a presented set (marked, or, before the mark, sent back by a bank's person). */
@@ -423,6 +425,9 @@ function releasedTo(st: State, org: string): State {
         // (the forwarder's transport document waits for the credit's terms; customs, the agencies and the broker don't
         // learn how the sale is paid beyond what the broker's sheet names)
         creditPending: s.payment === "lc" && !gov && !broker ? creditPending(st, s) : undefined,
+        // (likewise, paid in advance, whether the seller has confirmed the money reached it, to those waiting on it, the
+        // broker included: not when or by whom)
+        advanceReceived: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,
         ...(gov ? { originals: undefined, payment: undefined } : {}) } : {}),
     };
   });

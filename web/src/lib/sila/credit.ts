@@ -69,7 +69,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
     rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
   }
-  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the pro-forma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
+  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the proforma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
   for (const l of pf?.lines ?? []) rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en} · HS ${l.hs} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${l.origin ? ` · origin ${country(l.origin)?.en ?? l.origin}` : ""}`,
     `${l.desc.ar} · رمز ${l.hs} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${l.origin ? ` · المنشأ ${country(l.origin)?.ar ?? l.origin}` : ""}`) });
   const term = termOf(st, s);

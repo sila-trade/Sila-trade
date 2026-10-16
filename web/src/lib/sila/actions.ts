@@ -15,13 +15,13 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
-import { actName, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
+import { actName, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canCheckCredit, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -559,17 +559,21 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   recheck(st, s);
   // under a letter of credit the supplier's proforma comes first (the importer applies for the credit with it); the rest
   // is asked once the credit is in, from a bank Sila confirmed, as what it ships and presents follows the credit's terms
-  // (applyCredit asks it then)
+  // (applyCredit asks it then). Paid in advance, the proforma comes first too, with the product's own papers the buyer
+  // checks before paying; the rest once the seller confirms the money reached it (confirmPayment asks it then)
   const underCredit = s.payment === "lc" && !fabricating();
+  const inAdvance = s.payment === "advance" && !fabricating();
   if (underCredit) addEvent(s, now(), b(`${orgName(st, d.exporter).en} is asked for its proforma invoice now, and for its other documents once the letter of credit is in`, `طُلبت من ${orgName(st, d.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
-  const owed = s.checklist.filter((i) => i.owner === d.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA")).map((i) => i.key);
+  if (inAdvance) addEvent(s, now(), b(`${orgName(st, d.exporter).en} is asked for its proforma invoice now, and for its shipping documents once it confirms the payment reached it`, `طُلبت من ${orgName(st, d.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
+  const owed = s.checklist.filter((i) => i.owner === d.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA") && (!inAdvance || BEFORE_PAYMENT.includes(i.type))).map((i) => i.key);
   if (owed.length) {
     requestOf(st, s, d.exporter, a.org, owed);
-    notify(st, "trade", d.exporter, underCredit ? b(`${orgName(st, a.org).en} needs your proforma invoice`, `${orgName(st, a.org).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
+    notify(st, "trade", d.exporter, owed.length === 1 && (underCredit || inAdvance) ? b(`${orgName(st, a.org).en} needs your proforma invoice`, `${orgName(st, a.org).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
   }
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order);
-  // under a credit, once the credit is in, as the credit sets what it issues (askUnderCredit)
-  if (d.forwarder && !underCredit) {
+  // under a credit, once the credit is in, as the credit sets what it issues (askUnderCredit); paid in advance, once the
+  // seller has the money (confirmPayment)
+  if (d.forwarder && !underCredit && !inAdvance) {
     // (its freight invoice follows the loading, and is asked then: not on day one)
     const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i) && i.type !== "FREIGHT").map((i) => i.key);
     if (fw.length) {
@@ -799,8 +803,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
   else addEvent(s, doc.at, b(`${docOn(s, type).en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${docOn(s, type).ar}`), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
-  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "asks_open"));
+  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"));
   goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), "banks");
+  goneAhead(st, s, a, "payment:early", open.filter((x) => x.code === "before_payment"), "banks");
   // the bank issued its credit before what it asked the importer for was in: between them
   goneAhead(st, s, a, "credit:asks", open.filter((x) => x.code === "asks_open"), "applicant");
   recheck(st, s);
@@ -838,6 +843,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     notify(st, "trade", it.askedBy, b(`${orgName(st, a.org).en} sent the ${lowerFirst(docOn(s, type).en)} you asked for · ${s.id}`, `أرسلت ${orgName(st, a.org).ar} ${docOn(s, type).ar} الذي طلبتموه · ${s.id}`),
       b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   }
+  // paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
+  // and confirms here once the money is in its account
+  if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
+    notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid against your proforma invoice`, `دفعت ${orgName(st, a.org).ar} بموجب فاتورتكم المبدئية`),
+      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`),
+      fileHref(wsOf(st, s.exporter), s.id), { mail: "paid" });
   // the owner's request closes once everything on it is in, whoever added the last of it
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
@@ -1624,9 +1635,12 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   // a party is asked only for what it owes on this file: no request, and no link, for anyone else
   need(to !== s.importer && keys.every((k) => s.checklist.some((i) => i.key === k && i.owner === to && isOpen(i))), "not_theirs",
     "Ask each party only for the documents it still owes on this file", "اطلب من كل طرف المستندات التي لا تزال عليه في هذا الملف فقط");
-  // under a credit still to count, the supplier is asked for its proforma only (the rest once the credit is in)
+  // under a credit still to count, the supplier is asked for its proforma only (the rest once the credit is in); paid in
+  // advance, for what comes before the order (the rest once it confirms the payment reached it)
   need(!keys.some((k) => heldForCredit(st, s, s.checklist.find((i) => i.key === k)!)), "wait_for_credit",
     "The supplier is asked for these once the letter of credit is in", "يُطلب من المورد هذه المستندات بعد ورود الاعتماد المستندي");
+  need(!keys.some((k) => heldForAdvance(s, s.checklist.find((i) => i.key === k)!)), "wait_for_payment",
+    "These are asked for once the supplier confirms your payment reached it", "تُطلب هذه المستندات بعد أن يؤكّد المورد وصول دفعتكم إليه");
   // one request per party on the file: a reminder adds to it (and the e-mail carries the same link)
   requestOf(st, s, to, a.org, keys).reminded = now();
   const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => (DOC[i.type] ? docOn(s, i.type, "short") : i.label));
@@ -1804,7 +1818,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const fresh = new Set<string>();
   const ask = (to: string) => {
     fresh.add(to);
-    const keys = s.checklist.filter((i) => i.owner === to && isOpen(i)).map((i) => i.key);
+    // (not what waits for the credit or, paid in advance, for the payment: that is asked when it comes)
+    const keys = s.checklist.filter((i) => i.owner === to && isOpen(i) && !heldBack(st, s, i)).map((i) => i.key);
     if (!keys.length) return;
     requestOf(st, s, to, a.org, keys);
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
@@ -2661,6 +2676,44 @@ export function confirmCredit(st: State, a: Actor, shipId: string) {
   addEvent(s, now(), off.length ? b(`${imp.en} checked letter of credit ${k.ref} against its application and takes it as issued, though it differs on ${off.map((r) => lowerFirst(r.k.en)).join(", ")}`, `راجعت ${imp.ar} الاعتماد ${k.ref} مقابل طلبها وقبلته كما صدر، مع اختلافه في ${off.map((r) => r.k.ar).join("، ")}`)
     : b(`${imp.en} checked letter of credit ${k.ref} against its application: as applied`, `راجعت ${imp.ar} الاعتماد ${k.ref} مقابل طلبها: مطابق`), nameOf(st, a), "applicant");
   audit(st, a, "trade", b(`Checked the credit on ${s.id}`, `راجع الاعتماد في ${s.id}`));
+}
+
+/**
+ * Paid in advance, the seller confirms the importer's payment reached its account, on the day it says (today unless it
+ * says otherwise; not before the file opened). An MT103 shows the transfer was sent, the money in its account is what it
+ * ships on: from now it is asked for all it owes, and the importer's forwarder for its transport document. The proforma
+ * and the transfer confirmation, where they never came in through Sila, are no longer asked for: the money arrived.
+ */
+export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
+  const s = ship(st, shipId);
+  need(canConfirmPayment(st, s, a), "not_now", "Only the seller confirms the payment reached it, once, while the file waits for it", "لا يؤكّد وصول الدفعة إلا البائع، مرة واحدة، ما دام الملف بانتظارها");
+  const t = now();
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the money reached your account: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم وصول المبلغ إلى حسابكم: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  const day = on ? new Date(on).toISOString() : t;
+  s.advanceReceived = { on: day, at: t, by: a.person };
+  const seller = orgName(st, s.exporter), imp = orgName(st, s.importer), sila = b("Sila", "صلة");
+  const settle = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE");
+  const ref = settle?.doc ? st.docs[settle.doc]?.number : undefined;
+  addEvent(s, t, b(`${seller.en} confirmed ${owns(imp.en)} payment${ref ? ` (transfer ${ref})` : ""} reached its account on ${fmtDate(day, "en")}`, `أكّدت ${seller.ar} وصول دفعة ${imp.ar}${ref ? ` (التحويل ${ref})` : ""} إلى حسابها في ${fmtDate(day, "ar")}`), nameOf(st, a), "banks");
+  const gone = s.checklist.filter((i) => (i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") && isOpen(i) && !i.doc);
+  if (gone.length) {
+    s.checklist = s.checklist.filter((i) => !gone.includes(i));
+    for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
+    addEvent(s, t, b(`The payment arrived, so these are no longer asked for: ${gone.map((i) => lowerFirst(i.label.en)).join(", ")}`, `وصلت الدفعة، فلم يعد مطلوباً: ${gone.map((i) => i.label.ar).join("، ")}`), sila, "banks");
+  }
+  // the seller makes and ships now: asked for all it owes (it acted itself, so its request is enough)
+  const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).map((i) => i.key);
+  askOwner(st, s, s.exporter, owed, s.importer);
+  // the importer's forwarder books the carriage now, and issues its transport document (its freight invoice follows the loading)
+  const fw = s.forwarder && s.forwarder !== s.exporter ? s.checklist.filter((i) => i.owner === s.forwarder && isOpen(i) && i.type !== "FREIGHT").map((i) => i.key) : [];
+  if (fw.length) {
+    askOwner(st, s, s.forwarder!, fw, s.importer);
+    notify(st, wsOf(st, s.forwarder!), s.forwarder!, b(`${imp.en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${imp.ar} تطلب ${arDocsOf(fw.length, true)}`),
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked" });
+  }
+  notify(st, "trade", s.importer, b(`${seller.en} confirmed your payment arrived · ${s.id}`, `أكّدت ${seller.ar} وصول دفعتكم · ${s.id}`),
+    b(`It makes and ships the goods now, and sends its shipping documents into the file.`, `تجهّز البضاعة وتشحنها الآن، وترسل مستندات الشحن إلى الملف.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  audit(st, a, wsOf(st, a.org), b(`Confirmed the payment on ${s.id} reached its account`, `أكّد وصول الدفعة في ${s.id} إلى حسابه`));
 }
 
 /**
@@ -3932,8 +3985,8 @@ export function remindDue(st: State, _a: Actor) {
       if (it.remindedAt && at - Date.parse(it.remindedAt) < again) continue;
       // the delivery order is issued once the goods have arrived: no reminder before
       if (it.type === "DO" && (!s.eta || kwDay(now()) < kwDay(s.eta))) continue;
-      // under a credit still to count, the supplier owes only its proforma
-      if (heldForCredit(st, s, it)) continue;
+      // under a credit still to count, the supplier owes only its proforma; paid in advance, what comes before the order
+      if (heldBack(st, s, it)) continue;
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
     }
     for (const [org, items] of owed) {
@@ -5081,7 +5134,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

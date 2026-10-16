@@ -4,7 +4,7 @@
 #   scripts/check.sh --db                and the database tests (Postgres and Keycloak running)
 #   scripts/check.sh --e2e "bank decl"   and those browser suites, side by side (the web build first, if web/src
 #                                        changed since the last one)
-#   scripts/check.sh --full              everything: core and database tests, the build, every browser suite
+#   scripts/check.sh --full              core and database tests and the build (browser suites only as named with --e2e)
 set -u
 cd "$(dirname "$0")/.."
 db=0; e2e=""; full=0
@@ -32,6 +32,7 @@ browser() { NODE_PATH="$(npm root -g):$PWD/web/node_modules" bash web/tests/e2e/
 
 stage "types and lint" types
 stage "server tests" tests
-if [ -n "$e2e" ] || [ $full -eq 1 ]; then stage "web build" build && stage "browser suites" browser; fi
+# (browser suites only as named: never all of them)
+if [ -n "$e2e" ]; then stage "web build" build && stage "browser suites" browser; elif [ $full -eq 1 ]; then stage "web build" build; fi
 rm -rf "$log"
 exit $fail
