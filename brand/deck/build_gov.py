@@ -95,8 +95,7 @@ def band(icon, text, color=SEA, bg=SEA_SOFT, y=None, x=120, w=1680):
 
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Sila for government</div>'
-              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Kuwait&#39;s trade and customs ecosystem on one platform</p>'
-              f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:900px">Importers, suppliers, forwarders, shipping agents, brokers and banks send each shipment&#39;s documents through Sila, checked at the source. Customs and the approving authorities see every import before it arrives: duty protected, inspections planned ahead, clearance faster.</p>')
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Kuwait&#39;s trade and customs ecosystem on one platform</p>')
 slide(f"""
 {at(880, 64, 920, COVER_TEXT) if AR else at(120, 64, 1100, COVER_TEXT)}
 """, hero="cover-film.jpg")
@@ -105,10 +104,9 @@ slide(f"""
 # ================================================================================================= 2 in one page
 # The deck in one slide: who Sila is (the business plan's own words), where Kuwait's imports stand, what changes, and on
 # whose terms; then the three sections that follow (customs, the approving authorities, Kuwait as a whole)
-OVERVIEW = [("Sila is a trade and customs platform.",
-             "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, "
-             "banks, customs and the authorities that approve imports. Each document is sent once by its source, checked, and "
-             "used by every party that needs it."),
+OVERVIEW = [("Sila puts the paperwork ahead of the goods.",
+             "Sila is a trade and customs platform. Every party to a shipment sends its documents through Sila once, checked at "
+             "the source, and customs and the approving authorities see every import before it arrives."),
             ("Today, customs sees most imports only once they arrive.",
              "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Carriers "
              "file their cargo manifest on arrival, and land imports may be pre-cleared under KGAC Instruction 24/2026, but on "
@@ -156,13 +154,13 @@ def ecosystem_card():
 
 
 slide(f"""
-{title("Sila connects every party to an import, checked before it arrives")}
+{title("Kuwait ranks last in the GCC for logistics")}
 {at(120, 190, 860, '<div class="txt">' + "".join(f'<p style="font-size:19.5px;margin-bottom:14px">{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
 {at(1040, 196, 760, ecosystem_card())}
 <div style="position:absolute;left:120px;top:818px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
 {"".join(f'<div class="card" style="padding:22px 28px">{item(i, h, t, SEA, SEA_SOFT, 50, 22, 18)}</div>' for i, h, t in SECTIONS3)}
 </div>
-""", src="GCC Common Customs Law Art. 30, 36 and 39 (cargo manifests on arrival); KGAC Instruction 24/2026 (land pre-clearance, 13 May 2026); Cabinet Resolution 73/2015 (the single window); the Sila platform as built.")
+""", src="World Bank, Logistics Performance Index 2023 (Kuwait 51st of 139, last in the GCC); GCC Common Customs Law Art. 30, 36 and 39 (cargo manifests on arrival); KGAC Instruction 24/2026 (land pre-clearance, 13 May 2026); Cabinet Resolution 73/2015 (the single window); the Sila platform as built.")
 
 
 def pairs(head, rows, band_text, src, band_color=OK, band_bg=OK_SOFT, rh=132):
