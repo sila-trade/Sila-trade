@@ -477,7 +477,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
                   <ul className="space-y-1">
                     {group.tests.map((t, i) => (
                       <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <span className="min-w-0 flex-1 basis-56 text-fg">{L(t.what)}</span>{t.cite ? <Cites cs={t.cite} className="shrink-0" /> : <span className="ltr shrink-0 text-muted">{t.basis}</span>}
+                        <span className="min-w-0 flex-1 basis-56 text-fg">{L(t.what)}</span>{t.cite ? <Cites cs={t.cite} className="min-w-0" /> : <span className="ltr min-w-0 text-muted">{t.basis}</span>}
                       </li>
                     ))}
                   </ul>

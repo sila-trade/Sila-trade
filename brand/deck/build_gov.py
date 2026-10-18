@@ -346,6 +346,28 @@ pairs("Authorities plan inspection and tests while goods are in transit", [
     "Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 (risk Art. 6, documents Art. 15–27, samples Art. 34–37, seizure Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as built.",
     SEA, SEA_SOFT, rh=110)
 
+PLAN5 = [("The plan the regulation sets", "Released on documents, inspected, or sampled for the lab: the first rule that applies sets it and cites its article. The inspector records the plan the authority&#39;s own system set."),
+         ("The reason, on each file", "A measure in force, a first import, high-risk food, a supplier&#39;s past refusals: each named, with its article."),
+         ("What the lab tests for", "For each kind of goods, the tests the regulation calls for and the Gulf standard that sets each limit; for appliances, electrical safety and electromagnetic compatibility."),
+         ("Grounds to hold, shown early", "Documents that are grounds to hold the consignment (Art. 54) show while the supplier can still put them right."),
+         ("Inspection and sampling booked ahead", "The day and place are set before arrival, at the port or the importer&#39;s warehouse, and the importer and broker see them.")]
+
+
+def plan_shots(scale=0.58):
+    """PAFN's view of one file: the plan with its reason, then what the lab tests for, at one scale"""
+    img = lambda name, w, h: (f'<img src="{IMG}/{name.replace(".jpg", "-ar.jpg") if AR else name}" style="display:block;width:{round(w * scale)}px;'
+                              f'height:{round(h * scale)}px;border-radius:14px;border:1px solid {CARD_LINE}" alt="">')
+    why, tests = ((1436, 398), (1436, 404)) if AR else ((1436, 450), (1436, 654))
+    return (img("screen-agency-why.jpg", *why) + '<div style="height:20px"></div>' + img("screen-agency-tests.jpg", *tests)
+            + f'<p style="font-size:17px;line-height:1.4;color:{MUTED};margin-top:14px">The food authority&#39;s view of a spice shipment under a sampling order</p>')
+
+
+slide(f"""
+{title("Each consignment&#39;s inspection and tests, known before it lands")}
+{place(120, 200, 834, plan_shots())}
+{place(1010, 200, 790, "".join(f'<div style="margin-bottom:{0 if k == len(PLAN5) - 1 else 34}px">{item("", h, t, size=50, hs=23, ls=18.5)}</div>' for k, (h, t) in enumerate(PLAN5)))}
+""", src="PAFN Resolution 6/2023 (risk Art. 1, 6; inspection and samples Art. 29–35, 49; grounds to hold Art. 54; measures Art. 57–58); GSO 193, 382, 1016; PAI: KUCAS guidelines; IEC 60335; the agency desks of the Sila platform, on its sample files (19 Oct 2026).")
+
 PROOF4 = [("The right proof for the goods", "Each tariff line is matched to the proof its authority&#39;s regulation accepts in place of new tests: a certificate, a mark, an accredited laboratory&#39;s report, an inspection report."),
           ("Read and confirmed", "Each certificate is read from the upload into fields its sender confirms; nothing is judged by AI."),
           ("Covers these goods, valid on arrival", "The certificate is set against the goods and batches on the file, and its expiry against the arrival date, not the upload."),
