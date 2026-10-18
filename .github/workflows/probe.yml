@@ -2,6 +2,9 @@ name: PDFKit probe
 on:
   push:
     branches: [pdfkit-probe]
+    paths: ["probe/**", "probe.swift", ".github/workflows/probe.yml"]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: macos-latest
@@ -11,7 +14,10 @@ jobs:
       - name: Probe with Apple PDFKit
         run: |
           sw_vers
-          swift --version
           swift probe.swift probe > out.json
           echo "bytes: $(wc -c < out.json)"
-          echo "=====BEGIN"; cat out.json; echo; echo "=====END"
+      - name: Keep the results on this branch
+        run: |
+          mkdir -p results && sw_vers > results/macos.txt && mv out.json results/out.json
+          git config user.name "probe" && git config user.email "probe@users.noreply.github.com"
+          git add results && git commit -m "PDFKit probe results" && git push
