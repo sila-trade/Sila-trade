@@ -181,7 +181,7 @@ def pairs(head, rows, band_text, src, band_color=OK, band_bg=OK_SOFT, rh=132):
 # ================================================================================================= customs
 divider("For customs", "Each import on Sila checked and ranked at its post before it lands",
         ["The pre-arrival desk at every post", "Every check written from Kuwaiti and Gulf law", "Undervaluation and false origin, before assessment",
-         "Any paper verified, any file found", "Beside the Kuwaiti customs system"])
+         "Every document proven, years later", "Beside the Kuwaiti customs system"])
 
 pairs("Customs sees imports checked before arrival, by sea, air or land", [
     (("Cargo data only on arrival", "Carriers file their cargo manifest on arrival (GCC Common Customs Law Art. 30, 39); land imports may be pre-cleared, but on the same unverified scans."),
@@ -195,7 +195,7 @@ pairs("Customs sees imports checked before arrival, by sea, air or land", [
     BOLD + "Where the documents come first:</b> Egypt cut release from 16–29 days to 3–9 and revenue rose 13%, its single-window operator reported; Saudi Arabia cut clearance from 12 days in 2017 to about 2 hours in 2022, ZATCA reported.",
     "GCC Common Customs Law Art. 30, 36, 39; KGAC Instruction 24/2026; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022) and CargoX; Saudi Arabia: ZATCA (2022).")
 
-DESK = [("eye", "What is coming, before it lands", "Each import on Sila at the post, by sea, air or land, with its arrival date, from the supplier&#39;s invoice on."),
+DESK = [("eye", "What is coming, before it lands", "Each import on Sila at the post, by sea, air or land, with its arrival date, from the supplier&#39;s invoice on; any file found by its declaration, bill of lading, container or truck plate."),
         ("list-ordered", "The riskiest files first", "Ordered by what the checks found: an invoice already used on another file, a value far below Kuwait&#39;s import price, a duty-free claim its certificate doesn&#39;t back."),
         ("scale", "Each finding with its reason", "Every signal names the rule that raised it and, for value and origin, the duty at stake."),
         ("circle-check", "Acted on before arrival", "The officer asks the importer for a document or an explanation, or marks the file reviewed; the request appears on the importer&#39;s checklist straight away."),
@@ -206,7 +206,7 @@ slide(f"""
 {shot("screen-customs-desk.jpg", 120, 200, 1060, 2311 / 1274, "A post&#39;s desk: a reused invoice, a duty-free claim its certificate doesn&#39;t back, weights that disagree")}
 {at(1240, 200, 560, "".join(f'<div style="margin-bottom:{0 if k == len(DESK) - 1 else 24}px">{item(a, b, c, size=50, hs=23, ls=18.5)}</div>' for k, (a, b, c) in enumerate(DESK)))}
 {band("", BOLD + "Inspection where the checks found something:</b> compliant files move, and the officer&#39;s time goes to the few that need it.", y=856)}
-""", src="The Sila platform as it runs, on its sample files (15 Oct 2026): the customs desk.")
+""", src="The Sila platform as it runs, on its sample files (15 Oct 2026): the customs desk and its look-up.")
 
 LAW = [("Tariff codes and prohibitions", "A code that isn&#39;t in Kuwait&#39;s tariff, or goods the tariff prohibits", "Kuwait&#39;s customs tariff; GCC Common Customs Law Art. 29 (classification by the Harmonized System)"),
        ("Approvals the goods need", "The authority whose approval each line needs, and whether it is on file", "Kuwait&#39;s customs tariff (the approving bodies by line); Cabinet Resolution 73/2015"),
@@ -263,21 +263,6 @@ slide(f"""
 {at(120, 650, 1680, f'<div class="card dark" style="padding:30px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
 """, src="UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner, 2023–2024; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; the GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement.")
-
-TOOLS = [("Verify any paper", "Enter a document&#39;s number, or drop in the copy received: Sila shows who sent it, when, and whether that copy matches what was sent."),
-         ("Find any file on Sila", "By declaration, bill of lading, air waybill, road consignment note, container or truck plate: the documents and checks behind it, in one place."),
-         ("Ask once, tracked to the answer", "A question or a document asked for lands on the importer&#39;s checklist with the officer&#39;s date, and is answered in the file."),
-         ("The check report with the declaration", "The filing package the broker attaches in the Kuwaiti customs system opens with Sila&#39;s check report: what was checked, what was found, and how to verify each document."),
-         ("A monthly integrity brief per post", "Files, problems found, signals and the duty at stake, month by month, kept as a fingerprinted PDF for the head of the post."),
-         ("Data ready for Kuwait&#39;s systems", "Each file downloads as an import declaration on the WCO Data Model, ready for customs to load when it chooses.")]
-
-slide(f"""
-{title("Officers verify any paper and find any file")}
-{shot("screen-verify.jpg", 120, 196, 520, 848 / 960, "What an officer sees on verifying an invoice sent through Sila")}
-<div style="position:absolute;left:720px;top:206px;width:1080px;display:grid;grid-template-columns:1fr 1fr;column-gap:56px;row-gap:46px">
-{"".join(item("", h, t, hs=23, ls=19) for h, t in TOOLS)}
-</div>
-""", src="The Sila platform as built: verification by number or file, look-up, questions, the filing package, the integrity brief, the WCO dataset; WCO Data Model.")
 
 CHAIN = [("Sent", "By its issuer"), ("Fingerprinted", "On arrival"), ("Signed", "Every binding act"),
          ("Chained", "Events in order"), ("Sealed", "In batches, for a public chain"), ("Verified", "By anyone, by number or file")]
