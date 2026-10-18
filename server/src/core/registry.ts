@@ -93,12 +93,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   createShipment: spec(t(z.object({
     // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
     goods: bi.optional(), category: z.enum(GOODS_KINDS).optional(), mode: z.enum(MODES),
-    country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
+    country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
   }).strict()), (a, actor) => {
-    const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
+    const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
     return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])] };
   }, { ws: ["trade", "broker"] }),
@@ -140,6 +140,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
+  nameSupplier: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
   presentAsTheyAre: spec(t(id), onFile, { link: true }),
   // the supplier's answer to the order, and the collecting bank's to the collection (on their links or in their accounts)

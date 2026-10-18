@@ -575,7 +575,10 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const fromInvoice = !!docOf(st, s, "INV")?.lines?.length;
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   const goodsOk = fromInvoice || (!!kw && !kw.some((l) => l.prohibited.length));
-  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed);
+  // the supplier is the importer's to change, among the suppliers it has shipped with (there is no public directory)
+  const usual = new Set(st.shipments.filter((x) => x.importer === s.importer && x.exporter).map((x) => x.exporter));
+  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
+  const ownSupplier = me.org.id === s.importer && !!s.exporter;
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
@@ -616,7 +619,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
             label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
           {s.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...BILL_KINDS.map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
-          {sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>

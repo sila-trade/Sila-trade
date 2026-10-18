@@ -420,7 +420,8 @@ export type NewShipment = {
   goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string;
   /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
   etd?: string; eta?: string;
-  exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
+  /** the supplier: the importer names it; a broker opening a file for a client leaves it to the client (nameSupplier) */
+  exporter?: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** the Incoterm's named place as a UN/LOCODE, when the importer picked it */
   termsCode?: string;
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
@@ -507,8 +508,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
     "Invite or appoint the brokerage before a file waits for it", "ادعُ مكتب التخليص أو فوّضه قبل أن ينتظره ملف");
+  // the supplier is the importer's to name: a broker opening a file for a client leaves it to the client (nameSupplier)
+  need(importer === a.org || !d.exporter, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
   // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them
-  need(nameable(st, d.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  need(importer !== a.org || (!!d.exporter && nameable(st, d.exporter, "exporter")), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
   need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!d.etd || !d.eta || kwDay(d.etd) <= kwDay(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
@@ -541,7 +544,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
+    importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
@@ -564,19 +567,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   else if (d.share && d.awaitingBroker) s.customs.shareOnAccept = true;
   st.shipments.unshift(s);
   recheck(st, s);
-  // under a letter of credit the supplier's proforma comes first (the importer applies for the credit with it); the rest
-  // is asked once the credit is in, from a bank Sila confirmed, as what it ships and presents follows the credit's terms
-  // (applyCredit asks it then). Paid in advance, the proforma comes first too, with the product's own papers the buyer
-  // checks before paying; the rest once the seller confirms the money reached it (confirmPayment asks it then)
+  if (s.exporter) askSupplier(st, s, a);
+  else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
   const underCredit = s.payment === "lc" && !fabricating();
   const inAdvance = s.payment === "advance" && !fabricating();
-  if (underCredit) addEvent(s, now(), b(`${orgName(st, d.exporter).en} is asked for its proforma invoice now, and for its other documents once the letter of credit is in`, `طُلبت من ${orgName(st, d.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
-  if (inAdvance) addEvent(s, now(), b(`${orgName(st, d.exporter).en} is asked for its proforma invoice now, and for its shipping documents once it confirms the payment reached it`, `طُلبت من ${orgName(st, d.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
-  const owed = s.checklist.filter((i) => i.owner === d.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA") && (!inAdvance || BEFORE_PAYMENT.includes(i.type))).map((i) => i.key);
-  if (owed.length) {
-    requestOf(st, s, d.exporter, a.org, owed);
-    notify(st, "trade", d.exporter, owed.length === 1 && (underCredit || inAdvance) ? b(`${orgName(st, a.org).en} needs your proforma invoice`, `${orgName(st, a.org).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
-  }
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order);
   // under a credit, once the credit is in, as the credit sets what it issues (askUnderCredit); paid in advance, once the
   // seller has the money (confirmPayment)
@@ -589,9 +583,46 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     }
   }
   if (d.broker && d.broker !== a.org) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/broker/file/?id=${id}`, { mail: "new_file" });
-  if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you`, `فتح ${orgName(st, a.org).ar} ملفاً لكم`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "new_file" });
+  if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you: name your supplier`, `فتح ${orgName(st, a.org).ar} ملفاً لكم: سمّوا مورّدكم`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "new_file" });
   audit(st, a, wsOf(st, a.org), b(`Opened ${id}${importer !== a.org ? ` for ${orgName(st, importer).en}` : ""}`, `فتح الملف ${id}${importer !== a.org ? ` ${arFor(orgName(st, importer).ar)}` : ""}`));
   return id;
+}
+
+/**
+ * The supplier's request: under a letter of credit its proforma comes first (the importer applies for the credit with
+ * it); the rest is asked once the credit is in, from a bank Sila confirmed, as what it ships and presents follows the
+ * credit's terms (applyCredit asks it then). Paid in advance, the proforma comes first too, with the product's own papers
+ * the buyer checks before paying; the rest once the seller confirms the money reached it (confirmPayment asks it then).
+ */
+function askSupplier(st: State, s: Shipment, a: Actor) {
+  const underCredit = s.payment === "lc" && !fabricating();
+  const inAdvance = s.payment === "advance" && !fabricating();
+  if (underCredit) addEvent(s, now(), b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its other documents once the letter of credit is in`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
+  if (inAdvance) addEvent(s, now(), b(`${orgName(st, s.exporter).en} is asked for its proforma invoice now, and for its shipping documents once it confirms the payment reached it`, `طُلبت من ${orgName(st, s.exporter).ar} فاتورته المبدئية الآن، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
+  const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA") && (!inAdvance || BEFORE_PAYMENT.includes(i.type))).map((i) => i.key);
+  if (!owed.length) return;
+  requestOf(st, s, s.exporter, s.importer, owed);
+  notify(st, "trade", s.exporter, owed.length === 1 && (underCredit || inAdvance) ? b(`${orgName(st, s.importer).en} needs your proforma invoice`, `${orgName(st, s.importer).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, s.importer).en} needs ${owed.length} documents`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "documents_asked" });
+}
+
+/**
+ * The importer names its supplier on a file its broker opened for it: the supplier is the importer's counterparty, so
+ * the importer names it (from the suppliers it has shipped with, or a new one by its e-mail) and the request goes from it.
+ */
+export function nameSupplier(st: State, a: Actor, shipId: string, pick: string | NewParty) {
+  const s = ship(st, shipId);
+  need(a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
+  need(!s.exporter && !s.cancelled, "has_supplier", "This file has its supplier: correct the details to change it", "لهذا الملف مورّده: صحّح التفاصيل لتغييره");
+  const id = typeof pick === "string" ? (nameable(st, pick, "exporter") ? pick : undefined)
+    : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
+  need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
+  // what the supplier sends (and, with no forwarder, the transport document) is now its own
+  handOver(st, s, "", id);
+  s.exporter = id;
+  addEvent(s, now(), b(`${orgName(st, id).en} named as the supplier`, `سُمّي ${orgName(st, id).ar} مورّداً`), nameOf(st, a));
+  askSupplier(st, s, a);
+  recheck(st, s);
+  tellParties(st, s, a.org, b(`Supplier: ${orgName(st, id).en} · ${s.id}`, `المورد: ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}; its request is sent`, `سمّته ${orgName(st, a.org).ar}، وأُرسل إليه الطلب`));
 }
 
 /**
@@ -1917,6 +1948,7 @@ export type Correction = { codes?: string[]; payment?: Payment; collection?: Col
 export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "appointed") {
   const s = ship(st, shipId);
   needAmend(st, s, a);
+  need(!c.exporter || c.exporter === s.exporter || a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
@@ -5333,7 +5365,7 @@ export const SIGNED = [
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,

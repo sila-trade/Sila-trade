@@ -426,3 +426,6 @@ export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: 
     return !p || !st.docs[p.doc]?.file;
   });
 }
+
+/** The importer names its own supplier on a file its broker opened without one. */
+export const canNameSupplier = (st: St, a: Actor, s: Shipment) => a.org === s.importer && !!person(st, a) && !s.exporter && !s.cancelled;

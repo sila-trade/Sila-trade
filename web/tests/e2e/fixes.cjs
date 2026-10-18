@@ -21,22 +21,34 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("link", { name: "Open a file" }).click(); await p.waitForURL(/broker\/new/); await p.waitForTimeout(700);
   await p.getByRole("button", { name: /Gulf Horizon Trading/ }).click();
   await p.getByRole("button", { name: "Continue" }).click();
-  await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
-  await p.getByRole("button", { name: "Continue" }).click();
+  // the supplier is the client's to name: the broker's steps have none
+  ok(!(await p.getByRole("button", { name: /Ningbo Everbright/ }).count()), "the broker isn't shown the client's suppliers");
   await pickGoods(p, [DESKS]);
+  await p.selectOption("#origin", "CN");
   await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
   await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
   // how the client pays is asked once the delivery terms are chosen, and names its supplier
   await p.getByRole("button", { name: /^FOB/ }).first().click(); await p.waitForTimeout(200);
-  ok(await p.getByRole("heading", { name: /^How does Gulf Horizon Trading pay Ningbo Everbright/ }).isVisible(), "the form speaks about the client");
+  ok(await p.getByRole("heading", { name: /^How does Gulf Horizon Trading pay its supplier/ }).isVisible(), "the form speaks about the client");
   await transport(p, "Ningbo", { forwarder: "Al-Wafra Logistics" });
   ok(await p.getByText("What happens when you open it").isVisible(), "the last step says what happens");
-  await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
+  await p.screenshot({ path: "fixes/0-last-step.png", fullPage: true });
+  await p.getByRole("button", { name: /^Open the file$/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
   let s = await st();
   const nf = s.shipments[0];
-  ok(nf.importer === "gulf" && nf.broker === "mirqab" && nf.createdBy === "mirqab" && nf.goods.en === "Desks", `file opened for the client (${nf.id})`);
-  ok(s.notices.some((n) => n.org === "gulf" && /opened a file for you/.test(n.title.en)), "the client is told");
-  ok(s.mails.some((m) => m.to === "ningbo" && m.shipment === nf.id) && s.mails.some((m) => m.to === "wafra" && m.shipment === nf.id), "Sila e-mailed the supplier and the forwarder");
+  ok(nf.importer === "gulf" && nf.broker === "mirqab" && nf.createdBy === "mirqab" && nf.goods.en === "Desks" && nf.exporter === "", `file opened for the client, its supplier left to it (${nf.id})`);
+  ok(await p.getByText(/Waiting for Gulf Horizon Trading to name its supplier/).first().isVisible(), "the broker waits for the client to name its supplier");
+  ok(s.notices.some((n) => n.org === "gulf" && /opened a file for you: name your supplier/.test(n.title.en)), "the client is told to name its supplier");
+  ok(!s.mails.some((m) => m.to === "ningbo" && m.shipment === nf.id) && s.mails.some((m) => m.to === "wafra" && m.shipment === nf.id), "Sila e-mailed the forwarder, not a supplier");
+  // the client names its supplier, and the request goes from it
+  await as("trade", "gulf", "p-fatima", `/trade/shipment/?id=${nf.id}`);
+  ok(await p.getByText("Name your supplier").first().isVisible(), "the client's next step: name your supplier");
+  await p.getByRole("button", { name: "Name the supplier" }).click(); await p.waitForTimeout(300);
+  await p.getByRole("dialog").getByRole("button", { name: /Ningbo Everbright/ }).click();
+  await p.getByRole("button", { name: "Name it and send the request" }).click(); await p.waitForTimeout(600);
+  s = await st();
+  ok(s.shipments.find((x) => x.id === nf.id).exporter === "ningbo" && s.mails.some((m) => m.to === "ningbo" && m.shipment === nf.id), "the supplier is named by the client and e-mailed its request");
+  await p.screenshot({ path: "fixes/1b-client-named-supplier.png", fullPage: true });
   const fwReq = s.requests.find((r) => r.shipment === nf.id && r.to === "wafra");
   // P1: the forwarder owes the bill of lading first
   await as("admin", "sila", "p-mariam", `/request/?t=${fwReq.token}`);
@@ -45,13 +57,23 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   s = await st();
   ok(!!s.requests.find((r) => r.token === fwReq.token).opened, "opening the link is recorded");
 
+  // a new client, invited from the first step of a new file
+  await as("broker", "mirqab", "p-khalid", "/broker/new/");
+  await p.getByRole("button", { name: /A new client/ }).click();
+  await p.fill("#nc-name", "Jahra Food Stores"); await p.fill("#nc-email", "imports@jahrafood.com.kw");
+  await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+  ok(await p.getByText(/Once they register and appoint you, open the file for them here/).isVisible(), "a new client is invited from the new file's first step");
+  s = await st();
+  ok(s.mails.some((m) => m.email === "imports@jahrafood.com.kw" && /invites you to Sila/.test(m.subject.en)), "Sila e-mailed the new client's invitation");
+  await p.screenshot({ path: "fixes/1c-new-client.png", fullPage: true });
+
   // M1: invite a client
   await as("broker", "mirqab", "p-khalid", "/broker/");
   await p.getByRole("button", { name: "Invite a client" }).click();
   await p.fill("#inv-name", "Burgan Home Supplies"); await p.fill("#inv-email", "ops@burganhome.com.kw");
   await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
   await p.getByRole("dialog").getByRole("button", { name: "Done" }).click(); await p.waitForTimeout(300);
-  ok(await p.getByText(/waiting for them to register and appoint you/).isVisible(), "the invited client waits on the desk");
+  ok(await p.getByRole("link", { name: /Burgan Home Supplies/ }).getByText(/waiting for them to register and appoint you/).isVisible(), "the invited client waits on the desk");
   s = await st();
   ok(s.mails.some((m) => m.email === "ops@burganhome.com.kw" && /invites you to Sila/.test(m.subject.en)), "Sila e-mailed the invitation");
   await p.screenshot({ path: "fixes/1-desk.png", fullPage: true });

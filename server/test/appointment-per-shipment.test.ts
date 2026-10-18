@@ -51,7 +51,19 @@ describe("a broker's appointment, per shipment", () => {
   });
 
   it("a file the broker opens for its client waits for the client's signature, and the declaration with it", () => {
-    const id = COMMANDS.createShipment(st, broker, { ...FILE, importer: "gulf", broker: "mirqab" }) as string;
+    // the supplier is the client's to name: the broker can't
+    expect(() => COMMANDS.createShipment(st, broker, { ...FILE, importer: "gulf", broker: "mirqab" })).toThrow(/client names its own supplier/);
+    const { exporter, ...rest } = FILE;
+    const id = COMMANDS.createShipment(st, broker, { ...rest, importer: "gulf", broker: "mirqab" }) as string;
+    expect(file(id).exporter).toBe("");
+    expect(st.requests.some((r) => r.shipment === id && r.to === exporter)).toBe(false);
+    expect(() => COMMANDS.nameSupplier(st, broker, id, exporter)).toThrow(/client names its own supplier/);
+    // the client names it, and the supplier's request goes from the client
+    COMMANDS.nameSupplier(st, imp, id, exporter);
+    expect(file(id).exporter).toBe(exporter);
+    expect(st.requests.some((r) => r.shipment === id && r.to === exporter && r.state === "open")).toBe(true);
+    expect(file(id).checklist.some((i) => i.owner === "")).toBe(false);
+    expect(() => COMMANDS.nameSupplier(st, imp, id, exporter)).toThrow(/has its supplier/);
     expect(file(id).broker).toBe("mirqab");
     expect(appointment(id).owner).toBe("gulf");
     expect(isOpen(appointment(id))).toBe(true);

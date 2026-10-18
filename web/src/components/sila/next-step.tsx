@@ -13,6 +13,7 @@ import { ReleaseModal } from "./release";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { NameBank } from "./bank-space";
+import { NameSupplier } from "./name-supplier";
 import { tidy } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -41,6 +42,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const [surrender, setSurrender] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [supplying, setSupplying] = useState(false);
   const [sharing, setSharing] = useState(false);
   const supplier = me.st.orgs[s.exporter];
   const unverified = supplier?.kyb?.refused && me.org.id !== s.exporter ? supplier : undefined;
@@ -58,6 +60,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "details") onDetails?.();
     else if (a.kind === "bank") setNaming(true);
+    else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "share") setSharing(!sharing);
   };
   const button = (a: Action, primary: boolean) => {
@@ -109,6 +112,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
+      {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
     </section>
   );
 }

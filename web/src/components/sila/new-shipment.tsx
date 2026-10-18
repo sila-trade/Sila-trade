@@ -13,7 +13,8 @@ import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
-import { appointBroker, createShipment, inviteBroker, inviteOrg } from "@/lib/sila/store";
+import { appointBroker, createShipment, inviteBroker, inviteClient, inviteOrg } from "@/lib/sila/store";
+import { InvitationLink } from "./share-link";
 import { SignDrawer } from "../sign-drawer";
 import type { BlKind, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
 import { autoRoute, CUSTOMS } from "@/lib/sila/view";
@@ -110,6 +111,9 @@ function Wizard() {
   const [saved] = useState(() => (me ? loadDraft<Form>(me.org.id) : null));
   const [resumed, setResumed] = useState(!!saved);
   const [step, setStep] = useState(saved?.step ?? 0);
+  // a broker inviting a new client from the first step: it opens the file once the client has appointed it
+  const [newClient, setNewClient] = useState<{ name: string; email: string } | null>(null);
+  const [invitedClient, setInvitedClient] = useState<{ org: string; name: string } | null>(null);
   const [needs, setNeeds] = useState(false);
   const [sign, setSign] = useState(false);
   const [f, setF] = useState<Form>(() => ({ ...empty(params.get("client") ?? ""), ...(saved?.f ?? {}) }));
@@ -128,7 +132,8 @@ function Wizard() {
   const clients = forBroker ? st.mandates.filter((m) => m.broker === me.org.id && m.state === "active") : [];
   const importer = forBroker ? (clients.some((m) => m.importer === f.client) ? f.client : "") : me.org.id;
   const clientName = importer ? L(st.orgs[importer].short) : tx("your client", "عميلك");
-  const keys: Step[] = forBroker ? ["client", "supplier", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
+  // a broker opens the file for its client without the supplier: that is the client's to name, and its request goes from it
+  const keys: Step[] = forBroker ? ["client", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
   const at = keys[step];
   const last = keys.length - 1;
 
@@ -226,7 +231,7 @@ function Wizard() {
   const ok: Record<Step, boolean> = {
     client: !!importer,
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country,
-    goods: codesOk,
+    goods: codesOk && (!forBroker || !!country),
     deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
     broker: brokerOk,
@@ -240,7 +245,7 @@ function Wizard() {
     // terms the supplier's invoice gives it (where the supplier hands the goods over)
     const arrival = /^[CD]/.test(incoterm) ? POSTS[post] : undefined;
     const named = arrival?.name.en ?? "";
-    const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
+    const exporter = forBroker ? undefined : f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
@@ -248,7 +253,7 @@ function Wizard() {
     const to = appointing ? undefined : broker || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
-      mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
+      mode: mode!, country, from: supplierCountry || undefined, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
@@ -324,6 +329,22 @@ function Wizard() {
         : forBroker ? tx("The paper originals come to the client by courier.", "تصل الأصول الورقية إلى العميل بالبريد السريع.") : tx("The paper originals come to you by courier.", "تصلك الأصول الورقية بالبريد السريع.")
       : forBroker ? tx("No originals: the goods are released to the client as named consignee.", "لا أصول: تُسلَّم البضاعة إلى العميل بصفته المرسل إليه المسمّى.") : tx("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليك البضاعة بصفتك المرسل إليه المسمّى."));
 
+  // where the goods were made: from the supplier's country, or (a broker opening the file, with no supplier) stated
+  const originField = (
+    <div className="mt-4 grid gap-1.5 sm:max-w-sm">
+      <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
+      <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry && !claims ? "" : e.target.value })} className={field}>
+        {!country && <option value="" disabled>{tx("Choose", "اختر")}</option>}
+        {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
+      </select>
+      {!country && (claims || forBroker) && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
+      {group && (() => {
+        // the origin's certificate, as its rule states it
+        const r = RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
+        return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p> : null;
+      })()}
+    </div>
+  );
   return (
     <>
       <PageHeader title={forBroker ? tx("New file for a client", "ملف جديد لعميل") : tx("New shipment", "شحنة جديدة")} sub={sub} />
@@ -332,7 +353,7 @@ function Wizard() {
           <button onClick={() => { clearDraft(me.org.id); setF(empty(params.get("client") ?? "")); setStep(0); setResumed(false); }} className="font-medium text-accent-text hover:underline">{tx("Start over", "ابدأ من جديد")}</button></p>
       )}
 
-      <ol className="mb-5 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label={tx("Steps", "الخطوات")}>
+      <ol className={cx("mb-5 grid gap-1.5 sm:gap-2", keys.length === 4 ? "grid-cols-4" : "grid-cols-5")} aria-label={tx("Steps", "الخطوات")}>
         {keys.map((k, i) => (
           <li key={i}>
             <button disabled={i === step || !(i < step || valid.slice(0, i).every(Boolean))} aria-current={i === step ? "step" : undefined} onClick={() => setStep(i)} className="block w-full text-start disabled:cursor-default">
@@ -350,11 +371,25 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Which client is it for?", "لأي عميل؟")}</h2>
                 <p className="mt-1 text-[13px] text-muted">{tx("Clients who appointed you. Their company papers and your appointment fill in the file by themselves.", "العملاء الذين فوّضوك. تُضاف أوراق شركتهم وتفويضك إلى الملف تلقائياً.")}</p>
-                {clients.length === 0
-                  ? <p className="mt-3 rounded-xl border border-line px-4 py-3 text-[13.5px] text-muted">{tx("No client has appointed you yet. Invite one from your desk.", "لم يفوّضك أي عميل بعد. ادعُ عميلاً من مكتبك.")}</p>
-                  : <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {clients.map((m) => <button key={m.importer} onClick={() => set({ client: m.importer })} className={choice(importer === m.importer)}><OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.shareWithCustoms ? tx("Sends files to customs before arrival", "يرسل الملفات إلى الجمارك قبل الوصول") : tx("Doesn't send files to customs", "لا يرسل الملفات إلى الجمارك")}</span></button>)}
-                    </div>}
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {clients.map((m) => <button key={m.importer} onClick={() => { set({ client: m.importer }); setNewClient(null); }} className={choice(importer === m.importer && !newClient)}><OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.shareWithCustoms ? tx("Sends files to customs before arrival", "يرسل الملفات إلى الجمارك قبل الوصول") : tx("Doesn't send files to customs", "لا يرسل الملفات إلى الجمارك")}</span></button>)}
+                  <button onClick={() => { set({ client: "" }); setNewClient(newClient ?? { name: "", email: "" }); }} className={choice(!!newClient)}>
+                    <span className="font-medium text-fg">{tx("A new client", "عميل جديد")}</span>
+                    <span className="mt-0.5 block text-[12px] text-muted">{tx("Invite them to register and appoint you", "ادعُهم إلى التسجيل وتفويضك")}</span>
+                  </button>
+                </div>
+                {newClient && (invitedClient ? (
+                  <div className="mt-4 space-y-3">
+                    <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invitedClient.name} the invitation. Once they register and appoint you, open the file for them here. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${invitedClient.name} بالبريد. بعد أن يسجّلوا ويفوّضوك، افتح الملف لهم من هنا. لتصلهم أسرع، أرسل لهم الرابط بنفسك:`)}</p>
+                    <InvitationLink st={st} from={me.org.id} org={invitedClient.org} />
+                  </div>
+                ) : (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <div><label className={label} htmlFor="nc-name">{tx("Company name", "اسم الشركة")}</label><input id="nc-name" autoComplete="off" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} className={field} /></div>
+                    <div><label className={label} htmlFor="nc-email">{tx("Their e-mail", "بريدهم")}</label><input id="nc-email" type="email" autoComplete="off" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <button disabled={!newClient.name.trim() || !isEmail(newClient.email)} onClick={async () => { const org = await inviteClient(me.actor, newClient.name, newClient.email); if (org) setInvitedClient({ org, name: newClient.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -384,21 +419,7 @@ function Wizard() {
                     <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}
-                {f.exporter && (
-                  <div className="mt-4 grid gap-1.5 sm:max-w-sm">
-                    <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
-                    <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry && !claims ? "" : e.target.value })} className={field}>
-                      {!country && <option value="" disabled>{tx("Choose", "اختر")}</option>}
-                      {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
-                    </select>
-                    {!country && claims && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
-                    {group && (() => {
-                      // the origin's certificate, as its rule states it
-                      const r = RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
-                      return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p> : null;
-                    })()}
-                  </div>
-                )}
+                {f.exporter && originField}
               </div>
             </div>
           )}
@@ -409,6 +430,7 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{forBroker ? tx("What are they importing?", "ماذا يستورد العميل؟") : tx("What are you importing?", "ماذا تستورد؟")}</h2>
                 <p className="mt-1 text-[13px] text-muted">{tx("Pick the goods in Kuwait's customs tariff: search, or browse it by category. The approvals and documents they need follow from the lines.", "اختر البضاعة في التعرفة الجمركية الكويتية بالبحث أو بالتصفح حسب الفئة، وتتبع البنودَ الموافقاتُ والمستندات التي تحتاجها.")}</p>
                 <div className="mt-3"><GoodsPicker codes={f.codes} onChange={(codes) => set({ codes })} label={f.codes.length ? tx("Add more goods", "أضف بضاعة أخرى") : tx("Find the goods", "ابحث عن البضاعة")} /></div>
+                {forBroker && originField}
               </div>
               <div className="max-w-sm"><label className={label} htmlFor="value">{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={tx("Currency", "العملة")}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
             </div>
@@ -434,7 +456,7 @@ function Wizard() {
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !youBook(t.k)).map(termButton)}</div>
                 </div>
                 {incoterm && <div>
-                  <h2 className="text-[17px] font-semibold">{forBroker ? tx(`How does ${clientName} pay ${supplier}?`, `كيف يدفع ${clientName} إلى ${supplier}؟`) : tx(`How do you pay ${supplier}?`, `كيف تدفع إلى ${supplier}؟`)}</h2>
+                  <h2 className="text-[17px] font-semibold">{forBroker ? tx(`How does ${clientName} pay its supplier?`, `كيف يدفع ${clientName} إلى مورّده؟`) : tx(`How do you pay ${supplier}?`, `كيف تدفع إلى ${supplier}؟`)}</h2>
                   <p className="mt-1 text-[13px] text-muted">{forBroker ? tx("It decides when the supplier is paid and how the original documents reach the client.", "يحدد متى يُدفع للمورد وكيف تصل المستندات الأصلية إلى العميل.") : tx("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلك المستندات الأصلية.")}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PAYMENTS.map((p) => (
@@ -541,7 +563,8 @@ function Wizard() {
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* under a credit the supplier's proforma comes first; what it ships and presents follows the credit */}
-                  {f.payment === "lc" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`${forBroker ? "The" : "Your"} supplier${supplierName ? `, ${supplierName},` : ""} is asked for its proforma invoice now, and for its ${fromSupplier - 1} other documents once the letter of credit is in.`, `يُطلب من ${forBroker ? "المورد" : "مورّدك"}${supplierName ? ` ${supplierName}` : ""} فاتورته المبدئية الآن، ومستنداته الأخرى (${arDocs(fromSupplier - 1)}) بعد ورود الاعتماد المستندي.`)}</li>
+                  {forBroker ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`${clientName} names its supplier, which then gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"} from them.`, `يسمّي ${clientName} مورّده، فيصله منه طلب واحد فيه ${arDocs(fromSupplier)}.`)}</li>
+                  : f.payment === "lc" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`${forBroker ? "The" : "Your"} supplier${supplierName ? `, ${supplierName},` : ""} is asked for its proforma invoice now, and for its ${fromSupplier - 1} other documents once the letter of credit is in.`, `يُطلب من ${forBroker ? "المورد" : "مورّدك"}${supplierName ? ` ${supplierName}` : ""} فاتورته المبدئية الآن، ومستنداته الأخرى (${arDocs(fromSupplier - 1)}) بعد ورود الاعتماد المستندي.`)}</li>
                   : <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`${forBroker ? "The" : "Your"} supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل إلى ${forBroker ? "المورد" : "مورّدك"} ${supplierName} طلب واحد فيه ${arDocs(fromSupplier)}${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`${forBroker ? "The" : "Your"} supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل إلى ${forBroker ? "المورد" : "مورّدك"} طلب واحد فيه ${arDocs(fromSupplier)}.`)}</li>}
                   {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for ${fwdAsk(mode)}.`, `يصل إلى وكيل الشحن ${fwdName} طلبُ ${fwdAsk(mode)}.`)}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
@@ -593,7 +616,7 @@ function Wizard() {
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back", "رجوع")}</button> : <span />}
             {step < last
               ? <button disabled={!valid[step]} onClick={() => setStep(step + 1)} className={btn.primary}>{tx("Continue", "متابعة")}<ArrowRight className="size-4 rtl:-scale-x-100" /></button>
-              : <button disabled={!valid.every(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{forBroker ? tx("Open the file and ask the supplier", "افتح الملف واطلب من المورد") : tx("Open the file and ask your supplier", "افتح الملف واطلب من مورّدك")}</button>}
+              : <button disabled={!valid.every(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{forBroker ? tx("Open the file", "افتح الملف") : tx("Open the file and ask your supplier", "افتح الملف واطلب من مورّدك")}</button>}
           </div>
         </Card>
 

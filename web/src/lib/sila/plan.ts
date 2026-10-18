@@ -13,7 +13,7 @@ import { titleNext } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, byLink, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canSetCollectionTerms, canShare } from "./policy";
+import { amends, byLink, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { type Bi, lowerFirst, owns, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import { finalOutcome, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
@@ -67,6 +67,8 @@ export type Action =
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   | { kind: "bank"; label: string }
+  /** the importer names its supplier, on a file its broker opened */
+  | { kind: "supplier"; label: string }
   /** the request link of a party that works from one: copied, in WhatsApp, or by e-mail */
   | { kind: "share"; request: string; label: string }
 
@@ -151,6 +153,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       primary: { kind: "details", label: tx("Name another supplier", "سمِّ مورّداً آخر") }, secondary: message(s.exporter) };
     return { tone: "wait", title: tx(`${name(s.exporter)} declined the order`, `اعتذرت ${name(s.exporter)} عن الطلب`),
       body: tx(`${name(s.importer)} names another supplier or cancels the file. Hold any booking for it until then.`, `تسمّي ${name(s.importer)} مورّداً آخر أو تلغي الملف. أوقف أي حجز له حتى ذلك الحين.`), primary: message(s.importer) };
+  }
+  // ---- a file the broker opened: the supplier is the importer's to name, and its request goes from it
+  if (!s.exporter) {
+    if (canNameSupplier(st, me.actor, s)) return { tone: "do", title: tx("Name your supplier", "سمِّ مورّدك"),
+      body: tx(`${name(s.createdBy)} opened this file for you. Name the company selling you the goods: it gets one request for exactly the documents this shipment needs.`, `فتح ${name(s.createdBy)} هذا الملف لك. سمِّ الشركة التي تبيعك البضاعة: يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.`),
+      primary: { kind: "supplier", label: tx("Name the supplier", "سمِّ المورد") }, secondary: message(s.broker) };
+    if (me.org.id === s.broker) return { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to name its supplier`, `بانتظار أن تسمّي ${name(s.importer)} مورّدها`),
+      body: tx("The supplier's request goes from your client once it names it. Its documents come into this file.", "يصل الطلب إلى المورد من عميلك عندما يسمّيه، وتأتي مستنداته إلى هذا الملف."), primary: message(s.importer) };
   }
   // ---- what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its
   // deadline runs, and the declaration or the agency's decision waits on it (before and after the declaration alike)
