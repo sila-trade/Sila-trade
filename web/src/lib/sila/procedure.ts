@@ -76,6 +76,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   const refused = s.payment === "lc" && !!it.doc && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
     && x.docs.includes(it.doc!) && ["discrepant", "returned"].includes(x.acts?.at(-1)?.kind ?? ""));
   if (!isOpen(it) && !amending && !refused) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
+  // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
+  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder
+    ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "تصدر البوليصة الإلكترونية في صلة من الخط أو وكيل الشحن، ولا تُرفع")
+    : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "تصدر البوليصة الإلكترونية في صلة من الخط الملاحي، ولا تُرفع"));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصك، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call

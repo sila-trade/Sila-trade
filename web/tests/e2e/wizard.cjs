@@ -89,7 +89,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByRole("button", { name: /^Open account/ }).click();
   // by sea, the bill of lading the buyer and seller agreed on: chosen, never assumed
   ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: by sea, the bill of lading still to choose");
-  ok(!(await p.getByRole("button", { name: /^Electronic bill of lading/ }).count()), "no eBL to choose: the bill is uploaded as the carrier issued it");
+  await p.getByRole("button", { name: /^Electronic bill of lading/ }).click(); await p.waitForTimeout(200);
+  ok(/The eBL passes to you in Sila, with nothing to courier/.test(await p.locator("main").innerText()), "an eBL: it passes in Sila, nothing to courier");
   await p.getByRole("button", { name: /^Paper bill of lading/ }).click(); await p.waitForTimeout(200);
   ok(/The paper originals come to you by courier/.test(await p.locator("main").innerText()), "paper: the originals come by courier");
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);

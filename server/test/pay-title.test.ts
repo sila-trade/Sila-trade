@@ -3,6 +3,7 @@ import { COMMANDS, type Confirmed, type Entered, type NewShipment } from "@core/
 import { nextActs, presentationDue } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
+import { titleNext } from "@core/parties";
 import { planFor, type Plan } from "@core/plan";
 import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -17,11 +18,12 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // order comes after arrival; the declaration is prepared before it and approved against it; every party has a next step.
 
 type Pay = "lc" | "dp" | "da" | "open" | "advance";
-type Form = "paper" | "swb" | "air" | "land";
+type Form = "paper" | "swb" | "ebl" | "air" | "land";
 const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { payment: "cad", collection: "dp" }, da: { payment: "cad", collection: "da" }, open: { payment: "open" }, advance: { payment: "advance" } };
 const FORMS: Record<Form, Partial<NewShipment>> = {
   paper: { mode: "sea", billKind: "paper", post: "shuwaikh", country: "CN", incoterm: "CIF Shuwaikh" },
   swb: { mode: "sea", billKind: "swb", post: "shuwaikh", country: "CN", incoterm: "CIF Shuwaikh" },
+  ebl: { mode: "sea", billKind: "ebl", post: "shuwaikh", country: "CN", incoterm: "CFR Shuwaikh" },
   air: { mode: "air", post: "airport", country: "CN", incoterm: "CIP Kuwait" },
   land: { mode: "land", post: "nuwaiseeb", country: "SA", incoterm: "DAP Nuwaiseeb" },
 };
@@ -36,6 +38,7 @@ const actor = (org: string) => ({ org, person: Object.values(st.people).find((p)
 const item = (type: string) => file().checklist.find((i) => i.type === type || (type === "BL" && TRANSPORT.includes(i.type)))!;
 const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id);
 const live = () => sets().filter((x) => !x.replacedBy);
+const ebl = () => { const d = item("BL")?.doc; return d && st.docs[d].ebl ? st.docs[d] : undefined; };
 const banks = () => file().payment === "lc" || file().payment === "cad";
 const due = () => presentationDue(st, file(), iso(now));
 const fail = (where: string, what: string) => problems.push(`${where}: ${what}`);
@@ -96,7 +99,7 @@ function check(where: string) {
     const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !i.progress) && !(org === s.exporter && s.payment === "lc" && !credit);
     if (owes && p.tone !== "do" && p.tone !== "fix") fail(where, `${org} owes a document but its step is "${p.title}"`);
     const decide = org === s.bank && live().some((x) => x.to === org && !x.acts?.length && nextActs(s, x, st.bankSets).length);
-    if (decide && p.tone !== "do") fail(where, `${org} has a step to take but its plan is "${p.title}"`);
+    if ((decide || ebl()?.ebl?.holder === org && ebl()!.ebl!.state === "active" && org !== s.importer && st.orgs[org]?.kind !== "bank") && p.tone !== "do") fail(where, `${org} has a step to take but its plan is "${p.title}"`);
   }
 }
 
@@ -112,8 +115,8 @@ beforeEach(() => {
 describe("payment and title, every combination", () => {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) it(`${pay}, ${form}`, () => {
     const d = { ...PAYS[pay], ...FORMS[form] }, byBank = pay === "lc" || pay === "dp" || pay === "da";
-    // by sea and air the shipping agent issues the delivery order
-    const agent = d.mode !== "land";
+    // by sea and air the shipping agent issues the delivery order; an eBL paid in advance names none (surrendered to the line)
+    const agent = d.mode !== "land" && !(pay === "advance" && form === "ebl");
     // a short credit (by road): Sila's pre-check holds the documents; the other credits are refused once, then corrected
     const short = pay === "lc" && form === "land", refuse = pay === "lc" && !short;
     // a waybill under a collection names the bank as consignee, so the bank is named first; a bill to order, after
@@ -145,11 +148,22 @@ describe("payment and title, every combination", () => {
       if (sets().length) fail(t, "presented before the transport document");
       check(`after ${t}`);
     }
-    // the transport document: a waybill or a bill, uploaded as the carrier issued it
-    send(item("BL").type, { dates: { etd: iso(now), eta: iso(ETA) }, ...(agent ? { agent: "gma" } : {}) });
+    // the transport document: a waybill or a bill sent in, or an eBL the line issues in Sila
+    if (form === "ebl") {
+      const pearl = actor("pearl");
+      COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+      COMMANDS.startBl(st, pearl, id, "form");
+      COMMANDS.saveBl(st, pearl, id, { number: "PGL-1", booking: "BK-1", vessel: "MSC Aurora", voyage: "V1", pol: "Ningbo", onBoard: iso(now), eta: iso(ETA),
+        goods: [{ desc: "Lamps", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: "940542" }], containers: [{ no: "TCLU1234567", seal: "S1" }] });
+      COMMANDS.sendBlForCheck(st, pearl, id);
+      COMMANDS.answerBl(st, actor("ningbo"), id, true);
+      COMMANDS.issueBl(st, pearl, id, "ebl", true, agent ? "gma" : undefined);
+    } else {
+      send(item("BL").type, { dates: { etd: iso(now), eta: iso(ETA) }, ...(agent ? { agent: "gma" } : {}) });
+    }
     check("transport in");
-    // goods consigned to a bank: a waybill under the banks names it
-    const held = byBank && form !== "paper";
+    // goods consigned to a bank: a waybill under the banks names it; a bill to order or an eBL to the bank's order holds them too
+    const held = byBank && (form !== "paper" && !(form === "ebl" && pay !== "lc"));
     if (!!file().bankHold !== held) fail("transport in", `bank hold ${JSON.stringify(file().bankHold)}, expected ${held}`);
     if (byBank && !bankFirst && pay !== "lc") {
       // a collection with no bank named: nothing is presented until the importer names it, then everything at once
@@ -175,14 +189,34 @@ describe("payment and title, every combination", () => {
       const set = sets()[0];
       if (sets().length !== 1 || set.to !== "qibla" || JSON.stringify(set.docs.map((x) => st.docs[x].type).sort()) !== JSON.stringify(expected)) fail("presented", `sets ${JSON.stringify(sets().map((x) => [x.to, x.docs.map((y) => st.docs[y].type)]))}, expected one of ${expected}`);
       if (!short && !file().events.some((e) => /are all in: presented to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
-      // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them
-      plan("qibla", "presented", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
-      plan("ningbo", "presented", /^Send the originals to Qibla Bank$/, "do");
-      COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1");
-      plan("qibla", "originals sent", /^Record the originals received$/, "do");
-      COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-1");
-      plan("qibla", "originals in", pay === "lc" ? /^Examine the documents$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
+      // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them; an
+      // eBL goes on the register, never by courier: the set is received once the eBL reaches the bank (below)
+      if (form === "ebl") {
+        plan("qibla", "presented", /^Waiting for the eBL from Ningbo Everbright Lighting$/, "wait");
+        const r = refused(() => COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1"), "not_now");
+        if (r) fail("presented", `originals sent by courier with an eBL: ${r}`);
+      } else {
+        plan("qibla", "presented", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
+        plan("ningbo", "presented", /^Send the originals to Qibla Bank$/, "do");
+        COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1");
+        plan("qibla", "originals sent", /^Record the originals received$/, "do");
+        COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-1");
+        plan("qibla", "originals in", pay === "lc" ? /^Examine the documents$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
+      }
     } else if (sets().length || due()) fail("transport in", "a presentation without the banks");
+    // an eBL is issued to its shipper, and passes through the banks when they are paid through them
+    if (form === "ebl") {
+      const e = ebl()!;
+      const next = titleNext(st, file(), e.ebl!, e.consignee).find((x) => x.expected)?.to;
+      if (next !== (byBank ? "qibla" : "gulf")) fail("eBL issued", `title goes next to ${next}`);
+      plan("ningbo", "eBL issued", /^Pass the eBL on$/, "do");
+      const r = refused(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id), "not_holder");
+      if (r) fail("eBL issued", `the importer surrendering: ${r}`);
+      COMMANDS.endorseEbl(st, actor("ningbo"), id, e.id, true);
+      if (ebl()!.ebl!.holder !== (byBank ? "qibla" : "gulf")) fail("eBL endorsed", `held by ${ebl()!.ebl!.holder}`);
+      if (byBank) plan("qibla", "eBL endorsed", pay === "lc" ? /^Examine the documents$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
+      check("eBL endorsed");
+    }
     // the broker prepares the declaration once everything it is made from is in, before the goods arrive and before any
     // bank's release; it is approved against the delivery order, after arrival
     plan("mirqab", "all in", /^Prepare the declaration$/, "do");
@@ -207,9 +241,12 @@ describe("payment and title, every combination", () => {
       const again = live()[0];
       if (sets().length !== 2 || again.id === sets()[0].id || sets()[0].replacedBy !== again.id || !again.docs.includes(item("INV").doc!)) fail("corrected", "the corrected set wasn't presented in place of the refused one");
       check("corrected");
-      plan("qibla", "corrected", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
-      COMMANDS.sendSetOriginals(st, actor("ningbo"), id, again.id, "DHL", "DHL-2");
-      COMMANDS.receiveOriginals(st, actor("qibla"), id, again.id, "QB-IN-2");
+      // the bank holding the documents holds the eBL too: the corrected set is received as it is presented
+      if (form !== "ebl") {
+        plan("qibla", "corrected", /^Waiting for Ningbo Everbright Lighting's originals$/, "wait");
+        COMMANDS.sendSetOriginals(st, actor("ningbo"), id, again.id, "DHL", "DHL-2");
+        COMMANDS.receiveOriginals(st, actor("qibla"), id, again.id, "QB-IN-2");
+      }
       plan("qibla", "corrected", /^Examine the documents$/, "do");
     }
     // the bank takes the documents up: examined (credit) or presented to the buyer (collection)
@@ -242,13 +279,31 @@ describe("payment and title, every combination", () => {
       if (isActionable(dlv, file(), now) || !submitBlockers(st, file(), actor(dlv.owner), dlv).some((b) => b.code === "bank_release")) fail("held", "the delivery order isn't held for the bank's release");
       if (agent && planOf("gma")?.tone === "do") fail("held", "the agent is told to issue the delivery order before the bank's release");
     }
-    // the bank releases, under its own reference
+    // the bank releases, under its own reference: with an eBL by endorsing it to the importer
     const maturity = iso(now + 60 * DAY);
     if (byBank) {
-      COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "da" ? "accepted" : "released", "QB-2", "", [], pay === "da" ? { maturity } : {});
+      if (form === "ebl") COMMANDS.transferEbl(st, actor("qibla"), id, ebl()!.id, "gulf", "QB-2", "", true, pay === "da" ? maturity : undefined);
+      else COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, pay === "da" ? "accepted" : "released", "QB-2", "", [], pay === "da" ? { maturity } : {});
       if (file().bankHold && !file().bankHold!.released) fail("released", "the goods are still held");
       if (due() || live().length !== 1) fail("released", "presented again after the release");
       check("released");
+    }
+    // an eBL is surrendered for the delivery order: to the agent once it is registered on Sila, to the line without one
+    if (form === "ebl") {
+      const e = ebl()!;
+      if (agent) {
+        st.orgs.gma.member = false;
+        plan("gulf", "agent not registered", /^Waiting for Gulf Maritime Agencies to register on Sila$/, "wait");
+        const r = refused(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id), "agent_not_registered");
+        if (r) fail("agent not registered", r);
+        st.orgs.gma.member = true;
+      }
+      // the delivery order follows the eBL's surrender for delivery, never comes before it
+      if (agent) { const r = refused(() => send("DO"), "ebl_not_surrendered"); if (r) fail("before surrender", r); }
+      plan("gulf", "surrender", /^Surrender the eBL for the delivery order$/, "do");
+      COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id);
+      if (ebl()!.ebl!.state !== "surrendered" || ebl()!.ebl!.holder !== (agent ? "gma" : "pearl")) fail("surrendered", `${ebl()!.ebl!.state} with ${ebl()!.ebl!.holder}`);
+      check("surrendered");
     }
     if (d.mode !== "land") {
       if (agent) plan("gma", "arrived", /^Issue the delivery order for Gulf Horizon Trading$/, "do");

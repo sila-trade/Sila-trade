@@ -15,6 +15,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 const fwd = { org: "wafra", person: "p-bader" };
+const supplier = { org: "ningbo", person: "p-chen" };
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 
@@ -48,11 +49,24 @@ describe("a paper bill's originals", () => {
     expect(file(id).wentAhead?.some((w) => w.step === "telex" && w.open.some((x) => x.code === "telex_release"))).toBe(true);
   });
 
-  it("a bill is never made in Sila: starting one is refused, and the eBL isn't a form a file can ask for", () => {
+  it("only an eBL is issued in Sila, by the line or the forwarder; a paper bill or a sea waybill is uploaded as issued", () => {
+    for (const billKind of ["paper", "swb"]) {
+      const id = open({ billKind });
+      expect(() => COMMANDS.startBl(st, fwd, id, "form")).toThrow(expect.objectContaining({ code: "upload_only" }));
+    }
+    // an eBL agreed at opening or on a change: the forwarder starts it in Sila, and it is never uploaded
     const id = open();
-    expect(() => COMMANDS.startBl(st, fwd, id, "form")).toThrow(expect.objectContaining({ code: "upload_only" }));
-    expect(() => open({ billKind: "ebl" })).toThrow(expect.objectContaining({ code: "upload_only" }));
-    expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "ebl" })).toThrow(expect.objectContaining({ code: "upload_only" }));
+    COMMANDS.correctDetails(st, imp, id, { billKind: "ebl" });
+    const ebl = open({ billKind: "ebl" });
+    for (const f of [id, ebl]) {
+      const it = file(f).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
+      expect(() => COMMANDS.submitDocument(st, fwd, f, it.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "WAF-26-0042" })).toThrow(expect.objectContaining({ code: "ebl_in_sila" }));
+      COMMANDS.startBl(st, fwd, f, "form");
+      expect(file(f).bl).toMatchObject({ kind: "ebl", issuer: "wafra" });
+    }
+    // the supplier names the line that carries the goods: it doesn't issue an eBL itself
+    const cif = open({ billKind: "ebl", incoterm: "CIF", forwarder: undefined });
+    expect(() => COMMANDS.startBl(st, supplier, cif, "form")).toThrow(expect.objectContaining({ code: "not_carrier" }));
   });
 
   it("a draft started in Sila before goes once the bill is uploaded", () => {

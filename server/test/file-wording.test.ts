@@ -8,6 +8,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { approveBlockers, prepareBlockers, submitBlockers } from "@core/procedure";
 import { stepDetail, stepsOf, stepTitle } from "@core/process";
+import { titleNext } from "@core/parties";
 import { seed } from "@core/seed";
 import type { BlKind, Mode, Payment, Shipment, State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
@@ -29,7 +30,7 @@ const LAMPS = "940542000000", SALMON = "030312000000";
 type Config = { mode: Mode; billKind?: BlKind; payment: Payment; collection?: "dp" | "da"; incoterm: string; forwarder?: string };
 const PAYS: { payment: Payment; collection?: "dp" | "da" }[] = [{ payment: "lc" }, { payment: "cad", collection: "dp" }, { payment: "cad", collection: "da" }, { payment: "open" }, { payment: "advance" }];
 const CONFIGS: Config[] = [
-  ...(["paper", "swb"] as BlKind[]).flatMap((billKind) => PAYS.flatMap((p) => [
+  ...(["paper", "ebl", "swb"] as BlKind[]).flatMap((billKind) => PAYS.flatMap((p) => [
     { mode: "sea" as Mode, billKind, ...p, incoterm: "CIF Shuwaikh" },
     { mode: "sea" as Mode, billKind, ...p, incoterm: "CFR Shuwaikh" },
     { mode: "sea" as Mode, billKind, ...p, incoterm: "FOB Ningbo", forwarder: "wafra" },
@@ -60,6 +61,7 @@ function forbidden(c: Config): { why: string; re: RegExp }[] {
     { why: "a sea waybill passes no title: nothing endorsed or surrendered", re: banks ? /endors|surrender|full set|ظهّر|مظهّر|تظهير/i : /endors|surrender|\boriginals\b|full set|ظهّر|مظهّر|تظهير|الأصول/i },
   );
   if (c.mode === "sea" && c.billKind === "paper") out.push({ why: "a paper bill is no eBL", re: /\beBL\b|البوليصة الإلكترونية/i });
+  if (c.mode === "sea" && c.billKind === "ebl") out.push({ why: "an eBL has no paper originals", re: /original bill|\boriginals\b|by courier|full set|أصل البوليصة|الأصول|البريد السريع/i });
   if (!credit) out.push({ why: "no letter of credit on this file", re: /letter of credit|\bthe credit\b|credit's|under (the|a) credit|beneficiary|الاعتماد المستندي|بموجب الاعتماد|المستفيد/i });
   if (!collection) out.push({ why: "no collection on this file", re: /documentary collection|for collection|the collection\b|documents against (payment|acceptance)|التحصيل المستندي|للتحصيل|مستندات التحصيل/i });
   // (paid in advance, the importer pays through its own bank: named only as the payer's, never as a party on the file)
@@ -99,8 +101,43 @@ function entered(s: Shipment, type: string, n: number): Entered {
   return base;
 }
 
+/** An eBL's title, carried as the parties carry it: each holder passes it to the next on the file's path (a bank, to
+ * the importer once the goods have arrived), and the importer surrenders it for the delivery order. */
+function walkTitle(id: string, n: number): string | undefined {
+  const s = file(id);
+  const e = s.docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active");
+  if (!e?.ebl) return;
+  const arrived = now >= Date.parse(s.eta ?? iso(now));
+  try {
+    if (e.ebl.holder === s.importer) {
+      if (!arrived || !s.checklist.some((i) => i.type === "DO" && isOpen(i))) return;
+      COMMANDS.surrenderEbl(st, actor(s.importer), id, e.id);
+      return "eBL surrendered";
+    }
+    const to = titleNext(st, s, e.ebl, e.consignee).find((x) => x.expected)?.to;
+    if (!to || (st.orgs[e.ebl.holder]?.kind === "bank" && to === s.importer && !arrived)) return;
+    COMMANDS.transferEbl(st, actor(e.ebl.holder), id, e.id, to, `T-${n}`, "", true, iso(now + 60 * DAY));
+    return "eBL passed on";
+  } catch { return; }
+}
+
+/** An eBL is issued in Sila, never uploaded: the supplier names the line where the bill is its own, the line or
+ * forwarder drafts it, the supplier approves the draft, and it is issued to the supplier. */
+function issueEbl(id: string, key: string, n: number) {
+  const s = file(id);
+  if (file(id).checklist.find((i) => i.key === key)!.owner === s.exporter) COMMANDS.askLine(st, actor(s.exporter), id, "pearl");
+  const by = actor(file(id).checklist.find((i) => i.key === key)!.owner);
+  COMMANDS.startBl(st, by, id, "form");
+  COMMANDS.saveBl(st, by, id, { number: `EBL-${n}`, booking: `BK-${n}`, vessel: "MSC Aurora", voyage: "V1", pol: "Origin", onBoard: iso(now), eta: iso(now + 20 * DAY),
+    goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234567", seal: "S1" }] });
+  COMMANDS.sendBlForCheck(st, by, id);
+  COMMANDS.answerBl(st, actor(s.exporter), id, true);
+  COMMANDS.issueBl(st, by, id, "ebl", true);
+}
+
 function send(id: string, key: string, n: number) {
   const s = file(id), it = s.checklist.find((i) => i.key === key)!;
+  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") return issueEbl(id, key, n);
   const o = st.orgs[it.owner];
   COMMANDS.submitDocument(st, actor(it.owner), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: n.toString(16).padStart(64, "0") }, o.member ? "member" : "link", undefined, entered(s, it.type, n));
 }
@@ -159,11 +196,13 @@ describe("every text on a file follows what the file is", () => {
         seen.push(...texts(id, "credit issued"));
         continue;
       }
+      const t = walkTitle(id, n++);
+      if (t) { seen.push(...texts(id, t)); continue; }
       const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldForCredit(st, s, i)
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; seen.push(...texts(id, "arrived")); continue; }
-        if (s.bankHold && !s.bankHold.released) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); seen.push(...texts(id, "bank released")); continue; }
+        if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl)) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); seen.push(...texts(id, "bank released")); continue; }
         break;
       }
       const it = next[0];

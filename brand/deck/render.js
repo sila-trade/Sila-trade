@@ -1,9 +1,9 @@
 // Prints deck.html to a 1920x1080-per-page PDF with Chromium, plus PNG previews of every slide.
 // Run from this folder: NODE_PATH=$(npm root -g) node render.js [--previews]; DECK=plan prints plan.html (the business plan),
 // DECK=plan-ar its Arabic (plan-ar.html, from DECK_LANG=ar python3 build_plan.py); DECK=gov and DECK=gov-ar the deck for government, DECK=broker the deck for customs brokers
-// Every deck keeps Chromium's own text, line by line, so it selects line by line as it reads. copyable() below, which
-// redrew wrapped paragraphs as outlines under one invisible line so they copied unbroken, is off: it made a paragraph
-// select only as a whole. COPY_WHOLE=1 turns it back on for a deck.
+// Every deck keeps Chromium's own text, so it selects line by line as it reads, and each wrapped paragraph copies as one
+// paragraph through its ActualText (actualtext.py). copyable() below, which redrew wrapped paragraphs as outlines under
+// one invisible line, made a paragraph select only as a whole: COPY_WHOLE=1 still turns it on for a deck.
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
 const os = require("os");
@@ -112,6 +112,36 @@ async function copyable(page, here) {
   console.log("paragraphs copyable", texts.length);
 }
 
+/** Every paragraph that wraps, as printed: its slide, its box on the slide (CSS px) and its text in one line. */
+async function wrapped(page) {
+  return page.evaluate(() => {
+    const inline = (el) => getComputedStyle(el).display === "inline";
+    const out = [];
+    document.querySelectorAll("section.slide").forEach((slide, si) => {
+      const byBlock = new Map();
+      const w = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (!n.data.trim() || n.parentElement.closest("svg")) continue;
+        let b = n.parentElement;
+        while (inline(b)) b = b.parentElement;
+        if (!byBlock.has(b)) byBlock.set(b, []);
+        byBlock.get(b).push(n);
+      }
+      const top = slide.getBoundingClientRect().top;
+      for (const [b, nodes] of byBlock) {
+        const rects = nodes.flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].filter((x) => x.width > 0 && x.height > 0); });
+        if (!rects.length) continue;
+        let text = "";
+        const walk = (el) => { for (const c of el.childNodes) { if (c.nodeType === 3) text += c.data; else if (c.nodeName === "BR") text += " "; else if (c.nodeType === 1 && inline(c)) walk(c); } };
+        walk(b);
+        out.push({ slide: si, text: text.replace(/\s+/g, " ").trim(), top: Math.min(...rects.map((r) => r.top)) - top, bottom: Math.max(...rects.map((r) => r.bottom)) - top,
+          left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) });
+      }
+    });
+    return out;
+  });
+}
+
 (async () => {
   const here = __dirname;
   const browser = await chromium.launch();
@@ -122,7 +152,15 @@ async function copyable(page, here) {
   await page.waitForTimeout(500);
   const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
   if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
+  const paras = process.env.COPY_WHOLE ? [] : await wrapped(page);
   await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
+  // each wrapped paragraph copies as one paragraph, its lines still selectable one by one (actualtext.py)
+  if (paras.length) {
+    const tmp = path.join(os.tmpdir(), `paras-${process.pid}.json`);
+    fs.writeFileSync(tmp, JSON.stringify(paras));
+    console.log(execFileSync("python3", [path.join(here, "actualtext.py"), out, tmp, out], { cwd: here }).toString().trim());
+    fs.rmSync(tmp);
+  }
   console.log("PDF", out, (fs.statSync(out).size / 1e6).toFixed(1) + " MB");
   if (process.argv.includes("--previews")) {
     const dir = path.join(here, /^(plan|gov|broker)/.test(deck) ? `previews-${deck}` : "previews");

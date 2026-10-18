@@ -3,9 +3,9 @@ import { viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, FilePen, Send } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { tidy } from "@/lib/i18n";
 import { LangToggle } from "@/components/lang-toggle";
@@ -19,15 +19,16 @@ import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { billOn, docOn, paymentOf } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
-import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, useSila } from "@/lib/sila/store";
+import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Originals, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 
 /**
- * A bill issued in Sila before bills were only uploaded (research/13): the amendment its holder asks for is made here,
- * by its issuer. Bills are uploaded from the request as the line or forwarder issued them, so any other visit goes
- * back to the request.
+ * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
+ * Sila's form, pre-filled from the file; the shipper checks the draft; the issuer signs it as an eBL. An amendment the
+ * holder asks for comes back here. A paper bill or a sea waybill is uploaded from the request as the line or forwarder
+ * issued it, so a visit for one goes back to the request.
  */
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
@@ -58,11 +59,32 @@ function Inner() {
   if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن هذه البوليصة لا تصدر عنكم.")} /></Card>);
   return frame(<>
     <Link href={`/request/?t=${token}`} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the request", "العودة إلى الطلب")}</Link>
-    {s.bl?.doc ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} /> : <ToRequest token={token} />}
+    {s.bl && (s.bl.doc || s.billKind === "ebl") ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} />
+      : s.billKind === "ebl" ? <Start s={s} st={st} org={org.id} /> : <ToRequest token={token} />}
   </>);
 }
 
-/** Nothing to amend: back to the request, where the bill is uploaded. */
+/** Starting the eBL: Sila's form, pre-filled from the file (in the live product it opens straight away). */
+function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!LIVE || started.current) return;
+    started.current = true;
+    startBl({ org, person: person.id }, s.id, "form");
+  }, [org, person.id, s.id]);
+  return (
+    <div className="mx-auto max-w-[760px]">
+      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the ${billOn(s).en} for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدروا ${billOn(s).ar} لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
+      {!LIVE && <button onClick={() => startBl({ org, person: person.id }, s.id, "form")} className={cx(btn.primary, "mt-6")}><FilePen className="size-4" />{tx("Fill in the form", "املأوا النموذج")}</button>}
+    </div>
+  );
+}
+
+/** Not an eBL, or nothing to amend: back to the request, where the bill is uploaded. */
 function ToRequest({ token }: { token: string }) {
   const router = useRouter();
   useEffect(() => { router.replace(`/request/?t=${token}`); }, [router, token]);

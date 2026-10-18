@@ -3,7 +3,7 @@
 # (npm run build first). Screenshots land in tests/e2e/out. Needs Playwright with Chromium; the two
 # sign-in tests need SILA_DEMO_PW. One test: bash tests/e2e/run.sh origin
 cd "$(dirname "$0")" && mkdir -p out && cd out
-TESTS=${*:-"ns p1 p2 p3 p4 p5 p6 p7 p8 msg clients decl team fixes cust walk4 walk3t tar tar3 tabs bank inline cxnew custlogin wizard adddoc caselogin sheet agency confirm stake origin bankset invite appoint papers scenes film autosend bankflow"}
+TESTS=${*:-"ns p1 p2 p3 p4 p5 p6 p7 p8 msg clients decl team fixes bl cust walk4 walk3t tar tar3 tabs bank inline cxnew custlogin wizard adddoc caselogin sheet agency confirm stake origin bankset invite appoint papers scenes film autosend bankflow"}
 # suites run side by side (JOBS at a time, default 3); each serves its own copy of web/out on a free port
 JOBS=${JOBS:-3}
 fails=0

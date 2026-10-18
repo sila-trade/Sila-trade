@@ -434,10 +434,7 @@ describe("request links", () => {
     // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file and takes its documents,
     // and it acts on the eBL's title only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
-    // (a new file is opened with a bill to upload; one agreed as an eBL before bills were upload-only still runs)
-    expect((await open(seller, "ebl")).json().refused).toBe("upload_only");
-    const file = (await open(seller, "paper")).json().result as string;
-    await pool.query(`update shipments set data = jsonb_set(data, '{billKind}', '"ebl"') where id = $1`, [file]);
+    const file = (await open(seller, "ebl")).json().result as string;
     const s = new Browser();
     s.link = await linkOf(file, seller);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);

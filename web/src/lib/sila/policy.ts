@@ -229,9 +229,11 @@ type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "d
 /** The seller records sending a set's originals to the importer's bank (by courier, itself or through its own bank), once,
  * while that bank hasn't recorded them received. */
 export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
-  bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent;
+  bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent && !onRegister(st, s);
+/** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received. */
+const onRegister = (st: St, s: Shipment) => s.docs.some((id) => !!st.docs[id]?.ebl);
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them. */
-export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set);
+export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set) && !onRegister(st, s);
 /** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
 export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */

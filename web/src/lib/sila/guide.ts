@@ -244,7 +244,7 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
     ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: لا أصول تُرسل بالبريد.")
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
-      : b("On open account, a sea waybill releases the goods to the buyer with no originals; a paper bill keeps title with you until you send the originals.", "بالحساب المفتوح تُسلَّم البضاعة إلى المشتري ببوليصة بحرية غير قابلة للتداول دون أصول، وتُبقي البوليصة الورقية الملكية لديك حتى ترسل الأصول.");
+      : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بالملكية حتى الدفع ثم تنقلها إلى المشتري دون بريد.");
 }
 
 const CARRIAGE: readonly DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];

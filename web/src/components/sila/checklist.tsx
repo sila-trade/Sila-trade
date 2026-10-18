@@ -257,8 +257,16 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               return <span className="text-faint">{has.length ? tx(`Seen by ${has.join(", ")}`, `يطّلع عليه ${has.join("، ")}`) : tx("Not sent on yet", "لم يُرسل بعد")}</span>;
             })()}
           </div>
-          {/* a bill issued in Sila before bills were only uploaded, being amended by its issuer */}
-          {(it.type === "BL" || it.type === "EBL") && s.bl?.doc && s.bl.state !== "issued" && <div className="mt-1 text-[12px] font-medium text-sea-600">{s.bl.issuer === me.org.id ? tx("Being amended by you", "تعدّلونها") : tx(`Being amended by ${L(me.st.orgs[s.bl.issuer]?.short ?? { en: "", ar: "" })}`, `يعدّلها ${L(me.st.orgs[s.bl.issuer]?.short ?? { en: "", ar: "" })}`)}</div>}
+          {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
+          {(it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" && (() => {
+            const who = (id: string) => (id === me.org.id ? tx("you", "أنت") : L(me.st.orgs[id]?.short ?? { en: "", ar: "" }));
+            const bl = s.bl;
+            return <div className="mt-1 text-[12px] font-medium text-sea-600">{bl.doc ? tx(`Being amended by ${who(bl.issuer)}`, `يعدّلها ${who(bl.issuer)}`)
+              : bl.state === "checking" ? tx(`Draft with ${who(bl.shipper)} to check`, `المسودة لدى ${who(bl.shipper)} للمراجعة`)
+              : bl.state === "changes" ? tx(`${who(bl.shipper)} asked for a change`, `طلب ${who(bl.shipper)} تعديلاً`)
+              : bl.state === "approved" ? tx(`Draft approved; ${who(bl.issuer)} issues it next`, `اعتُمدت المسودة ويصدرها ${who(bl.issuer)} تالياً`)
+              : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
+          })()}
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}

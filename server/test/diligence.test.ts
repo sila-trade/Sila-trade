@@ -524,11 +524,8 @@ describe("a company that can't be what it says", () => {
     expect((await open("paper")).statusCode).toBe(200);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-0");
     expect((await admin.state()).orgs[org].kyb?.asked).toBeUndefined();
-    // an eBL passes only between verified companies: on a file opened as an eBL before bills were upload-only, it is
-    // asked (a new file can't be opened as one)
-    expect((await open("ebl")).json()).toMatchObject({ error: "refused", refused: "upload_only" });
-    const ebl = (await open("paper")).json().result as string;
-    await pool.query(`update shipments set data = jsonb_set(data, '{billKind}', '"ebl"') where id = $1`, [ebl]);
+    // an eBL passes only between verified companies: on a file opened as an eBL, it is asked
+    expect((await open("ebl")).statusCode).toBe(200);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
     expect((await admin.state()).orgs[org].kyb?.asked?.at).toBeTruthy();
     // with no period: weeks on, it is still simply not verified, and nothing more is asked or decided

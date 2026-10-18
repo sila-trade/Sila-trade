@@ -4,6 +4,7 @@ import { advancePending, heldBack } from "@core/bank";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
+import { titleNext } from "@core/parties";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
 import { needsDoc, seesDoc, viewFor } from "@core/view";
@@ -28,7 +29,7 @@ const SCENARIOS: Scenario[] = [
   { name: "sea, letter of credit, sea waybill, CFR", d: { mode: "sea", country: "CN", incoterm: "CFR Shuwaikh", codes: [LAMPS], payment: "lc", billKind: "swb" } },
   { name: "sea, documents against payment, paper bill, FOB, importer's forwarder", d: { mode: "sea", country: "IN", incoterm: "FOB Mundra", codes: [TYRES], payment: "cad", collection: "dp", billKind: "paper", forwarder: "wafra" } },
   { name: "sea, documents against acceptance, sea waybill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "cad", collection: "da", billKind: "swb" } },
-  { name: "sea, open account, paper bill, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "open", billKind: "paper" } },
+  { name: "sea, open account, eBL, CIF", d: { mode: "sea", country: "CN", incoterm: "CIF Shuwaikh", codes: [LAMPS], payment: "open", billKind: "ebl" } },
   { name: "sea, advance, paper bill, EXW, importer's forwarder, food", d: { mode: "sea", country: "IN", incoterm: "EXW Mundra", codes: [RICE], payment: "advance", billKind: "paper", forwarder: "wafra" } },
   { name: "air, open account, CPT, conformity goods", d: { mode: "air", country: "CN", incoterm: "CPT Kuwait", codes: [LAMPS], payment: "open" } },
   { name: "air, letter of credit, FCA, importer's forwarder, food", d: { mode: "air", country: "NO", incoterm: "FCA Oslo", codes: [SALMON], payment: "lc", forwarder: "wafra" } },
@@ -71,9 +72,44 @@ function entered(s: Shipment, type: string, n: number): Entered {
   return base;
 }
 
+/** An eBL's title, carried as the parties carry it: each holder passes it to the next on the file's path (a bank, to
+ * the importer once the goods have arrived), and the importer surrenders it for the delivery order. */
+function walkTitle(id: string, n: number): string | undefined {
+  const s = file(id);
+  const e = s.docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active");
+  if (!e?.ebl) return;
+  const arrived = now >= Date.parse(s.eta ?? iso(now));
+  try {
+    if (e.ebl.holder === s.importer) {
+      if (!arrived || !s.checklist.some((i) => i.type === "DO" && isOpen(i))) return;
+      COMMANDS.surrenderEbl(st, actor(s.importer), id, e.id);
+      return "eBL surrendered";
+    }
+    const to = titleNext(st, s, e.ebl, e.consignee).find((x) => x.expected)?.to;
+    if (!to || (st.orgs[e.ebl.holder]?.kind === "bank" && to === s.importer && !arrived)) return;
+    COMMANDS.transferEbl(st, actor(e.ebl.holder), id, e.id, to, `T-${n}`, "", true, iso(now + 60 * DAY));
+    return "eBL passed on";
+  } catch { return; }
+}
+
+/** An eBL is issued in Sila, never uploaded: the supplier names the line where the bill is its own, the line or
+ * forwarder drafts it, the supplier approves the draft, and it is issued to the supplier. */
+function issueEbl(id: string, key: string, n: number) {
+  const s = file(id);
+  if (file(id).checklist.find((i) => i.key === key)!.owner === s.exporter) COMMANDS.askLine(st, actor(s.exporter), id, "pearl");
+  const by = actor(file(id).checklist.find((i) => i.key === key)!.owner);
+  COMMANDS.startBl(st, by, id, "form");
+  COMMANDS.saveBl(st, by, id, { number: `EBL-${n}`, booking: `BK-${n}`, vessel: "MSC Aurora", voyage: "V1", pol: "Origin", onBoard: iso(now), eta: iso(now + 20 * DAY),
+    goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234567", seal: "S1" }] });
+  COMMANDS.sendBlForCheck(st, by, id);
+  COMMANDS.answerBl(st, actor(s.exporter), id, true);
+  COMMANDS.issueBl(st, by, id, "ebl", true);
+}
+
 /** The party that sends an item: its owner, on its link or in its workspace. */
 function send(id: string, key: string, n: number) {
   const s = file(id), it = s.checklist.find((i) => i.key === key)!;
+  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") return issueEbl(id, key, n);
   const o = st.orgs[it.owner];
   COMMANDS.submitDocument(st, actor(it.owner), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: n.toString(16).padStart(64, "0") }, o.member ? "member" : "link", undefined, entered(s, it.type, n));
 }
@@ -151,19 +187,21 @@ describe("every kind of import, walked through", () => {
         problems.push(...invariants(id, "credit issued"));
         continue;
       }
+      const t = walkTitle(id, n++);
+      if (t) { problems.push(...invariants(id, t)); continue; }
       // paid in advance: once the importer's transfer confirmation is in, the seller confirms the money arrived
       if (advancePending(s) && s.checklist.some((i) => i.rule === "P-SETTLE" && !!i.doc)) { COMMANDS.confirmPayment(st, actor("ningbo"), id); problems.push(...invariants(id, "paid in advance")); continue; }
       const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldBack(st, s, i)
         && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
-        if (s.bankHold && !s.bankHold.released) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
+        if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl)) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
         break;
       }
       // customs reviews the file once it has reached the post
       if (s.customs.reachedAt && !s.customs.reviewed) { COMMANDS.markReviewed(st, actor("kgac"), id); problems.push(...invariants(id, "reviewed")); }
       // goods consigned to a bank: the importer settles, and the bank gives its release under its own reference
-      if (s.bankHold && !s.bankHold.released && now >= Date.parse(s.eta ?? iso(now))) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
+      if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl) && now >= Date.parse(s.eta ?? iso(now))) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
       const it = next[0];
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));

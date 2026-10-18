@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -15,7 +15,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
-import { actName, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue } from "./bank";
+import { actName, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -526,7 +526,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.forwarder || !sellerCarries(d.incoterm), "seller_books", "Under these terms the seller books the carriage and names its forwarder", "بموجب هذه الشروط يحجز البائع النقل ويسمّي وكيل الشحن");
   need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.billKind || d.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
-  need(d.billKind !== "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
   const post = POSTS[d.post], from = d.from ?? d.country;
@@ -686,12 +685,6 @@ export function askForOrder(st: State, a: Actor, shipId: string, agent: string |
 
 /** The agent at arrival, named as the file's mode has it, without the article: "shipping agent", "airline's cargo agent". */
 const lowerAgent = (m: Mode) => { const n = AGENT_NAME[hasAgent(m) ? m : "sea"]; return b(n.en.replace(/^the /, ""), n.ar); };
-
-/** Hand the agent-owned items to the agent once the file knows who it is. */
-function setAgent(st: State, s: Shipment, agent: string, from: string, by = from) {
-  if (s.agent) return;
-  moveAgent(st, s, agent, from, by);
-}
 
 /** A checklist item the shipping agent issues (the delivery order). */
 const agentItem = (st: Pick<State, "rules">, i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
@@ -1227,9 +1220,13 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   if (order) { s.agent = id; for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = id; }
   closeRequest(st, s, a.org);
   requestOf(st, s, id, a.org, s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key));
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to send the ${billOn(s).en}${order ? ", and the delivery order when the goods arrive" : ""}`, `يطلب ${orgName(st, a.org).ar} إرسال ${billOn(s).ar}${order ? "، وإذن التسليم عند وصول البضاعة" : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-  addEvent(s, now(), b(`${orgName(st, id).en} asked to send the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} إرسال ${billOn(s).ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
+  // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it
+  const ebl = s.billKind === "ebl";
+  const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? ", and the delivery order when the goods arrive" : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? "، وإذن التسليم عند وصول البضاعة" : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
+  tellParties(st, s, a.org, ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدرها ${orgName(st, id).ar} في صلة · ${s.id}`)
+    : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
 
 /**
@@ -1260,18 +1257,23 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
 }
 
 /**
- * Bills are uploaded as the line or forwarder issued them, never made in Sila: a bill made here can't carry the
- * carrier's authority. Bills issued in Sila before keep their history and amendments.
+ * A paper bill or a sea waybill is uploaded as the line or forwarder issued it in its own system: one made in Sila
+ * can't carry the carrier's authority. An eBL is the one bill issued in Sila, by the line or the forwarder (its house
+ * bill), between companies Sila has verified, and its title passes on Sila's register.
  */
-export const UPLOAD_ONLY = b("The bill is uploaded as the line or forwarder issued it: choose a paper bill of lading or a sea waybill", "تُرفع البوليصة كما أصدرها الخط أو وكيل الشحن: اختاروا بوليصة شحن ورقية أو بوليصة بحرية غير قابلة للتداول");
+export const UPLOAD_ONLY = b("A paper bill or a sea waybill is uploaded as the line or forwarder issued it; only an eBL is issued in Sila", "تُرفع البوليصة الورقية أو البحرية غير القابلة للتداول كما أصدرها الخط أو وكيل الشحن؛ ولا تصدر في صلة إلا البوليصة الإلكترونية");
 
-/** Starting a bill in Sila: no longer offered (UPLOAD_ONLY); the command stays so an old client gets a clear answer. */
-export function startBl(st: State, a: Actor, shipId: string, _source: BlForm["source"]) {
+/** The line or forwarder starts the eBL in Sila: from Sila's form, pre-filled from the file. */
+export function startBl(st: State, a: Actor, shipId: string, source: BlForm["source"]) {
   const s = ship(st, shipId);
   const it = blItemOf(s);
   need(it, "no_bill", "This file has no bill of lading to issue", "لا بوليصة شحن لإصدارها في هذا الملف");
-  need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to send`, `يرسل ${billOn(s).ar} طرف آخر`);
-  need(false, "upload_only", "Upload the bill as you issued it", "ارفعوا البوليصة كما أصدرتموها");
+  need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to issue`, `يصدر ${billOn(s).ar} طرف آخر`);
+  need(s.billKind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
+  need(st.orgs[a.org]?.kind === "carrier" || st.orgs[a.org]?.profile === "forwarder", "not_carrier", "An eBL is issued by the shipping line, or by the forwarder for its house bill: name the line that carries the goods", "تصدر البوليصة الإلكترونية من الخط الملاحي، أو من وكيل الشحن لبوليصته: سمّوا الخط الذي ينقل البضاعة");
+  if (s.bl) return;
+  s.bl = blDraft(st, s, a.org, source);
+  addEvent(s, now(), b(`${upperFirst(billOn(s).en)} started in Sila`, `بدأ إعداد ${billOn(s).ar} في صلة`), nameOf(st, a));
 }
 
 /** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
@@ -1461,7 +1463,9 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
   const lineAgent = agent ? named(st, agent, "carrier") : fabricating() && !ownOrder ? AGENT : undefined;
-  if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer, a.org);
+  // the agent the bill names takes the delivery order over from the line asked for it until then (as on an upload)
+  const toAgent = ownOrder ? a.org : lineAgent;
+  if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
     : s.originals?.how === "telex" ? b(`Paper bill of lading ${bl.number} issued and surrendered at origin (telex release)`, `صدرت بوليصة ورقية ${bl.number} وسُلّمت في بلد الشحن (إفراج برقي)`)
@@ -1504,6 +1508,10 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const t = now();
   doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
   doc.ebl.holder = to;
+  // an eBL travels on the register, not by courier: the bank a set went to holds its bill once the eBL reaches it, and
+  // examines or presents the set from then (UCP 600 Art. 14(b), URC 522 Art. 6)
+  if (step.kind !== "return" && st.orgs[to]?.kind === "bank")
+    for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === to && awaitingOriginals(x))) set.received = { at: t, by: a.person };
   // the bank the goods are consigned to, endorsing the eBL to the importer, releases them
   // against acceptance, a bank hands the documents over on the importer's acceptance of the draft presented to it with
   // them (URC 522, Art. 7(c))
@@ -1512,9 +1520,9 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   if (to === s.importer) {
     bankReleased(st, s, a, ref.trim() || doc.number);
     // a bank endorsing the eBL to the importer releases the documents presented to it: one act, its one reference;
-    // against acceptance, the importer accepted the draft (its maturity given), and the bank's part runs to maturity
-    const accepting = s.payment === "cad" && s.collection === "da";
-    if (a.org === s.bank && !accepting) s.bankSettled = t;
+    // against acceptance, the importer accepted the draft (its maturity given), and the bank's part runs to maturity;
+    // under a collection it ends once the proceeds are remitted (URC 522, Art. 16), as on a paper bill
+    if (a.org === s.bank && s.payment === "lc") s.bankSettled = t;
     if (st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"))) {
       const kind = nextActs(s, set, st.bankSets).includes("accepted") ? "accepted" as const : "released" as const;
       need(kind !== "accepted" || !!maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخل تاريخ استحقاق الكمبيالة المقبولة");
@@ -1850,7 +1858,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // what the shipping agent issues: the arrival notice and the delivery order
   need(!c.agent || hasAgent(s.mode), "no_agent_by_land", "By land the truck delivers to the consignee: there is no agent at arrival", "في الشحن البري تسلّم الشاحنة البضاعة إلى المرسل إليه: لا وكيل عند الوصول");
   need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
-  need(c.billKind !== "ebl" || s.billKind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
   const bill = blItemOf(s);
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: it stays as it was issued`, `وصلت ${billOn(s).ar} بالفعل: تبقى كما صدرت`);
@@ -2363,6 +2370,8 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // a presentation is examined over days: the bank keeps its link for at least SPACE_DAYS from now
   if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
   set.to = bank; set.presentedAt = t;
+  // presented again while the bank still holds the eBL (it held the documents after refusing them): received at once
+  if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank)) set.received = { at: t, by: a.person };
   // the pre-check as of the day it is presented, not the day the set was made
   set.terms = againstTerms(st, s, { docs: set.docs, at: t });
   // through the seller's own bank: the one it named on the file, else the one it says
@@ -2383,7 +2392,9 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents, as scans to check ahead. Record the originals received once they reach you.`, `من ${orgName(st, a.org).ar}${via.ar}: ${arDocs(set.docs.length)}، صوراً للاطلاع المسبق. سجّلوا استلام الأصول عند وصولها.`), `/trade/shipment/?id=${s.id}`, { mail: "bank_act" });
   // the importer: the presentation is between it, its bank and the seller (its broker declares from other papers); the
   // seller too, when Sila presented on its last document
-  if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+  if (auto) notify(st, wsOf(st, s.exporter), s.exporter, b(`Your documents are presented to ${orgName(st, bank).en} · ${s.id}`, `قُدّمت مستنداتكم إلى ${orgName(st, bank).ar} · ${s.id}`), (s.docs.some((d) => !!st.docs[d]?.ebl)
+    ? b(`All ${set.docs.length} ${kindOf.en}. Pass the eBL on: ${orgName(st, bank).en} holds the documents once the eBL reaches it.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}. انقلوا البوليصة الإلكترونية: تصبح المستندات لدى ${orgName(st, bank).ar} حين تصله البوليصة.`)
+    : b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`)), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
     notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));

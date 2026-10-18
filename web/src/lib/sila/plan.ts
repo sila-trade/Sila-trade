@@ -29,6 +29,9 @@ export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): B
   org === CUSTOMS ? { en: `Customs (${POSTS[s.post]?.name.en ?? ""})`, ar: `الجمارك (${POSTS[s.post]?.name.ar ?? ""})` } : st.orgs[org]?.short ?? { en: org, ar: org };
 
 /** Where a set lives for this viewer: in their workspace, or on their request link. */
+/** The file's bill is an eBL issued in Sila: it travels on the register, never by courier. */
+const eblOn = (st: Pick<State, "docs">, s: Shipment) => docsOn(s).some((id) => !!st.docs[id]?.ebl);
+
 export function bankSetHref(me: Pick<Me, "ws">, s: Shipment, set?: string, token?: string) {
   const q = set ? `&set=${set}` : "";
   return token ? `/request/bank-set/?t=${token}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
@@ -223,6 +226,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if ((lastAct && ["released", "accepted", "paid", "dishonoured", "returned", "remitted"].includes(lastAct.kind) && !owesDraft) || (fromBank && !owesDraft)) return undefined;
     const ref = lastAct ? `${refIn(lastAct.ref)}` : "";
     // the originals on their way to the bank: it examines or presents nothing before it holds them
+    if (!lastAct && !atBank.received && eblOn(st, s)) return { tone: "wait", title: tx(`Waiting for the eBL to reach ${bankName}`, `بانتظار وصول البوليصة الإلكترونية إلى ${bankName}`),
+      body: tx(`${name(s.exporter)} passes it on with the documents. ${s.payment === "lc" ? `${bankName} examines them once it holds the eBL, and records its decision here.` : `${bankName} presents them to you once it holds the eBL.`}`,
+        `تنقلها ${name(s.exporter)} مع المستندات. ${s.payment === "lc" ? `يفحصها ${bankName} حين تصل إليه البوليصة الإلكترونية، ويسجّل قراره هنا.` : `يقدّمها ${bankName} إليك حين تصل إليه البوليصة الإلكترونية.`}`), primary: message(s.bank) };
     if (!lastAct && !atBank.received) { const sent = atBank.originalsSent; return { tone: "wait", title: tx(`Waiting for the originals at ${bankName}`, `بانتظار وصول الأصول إلى ${bankName}`),
       body: `${sent ? tx(`${name(s.exporter)} sent them by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. `, `أرسلتها ${name(s.exporter)} عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. `) : tx(`${name(s.exporter)} sends them. `, `ترسلها ${name(s.exporter)}. `)}${s.payment === "lc"
         ? tx(`${bankName} examines the originals once they reach it, and records its decision here.`, `يفحص ${bankName} الأصول عند وصولها، ويسجّل قراره هنا.`)
@@ -474,6 +480,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // received under its own reference (the bill's or the collection's number)
     if (set && !last && !set.received) { const sent = set.originalsSent;
       const after = s.payment === "lc" ? tx(`You examine them within five banking days of receipt.`, `وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.`) : tx(`Then present them to ${buyer}.`, `ثم قدّموها إلى ${buyer}.`);
+      // an eBL comes on the register: the set is received once it reaches you
+      if (eblOn(st, s)) return { tone: "wait", title: tx(`Waiting for the eBL from ${seller}`, `بانتظار البوليصة الإلكترونية من ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. They count as received once ${seller} passes the eBL to you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. وتُعدّ مستلمة حين تنقل ${seller} البوليصة الإلكترونية إليكم.`)} ${after}`, primary: open };
       return sent ? { tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${set.docs.length} documents by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you.`, `أرسلت ${seller} أصول مستنداتها (${set.docs.length}) عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
         : { tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
     if (set && !last) {
@@ -985,14 +993,20 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : sellerAfterLoading() ?? tx(`Your documents are in. ${name(s.importer)} and ${broker} take it from here.`, `مستنداتك مقدّمة، وتتابع ${name(s.importer)} و${broker} من هنا.`),
     primary: message(s.importer),
   };
-  // a bill issued in Sila before bills were only uploaded, being amended: while it's the only thing outstanding from others
+  // the eBL being prepared or amended in Sila: where it stands, while it's the only thing outstanding from others
   const blf = s.bl;
-  if ((isImporter || isBroker) && blf?.doc && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
-    const issuer = name(blf.issuer);
+  if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
+    const issuer = name(blf.issuer), shipper = name(blf.shipper);
+    const amending = !!blf.doc;
     return {
       tone: "wait",
-      title: tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`),
-      body: tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`),
+      title: amending ? tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`)
+        : blf.state === "checking" ? tx(`${shipper} is checking the draft eBL`, `يراجع ${shipper} مسودة البوليصة الإلكترونية`)
+        : blf.state === "approved" ? tx(`${issuer} issues the eBL next`, `يصدر ${issuer} البوليصة الإلكترونية تالياً`)
+        : tx(`${issuer} is preparing the eBL in Sila`, `يُعدّ ${issuer} البوليصة الإلكترونية في صلة`),
+      body: amending ? tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`)
+        : blf.state === "changes" ? tx(`${shipper} asked for a change; ${issuer} is making it.`, `طلب ${shipper} تعديلاً ويجريه ${issuer}.`)
+        : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: the supplier passes it to you once paid, with nothing to courier.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ينقلها المورد إليك بعد الدفع دون بريد.`),
       primary: message(blf.issuer),
     };
   }
@@ -1079,11 +1093,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
       body: transport
         ? (st.orgs[i.owner]?.kind === "carrier" || st.orgs[i.owner]?.profile === "forwarder"
-          ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} sends it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويرسله ${name(i.owner)}. لا شيء عليك الآن.`)
+          ? (s.billKind === "ebl"
+            ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويصدره ${name(i.owner)} في صلة. لا شيء عليك الآن.`)
+            : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} sends it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويرسله ${name(i.owner)}. لا شيء عليك الآن.`))
           : i.type === "AWB"
             ? tx(`Issued by the airline when the goods are booked on a flight, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة نحو ${fmtDate(s.etd, "ar")}، ويضيفها ${name(i.owner)} هنا. لا شيء عليك الآن.`)
           : i.type === "CMR"
             ? tx(`Made out when the truck is loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `يُحرَّر عند تحميل الشاحنة نحو ${fmtDate(s.etd, "ar")}، ويضيفه ${name(i.owner)} هنا. لا شيء عليك الآن.`)
+          : s.billKind === "ebl" && (i.type === "BL" || i.type === "EBL")
+            ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} names the shipping line or its forwarder, which issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يسمّي ${name(i.owner)} الخط الملاحي أو وكيل شحنه ليصدره في صلة. لا شيء عليك الآن.`)
           : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} sends it, or names the shipping line or its forwarder to send it. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يرسله ${name(i.owner)}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء عليك الآن.`))
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, once its charges are settled, against ${deliveredAgainst(s, st).en}.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، بعد تسوية رسومها، مقابل ${deliveredAgainst(s, st).ar}.`)
