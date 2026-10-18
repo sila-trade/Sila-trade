@@ -95,8 +95,8 @@ def band(icon, text, color=SEA, bg=SEA_SOFT, y=None, x=120, w=1680):
 
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Sila for government</div>'
-              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Imports checked before they arrive</p>'
-              f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:860px">Customs and the authorities that approve imports see each import&#39;s documents, sent by the parties that issued them and checked, before the goods land.</p>')
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Kuwait&#39;s trade and customs ecosystem on one platform</p>'
+              f'<p style="margin-top:14px;font-size:27px;line-height:1.45;color:{INK};max-width:900px">Importers, suppliers, forwarders, shipping agents, brokers and banks send each shipment&#39;s documents through Sila, checked at the source. Customs and the approving authorities see every import before it arrives: duty protected, inspections planned ahead, clearance faster.</p>')
 slide(f"""
 {at(880, 64, 920, COVER_TEXT) if AR else at(120, 64, 1100, COVER_TEXT)}
 """, hero="cover-film.jpg")
@@ -109,19 +109,19 @@ OVERVIEW = [("Sila is a trade and customs platform.",
              "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, "
              "banks, customs and the authorities that approve imports. Each document is sent once by its source, checked, and "
              "used by every party that needs it."),
-            ("Today, customs sees most imports only once they are in port.",
-             "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Ships file "
-             "their manifest up to 36 hours after entering port, aircraft on landing; land imports may be pre-cleared under KGAC "
-             "Instruction 24/2026, but on the same scans. Nobody verifies them with their issuers, so a forged invoice or "
-             "certificate looks genuine; the authorities first see a shipment at its declaration, and problems surface at the "
-             "counter while demurrage runs."),
+            ("Today, customs sees most imports only once they arrive.",
+             "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Carriers "
+             "file their cargo manifest on arrival, and land imports may be pre-cleared under KGAC Instruction 24/2026, but on "
+             "the same scans. Nobody verifies them with their issuers, so a forged invoice or certificate looks genuine; the "
+             "authorities first see a shipment at its declaration, and problems surface after arrival, while the goods wait "
+             "and storage and demurrage run."),
             ("With Sila, the time in transit becomes working time.",
              "Each document comes from its issuer and is checked against the others, Kuwait&#39;s tariff and the law as it arrives; "
              "errors go back to their sender before the goods leave. Customs gets each file ranked, with the duty at stake; each "
              "authority plans its inspection and tests; the declaration is ready when the goods land."),
             ("On government&#39;s terms.",
              "Free for every government entity, its branches and posts. Sila works beside the Kuwaiti customs system and each "
-             "authority&#39;s own system: every decision is taken there, and Sila records it with its reference.")]
+             "authority&#39;s own system, and every decision stays there.")]
 TRADE6 = [("building-complex", "Importer"), ("package", "Supplier abroad"), ("ship", "Forwarder or carrier"),
           ("anchor", "Shipping agent"), ("file-check", "Customs broker"), ("landmark", "Banks")]
 GOV2 = [("shield-check", "Customs"), ("flask-conical", "The approving authorities")]
@@ -186,13 +186,13 @@ divider("For customs", "Each import on Sila checked and ranked at its post befor
          "Any paper verified, any file found", "Beside the Kuwaiti customs system"])
 
 pairs("Customs sees imports checked before arrival, by sea, air or land", [
-    (("Cargo data once in port", "Ships file their manifest up to 36 hours after entering port, aircraft on landing (GCC Common Customs Law Art. 30, 39); land imports may be pre-cleared, on the same scans."),
+    (("Cargo data only on arrival", "Carriers file their cargo manifest on arrival (GCC Common Customs Law Art. 30, 39); land imports may be pre-cleared, but on the same unverified scans."),
      ("Every mode, before arrival", "The post sees each import on Sila, with its arrival date, from the supplier&#39;s invoice on, by sea, air or land; the other documents follow as they are sent.")),
     (("Papers nobody can verify", "Scans by e-mail and WhatsApp, retyped by the broker into the customs system; a forged invoice or certificate looks genuine."),
      ("Sent by their issuers", "Each document comes from the party that issued it, fingerprinted on arrival, and is checked against the others, the tariff and the law.")),
     (("Duty on values nobody checked", "About KD 240m of customs revenue a year is assessed on those copies; KD 2.6bn of GCC and Arab imports enter duty free on certificates nobody verifies with their issuer."),
      ("The duty at stake, before assessment", "Low values and duty-free claims their certificate doesn&#39;t back are flagged before arrival, each with the duty it would cost Kuwait.")),
-    (("Problems found while the goods wait", "A wrong or missing certificate is fetched from abroad after landing; port storage and demurrage run meanwhile."),
+    (("Problems found while the goods wait", "A wrong or missing certificate is fetched from abroad after arrival; storage and demurrage run meanwhile."),
      ("Fixed before departure", "Errors go back to their sender at origin; the declaration is ready when the goods land."))],
     BOLD + "Where the documents come first:</b> Egypt cut release from 16–29 days to 3–9 and revenue rose 13%, its single-window operator reported; Saudi Arabia cut clearance from 12 days in 2017 to about 2 hours in 2022, ZATCA reported.",
     "GCC Common Customs Law Art. 30, 36, 39; KGAC Instruction 24/2026; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022) and CargoX; Saudi Arabia: ZATCA (2022).")
@@ -200,7 +200,7 @@ pairs("Customs sees imports checked before arrival, by sea, air or land", [
 DESK = [("eye", "What is coming, before it lands", "Each import on Sila at the post, by sea, air or land, with its arrival date, from the supplier&#39;s invoice on."),
         ("list-ordered", "The riskiest files first", "Ordered by what the checks found: an invoice already used on another file, a value far below Kuwait&#39;s import price, a duty-free claim its certificate doesn&#39;t back."),
         ("scale", "Each finding with its reason", "Every signal names the rule that raised it and, for value and origin, the duty at stake."),
-        ("circle-check", "Acted on before arrival", "One press asks the importer for a document, or marks the file reviewed; the importer&#39;s checklist shows it at once."),
+        ("circle-check", "Acted on before arrival", "The officer asks the importer for a document or an explanation, or marks the file reviewed; the request appears on the importer&#39;s checklist straight away."),
         ("users", "The officer decides", "Signals point; risk, lanes and release stay in the Kuwaiti customs system.")]
 
 slide(f"""
@@ -212,19 +212,20 @@ slide(f"""
 
 LAW = [("Tariff codes and prohibitions", "A code that isn&#39;t in Kuwait&#39;s tariff, or goods the tariff prohibits", "Kuwait&#39;s customs tariff; GCC Common Customs Law Art. 29 (classification by the Harmonized System)"),
        ("Approvals the goods need", "The authority whose approval each line needs, and whether it is on file", "Kuwait&#39;s customs tariff (the approving bodies by line); Cabinet Resolution 73/2015"),
-       ("The invoice", "No supplier&#39;s invoice, or one already used on another file", "GCC Common Customs Law Art. 27(1) (an original invoice with every declaration), Art. 143(11) (false or fabricated documents)"),
-       ("The value", "A line far below what Kuwait pays for the same product from the same country", "GCC Common Customs Law Art. 26–27; WTO Customs Valuation Agreement (the transaction value stays the basis)"),
+       ("The invoice", "No supplier&#39;s invoice, sums that don&#39;t add up, or a document already used on another file", "GCC Common Customs Law Art. 27(1) (an original invoice with every declaration), Art. 143(11) (false or fabricated documents)"),
+       ("The importer", "A consignee that isn&#39;t the import licence&#39;s holder, or a licence that lapses before arrival", "MOCI&#39;s import licence; KGAC&#39;s registration of importers"),
+       ("The value", "A line far below Kuwait&#39;s import price for the product, and an invoice lower than the export declaration", "GCC Common Customs Law Art. 26–27; WTO Customs Valuation Agreement (the transaction value stays the basis)"),
        ("Duty-free origin", "A GCC or Arab origin its certificate doesn&#39;t back, or goods out of a free zone", "GCC Economic Agreement (2001) Art. 1–3; GCC Common Customs Law Art. 15, 25, 85, 88; GAFTA rules of origin"),
        ("Packages and weights", "Counts and weights that differ between the invoice, the packing list and the transport document", "GCC Common Customs Law Art. 30 (the manifest&#39;s contents), Art. 34 (shortages against the manifest)"),
-       ("Food", "Health and halal certificates, batches and expiry dates", "PAFN Resolution 6/2023 Art. 15–27"),
-       ("Conformity", "The proof of conformity Kuwait accepts for the goods, and its validity on arrival", "PAI&#39;s KUCAS guidelines; GSO technical regulation BD-142004-01"),
+       ("Food", "Health and halal certificates, and each item&#39;s batch and expiry date, against the goods", "PAFN Resolution 6/2023 Art. 15–27"),
+       ("Conformity", "The proof of conformity the regulation accepts for the goods, and its validity on arrival", "PAI&#39;s KUCAS guidelines; GSO technical regulation BD-142004-01"),
        ("Who sent and signed", "Each document&#39;s sender, its fingerprint, and the signatures on binding acts", "Law 20/2014 on electronic transactions Art. 3, 14")]
 
 
 def law_table(y=196):
     head = (f'<div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:28px;font-size:17px;font-weight:600;color:{MUTED};'
             f'padding:0 30px 10px">' + "".join(f"<div>{t}</div>" for t in ("The check", "What it catches", "The law it is written from")) + "</div>")
-    rows = "".join(f'<div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:28px;align-items:center;padding:0 30px;height:66px;border-top:1px solid {LINE}">'
+    rows = "".join(f'<div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:28px;align-items:center;padding:0 30px;height:60px;border-top:1px solid {LINE}">'
                    f'<div style="font-size:19px;font-weight:600;color:{NAVY};line-height:1.3">{a}</div>'
                    f'<p style="font-size:17.5px;line-height:1.4;color:{BODY}">{b_}</p>'
                    f'<p style="font-size:16.5px;line-height:1.4;color:{NAVY}">{c}</p></div>' for a, b_, c in LAW)
@@ -234,25 +235,25 @@ def law_table(y=196):
 slide(f"""
 {title("Every check is written from Kuwaiti and Gulf law, and cites it")}
 {law_table()}
-{at(120, 862, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
+{at(120, 872, 1680, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">' + "".join(
     f'<div><div style="font-size:20px;font-weight:600;color:{NAVY}">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:4px">{t}</p></div>' for h, t in [
         ("Fixed rules", "The same file always gets the same answer; AI only reads uploads into fields."),
         ("The article on every finding", "Customs sees the rule behind each finding and the law it cites."),
         ("Signed by each post", "A new or changed rule applies at a post once its head signs it.")]) + '</div>')}
 """, src="Kuwait&#39;s customs tariff; GCC Common Customs Law (Law 10/2003) and its rules of implementation; GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement; PAFN Resolution 6/2023; PAI&#39;s KUCAS guidelines; Law 20/2014; the rules core of the Sila platform.")
 
-VALUE_GAIN = [("Where revenue leaks", "About KD 240m of customs revenue a year rests on declared values, and KD 2.6bn of GCC and Arab imports enter duty free on certificates of origin."),
-              ("Found before assessment", "Each finding shows the duty at stake, file by file and in each post&#39;s monthly brief, while the declaration can still be questioned, not years later in an audit."),
-              ("A pointer, never a customs value", "The transaction value stays the basis, as the WTO Valuation Agreement sets it; the officer decides, and traders never see the benchmark.")]
-VALUE3 = [("Against Kuwait&#39;s import prices",
-           "Each invoice line is set against what Kuwait paid for the same product from the same country, in its official trade statistics.",
-           "A line under half that price is flagged for a close look, with the duty the gap would cost."),
-          ("Against the export declaration",
-           "Where the exporter&#39;s own export declaration is on file, its quantities and values are compared with the invoice, line by line.",
-           "An invoice lower than what the exporter declared to its own customs is flagged."),
-          ("Duty-free origin, backed or not",
-           "GCC and Arab goods enter duty free on a certificate of origin. Sila checks its form, that it was issued in that country, that it names a producer registered there, and that the goods don&#39;t come out of a free zone.",
-           "A claim its certificate doesn&#39;t back shows the duty it would waive; customs decides.")]
+VALUE_GAIN = [("What is at stake", "About KD 240m of customs revenue a year is assessed on declared values, and KD 2.6bn of imports a year enter duty free on certificates of origin."),
+              ("Found before assessment", "Each flag reaches the post before the goods arrive, with the duty at stake, while the declaration can still be questioned."),
+              ("Customs decides", "The invoice price stays the basis of the customs value (WTO Valuation Agreement). A flag shows the officer where to look; traders never see the reference prices.")]
+VALUE3 = [("Kuwait&#39;s own import prices",
+           "Each invoice line is compared with the average price Kuwait paid for the same product, from the same country, or from all countries where there is none (UN Comtrade).",
+           "Under half that price: flagged, with the duty the difference would carry."),
+          ("The exporter&#39;s export declaration",
+           "Where the export declaration is on the file, its goods, quantities and values are compared with the invoice, on the same Incoterms basis and currency.",
+           "An invoice lower than the value declared for export: flagged."),
+          ("Duty-free origin",
+           "GCC and Arab goods enter duty free on a certificate of origin. Sila checks its form, that it was issued in the country of origin, that it names a producer registered there, and that the goods don&#39;t come from a free zone.",
+           "A claim the certificate doesn&#39;t back: flagged, with the duty it would waive.")]
 
 slide(f"""
 {title("Undervaluation and false origin, flagged before assessment")}
@@ -265,23 +266,23 @@ slide(f"""
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
 """, src="UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner, 2023–2024; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; the GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement.")
 
-TOOLS = [("Verify a paper at the counter or in the yard", "Every document printed from Sila, and the check report attached to each declaration, carries a QR code. Scanning it shows who sent the document, when, and whether this copy matches the original."),
+TOOLS = [("Verify any paper", "Enter a document&#39;s number, or drop in the copy received: Sila shows who sent it, when, and whether that copy matches what was sent."),
          ("Find any file on Sila", "By declaration, bill of lading, air waybill, road consignment note, container or truck plate: the documents and checks behind it, in one place."),
          ("Ask once, tracked to the answer", "A question or a document asked for lands on the importer&#39;s checklist with the officer&#39;s date, and is answered in the file."),
-         ("The check report inside the declaration", "Each declaration filed from Sila carries Sila&#39;s check report in the Kuwaiti customs system, so the officer there sees what was checked."),
+         ("The check report with the declaration", "The filing package the broker attaches in the Kuwaiti customs system opens with Sila&#39;s check report: what was checked, what was found, and how to verify each document."),
          ("A monthly integrity brief per post", "Files, problems found, signals and the duty at stake, month by month, kept as a fingerprinted PDF for the head of the post."),
          ("Data ready for Kuwait&#39;s systems", "Each file downloads as an import declaration on the WCO Data Model, ready for customs to load when it chooses.")]
 
 slide(f"""
-{title("Officers verify any Sila paper by its QR, and find any file")}
-{shot("screen-verify.jpg", 120, 196, 520, 848 / 960, "What an officer sees on scanning the QR code of an invoice sent through Sila")}
+{title("Officers verify any paper and find any file")}
+{shot("screen-verify.jpg", 120, 196, 520, 848 / 960, "What an officer sees on verifying an invoice sent through Sila")}
 <div style="position:absolute;left:720px;top:206px;width:1080px;display:grid;grid-template-columns:1fr 1fr;column-gap:56px;row-gap:46px">
 {"".join(item("", h, t, hs=23, ls=19) for h, t in TOOLS)}
 </div>
-""", src="The Sila platform as built: verification by QR or number, look-up, questions, the filing package, the integrity brief, the WCO dataset; WCO Data Model.")
+""", src="The Sila platform as built: verification by number or file, look-up, questions, the filing package, the integrity brief, the WCO dataset; WCO Data Model.")
 
 CHAIN = [("Sent", "By its issuer"), ("Fingerprinted", "On arrival"), ("Signed", "Every binding act"),
-         ("Chained", "Events in order"), ("Sealed", "In batches, for a public chain"), ("Verified", "By anyone, by QR or number")]
+         ("Chained", "Events in order"), ("Sealed", "In batches, for a public chain"), ("Verified", "By anyone, by number or file")]
 PROOF = [("In a customs audit", "Years later, the file as it was: who sent each document, when, and every version since."),
          ("In a dispute or in court", "Electronic records carry the effect of writing and are kept as evidence under Law 20/2014 (Art. 3, 14); the record shows who signed what, and when."),
          ("Against forgery", "A paper that differs from what its issuer sent shows it at once; nobody, Sila included, can change a record unseen.")]
@@ -348,49 +349,38 @@ divider("For the approving authorities", "Each authority sees its own shipments 
          "Decisions stay in each authority&#39;s system"])
 
 pairs("Authorities plan inspection and tests while goods are in transit", [
-    (("On filing, after arrival", "An authority first sees a shipment when its declaration reaches it, with the goods already in port."),
-     ("From the supplier&#39;s invoice", "Its own shipments, named by their tariff lines, before arrival, by sea, air and land.")),
-    (("Planned after landing", "Inspection is booked and samples go to the lab once the goods are in; containers wait and food ages meanwhile."),
-     ("Planned in transit", "The authority sets inspection, sampling and tests before arrival, each with the article behind it; its inspector is ready when the goods land.")),
-    (("Certificates found missing at the counter", "Found missing or expired with the goods in port, then fetched from abroad; food can be seized for it (PAFN Resolution 6/2023 Art. 54)."),
-     ("Certificates checked in the file", "Health, halal and conformity certificates checked against the regulation and their validity; what is missing is asked from origin.")),
+    (("On filing, after arrival", "An authority first sees a shipment when its declaration reaches it, with the goods already arrived."),
+     ("From the first documents", "Its own shipments, picked out by their tariff lines as the documents come in, before arrival, by sea, air and land.")),
+    (("Inspection arranged after arrival", "Booked once the declaration reaches the authority; the goods wait for the inspector, then the lab, while storage runs and food loses shelf life."),
+     ("Inspection ready before arrival", "What to inspect and sample, under which article, is known before the goods land; the authority books its inspector and lab ahead, so the goods wait only for the test.")),
+    (("Missing certificates found on arrival", "A certificate missing or expired is found with the goods in, then fetched from abroad; food can be seized for it (PAFN Resolution 6/2023 Art. 54)."),
+     ("Certificates checked in the file", "Each certificate the regulation asks for is checked against the goods and its validity on arrival; what is missing is asked from origin before loading.")),
     (("Measures found late", "A product suspended, or under a sampling order, shows only when its declaration reaches the authority."),
-     ("Measures before loading", "A PAFN suspension or sampling order (Art. 57–58) shows on every consignment it covers, before the goods leave.")),
-    (("Past refusals in past files", "A supplier&#39;s refusals sit in other importers&#39; files and other ports&#39; records; linking its next consignment to them falls to the officer."),
+     ("Measures before arrival", "A PAFN suspension or sampling order (Art. 57–58) shows on every consignment it covers, from the day its file opens.")),
+    (("Past refusals in past files", "A supplier&#39;s refusals sit in other importers&#39; files and other posts&#39; records; linking its next consignment to them falls to the officer."),
      ("A supplier&#39;s record follows it", "Refusals the authority records stay on the supplier&#39;s record; after repeated ones its next consignments arrive marked high risk, whoever imports them (Art. 6)."))],
-    "Each authority decides in its own system. Its officer notes the plan on the file before arrival and, once the goods are in, the outcome (release, temporary release under undertaking, re-test, re-export or destruction) with its reference.",
+    BOLD + "Each authority decides in its own system,</b> as today: Sila brings it each shipment, checked against its regulation, before the goods arrive.",
     "Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 (risk Art. 6, documents Art. 15–27, samples Art. 34–37, seizure Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as built.",
     SEA, SEA_SOFT, rh=110)
 
-CERTS = [("Industrial goods (PAI, KUCAS)", ["Kuwait Quality Mark: no tests", "Technical evaluation on an IECEE CB report: valid 3 years", "Technical evaluation on an ISO/IEC 17025 lab report: valid 2 years", "Each shipment: a PAI-approved body&#39;s inspection report"]),
-         ("Gulf-regulated appliances (G-mark)", ["A GSO notified body&#39;s certificate", "The maker&#39;s declaration of conformity", "Test reports only where there is doubt"]),
-         ("Food (PAFN)", ["Health certificate from the exporting country&#39;s authority", "Halal certificate from a body Kuwait accredits", "A lab analysis helps; PAFN may still sample"])]
-USE4 = [("Read and confirmed", "Each certificate is read from the upload into fields its sender confirms."),
-        ("Valid on arrival", "Its expiry is checked against arrival, not upload."),
-        ("Set against the goods", "Each kind of goods is matched to the proof Kuwait accepts."),
-        ("Testing where proof is missing", "The authority sees what is on file and what is missing, and decides whether to test.")]
+PROOF4 = [("The right proof for the goods", "Each tariff line is matched to the proof its authority&#39;s regulation accepts in place of new tests: a certificate, a mark, an accredited laboratory&#39;s report, an inspection report."),
+          ("Read and confirmed", "Each certificate is read from the upload into fields its sender confirms; nothing is judged by AI."),
+          ("Covers these goods, valid on arrival", "The certificate is set against the goods and batches on the file, and its expiry against the arrival date, not the upload."),
+          ("What is missing, shown", "The authority sees what proof is on file and what is not, with the article behind it, and decides where to test.")]
 
 
-def certs_card():
-    groups = "".join(f'<div style="padding:{0 if k == 0 else 20}px 0 0;{"" if k == 0 else f"margin-top:20px;border-top:1px solid {LINE};"}">'
-                     f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{h}</div>'
-                     + "".join(bullet(t) for t in lines) + '</div>' for k, (h, lines) in enumerate(CERTS))
-    return f'<div class="card" style="padding:30px 34px;height:574px">{groups}</div>'
-
-
-def use_card():
-    rows = "".join(f'<div style="padding-bottom:{0 if k == len(USE4) - 1 else 28}px"><div style="font-size:21px;font-weight:600;color:#fff;line-height:1.3">{h}</div>'
-                   f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:5px">{t}</p></div>' for k, (h, t) in enumerate(USE4))
-    return (f'<div class="card dark" style="padding:32px 34px;height:574px;display:flex;flex-direction:column">'
-            f'<div style="font-size:23px;font-weight:600;color:#fff">How Sila checks them</div><div style="margin-top:28px">{rows}</div></div>')
+def proof_cards(y=196):
+    return at(120, y, 1680, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">' + "".join(
+        f'<div class="card" style="padding:32px 36px;height:206px"><div class="h3" style="font-size:24px">{h}</div>'
+        f'<p style="font-size:20px;line-height:1.5;color:{BODY};margin-top:12px">{t}</p></div>' for h, t in PROOF4) + '</div>')
 
 
 slide(f"""
-{title("The certificates Kuwait recognises, checked before arrival")}
-{at(120, 196, 1040, certs_card())}
-{at(1200, 196, 600, use_card())}
-{band("", BOLD + "Fewer repeat tests:</b> proof Kuwait already recognises is checked before arrival, so testing can go where the certificates leave a gap; the authority decides.", y=806)}
-""", src="PAI: KUCAS guidelines and data sheet (rev. 8.2, 2022); GSO technical regulation BD-142004-01 and its customs guidance; PAFN Resolution 6/2023 Art. 18–26, 34–35; the conformity rules of the Sila platform.")
+{title("The proof each authority accepts, checked before arrival")}
+{proof_cards()}
+{band("", BOLD + "Written from each authority&#39;s own regulation:</b> today PAFN&#39;s Resolution 6/2023 for food, and PAI&#39;s conformity scheme (KUCAS) and the Gulf low-voltage regulation for industrial goods; each other authority&#39;s rules are written in as it joins.", y=680)}
+{band("", BOLD + "Fewer repeat tests:</b> proof Kuwait already accepts is checked before arrival, so testing goes where the proof leaves a gap; the authority decides.", y=790, color=OK, bg=OK_SOFT)}
+""", src="PAFN Resolution 6/2023 Art. 18–26, 34–35; PAI: KUCAS guidelines and data sheet (rev. 8.2, 2022); GSO technical regulation BD-142004-01 and its customs guidance; the conformity rules of the Sila platform.")
 
 BODIES16 = [("Ministry of Commerce and Industry", "MOCI"), ("Public Authority for Food and Nutrition", "PAFN"),
             ("Public Authority for Agriculture Affairs and Fish Resources", "PAAF"), ("Ministry of Health", "MOH"),
@@ -403,7 +393,7 @@ DESKS = {"PAFN", "PAI"}
 JOIN = [("Its own shipments, early", "Every file whose goods need its approval, from the tariff line, before arrival."),
         ("Documents checked to its rules", "Once it joins, its regulation is written into fixed rules, each citing its article."),
         ("A desk for its officers", "Free for the authority, its officers and branches, with no change to its own system."),
-        ("Its decisions in its own system", "Noted on the file with its reference; the importer and broker see them at once.")]
+        ("Its decisions in its own system", "Inspection, tests and release stay where the authority decides them today.")]
 
 
 def body_rows():
@@ -433,7 +423,7 @@ slide(f"""
 {title("Every authority the tariff names can work its imports early")}
 {at(120, 206, 1060, body_rows())}
 {at(1240, 206, 560, join_card())}
-{band("", BOLD + "Less chasing, fewer goods held:</b> documents arrive checked, inspections are planned instead of improvised, and the counter stops being where problems are found.", y=870)}
+{band("", BOLD + "Less chasing, fewer goods held:</b> documents arrive checked, inspections are planned instead of improvised, and problems are found before the goods arrive.", y=870)}
 """, src="Kuwait&#39;s customs tariff (the approving bodies by number); Cabinet Resolution 73/2015 (KGAC&#39;s single window connects 18 agencies: its WTO notification, June 2025); the agency desks of the Sila platform.")
 
 # ================================================================================================= Kuwait
@@ -506,7 +496,7 @@ slide(f"""
 """, src="GCC customs link (2 Jan 2026); KGAC Instruction 24/2026 (13 May 2026); KGAC at the WCO Council (Times Kuwait, 28 Jun 2026); the Saudi–Kuwait customs link (TradeArabia, 1 Aug 2026); WTO TFA Database (Kuwait ratified 25 Apr 2018); New Kuwait 2035.")
 
 # ================================================================================================= government grade
-GRADE = [("Decisions stay with their owner", "Sila never grants what customs or an authority decides; each outcome is recorded with its reference."),
+GRADE = [("Decisions stay with their owner", "Sila never grants what customs or an authority decides; every decision is taken in its own system."),
          ("Fixed rules, not AI judgement", "Every check is a fixed rule citing its article. AI only reads uploads into fields, and the sender confirms what it read."),
          ("Each sees only what it needs", "Customs and each authority see the documents they use; every party only what its role needs."),
          ("Every access logged", "Each officer&#39;s opening of a file is logged, and the trader sees when customs opened it."),
@@ -527,7 +517,7 @@ slide(f"""
 STEPS3 = [("One post", "Its imports arrive checked and ranked; the post measures release time and duty found against the months before."),
           ("Every post and authority", "Each joins on the same terms, free, as the first post&#39;s results come in; the authorities plan inspections before arrival."),
           ("Every import, before arrival", "Customs may then extend pre-arrival filing to sea and air, as Instruction 24/2026 opened it for land.")]
-MEASURE = ["Days from arrival to release", "Duty at stake found before arrival", "Documents rejected at the counter", "Questions per declaration"]
+MEASURE = ["Days from arrival to release", "Duty at stake found before arrival", "Documents found wrong after arrival", "Questions per declaration"]
 
 
 def steps_strip(y=200, h=220, gap=44):
@@ -558,7 +548,7 @@ slide(f"""
 
 # ================================================================================================= close
 slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-height:1">Sila</div>'
-                           f'<p style="margin-top:28px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Imports checked before they arrive</p>'
+                           f'<p style="margin-top:28px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">Kuwait&#39;s trade and customs ecosystem on one platform</p>'
                            f'<p style="margin-top:44px;font-size:26px;line-height:1.5;color:{INK}">sila.team.kw@gmail.com</p>'), hero="hero-emblem-brand-right.jpg")
 
 

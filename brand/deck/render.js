@@ -1,7 +1,9 @@
 // Prints deck.html to a 1920x1080-per-page PDF with Chromium, plus PNG previews of every slide.
 // Run from this folder: NODE_PATH=$(npm root -g) node render.js [--previews]; DECK=plan prints plan.html (the business plan),
 // DECK=plan-ar its Arabic (plan-ar.html, from DECK_LANG=ar python3 build_plan.py); DECK=gov and DECK=gov-ar the deck for government, DECK=broker the deck for customs brokers
-// The business plan is sent to be read, so its wrapped paragraphs copy as whole paragraphs (see copyable below).
+// Every deck keeps Chromium's own text, line by line, so it selects line by line as it reads. copyable() below, which
+// redrew wrapped paragraphs as outlines under one invisible line so they copied unbroken, is off: it made a paragraph
+// select only as a whole. COPY_WHOLE=1 turns it back on for a deck.
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
 const os = require("os");
@@ -119,7 +121,7 @@ async function copyable(page, here) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
-  if (deck === "plan" || deck === "gov" || deck === "broker") await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
+  if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
   await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
   console.log("PDF", out, (fs.statSync(out).size / 1e6).toFixed(1) + " MB");
   if (process.argv.includes("--previews")) {
