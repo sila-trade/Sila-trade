@@ -355,10 +355,12 @@ pairs("Authorities plan inspection and tests while goods are in transit", [
     (("Certificates found missing at the counter", "Found missing or expired with the goods in port, then fetched from abroad; food can be seized for it (PAFN Resolution 6/2023 Art. 54)."),
      ("Certificates checked in the file", "Health, halal and conformity certificates checked against the regulation and their validity; what is missing is asked from origin.")),
     (("Measures found late", "A product suspended, or under a sampling order, shows only when its declaration reaches the authority."),
-     ("Measures before loading", "A PAFN suspension or sampling order (Art. 57–58) shows on every consignment it covers, before the goods leave."))],
+     ("Measures before loading", "A PAFN suspension or sampling order (Art. 57–58) shows on every consignment it covers, before the goods leave.")),
+    (("Past refusals in past files", "A supplier&#39;s refusals sit in other importers&#39; files and other ports&#39; records; linking its next consignment to them falls to the officer."),
+     ("A supplier&#39;s record follows it", "Refusals the authority records stay on the supplier&#39;s record; after repeated ones its next consignments arrive marked high risk, whoever imports them (Art. 6)."))],
     "Each authority decides in its own system. Its officer notes the plan on the file before arrival and, once the goods are in, the outcome (release, temporary release under undertaking, re-test, re-export or destruction) with its reference.",
-    "Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 (documents Art. 15–27, samples Art. 34–37, seizure Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as built.",
-    SEA, SEA_SOFT)
+    "Cabinet Resolution 73/2015 (the single window); PAFN Resolution 6/2023 (risk Art. 6, documents Art. 15–27, samples Art. 34–37, seizure Art. 54, measures Art. 57–58); PAI: KUCAS guidelines; the agency desks as built.",
+    SEA, SEA_SOFT, rh=110)
 
 CERTS = [("Industrial goods (PAI, KUCAS)", ["Kuwait Quality Mark: no tests", "Technical evaluation on an IECEE CB report: valid 3 years", "Technical evaluation on an ISO/IEC 17025 lab report: valid 2 years", "Each shipment: a PAI-approved body&#39;s inspection report"]),
          ("Gulf-regulated appliances (G-mark)", ["A GSO notified body&#39;s certificate", "The maker&#39;s declaration of conformity", "Test reports only where there is doubt"]),

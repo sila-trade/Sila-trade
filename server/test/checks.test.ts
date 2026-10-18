@@ -130,11 +130,15 @@ describe("the checks on a file's documents", () => {
     expect(check("weights").state).toBe("fail");
   });
 
-  it("a weight difference only flags: its documents go back to their senders, but the declaration's approval isn't held; a document sent back by hand holds it", () => {
+  it("a check only flags: its documents go back to their senders, but the declaration's approval isn't held; a document sent back by hand holds it", () => {
     send("INV", INV);
     send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 30 : g.grossKg })) });
     expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
     const broker = file().broker!;
+    expect(correctionsOpen(st, file(), broker)).toEqual([]);
+    // an invoice whose sums don't add up: back to its sender, the approval not held either
+    resend("INV", { ...INV, total: 99999 });
+    expect([check("math").state, itemOf("INV").state]).toEqual(["fail", "needs_correction"]);
     expect(correctionsOpen(st, file(), broker)).toEqual([]);
     send("COO", COO);
     COMMANDS.returnItem(st, importer, FILE, itemOf("COO").key, { en: "Check it", ar: "راجعها" });

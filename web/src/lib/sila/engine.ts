@@ -1016,16 +1016,11 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
 }
 
 /**
- * The checks that only flag (docs/build/PRACTICE-REVIEW.md, B3 and B4): the weights and packages across the documents,
- * and the invoice against the export declaration. The sender is still asked for a corrected document, but the licensed
- * broker may approve the declaration without it; whether the difference matters is the broker's call, and customs'.
+ * A document out for correction holds the declaration's approval only when a person sent it back. A check that fails
+ * flags and asks the sender for a corrected document, but the licensed broker may approve without it: whether the
+ * difference matters is the broker's call, and customs' (docs/build/PRACTICE-REVIEW.md, decisions of 18 October).
  */
-export const FLAG_ONLY = ["weights", "export"];
-/** A document out for correction holds the declaration's approval: sent back by a person, or by a check that does more than flag. */
-export function holdsApproval(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem) {
-  if (it.state !== "needs_correction") return false;
-  return !!it.returnedBy || s.checks.some((c) => !FLAG_ONLY.includes(c.key) && blame(st, s, c).includes(it.type));
-}
+export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correction" && !!it.returnedBy;
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

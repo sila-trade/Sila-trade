@@ -146,11 +146,11 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 
 /** What the declaration is made from that is out for correction, among the documents the broker declares from (the
  * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs').
- * `flagged`: those out only on a check that flags (engine.ts FLAG_ONLY), which never hold the approval. */
+ * `flagged`: those a check sent back (not a person), which never hold the approval (engine.ts holdsApproval). */
 const outForCorrection = (st: St, s: Shipment, broker: string) =>
   s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
-export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => holdsApproval(st, s, it));
-const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => !holdsApproval(st, s, it));
+export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter(holdsApproval);
+const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => !holdsApproval(it));
 
 /** The licensed broker approving the prepared declaration. */
 export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
@@ -161,13 +161,13 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
   else {
-    // a document the declaration is made from, sent back for correction: approved once the corrected one is in (the
-    // value and the goods declared come from it; WTO Valuation Agreement Art. 1)
+    // a document the declaration is made from that a person sent back for correction (the broker, the importer, customs):
+    // approved once the corrected one is in (the value and the goods declared come from it; WTO Valuation Agreement Art. 1)
     for (const it of correctionsOpen(st, s, a.org)) {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction: approve once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح: يُعتمد البيان بعد ورود المصحّح`));
     }
-    // and one asked of its sender only on a check that flags: the broker may approve without it
+    // and one a check asked its sender to correct: the broker may approve without it
     for (const it of flaggedOpen(st, s, a.org)) {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
