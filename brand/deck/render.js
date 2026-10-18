@@ -1,8 +1,8 @@
 // Prints deck.html to a 1920x1080-per-page PDF with Chromium, plus PNG previews of every slide.
 // Run from this folder: NODE_PATH=$(npm root -g) node render.js [--previews]; DECK=plan prints plan.html (the business plan),
 // DECK=plan-ar its Arabic (plan-ar.html, from DECK_LANG=ar python3 build_plan.py); DECK=gov and DECK=gov-ar the deck for government, DECK=broker the deck for customs brokers
-// Every deck keeps Chromium's own text, so it selects line by line as it reads, and each wrapped paragraph copies as one
-// paragraph through its ActualText (actualtext.py). copyable() below, which redrew wrapped paragraphs as outlines under
+// Every deck keeps Chromium's own text, so it selects line by line as it reads, and each wrapped paragraph is one text
+// object, as a word processor writes it (onebox.py). copyable() below, which redrew wrapped paragraphs as outlines under
 // one invisible line, made a paragraph select only as a whole: COPY_WHOLE=1 still turns it on for a deck.
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
@@ -154,11 +154,11 @@ async function wrapped(page) {
   if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
   const paras = process.env.COPY_WHOLE ? [] : await wrapped(page);
   await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
-  // each wrapped paragraph copies as one paragraph, its lines still selectable one by one (actualtext.py)
+  // each wrapped paragraph as one text object (onebox.py)
   if (paras.length) {
     const tmp = path.join(os.tmpdir(), `paras-${process.pid}.json`);
     fs.writeFileSync(tmp, JSON.stringify(paras));
-    console.log(execFileSync("python3", [path.join(here, "actualtext.py"), out, tmp, out], { cwd: here }).toString().trim());
+    console.log(execFileSync("python3", [path.join(here, "onebox.py"), out, tmp, out], { cwd: here }).toString().trim());
     fs.rmSync(tmp);
   }
   console.log("PDF", out, (fs.statSync(out).size / 1e6).toFixed(1) + " MB");
