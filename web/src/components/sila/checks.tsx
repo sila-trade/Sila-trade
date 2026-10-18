@@ -22,12 +22,13 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The rule each check applies, in one line. */
 const RULE: Record<string, Bi> = {
-  weights: b("Packages equal and gross weight within 0.5% on the invoice, packing list and transport document.", "عدد الطرود متطابق والوزن القائم ضمن 0.5% في الفاتورة وقائمة التعبئة ومستند النقل."),
+  weights: b("Packages equal, and gross weights under 1 kg apart, on the invoice, packing list and transport document.", "عدد الطرود متطابق، والفرق في الوزن القائم أقل من كيلوغرام واحد، في الفاتورة وقائمة التعبئة ومستند النقل."),
   hs: b("A 12-digit line of Kuwait's tariff on every invoice line, for goods that are not prohibited.", "بند من 12 رقماً في التعرفة الكويتية لكل بند في الفاتورة، لبضائع غير ممنوعة."),
   math: b("Quantity × unit price on every line, and the lines add up to the total.", "الكمية × سعر الوحدة في كل بند، ومجموع البنود يساوي الإجمالي."),
   consignee: b("The consignee holds a Kuwaiti import licence valid on arrival.", "المرسل إليه يحمل رخصة استيراد كويتية سارية عند الوصول."),
   duplicate: b("Each consignment's own invoice, packing list, transport document and certificates, on no other file.", "لكل شحنة فاتورتها وقائمة تعبئتها ومستند نقلها وشهاداتها، ولا تُستخدم في ملف آخر."),
-  issuer: b("Every sender verified, every document unchanged since it was signed.", "كل مرسل موثّق، وكل مستند لم يتغير منذ توقيعه."),
+  issuer: b("Each document sent in Sila by its sender and unchanged since; the importer and its broker verified.", "كل مستند أرسله مرسله في صلة ولم يتغير منذ ذلك، والمستورد ومخلّصه موثّقان."),
+  export: b("The invoice against the export declaration: the same goods and quantities, and values in one currency on the same Incoterms basis.", "الفاتورة مقابل بيان التصدير: البضاعة والكميات نفسها، والقيم بعملة واحدة وعلى أساس إنكوترمز نفسه."),
 };
 
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */

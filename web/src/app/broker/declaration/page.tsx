@@ -101,10 +101,10 @@ function Inner() {
   // records what was open
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
-  // what holds the approval that the broker can't put right from here: the arrival date, which the transport document brings
-  // (or a document it is made from, back for correction)
+  // what holds the approval that the broker can't put right from here: the client's appointment for this shipment, the
+  // arrival date, which the transport document brings (or a document it is made from, back for correction)
   const toApprove = d.state === "draft" ? approveBlockers(st, s, me.actor) : [];
-  const noArrival = toApprove.find((x) => x.code === "no_arrival" || x.code === "correction_open");
+  const noArrival = toApprove.find((x) => x.code === "no_appointment" || x.code === "no_arrival" || x.code === "correction_open");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
   const flagged = toApprove.filter((x) => x.code === "flagged");
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival

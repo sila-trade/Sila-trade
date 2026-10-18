@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
+import { approveBlockers } from "@core/procedure";
 import { resetEnv } from "@core/env";
 import { inForce } from "@core/view";
 import { seed } from "@core/seed";
@@ -54,8 +55,12 @@ describe("a broker's appointment, per shipment", () => {
     expect(file(id).broker).toBe("mirqab");
     expect(appointment(id).owner).toBe("gulf");
     expect(isOpen(appointment(id))).toBe(true);
+    // prepared meanwhile, the declaration is approved only once the client has signed
+    COMMANDS.prepareDeclaration(st, broker, id);
+    expect(approveBlockers(st, file(id), broker).map((x) => x.code)).toContain("no_appointment");
     COMMANDS.appointBroker(st, imp, "mirqab", false, id);
     expect(appointment(id).state).toBe("checked");
+    expect(approveBlockers(st, file(id), broker).map((x) => x.code)).not.toContain("no_appointment");
     expect(file(id).events.some((e) => /Appointment of .* for this shipment signed/.test(e.action.en))).toBe(true);
   });
 

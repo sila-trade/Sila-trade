@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -671,14 +671,44 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
     b(`Issue the delivery order into this file when the goods arrive${when.en}`, `أصدروا إذن التسليم في هذا الملف عند وصول البضاعة${when.ar}`), fileHref(wsOf(st, s.agent), s.id), { mail: "documents_asked" });
 }
 
+/**
+ * The importer or its broker asks the agent at arrival for the delivery order: the line on the file, or another agent by
+ * its company and e-mail. The agent gets its own request for it (and the one asked before stops being asked).
+ */
+export function askForOrder(st: State, a: Actor, shipId: string, agent: string | NewParty) {
+  const s = ship(st, shipId);
+  need(canAskForOrder(s, a), "not_yours", "The importer or its broker asks for the delivery order while it is still to come", "يطلب المستورد أو مخلّصه إذن التسليم ما دام لم يصدر بعد");
+  const next = partyFor(st, agent, "carrier");
+  need(next && next !== a.org && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the agent at arrival: one on Sila, or its company and e-mail", "سمِّ الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده");
+  moveAgent(st, s, next, a.org);
+  addEvent(s, now(), b(`Delivery order asked of ${orgName(st, next).en}`, `طُلب إذن التسليم من ${orgName(st, next).ar}`), nameOf(st, a));
+}
+
 /** The agent at arrival, named as the file's mode has it, without the article: "shipping agent", "airline's cargo agent". */
 const lowerAgent = (m: Mode) => { const n = AGENT_NAME[hasAgent(m) ? m : "sea"]; return b(n.en.replace(/^the /, ""), n.ar); };
 
 /** Hand the agent-owned items to the agent once the file knows who it is. */
 function setAgent(st: State, s: Shipment, agent: string, from: string, by = from) {
   if (s.agent) return;
-  s.agent = agent;
-  for (const i of s.checklist) if (isOpen(i) && st.rules.find((r) => r.id === i.rule)?.owner === "agent") i.owner = agent;
+  moveAgent(st, s, agent, from, by);
+}
+
+/** A checklist item the shipping agent issues (the delivery order). */
+const agentItem = (st: Pick<State, "rules">, i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
+
+/**
+ * Another agent at arrival: what the agent issues and isn't in yet goes to `next`, the old agent's link stops asking for
+ * it, and `next` gets its own request (the delivery order, once the goods arrive).
+ */
+function moveAgent(st: State, s: Shipment, next: string, from: string, by = from) {
+  if (next === s.agent) return;
+  const old = s.agent;
+  for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = next;
+  if (old) for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") {
+    r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old);
+    if (!r.keys.length) r.state = "done";
+  }
+  s.agent = next;
   askAgent(st, s, from, by);
 }
 
@@ -734,7 +764,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
-  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag) setAgent(st, s, ag, s.importer, a.org); }
+  // (it replaces the line, asked for the delivery order until its agent was known)
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
   // a sea waybill sent for the bill of lading is one, named as one wherever the document shows
   const type: DocType = it.type === "BL" && s.billKind === "swb" ? "SWB" : it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
@@ -1190,9 +1221,13 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   need(id, "no_line", "Name the shipping line", "سمِّ الخط الملاحي");
   s.line = id;
   it.owner = id;
+  // the line delivers the goods through its agent at the port: it is asked for the delivery order too, on the same
+  // request, until the bill names that agent (and the importer or its broker can ask another: askForOrder)
+  const order = s.mode === "sea" && !s.agent;
+  if (order) { s.agent = id; for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = id; }
   closeRequest(st, s, a.org);
-  requestOf(st, s, id, a.org, [it.key]);
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to send the ${billOn(s).en}`, `يطلب ${orgName(st, a.org).ar} إرسال ${billOn(s).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  requestOf(st, s, id, a.org, s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key));
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to send the ${billOn(s).en}${order ? ", and the delivery order when the goods arrive" : ""}`, `يطلب ${orgName(st, a.org).ar} إرسال ${billOn(s).ar}${order ? "، وإذن التسليم عند وصول البضاعة" : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to send the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} إرسال ${billOn(s).ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
 }
@@ -1813,14 +1848,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
   // what the shipping agent issues: the arrival notice and the delivery order
-  const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
   need(!c.agent || hasAgent(s.mode), "no_agent_by_land", "By land the truck delivers to the consignee: there is no agent at arrival", "في الشحن البري تسلّم الشاحنة البضاعة إلى المرسل إليه: لا وكيل عند الوصول");
   need(!c.billKind || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a bill of lading", "لا بوليصة شحن إلا للشحن البحري");
   need(c.billKind !== "ebl" || s.billKind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   // once the bill is in (issued in Sila, or sent), it is what it is: its holder can still ask for paper originals
   const bill = blItemOf(s);
   need(!c.billKind || c.billKind === s.billKind || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: it stays as it was issued`, `وصلت ${billOn(s).ar} بالفعل: تبقى كما صدرت`);
-  need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(i) && !!i.doc), "agent_sent", "The agent has sent documents on this file already: it stays", "أرسل الوكيل مستندات في هذا الملف بالفعل: يبقى كما هو");
+  need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(st, i) && !!i.doc), "agent_sent", "The agent has sent documents on this file already: it stays", "أرسل الوكيل مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   const changed: Bi[] = [];
@@ -1914,17 +1948,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const next = partyFor(st, c.agent, "carrier");
     need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the agent at arrival: one on Sila, or its company and e-mail", "سمِّ الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده");
     if (next !== s.agent) {
-      const old = s.agent;
-      for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(i)) i.owner = next;
-      // the old agent's link stops asking for them; a forwarder keeps what else it owes
-      if (old) for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") {
-        r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old);
-        if (!r.keys.length) r.state = "done";
-      }
-      s.agent = next;
-      // its own link, told what it issues and when: the delivery order, once the goods arrive
+      // the old agent's link stops asking for them (a forwarder keeps what else it owes); the new one gets its own,
+      // told what it issues and when: the delivery order, once the goods arrive
+      moveAgent(st, s, next, a.org);
       fresh.add(next);
-      askAgent(st, s, a.org);
       changed.push(lowerAgent(s.mode));
     }
   }
@@ -5179,7 +5206,7 @@ export const SIGNED = [
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, nameForwarder, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,

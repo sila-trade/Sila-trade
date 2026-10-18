@@ -1,17 +1,16 @@
 "use client";
 import { answersCall, bankCalls, creditConfirmed } from "@/lib/sila/bank";
 import { useState } from "react";
-import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { agentRole, docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
-import { releaseDocuments, setDistribution } from "@/lib/sila/store";
-import { type Bi, arDocs } from "@/lib/i18n";
+import { releaseTargets } from "@/lib/sila/policy";
+import { releaseDocuments } from "@/lib/sila/store";
+import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
-import { CUSTOMS, currentDocs, needsDoc, releasePlan, seesDoc, toRelease, usersOf } from "@/lib/sila/view";
+import { CUSTOMS, currentDocs, needsDoc, releasePlan, seesDoc, usersOf } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, Modal, Switch } from "../ui";
+import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
 
 /** A party's role on the file, as a release names it. */
@@ -160,48 +159,5 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
         </section>
       </div>
     </Modal>
-  );
-}
-
-/** The importer's view of who sees what on the file, and the way to update them. */
-export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const tx = useTx();
-  const [open, setOpen] = useState(false);
-  const st = me.st;
-  const targets = releaseTargets(st, me.actor, s);
-  if (!targets.length) return null;
-  const docs = currentDocs(st, s);
-  const auto = !!s.autoRelease;
-  // sending automatically, only what can't go yet waits (one returned for correction waits for it)
-  const waiting = auto ? (releasePlan(st, s)?.docs.length ?? 0) : toRelease(st, s).length;
-  // each party: the documents it sees, out of those it sees or uses (a party that uses none shows no count)
-  const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);
-  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length }));
-  return (
-    <Card>
-      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(waiting)}`) : undefined}
-        action={<button onClick={() => setOpen(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Send documents", "إرسال المستندات")}</button>} />
-      <ul className="divide-y divide-line text-[12.5px]">
-        {parties.map(({ o, n, of }) => (
-          <li key={o} className="flex items-center justify-between gap-3 px-5 py-2.5">
-            <span className="min-w-0 truncate font-medium">{L(partyLabel(st, s, o))}</span>
-            {of > 0 && <span className="shrink-0 text-muted">{tx(`${n} of ${of}`, `${n} من ${of}`)}</span>}
-          </li>
-        ))}
-      </ul>
-      {canSetDistribution(st, me.actor, s) && (
-        <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
-          <div className="min-w-0">
-            <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
-            <div className="text-muted">{auto
-              ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
-              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلها أنت.")}</div>
-          </div>
-          <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
-        </div>
-      )}
-      <ReleaseModal s={s} me={me} open={open} onClose={() => setOpen(false)} />
-    </Card>
   );
 }

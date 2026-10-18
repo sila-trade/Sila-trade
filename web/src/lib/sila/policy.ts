@@ -1,7 +1,7 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
-import { DOC_GROUPS, papersFor, sellerCarries } from "./catalog";
+import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
@@ -129,6 +129,12 @@ export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSi
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
  *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
+/**
+ * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
+ * another agent by its company and e-mail, while the delivery order is still to come.
+ */
+export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporterSide(s, a.org) && hasAgent(s.mode)
+  && s.checklist.some((i) => i.type === "DO" && isOpen(i) && !i.doc);
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */

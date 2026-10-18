@@ -7,31 +7,31 @@ import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, byLink, onImporterSide, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
-import { termsIn, arN, upperFirst } from "@/lib/i18n";
+import { arDocs, termsIn, arN, upperFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
-import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { addDays, DAY, docOf, invoiceCurrency, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
+import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
+import { addDays, DAY, docOf, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
-import { creditOf } from "@/lib/sila/bank";
+import { creditOf, heldForAdvance, heldForCredit } from "@/lib/sila/bank";
 import { amendable, Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -45,9 +45,9 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { CUSTOMS, govShare, seesGovSide } from "@/lib/sila/view";
+import { CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
 import { customsValue, valueUplift } from "@/lib/sila/value";
-import { ReleaseCard } from "./release";
+import { partyLabel, ReleaseModal, roleOn } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
@@ -208,49 +208,99 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
+/**
+ * Everyone on the file, in one list: each party's role and where it stands. A party asked for documents shows what it
+ * still owes; one reached by a link, the e-mail the link went to (correctable), whether it opened it, the link itself and
+ * a reminder. The parties documents are sent on to (customs, the agencies) show how many of theirs they have, and the
+ * documents are sent on from here.
+ */
+export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  // requests for documents
-  const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
-  if (!reqs.length) return null;
+  const now = useNow();
+  const st = me.st;
+  const [sending, setSending] = useState(false);
+  // sending documents on: to whom this party sends, and what is waiting (one returned for correction waits for it)
+  const targets = releaseTargets(st, me.actor, s).filter((o) => o !== CUSTOMS || s.customs.shared);
+  const docs = currentDocs(st, s);
+  const auto = !!s.autoRelease;
+  const waiting = targets.length ? (auto ? (releasePlan(st, s)?.docs.length ?? 0) : toRelease(st, s).length) : 0;
+  const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);
+  const count = (o: string) => ({ n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length });
+  // the requests for documents (a bank's are on its own exchange space): the importer's side sees them all
+  const asker = me.ws === "broker" || me.org.id === s.importer;
+  const reqs = st.requests.filter((r) => r.shipment === s.id && (r.state === "open" || r.state === "done") && st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || asker));
+  const reqOf = (o: string) => reqs.filter((r) => r.to === o).sort((x, y) => (x.state === "open" ? 0 : 1) - (y.state === "open" ? 0 : 1))[0];
+  // the importer's bank, under a credit or a collection
+  const bank = s.payment === "lc" || s.payment === "cad" ? s.bank : undefined;
+  const ids = [...new Set([s.exporter, s.forwarder, s.line, s.agent, s.importer, s.broker, bank, ...targets, ...reqs.map((r) => r.to)])]
+    .filter((o): o is string => !!o && (o === CUSTOMS || !!st.orgs[o]));
+  const role = (o: string) => o === bank ? (s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل")) : L(roleOn(st, s, o));
   // what the party still owes on the file, whichever way it works
-  const owes = (org: string) => { const owed = s.checklist.filter((i) => i.owner === org && isOpen(i)); return owed.length ? owed.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
+  const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
+  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
+  // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
+  const chase = (o: string) => owed(o).filter((i) => isActionable(i, s, now) && !heldForCredit(st, s, i) && !heldForAdvance(s, i)).map((i) => i.key);
+  const today = (iso?: string) => !!iso && kwDay(iso) === kwDay(new Date(now).toISOString());
   // the supplier's documents wait on its answer to the order until it gives it
-  const unanswered = (org: string) => org === s.exporter && !orderOf(s) && <div className="text-mark">{tx("Hasn't answered the order yet", "لم يُجب على الطلب بعد")}</div>;
+  const unanswered = (o: string) => o === s.exporter && !orderOf(s) && <div className="text-mark">{tx("Hasn't answered the order yet", "لم يُجب على الطلب بعد")}</div>;
+  if (!ids.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={reqs.some((r) => byLink(me.st, r.to)) ? tx("A party not on Sila gets a link to the documents it owes. You see when it opens it.", "يصل الطرف غير المسجّل في صلة رابط بالمستندات المطلوبة منه، وترى متى يفتحه.") : undefined} />
-      <ul className="divide-y divide-line">
-        {reqs.map((r) => !byLink(me.st, r.to) ? (
-          // a company with an account has the request on its desk: no link to share
-          <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
-            <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-muted">{tx("On Sila", "في صلة")}</span></div>
-            {unanswered(r.to)}
-            <div className="text-muted">{owes(r.to)}</div>
-          </li>
-        ) : (
-          <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
-            {/* who, what they still owe, and whether they opened it; sending it yourself on demand */}
-            <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" />{r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : <span className="text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>}</div>
-            {me.st.orgs[r.to] && <EmailLine org={me.st.orgs[r.to]} me={me} s={s} />}
-            {/* what the link shows them now: everything they still owe on the file */}
-            {unanswered(r.to)}
-            <div className="text-muted">{owes(r.to)}</div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
-              {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
-              <span>{r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
-              <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `اعرض ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
-            </div>
-            {/* the same link, sent however the party already talks */}
-            {(() => {
-              const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`;
-              const m = requestMessage(me.st, s, r, url);
-              return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
-            })()}
-          </li>
-        ))}
+      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(waiting)}`) : undefined}
+        action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Send documents", "إرسال المستندات")}</button>} />
+      <ul className="divide-y divide-line text-[12.5px]">
+        {ids.map((o) => {
+          const r = reqOf(o), org = st.orgs[o], link = !!r && byLink(st, o), sent = targets.includes(o) ? count(o) : undefined;
+          const keys = r?.state === "open" && asker ? chase(o) : [];
+          return (
+            <li key={o} className="space-y-1 px-5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  {o === me.org.id ? <span className="font-medium">{tx("You", "أنت")}</span> : o === CUSTOMS || !org ? <span className="font-medium">{L(partyLabel(st, s, o))}</span> : <OrgLine org={org} className="font-medium" />}
+                  {role(o) && <span className="text-muted">{role(o)}</span>}
+                </span>
+                {link ? (r!.opened ? <span className="shrink-0 text-ok">{tx(`Opened ${rel(r!.opened, "en")}`, `فُتح ${rel(r!.opened, "ar")}`)}</span> : <span className="shrink-0 text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>)
+                  : r ? <span className="shrink-0 text-muted">{tx("On Sila", "في صلة")}</span>
+                  : sent && sent.of > 0 ? <span className="shrink-0 text-muted">{tx(`${sent.n} of ${sent.of}`, `${sent.n} من ${sent.of}`)}</span> : null}
+              </div>
+              {link && org && asker && <EmailLine org={org} me={me} s={s} />}
+              {r && unanswered(o)}
+              {r && <div className="text-muted">{owes(o)}</div>}
+              {link && r!.state === "open" && (
+                <>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
+                    {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
+                    <span>{r!.sent ? tx(`E-mailed by Sila ${rel(r!.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r!.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
+                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(org?.short ?? { en: "", ar: "" })} sees`, `اعرض ما يراه ${L(org?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+                  </div>
+                  {/* the same link, sent however the party already talks */}
+                  {(() => {
+                    const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r!.token}`;
+                    const m = requestMessage(st, s, r!, url);
+                    return <ShareLink url={url} chat={requestChat(st, s, r!, url)} mail={{ to: m.email, subject: m.subject, body: m.body }} className="pt-1.5" />;
+                  })()}
+                </>
+              )}
+              {keys.length > 0 && (today(r!.reminded)
+                ? <div className="text-faint">{tx("Reminded today", "ذُكّر اليوم")}</div>
+                : <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Send a reminder", "أرسل تذكيراً")}</button>)}
+            </li>
+          );
+        })}
       </ul>
+      {canSetDistribution(st, me.actor, s) && (
+        <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
+          <div className="min-w-0">
+            <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
+            <div className="text-muted">{auto
+              ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
+              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلها أنت.")}</div>
+          </div>
+          <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
+        </div>
+      )}
+      <ReleaseModal s={s} me={me} open={sending} onClose={() => setSending(false)} />
     </Card>
   );
 }
@@ -731,7 +781,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
               {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>
-            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} />{me.org.id === s.importer && <CreditRequest s={s} me={me} />}<BankSetCard s={s} me={me} /></div>
+            <div className="space-y-6"><PartiesCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} />{me.org.id === s.importer && <CreditRequest s={s} me={me} />}<BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {at === "customs" && (

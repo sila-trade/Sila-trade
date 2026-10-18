@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
 import { fmtDate, homeAt } from "@/lib/format";
-import { originGroup } from "@/lib/sila/catalog";
+import { AGENT_NAME, originGroup } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
-import { passOn, trackApproval } from "@/lib/sila/store";
-import { canPassOn } from "@/lib/sila/policy";
+import { askForOrder, passOn, trackApproval } from "@/lib/sila/store";
+import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
+import type { NewParty } from "@/lib/sila/actions";
+import { AgentPicker, partyOk } from "./sailing";
 import { sheetOn } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
@@ -35,6 +37,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const tx = useTx();
   const now = useNow();
   const [about, setAbout] = useState(false);
+  // asking the agent at arrival for the delivery order: the line on the file, by default
+  const [asking, setAsking] = useState(false);
+  const [agent, setAgent] = useState<string | NewParty | undefined>(s.line ?? s.agent);
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
   const g = sheetOn(me.st, s, it.type);
@@ -61,6 +66,11 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const group = originGroup(s.origin.country);
   const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: tx(youEn, youAr), they: tx(theyEn, theyAr) });
   const against = deliveredAgainst(s, me.st);
+  const agentName = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+  const issuer = it.owner === s.agent;
+  // the delivery order with the broker or the importer: they can ask the agent at arrival for it instead (the line on the
+  // file by default, or another agent by its company and e-mail)
+  const askable = it.type === "DO" && open && !issuer && canAskForOrder(s, me.actor);
   const bodies = { en: `${APPROVED_BODIES.slice(0, -1).join(", ")} or ${APPROVED_BODIES.at(-1)}`, ar: `${APPROVED_BODIES.slice(0, -1).join(" أو ")} أو ${APPROVED_BODIES.at(-1)}` };
   const GETS: Partial<Record<string, { you: string; they: string }>> = {
     INV: v("issue and sign it", "أصدرها ووقّعها", "issues and signs it", "يصدرها ويوقّعها"),
@@ -74,7 +84,10 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
     // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
     // origin office's telex release, the air waybill's consignee, or the bank's release
-    DO: v(`issue it against ${against.en}, once the charges are paid`, `أصدره مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`),
+    // the agent issues it; the broker or the importer, with no agent asked for it, collects it from the agent
+    DO: issuer ? v(`issue it against ${against.en}, once the charges are paid`, `أصدره مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
+      : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
+        `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
@@ -173,11 +186,21 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             {isImporter && appoint === "file" && s.broker && <AppointButton me={me} broker={s.broker} file={s.id} />}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>}
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
-            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || applied || canPassOn(s, me.actor, it) ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+            {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${agentName.en} for it`, `اطلبه من ${agentName.ar}`)}</button>}
+            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || applied || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}
             {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتح")}</button>}
           </div>
+          {askable && asking && (
+            <div className="mt-3 space-y-3 border-t border-line pt-3">
+              <AgentPicker id="ask-agent" value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping agent at the port of discharge", "الوكيل الملاحي في ميناء التفريغ")} />
+              <div className="flex flex-wrap gap-2">
+                <button disabled={!agent || !partyOk(agent)} onClick={() => { askForOrder(me.actor, s.id, agent!); setAsking(false); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for the delivery order", "اطلب إذن التسليم")}</button>
+                <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+              </div>
+            </div>
+          )}
         </div>
 
         {isApproval(it.type) && open && <Progress s={s} me={me} itemKey={it.key} mine={mine} />}

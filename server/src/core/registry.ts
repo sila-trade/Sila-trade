@@ -175,6 +175,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- bills of lading and eBLs
   askLine: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], partyEmails: partyEmail(a[1], "carrier") }), { link: true }),
+  askForOrder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], partyEmails: partyEmail(a[1], "carrier") }), { ws: ["trade", "broker"] }),
   // the supplier names its forwarder under C and D terms (a forwarder known by its e-mail is the same company)
   nameForwarder: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),

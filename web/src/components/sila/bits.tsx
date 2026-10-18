@@ -298,7 +298,10 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
   // a forwarder that also handles the arrival is one row, not two
   const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
-    [both ? tx(`Forwarder and ${lowerFirst(agentRole(s.mode).en)}`, `وكيل الشحن و${agentRole(s.mode).ar}`) : tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx(agentRole(s.mode).en, agentRole(s.mode).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
+    [both ? tx(`Forwarder and ${lowerFirst(agentRole(s.mode).en)}`, `وكيل الشحن و${agentRole(s.mode).ar}`) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
+    // the line the supplier named for the bill, where it isn't also the agent at arrival
+    [tx("Shipping line", "الخط الملاحي"), s.line !== s.agent ? s.line : undefined],
+    [tx(agentRole(s.mode).en, agentRole(s.mode).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
     // the importer's bank, under a credit or a collection
     [s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل"), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
   ];

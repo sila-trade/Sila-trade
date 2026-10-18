@@ -237,6 +237,7 @@ export const markRead = (ws: Ws, org: string, person?: string) => { command("mar
 export const surrenderEbl = (a: Actor, ...args: Args<"surrenderEbl">) => { command("surrenderEbl", a, ...args); };
 export const eblToPaper = (a: Actor, ...args: Args<"eblToPaper">) => { command("eblToPaper", a, ...args); };
 export const askLine = (a: Actor, ...args: Args<"askLine">) => { command("askLine", a, ...args); };
+export const askForOrder = (a: Actor, ...args: Args<"askForOrder">) => { command("askForOrder", a, ...args); };
 export const nameForwarder = (a: Actor, ...args: Args<"nameForwarder">) => { command("nameForwarder", a, ...args); };
 export const startBl = (a: Actor, ...args: Args<"startBl">) => { command("startBl", a, ...args); };
 export const saveBl = (a: Actor, ...args: Args<"saveBl">) => { command("saveBl", a, ...args); };

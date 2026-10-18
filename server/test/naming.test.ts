@@ -55,3 +55,30 @@ describe("naming a party", () => {
     }
   });
 });
+
+describe("the delivery order", () => {
+  const OPEN = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], payment: "open" as const, share: false, broker: "mirqab" };
+  const order = (id: string) => st.shipments.find((s) => s.id === id)!.checklist.find((i) => i.type === "DO")!;
+  const asked = (id: string, org: string) => st.requests.filter((r) => r.shipment === id && r.to === org && r.state === "open").flatMap((r) => r.keys);
+
+  it("the line the supplier names for the bill is asked for the delivery order too, on the same request", () => {
+    const id = COMMANDS.createShipment(st, imp, OPEN) as string;
+    expect(order(id).owner).not.toBe("pearl");
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect([s.line, s.agent, order(id).owner]).toEqual(["pearl", "pearl", "pearl"]);
+    expect(asked(id, "pearl")).toContain(order(id).key);
+  });
+
+  it("the importer or its broker asks another agent for it; the line stops being asked; nobody else may", () => {
+    const id = COMMANDS.createShipment(st, imp, OPEN) as string;
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(() => COMMANDS.askForOrder(st, supplier, id, "gma")).toThrow(/importer or its broker/);
+    for (const x of ["kgac", "sila", "gulf"]) expect(() => COMMANDS.askForOrder(st, imp, id, x)).toThrow(/Name the agent at arrival/);
+    COMMANDS.askForOrder(st, imp, id, "gma");
+    expect([st.shipments.find((x) => x.id === id)!.agent, order(id).owner]).toEqual(["gma", "gma"]);
+    expect(asked(id, "gma")).toContain(order(id).key);
+    expect(asked(id, "pearl")).not.toContain(order(id).key);
+  });
+});
+
