@@ -39,6 +39,7 @@ RULE_DARK = mix("#ffffff", .17, NAVY)
 
 CSS = """
 @font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-600-static.ttf) format("truetype");font-weight:600}
+@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-400-static.ttf) format("truetype");font-weight:400}@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-500-static.ttf) format("truetype");font-weight:500}@font-face{font-family:"Inter Display";src:url(assets/fonts/inter-display-600-static.ttf) format("truetype");font-weight:600}
 *{box-sizing:border-box;margin:0;padding:0}
 @page{size:1920px 1080px;margin:0}
 body{background:#cfd8e6}
@@ -1011,7 +1012,24 @@ def html(slides=None, title="Sila business plan"):
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
         out.append(f'<section class="slide">{back}{body}{foot}</section>')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{CSS}</style></head><body>" + "\n".join(out) + "</body></html>")
+            f"<style>{CSS}</style></head><body>" + "\n".join(out) + ("" if AR else f"<script>{TYPESET}</script>") + "</body></html>")
+
+
+# The type, set as print sets Inter: its display cut from 28px up, spaced tighter, and its text cut below, spaced as
+# Inter's designer gives it for each size (half of it: slides are read from further away); typographic apostrophes and
+# quotes. The Arabic deck keeps IBM Plex Sans Arabic as it is (Arabic letters join, so they are never spaced apart): no script.
+TYPESET = """(() => {
+  if (document.documentElement.dir === "rtl") return;
+  for (const el of document.querySelectorAll(".slide, .slide *")) {
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    // (large lines balanced, paragraphs without a last word alone on its line)
+    if (size >= 28) { el.style.fontFamily = '"Inter Display", Inter, sans-serif'; el.style.letterSpacing = "-0.018em"; el.style.textWrap = "balance"; }
+    else { el.style.letterSpacing = (0.5 * (-0.0223 + 0.185 * Math.exp(-0.1745 * size))).toFixed(4) + "em"; el.style.textWrap = "pretty"; }
+  }
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode())
+    n.data = n.data.replace(/(\\w)'/g, "$1\\u2019").replace(/'(\\w)/g, "\\u2018$1").replace(/"(\\S)/g, "\\u201c$1").replace(/(\\S)"/g, "$1\\u201d");
+})();"""
 
 
 def flip_css(css):
