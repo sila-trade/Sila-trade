@@ -32,3 +32,4 @@ edited away.
 | [0025](0025-regulatory-corpus.md) | Sila holds the law it applies, article by article, and every rule cites the articles it rests on | Accepted |
 | [0026](0026-ebl-parties.md) | Every party to an eBL is a verified company with a role in law, and title moves only along the path the bill and the payment set | Accepted |
 | [0027](0027-api-keys.md) | A person's own systems use Sila through API keys that act as that person in one seat, and never sign | Accepted |
+| [0028](0028-optional-records-after-filing.md) | After the filing, customs or the broker may record the examination and the release as MicroClear shows them, by choice; the decision stays customs' | Accepted |

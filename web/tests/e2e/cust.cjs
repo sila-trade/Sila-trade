@@ -57,7 +57,7 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
   await p.goto(base + "/customs/pack/?id=SF-26-0377"); await p.waitForTimeout(900);
   await p.screenshot({ path: "cust/2b-pack-0377.png", fullPage: true });
   { const card = await p.locator("main").innerText();
-    ok(/Approved\s+Khalid Al-Mirqab/.test(card) && /Closed in Sila/.test(card) && !/Temporary number/.test(card), "where it stands: approved by the licensed broker, closed in Sila"); }
+    ok(/Approved\s+Khalid Al-Mirqab/.test(card) && /Customs decides in MicroClear|files it in MicroClear and records its number/.test(card) && !/Temporary number/.test(card), "where it stands: approved by the licensed broker, then MicroClear"); }
 
   // 3. the customs home: look at first
   await p.goto(base + "/customs/"); await p.waitForTimeout(900);

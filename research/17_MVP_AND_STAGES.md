@@ -25,7 +25,7 @@ The MVP is the broker's desk and the free customs tools (05 §2). It needs nothi
 | Cross-checks on every document (weights, packages, codes, arithmetic, consignee, reused invoice, senders) | Built |
 | Kuwait's 12-digit tariff: codes, duty, the agencies that release each line, prohibitions, PAI conformity | Built; the data finishes downloading today |
 | Approvals from other agencies, tracked (applied, inspection, certificate) | Built |
-| Copy-ready declaration sheet in MicroClear field order, and the filing package with the check report and QR | Built |
+| Copy-ready declaration sheet in MicroClear field order, and the filing package with the check report | Built (no QR is printed on it; see the owner's QR decision, 18 Oct 2026) |
 | Broker's desk, clients, team roles (licensed broker approves), messages with clients | Built |
 | Importer's guide through the import, next step, deadlines, company papers kept once | Built |
 | Arrival notice and delivery order from the shipping agent through its link; collection and container return | Built |

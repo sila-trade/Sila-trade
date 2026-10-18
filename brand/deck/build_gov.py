@@ -252,7 +252,7 @@ VALUE3 = [("Kuwait&#39;s own import prices",
            "Where the export declaration is on the file, its goods, quantities and values are compared with the invoice, on the same Incoterms basis and currency.",
            "An invoice lower than the value declared for export: flagged."),
           ("Duty-free origin",
-           "GCC and Arab goods enter duty free on a certificate of origin. Sila checks its form, that it was issued in the country of origin, that it names a producer registered there, and that the goods don&#39;t come from a free zone.",
+           "GCC and Arab goods enter duty free on a certificate of origin. Sila checks its form, that it was issued in the country of origin, that it names a producer in that country, and that the goods don&#39;t come from a free zone.",
            "A claim the certificate doesn&#39;t back: flagged, with the duty it would waive.")]
 
 slide(f"""

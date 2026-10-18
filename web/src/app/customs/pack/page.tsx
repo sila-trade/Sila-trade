@@ -15,6 +15,7 @@ import { govChecks } from "@/lib/sila/filing";
 import { ExportCard, InvoiceCompare, OriginCard, ValueCard } from "@/components/sila/customs";
 import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
+import { AfterFiling } from "@/components/sila/after-filing";
 import { DocModal } from "@/components/sila/paper";
 import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
@@ -113,8 +114,8 @@ function Inner() {
 /**
  * Where the file stands for customs, and the one thing to do: before arrival, the pre-arrival review; then the
  * declaration as the broker's office prepared, approved and filed it, with what the licensed broker approved it past.
- * The file closes in Sila at the broker's approval and its MicroClear number; what customs decides on it after (the
- * assessment, an inspection, the release) stays in MicroClear, and the agencies' decisions in their own systems.
+ * What customs decides after the filing (an examination, the release) is decided in MicroClear, and the agencies'
+ * decisions in their own systems; an officer or the broker may record it on the file (docs/adr/0028).
  */
 function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
@@ -129,7 +130,8 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
   const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
   // where it stands, in one line
-  const title = d.tempNo ? tx(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`)
+  const title = d.release ? tx(`Released · MicroClear ${d.release.ref}`, `أُفرج عنها · مايكروكلير ${d.release.ref}`)
+    : d.tempNo ? tx(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`)
     : d.state === "approved" ? tx("Declaration approved, to be filed in MicroClear", "البيان معتمد، ويُقدَّم في مايكروكلير")
     : d.state === "draft" ? tx("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
     : arrived ? tx("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
@@ -155,8 +157,9 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{past.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
         </div>}
         {declared && <p className="text-muted">{d.tempNo
-          ? tx("Closed in Sila. The assessment, any inspection and the release are in MicroClear; the agencies decide in their own systems.", "أُغلق في صلة. التقييم وأي معاينة والإفراج في مايكروكلير، والجهات تقرّر في أنظمتها.")
-          : tx(`Closed in Sila at the approval. ${broker} files it in MicroClear and records its number here.`, `أُغلق في صلة عند الاعتماد. يقدّمه ${broker} في مايكروكلير ويسجّل رقمه هنا.`)}</p>}
+          ? tx("Customs decides in MicroClear and the agencies in their own systems. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في مايكروكلير والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
+          : tx(`${broker} files it in MicroClear and records its number here.`, `يقدّمه ${broker} في مايكروكلير ويسجّل رقمه هنا.`)}</p>}
+        <AfterFiling s={s} me={me} />
       </div>
     </Card>
   );

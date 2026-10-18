@@ -475,6 +475,11 @@ export type Declaration = {
   releasedAt?: string;
   duty?: { amount: number; paidAt?: string }; // the payment request MicroClear raised, in KWD; the importer pays on the customs eServices
   inspection?: string; // when customs inspects the goods, if the declaration was referred for inspection
+  /** After the filing, what customs decided as MicroClear shows it, recorded on Sila by choice (by an officer or the
+   * file's broker): the goods' physical examination and its result, and their release with MicroClear's reference. The
+   * decision stays customs', in MicroClear (docs/adr/0028). */
+  examination?: { result: "matches" | "differs"; note?: string; on: string; by: string; org: string; at: string };
+  release?: { ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one) */
   package?: { report: string; sha256: string; size: number; pages: number; at: string };
 };

@@ -5,14 +5,17 @@ import { get as httpGet, type Getter } from "../lib/get";
 
 // Valuation benchmarks (research/22 §valuation): what Kuwait paid per kilo, and per item or square metre where it
 // counts them, for each product (HS 6) from each country and from all countries together, from UN Comtrade's public
-// data (reporter Kuwait, imports, CIF). Fetched for the products and origins that appear on files, kept, and refreshed twice a year. A benchmark only
+// data (reporter Kuwait, imports, CIF). Fetched for the products and origins as files bring them, kept, and looked at
+// again each month. A benchmark only
 // points at a value worth a look; the customs value stays the transaction value (WTO Valuation Agreement).
 
 export const COMTRADE = "https://comtradeapi.un.org";
 const KUWAIT = 414;
 /** Comtrade's quantity units Sila compares with: items and square metres (the kilo is always compared). */
 const UNIT: Record<number, "item" | "m2"> = { 5: "item", 2: "m2" };
-const STALE_DAYS = 182, RETRY_DAYS = 7, PER_RUN = 8;
+// (Comtrade publishes Kuwait's figures a year at a time and revises them: looking again each month picks up a new year
+// or a revision within weeks)
+const STALE_DAYS = 30, RETRY_DAYS = 7, PER_RUN = 8;
 /** The origin of a benchmark over Kuwait's imports of a product from every country, where its own has none. */
 export const WORLD = "WLD";
 
@@ -87,7 +90,7 @@ async function pairsInUse(q: Q | Pool): Promise<string[]> {
 }
 
 /**
- * Fetch the benchmarks that are due: products and origins on files with none yet, or one older than half a year (a
+ * Fetch the benchmarks that are due: products and origins on files with none yet, or one older than a month (a
  * failed fetch is tried again after a week). A few per run, so Comtrade's public rate limit is respected.
  */
 export async function refreshBenchmarks(pool: Pool, ctx: BenchmarkCtx, log: Log): Promise<{ fetched: number; none: number; failed: number }> {

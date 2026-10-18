@@ -214,7 +214,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
-    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
+    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). The outcome is decided in your system; you may record it here`, `طُلبت إعادة الفحص (${o.ref}). تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا"))
     : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
@@ -632,7 +632,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
   const ready = !!kind && !!ref.trim() && (!refused || !!note.trim());
   return (
     <div className="space-y-2.5">
-      <div className="text-[13px] font-medium text-fg">{tx("Record the outcome decided in your system", "سجّل النتيجة الصادرة في نظامكم")}</div>
+      <div className="text-[13px] font-medium text-fg">{tx("Record the outcome decided in your system (optional)", "سجّل النتيجة الصادرة في نظامكم (اختياري)")}</div>
       <fieldset className="space-y-1.5">
         <legend className="sr-only">{tx("Outcome", "النتيجة")}</legend>
         {kinds.map((k) => (

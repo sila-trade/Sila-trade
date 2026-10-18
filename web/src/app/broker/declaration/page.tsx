@@ -12,6 +12,7 @@ import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
+import { AfterFiling } from "@/components/sila/after-filing";
 import { dutySaid, filingDocs, govChecks, reportIdOf, SHEET_GROUPS, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
@@ -192,6 +193,8 @@ function Inner() {
         <div className="xl:col-start-2 xl:row-start-1">
           <StepList title={tx("Steps", "الخطوات")} status={status}
             steps={steps.map((x, i) => ({ name: x.now, done: x.done, hint: x.hint, meta: x.meta, body: x.body, state: i < at ? "done" : i === at ? "current" : "later" }))} />
+          {/* what customs decided after the filing, as MicroClear shows it: recorded by choice */}
+          {d.state === "filed" && <Card className="mt-6"><CardHeader title={tx("After the filing", "بعد التقديم")} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">

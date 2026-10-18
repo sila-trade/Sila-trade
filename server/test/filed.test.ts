@@ -41,4 +41,20 @@ describe("recording the filing in MicroClear", () => {
     expect(file().events.at(-1)?.action.en).toBe("Filed in MicroClear · temporary declaration IM-2026-118204");
     expect(() => COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-999999")).toThrow(/already recorded/);
   });
+
+  it("after the filing, the broker may record what MicroClear shows: the examination and the release", () => {
+    expect(() => COMMANDS.recordAfterFiling(st, broker, OPEN, "release", { ref: "REL-2026-1" })).toThrow(/once the declaration is filed/);
+    COMMANDS.approveDeclaration(st, broker, OPEN);
+    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
+    expect(() => COMMANDS.recordAfterFiling(st, imp, OPEN, "release", { ref: "REL-2026-1" })).toThrow(/Customs or the file's broker/);
+    expect(() => COMMANDS.recordAfterFiling(st, broker, OPEN, "examination", { result: "differs" })).toThrow(/what differed/);
+    COMMANDS.recordAfterFiling(st, broker, OPEN, "examination", { result: "differs", note: "12 cartons more than declared" });
+    COMMANDS.recordAfterFiling(st, broker, OPEN, "release", { ref: "rel-2026-1" });
+    const d = file().declaration;
+    expect(d.examination).toMatchObject({ result: "differs", note: "12 cartons more than declared", org: "mirqab" });
+    expect(d.release).toMatchObject({ ref: "REL-2026-1", org: "mirqab" });
+    // the decision stays customs': the file stays filed, and the history says who recorded what
+    expect(d.state).toBe("filed");
+    expect(file().events.at(-1)?.action.en).toBe("Released by customs · MicroClear REL-2026-1");
+  });
 });

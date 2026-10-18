@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -3840,6 +3840,36 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
 }
 
 /**
+ * After the filing, what customs decided as MicroClear shows it, recorded on Sila by choice: the goods' physical
+ * examination and its result, or their release with MicroClear's reference. An officer or the file's broker records
+ * it, and the importer's side and customs read it on the file; the decision stays customs', in MicroClear (docs/adr/0028).
+ */
+export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "examination" | "release", d: { result?: "matches" | "differs"; note?: string; ref?: string; on?: string }) {
+  const s = ship(st, shipId);
+  need(canRecordAfterFiling(st, a, s), "not_yours", "Customs or the file's broker records what MicroClear shows, once the declaration is filed", "تسجّل الجمارك أو مخلّص الملف ما يظهر في مايكروكلير بعد تقديم البيان");
+  need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخل اليوم الذي حدث فيه، لا يوماً قادماً");
+  const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
+  const note = d.note?.trim(), ref = d.ref?.trim().toUpperCase();
+  let what: Bi;
+  if (kind === "examination") {
+    need(d.result === "matches" || d.result === "differs", "no_result", "Say whether the goods matched the declaration", "حدّد إن طابقت البضاعة البيان");
+    need(d.result === "matches" || !!note, "no_note", "Say what differed from the declaration", "اذكر ما اختلف عن البيان");
+    s.declaration.examination = { result: d.result!, ...(note ? { note } : {}), on, ...who };
+    what = d.result === "matches" ? b("Physical examination: the goods match the declaration", "المعاينة: البضاعة مطابقة للبيان")
+      : b(`Physical examination: ${note}`, `المعاينة: ${note}`);
+  } else {
+    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference MicroClear shows", "أدخل مرجع الإفراج كما يظهر في مايكروكلير");
+    s.declaration.release = { ref: ref!, on, ...who };
+    what = b(`Released by customs · MicroClear ${ref}`, `أفرجت الجمارك عن البضاعة · مايكروكلير ${ref}`);
+  }
+  addEvent(s, t, what, nameOf(st, a), "gov");
+  tellDeclarant(st, s, a.org, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, kind === "examination" && d.result === "differs" ? "decision" : "update");
+  // recorded by the broker: the post reads it on its desk, without an e-mail
+  if (a.org === s.broker && atCustoms(s)) notify(st, "customs", CUSTOMS, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, `/customs/pack/?id=${s.id}`, { post: s.post });
+  audit(st, a, a.org === s.broker ? "broker" : "customs", b(`Recorded on ${s.id}: ${what.en}`, `سجّل على ${s.id}: ${what.ar}`), a.org === s.broker ? undefined : s.post);
+}
+
+/**
  * Sila made the set's PDF on the server, from the documents' own files: its fingerprint is kept with the set, once, so
  * the same PDF is served after and anyone can check a copy against it. Sila's own act, never a person's.
  */
@@ -5211,7 +5241,7 @@ const RAW = {
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
-  prepareDeclaration, approveDeclaration, recordFiled,
+  prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,

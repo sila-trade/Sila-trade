@@ -56,6 +56,12 @@ export const atAgency = (s: Shipment, org: string) => s.customs.shared && !!s.cu
 export function customsSees(st: St, a: Actor, s: Shipment) {
   return kind(st, a) === "customs" && !!person(st, a) && atCustoms(s);
 }
+/**
+ * Recording, by choice, what customs decided after the filing as MicroClear shows it (the examination, the release): an
+ * officer at customs, or the file's broker, which filed the declaration there and follows it (docs/adr/0028).
+ */
+export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => s.declaration.state === "filed" && !s.cancelled
+  && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && atAgency(s, a.org) && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
