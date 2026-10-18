@@ -45,6 +45,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   // a proforma states how long it is valid: paid in advance, the importer pays within it; under a credit, it may state
   // the day the buyer is to open the credit by
   if (type === "PROFORMA") Object.assign(e, { validUntil: "", ...(s.payment === "lc" ? { creditBy: "" } : {}) });
+  // a delivery order states the carrier's free time: the declaration's documents are due by its last day
+  if (type === "DO") Object.assign(e, { freeUntil: "" });
   if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
@@ -80,7 +82,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
-  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
+  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
   // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload
@@ -166,7 +168,7 @@ export function entryOut(e: Entered): Entered {
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
   for (const [k, v] of Object.entries(e)) {
     if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
-    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment" || k === "creditBy") (out as Record<string, unknown>)[k] = iso(String(v));
+    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment" || k === "creditBy" || k === "freeUntil") (out as Record<string, unknown>)[k] = iso(String(v));
     else if (k === "calls") { if ((v as string[]).length) out.calls = v as Entered["calls"]; }
     else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
@@ -273,7 +275,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
-  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy", lab: string) => (
+  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil", lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const covers = value.covers ?? {};
@@ -288,6 +290,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
         {type === "PROFORMA" && date("validUntil", tx("Valid until, if it says", "سارية حتى، إن ذكرت"))}
         {type === "PROFORMA" && s?.payment === "lc" && date("creditBy", tx("Credit to be opened by, if it says", "آخر موعد لفتح الاعتماد، إن ذُكر"))}
+        {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
         {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}

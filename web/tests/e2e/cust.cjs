@@ -7,6 +7,8 @@ const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out")
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
 fs.mkdirSync("cust", { recursive: true });
+// opening a file with a broker signs that shipment's appointment (GCC Common Customs Law Art. 111)
+const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Review and sign|المراجعة والتوقيع/ }); if (!(await d.waitFor({ state: "visible", timeout: 2500 }).then(() => true).catch(() => false))) return; await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /Sign appointment|توقيع التفويض/ }).click(); await p.waitForTimeout(3300); };
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const browser = await chromium.launch();
@@ -24,7 +26,7 @@ fs.mkdirSync("cust", { recursive: true });
     await p.getByRole("button", { name: "Continue" }).click();
     await transport(p, "Ningbo");
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
+    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];
   };
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
@@ -119,7 +121,7 @@ fs.mkdirSync("cust", { recursive: true });
   await as("customs", "kgac", "p-enezi", "/customs/");
   ok((await p.locator("main a[href*='/customs/pack/']").count()) > 0, "the officer sees the files at the post without anyone assigning them");
   ok(!(await p.getByRole("link", { name: "Post settings" }).count()), "an officer has no Post settings");
-  await p.getByLabel(/^E-mail me each morning the files arriving soon/).check(); await p.waitForTimeout(300);
+  await p.getByLabel(/^E-mail me each morning how many files arrive soon/).check(); await p.waitForTimeout(300);
   s = await st();
   ok(s.people["p-enezi"].digest === true, "shift e-mail switched on");
   await p.screenshot({ path: "cust/4-officer-mine.png", fullPage: true });

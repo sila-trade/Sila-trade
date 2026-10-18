@@ -159,7 +159,8 @@ describe("who may release, and to whom", () => {
 describe("what the rules of a step give a party without a release", () => {
   it("the broker sees the importer's company papers and the appointment", () => {
     const s = file();
-    const papers = s.checklist.filter((i) => i.doc && st.docs[i.doc].source === "papers").map((i) => i.doc!);
+    // the appointment for this shipment is the broker's by the rules of its step, as the importer's company papers are
+    const papers = s.checklist.filter((i) => i.doc && (st.docs[i.doc].source === "papers" || st.docs[i.doc].type === "MANDATE")).map((i) => i.doc!);
     expect(papers.length).toBeGreaterThan(0);
     s.releases = [];
     for (const d of papers) expect(seesDoc(st, s, "mirqab", d), d).toBe(true);

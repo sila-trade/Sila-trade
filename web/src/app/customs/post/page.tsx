@@ -95,8 +95,8 @@ export default function PostSettings() {
                 <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent, if you set them", "عدد الأيام قبل الوصول لإرسال الملف، إن حدّدتموها")}</label>
                 <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={tx("None", "لا شيء")} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
                 <p className="mt-2 text-[12.5px] text-muted">{notice
-                  ? tx("Files sent later are flagged, and officers are e-mailed at once about files arriving within it.", "تُعلَّم الملفات المرسلة بعد ذلك، ويُبلَّغ الموظفون فوراً بالملفات الواصلة خلالها.")
-                  : tx("None set: officers hear of new files in their daily e-mail.", "لم تُحدَّد: يعلم الموظفون بالملفات الجديدة في رسالتهم اليومية.")}</p>
+                  ? tx("Files sent later are flagged.", "تُعلَّم الملفات المرسلة بعد ذلك.")
+                  : tx("None set: no file is flagged as sent late.", "لم تُحدَّد: لا يُعلَّم أي ملف بأنه أُرسل متأخراً.")}</p>
               </div>
             </Card>
             <Card>

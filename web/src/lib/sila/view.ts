@@ -21,9 +21,9 @@ type St = Pick<State, "docs" | "orgs" | "mandates">;
 /** Transport documents a credit or a collection is presented with (an eBL passes by its holders instead). */
 const CARRIAGE: DocType[] = ["BL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 
-/** The importer's appointment of a broker is in force: signed (active), not ended and not past its end date. */
-export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string, at = clock()) =>
-  st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active" && (!m.until || Date.parse(m.until) > at));
+/** The importer's appointment of a broker is in force: signed (active) and not ended. */
+export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
+  st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
 /** The file's broker, appointed by its importer and still appointed. */
 export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) => !!s.broker && org === s.broker && inForce(st, s.importer, org);
 

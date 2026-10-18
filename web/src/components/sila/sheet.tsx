@@ -15,7 +15,7 @@ import { btn, cx, field, label, Modal } from "../ui";
 import { ItemBadge, laterText, notYet, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { APPROVED_BODIES, sidesFor } from "@/lib/sila/agency";
-import { appointStage } from "./appoint";
+import { AppointButton, appointStage } from "./appoint";
 import { owns } from "@/lib/i18n";
 
 type StepState = "done" | "now" | "next" | "problem";
@@ -110,12 +110,15 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const theyAsked = appoint === "sign" && mandate?.state === "pending" && mandate.invitedBy === named;
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
   const appointSteps: { text: string; when?: string; state: StepState }[] = [
-    { text: isImporter ? tx("You choose your broker and sign their appointment in Sila", "تختار مخلّصك وتوقّع تفويضه في صلة") : tx(`${impName} chooses the broker and signs the appointment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض في صلة`),
+    { text: isImporter ? tx("You choose your broker and sign their appointment for this shipment in Sila", "تختار مخلّصك وتوقّع تفويضه لهذه الشحنة في صلة") : tx(`${impName} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
-    { text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "in" ? "done" : appoint === "asked" ? "now" : "next" },
+    // a brokerage already the importer's broker has the file as it is signed; another accepts it first
+    ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
     { text: named ? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${bName} declares with it in MicroClear`, `يقدّم ${bName} البيان بموجبه في مايكروكلير`)) : tx("The broker declares with it in MicroClear", "يقدّم المخلّص البيان بموجبه في مايكروكلير"), state: isDeclared(s) ? "done" : "next" },
   ];
-  const appointNow = appoint === "in" ? tx(`Signed ${day(doc?.at)}; ${bName} accepted it. Nothing to do.`, `وُقّع ${day(doc?.at)} وقبله ${bName}. لا شيء مطلوب.`)
+  const appointNow = appoint === "in" ? tx(`Signed for this shipment ${day(doc?.at)}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at)}. لا شيء مطلوب.`)
+    : appoint === "file" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment for this shipment.`, `خطوتك: وقّع تفويض ${bName} لهذه الشحنة.`)
+      : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment for this shipment.`, `بانتظار توقيع ${impName} لتفويض ${bName} لهذه الشحنة.`)
     : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when they answer" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
     : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. ${theyAsked ? "It takes effect as you sign, as they invited you." : "They accept or decline it in Sila."}`, `خطوتك: وقّع تفويض ${bName}. ${theyAsked ? "يسري عند توقيعك، فهم من دعاك." : "يقبلونه أو يعتذرون عنه في صلة."}`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
@@ -156,7 +159,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}.`, `لا شيء مطلوب منك الآن. يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}.`)
           : isOverdue(it, now) ? tx(`Overdue from ${ownerName} since ${day(it.dueAt)}. Remind them.`, `متأخر من ${ownerName} منذ ${day(it.dueAt)}. ذكّرهم.`)
             : tx(`Waiting on ${ownerName}${it.dueAt ? `, due ${day(it.dueAt)}` : ""}. Nothing for you to do.`, `بانتظار ${ownerName}${it.dueAt ? `، الموعد ${day(it.dueAt)}` : ""}. لا شيء مطلوب منك.`);
-  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
+  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing || (isImporter && appoint === "file")) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (
     <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
@@ -167,6 +170,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
+            {isImporter && appoint === "file" && s.broker && <AppointButton me={me} broker={s.broker} file={s.id} />}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>}
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx(`Ask ${L(me.st.orgs[it.from!]?.short ?? { en: "the supplier", ar: "" })} for it`, `اطلبه من ${L(me.st.orgs[it.from!]?.short ?? { en: "", ar: "المورد" })}`)}</button>}
             {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || applied || canPassOn(s, me.actor, it) ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}

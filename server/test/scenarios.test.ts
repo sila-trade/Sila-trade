@@ -135,6 +135,8 @@ describe("every kind of import, walked through", () => {
   for (const sc of SCENARIOS) it(sc.name, () => {
     const id = COMMANDS.createShipment(st, imp, { share: true, broker: "mirqab", exporter: "ningbo", currency: "USD", post: sc.d.mode === "air" ? "airport" : "shuwaikh", ...sc.d,
       etd: iso(AT + 10 * DAY), eta: iso(AT + (sc.d.mode === "sea" ? 30 : sc.d.mode === "air" ? 12 : 14) * DAY) } as NewShipment) as string;
+    // the broker's appointment for this shipment, signed as the file opens
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     const problems: string[] = [...invariants(id, "opened")];
     let n = 1;
     for (let round = 0; round < 60; round++) {

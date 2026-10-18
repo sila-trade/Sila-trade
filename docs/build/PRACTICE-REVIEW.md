@@ -28,6 +28,16 @@ of 16 October are in the next section; the items below keep what Sila did before
 | B6 | Fix | Every signal states the fixed rule that gave it its level, under its line on the customs file |
 | B7 | Fix | No score. Two words match when they are the same word or the same name in another spelling (the transliteration skeleton); no near spellings. A person: every word of the shorter name, the longer at most half as long again. A company: every distinctive word of the shorter name, and no other on the longer, or one other where two or more matched. Each match carries the words that matched, how, and those left over, and the reviewer sees them |
 
+## Decisions, 18 October 2026
+
+| Item | Decision | What Sila does now |
+|---|---|---|
+| A3 | Fix | No day of Sila's for the declaration's documents: no law sets one (GCC Common Customs Law). They fall due by the end of the free time the shipment's delivery order states (read by Autofill as "Free time ends"); until the delivery order is in, they have no due date. `declarationAfterArrivalDays` is gone |
+| A7 | Fix | The appointment is signed for each shipment (GCC Common Customs Law Arts. 110–111): the file's appointment item holds that shipment's signed appointment, named for it. The brokerage stays the importer's broker until either ends it, with no period of Sila's. An importer opening a file with its broker signs as the file opens; a file given to a broker later, or opened by the broker for its client, waits for the importer's signature. `appointmentDays` is gone |
+| A8 | Fix | Nothing about a file is e-mailed to customs or an agency. Notices about files sit on the post's or the authority's desk in Sila, with no e-mail and no daily digest; only what is for one person is e-mailed (the answer to an officer's question, the head's monthly brief, new rules for the head to sign; a post with no head named has these on its desk) |
+| A9 | Open | Checked: a supplier is asked for verification only when an eBL passes through it, and new files take no eBL (waybills are uploaded as issued), so the 14-day period applies to no new file. Proposal: remove it |
+| B7 | Open | Checked against the tools in use: OFAC's Sanctions List Search, OpenSanctions' yente (open source, the screening API many fintechs self-host), and the commercial lists (LSEG World-Check, Dow Jones, LexisNexis Bridger). Sila's matcher is its own. Proposal: screen through yente on OpenSanctions data (a commercial data licence) or a provider, and registries through GLEIF (free), OpenCorporates or Dun & Bradstreet; each needs the owner's approval of its cost |
+
 Found by reading every period in `web/src/lib/sila/periods.ts`, every document rule in `catalog.ts` (who owes it and
 by when), every numeric threshold in the checks (`engine.ts`, `signals.ts`, `valuation.ts`, `server/src/screening`)
 and the research's own list of what it could not confirm (TRADE-FLOWS §10).

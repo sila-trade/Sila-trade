@@ -295,7 +295,7 @@ export const RULES: Rule[] = [
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
-    note: b("Letter of representation and end-user letter, signed once in the broker appointment", "خطاب التمثيل وإقرار المستخدم النهائي، يوقَّعان مرة واحدة في تفويض المخلّص") },
+    note: b("Letter of representation for this shipment, signed in Sila by the importer (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يوقّعه المستورد في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
     note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },

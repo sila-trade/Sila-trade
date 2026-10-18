@@ -1,0 +1,84 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { isOpen } from "@core/engine";
+import { resetEnv } from "@core/env";
+import { inForce } from "@core/view";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// A broker's appointment is the importer's, for one shipment: the owner's authorisation for that shipment's customs
+// procedures (GCC Common Customs Law Arts. 110–111, the delivery order endorsed to the broker's name). The brokerage
+// stays the importer's broker until either ends it, with no period of Sila's; each shipment's appointment is signed on it.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-mona" };
+const FILE = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], payment: "open" as const, billKind: "swb" as const, share: false };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const appointment = (id: string) => file(id).checklist.find((i) => i.type === "MANDATE")!;
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("a broker's appointment, per shipment", () => {
+  it("runs until ended: no end date, and an old end date ends nothing", () => {
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
+    expect(m.until).toBeUndefined();
+    m.until = "2020-01-01T00:00:00.000Z";
+    expect(inForce(st, "gulf", "mirqab")).toBe(true);
+    COMMANDS.remindDue(st, { org: "sila", person: "p-mariam" });
+    expect(m.state).toBe("active");
+  });
+
+  it("a file given to the importer's broker waits for its appointment for that shipment; signed on it, it is the file's own paper", () => {
+    const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    expect(file(a).broker).toBe("mirqab");
+    expect(isOpen(appointment(a))).toBe(true);
+    expect(() => COMMANDS.submitDocument(st, imp, a, appointment(a).key, { name: "letter.pdf", size: 1000 }, "member")).toThrow();
+    COMMANDS.appointBroker(st, imp, "mirqab", false, a);
+    const doc = st.docs[appointment(a).doc!];
+    expect(appointment(a).state).toBe("checked");
+    expect(doc).toMatchObject({ type: "MANDATE", shipment: a, holder: "mirqab", issuer: "gulf" });
+    expect(doc.validUntil).toBeUndefined();
+    // another shipment: its own appointment, signed on it
+    const b = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    expect(isOpen(appointment(b))).toBe(true);
+    COMMANDS.appointBroker(st, imp, "mirqab", false, b);
+    expect(appointment(b).doc).not.toBe(appointment(a).doc);
+    expect(st.docs[appointment(b).doc!].shipment).toBe(b);
+  });
+
+  it("a file the broker opens for its client waits for the client's signature, and the declaration with it", () => {
+    const id = COMMANDS.createShipment(st, broker, { ...FILE, importer: "gulf", broker: "mirqab" }) as string;
+    expect(file(id).broker).toBe("mirqab");
+    expect(appointment(id).owner).toBe("gulf");
+    expect(isOpen(appointment(id))).toBe(true);
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    expect(appointment(id).state).toBe("checked");
+    expect(file(id).events.some((e) => /Appointment of .* for this shipment signed/.test(e.action.en))).toBe(true);
+  });
+
+  it("signed for a shipment from a brokerage not yet the importer's: the file goes to it with that appointment once it accepts", () => {
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
+    m.state = "ended";
+    const id = COMMANDS.createShipment(st, imp, FILE) as string;
+    expect(COMMANDS.appointBroker(st, imp, "mirqab", true, id)).toBe("requested");
+    expect(file(id).broker).toBeUndefined();
+    expect(file(id).awaitingBroker).toBe("mirqab");
+    COMMANDS.acceptAppointment(st, broker, "gulf");
+    expect(file(id).broker).toBe("mirqab");
+    expect(st.docs[appointment(id).doc!]).toMatchObject({ shipment: id, holder: "mirqab" });
+  });
+
+  it("a file handed to another broker waits for the appointment of that one", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    st.mandates.push({ id: "MDT-GULF-BAHAR", importer: "gulf", broker: "bahar", state: "active", from: AT, shareWithCustoms: true });
+    COMMANDS.correctDetails(st, imp, id, { broker: "bahar" });
+    expect(file(id).broker).toBe("bahar");
+    expect(isOpen(appointment(id))).toBe(true);
+    COMMANDS.appointBroker(st, imp, "bahar", false, id);
+    expect(st.docs[appointment(id).doc!].holder).toBe("bahar");
+  });
+});

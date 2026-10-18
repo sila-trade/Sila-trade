@@ -132,6 +132,8 @@ function move(): boolean {
   // the originals on paper: whoever is told to send them records the courier
   for (const org of parties()) {
     const p = planOf(org);
+    // the importer signs its broker's appointment for this shipment, as its next step tells it
+    if (p?.tone === "do" && p.primary?.kind === "sheet" && file().checklist.find((i) => i.key === (p.primary as { key: string }).key)?.type === "MANDATE") { doing(org, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(org), file().broker!, true, id)); return true; }
     if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.kind === "link" && p.primary.href === "#credit-check") { doing(org, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(org), id)); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
@@ -230,6 +232,8 @@ const bodyOf = (org: string) => planOf(org)?.body ?? "";
 function openFile(pay: Pay, form: Form) {
   const { label: _l, ...d } = FORMS[form];
   id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
+  // the broker's appointment for this shipment, signed as the file opens
+  COMMANDS.appointBroker(st, actor("gulf"), "mirqab", true, id);
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 

@@ -23,10 +23,15 @@ let st: State, now = Date.parse(AT);
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
-const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
-  mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
-  codes: ["841451100001"], share: true, broker: "mirqab", payment: "advance", billKind: "swb", ...more,
-}) as string;
+const open = (more: Record<string, unknown> = {}) => {
+  const id = COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+    codes: ["841451100001"], share: true, broker: "mirqab", payment: "advance", billKind: "swb", ...more,
+  }) as string;
+  // the broker's appointment for this shipment, signed as the file opens
+  COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+  return id;
+};
 const send = (id: string, t: string, by = seller, extra: Record<string, unknown> = {}) =>
   COMMANDS.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 48_000, ...extra });
 const asked = (id: string, org: string) => st.requests.filter((r) => r.shipment === id && r.to === org).flatMap((r) => r.keys).map((k) => file(id).checklist.find((i) => i.key === k)?.type).filter(Boolean);

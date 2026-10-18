@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { originClaim } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { nowIso, resetEnv } from "@core/env";
 import { agencySees, atAgency, atCustoms, customsSees, releaseTargets } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -70,6 +70,30 @@ describe("when a file reaches customs and the agencies", () => {
     const after = st.notices.length;
     send(id, "PL", { lines: [{ ...line, batch: "ES-VGO-2609-041", produced: "2026-09-18", expires: "2028-09-17" }] });
     expect(st.notices.slice(0, st.notices.length - after).filter((n) => n.org === "kgac" || n.org === "pafn")).toHaveLength(0);
+  });
+
+  it("customs and the agencies are never e-mailed about a file: it is on their desk; only the officer who asked hears the answer", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab", eta: new Date(Date.parse(nowIso()) + 2 * 864e5).toISOString().slice(0, 10) }) as string;
+    for (const p of ["p-noura", "p-enezi", "p-fahad", "p-dana", "p-ahmad"]) COMMANDS.setDigest(st, { org: st.people[p].org, person: p }, true);
+    COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { notice: 5 });
+    const mails = st.mails.length;
+    send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
+    COMMANDS.setDistribution(st, imp, id, true);
+    expect(atCustoms(file(id)) && atAgency(file(id), "pafn")).toBe(true);
+    const gov = () => st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "kgac" || m.to === "pafn");
+    expect(gov()).toHaveLength(0);
+    expect(st.notices.filter((n) => (n.org === "kgac" || n.org === "pafn") && n.href.includes(id)).every((n) => n.desk)).toBe(true);
+    // the day's e-mail: the head's count of files arriving within the post's notice, never the file itself
+    COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
+    expect(gov().flatMap((m) => [m.subject.en, ...(m.lines ?? []).map((l) => l.en)]).join(" | ")).not.toContain(id);
+    expect(gov().some((m) => m.person === "p-fahad" && (m.lines ?? []).some((l) => /arriving at Shuwaikh/.test(l.en)))).toBe(true);
+    // the question's answer goes to the one officer who asked, at customs and at the food authority
+    const before = st.mails.length;
+    COMMANDS.askQuestion(st, { org: "kgac", person: "p-enezi" }, id, { en: "Which vessel carries it?", ar: "ما السفينة التي تنقلها؟" });
+    COMMANDS.askQuestion(st, { org: "pafn", person: "p-ahmad" }, id, { en: "Which plant packed it?", ar: "أي مصنع عبّأها؟" });
+    for (const q of file(id).customs.questions) COMMANDS.answerQuestion(st, imp, id, q.id, { en: "Answered", ar: "أُجيب" });
+    const told = st.mails.slice(0, st.mails.length - before).filter((m) => m.to === "kgac" || m.to === "pafn");
+    expect(told.map((m) => m.person).sort()).toEqual(["p-ahmad", "p-enezi"]);
   });
 
   it("re-exported goods from a GCC state are not a GCC origin claim", () => {

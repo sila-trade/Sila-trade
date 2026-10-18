@@ -7,8 +7,6 @@ import { type Bi, arDays, arN, enDays } from "../i18n";
 export const PERIODS = {
   /** documents due before arrival, this many days before it (by road, the goods are a day out of the border post) */
   beforeArrivalDays: { sea: 2, air: 2, land: 1 } as Record<"sea" | "air" | "land", number>,
-  /** the declaration is due this many days after the goods arrive */
-  declarationAfterArrivalDays: 1,
   /** documents presented under a credit that sets no period of its own: within 21 days of shipment, and before it expires (UCP 600, Art. 14(c)) */
   presentationDays: 21,
   /** the banking days a bank has to examine a presentation, from the day after it (UCP 600, Art. 14 b) */
@@ -20,8 +18,6 @@ export const PERIODS = {
   reminderGapHours: 20,
   /** a file opened within this many hours: its first requests went out today */
   freshFileHours: 12,
-  /** a broker's appointment runs this many days unless the importer sets otherwise */
-  appointmentDays: 365,
   /** a paper renewed in the demo is valid this many days */
   renewedPaperDays: 365,
   /** a supplier's refused consignments counted in its record over this many days (PAFN Resolution 6/2023, Art. 6.2) */

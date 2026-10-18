@@ -313,7 +313,7 @@ export type Doc = {
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
   ebl?: Ebl; // electronic bill of lading: title and its history
   charges?: number; // arrival notice: the agent's charges, KWD
-  freeUntil?: string; // arrival notice: free time at the port
+  freeUntil?: string; // the delivery order (or the carrier's arrival notice): the last day of the carrier's free time, if it says
   returnBy?: string; // arrival notice: return the empty container by
   /** a health certificate: the latest production date it covers, and the reference to verify it with the issuing authority */
   produced?: string;
@@ -623,6 +623,9 @@ export type Shipment = {
   termsFrom?: "invoice";
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
+  /** the last day of the carrier's free time, as this shipment's delivery order states it: the documents the declaration
+   * needs are due by it, the day the goods start to cost demurrage, detention and storage */
+  freeUntil?: string;
   payment?: Payment;
   /** a documentary collection's terms (URC 522): documents against payment, or against acceptance of the draft */
   collection?: Collection;
@@ -752,8 +755,10 @@ export type Mandate = {
   invitedBy?: string;
   declined?: string;
   from: string;
-  until: string;
+  /** an end date signed before appointments ran until ended; no longer read: no law sets a period */
+  until?: string;
   shareWithCustoms: boolean; // importer's consent for files on the pilot lane
+  /** the company-wide appointment paper signed before each shipment's own (Doc.shipment) */
   doc?: string;
 };
 
@@ -829,7 +834,9 @@ export type Rule = {
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
   /** e-mailed when it happened, so the day's e-mail leaves it out */
-  mailed?: true };
+  mailed?: true;
+  /** news of a file at customs or an agency: on the desk only, never e-mailed */
+  desk?: true };
 
 /**
  * A message between two organisations on Sila, usually about one shipment file and sometimes one document in it.

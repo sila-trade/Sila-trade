@@ -6,6 +6,8 @@ const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out")
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
 let n = 0;
+// opening a file with a broker signs that shipment's appointment (GCC Common Customs Law Art. 111)
+const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Review and sign|المراجعة والتوقيع/ }); if (!(await d.waitFor({ state: "visible", timeout: 2500 }).then(() => true).catch(() => false))) return; await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /Sign appointment|توقيع التفويض/ }).click(); await p.waitForTimeout(3300); };
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
   const errs = []; const log = (...a) => console.log(...a);
@@ -38,7 +40,7 @@ let n = 0;
     await transport(p, "Foshan", { term: /^FOB/, payment: /Cash against documents/, forwarder: "Al-Wafra Logistics" });
     await p.getByRole("button", { name: "Continue" }).click();
     await shot("imp-new-step4");
-    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");
+    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");
     id = new URL(p.url()).searchParams.get("id");
     log("FILE", id); log("IMP 1:", await card()); await shot("imp-file-opened");
     let s = (await st()).shipments.find((x) => x.id === id);

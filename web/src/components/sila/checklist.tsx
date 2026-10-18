@@ -14,7 +14,7 @@ import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
-import { lowerFirst } from "@/lib/i18n";
+import { lowerFirst, owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
@@ -22,7 +22,7 @@ import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, seenBy } from "./release";
-import { appointStage } from "./appoint";
+import { AppointButton, appointStage } from "./appoint";
 
 type Props = {
   s: Shipment;
@@ -245,6 +245,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : stage === "invited" ? <span>{tx(`Waiting for ${short(s.awaitingBroker)} to register on Sila`, `بانتظار تسجيل ${short(s.awaitingBroker)} في صلة`)}</span>
               : stage === "sign" ? <span>{isImporter ? tx(`${short(s.awaitingBroker)} is on Sila: sign their appointment`, `${short(s.awaitingBroker)} في صلة: وقّع تفويضه`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign the appointment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} للتفويض`)}</span>
               : stage === "asked" ? <span>{tx(`Signed ${fmtDate(signedOn, "en")}; waiting for ${short(s.awaitingBroker)} to accept`, `وُقّع ${fmtDate(signedOn, "ar")}، بانتظار قبول ${short(s.awaitingBroker)}`)}</span>
+              : stage === "file" ? <span>{isImporter ? tx(`Sign ${owns(short(s.broker))} appointment for this shipment`, `وقّع تفويض ${short(s.broker)} لهذه الشحنة`) : tx(`Waiting for ${short(s.importer, "the importer", "المستورد")} to sign it for this shipment`, `بانتظار توقيع ${short(s.importer, "the importer", "المستورد")} له لهذه الشحنة`)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 // no deadline until the dates that set it are known
                 : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
@@ -279,6 +280,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           )}
         </div>
       </div>
+      {!readOnly && isImporter && stage === "file" && s.broker && <div className="mt-2"><AppointButton me={me} broker={s.broker} file={s.id} /></div>}
       {appointing && (
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّع التفويض") : tx("Choose the broker", "اختر المخلّص")}</button>

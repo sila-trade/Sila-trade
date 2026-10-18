@@ -11,7 +11,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 34;
+export const VERSION = 35;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -218,12 +218,12 @@ const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: numb
   { org: "fanar", type: "KCCI", number: "KCCI-M-501933", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
 ];
 
-const MANDATES: { importer: string; broker: string; share: boolean; from: number; until: number }[] = [
-  { importer: "gulf", broker: "mirqab", share: true, from: -400, until: 330 },
-  { importer: "dhow", broker: "mirqab", share: true, from: -200, until: 165 },
-  { importer: "sahara", broker: "mirqab", share: true, from: -90, until: 275 },
-  { importer: "sahara", broker: "bahar", share: true, from: -300, until: 65 },
-  { importer: "kap", broker: "bahar", share: true, from: -150, until: 215 },
+const MANDATES: { importer: string; broker: string; share: boolean; from: number }[] = [
+  { importer: "gulf", broker: "mirqab", share: true, from: -400 },
+  { importer: "dhow", broker: "mirqab", share: true, from: -200 },
+  { importer: "sahara", broker: "mirqab", share: true, from: -90 },
+  { importer: "sahara", broker: "bahar", share: true, from: -300 },
+  { importer: "kap", broker: "bahar", share: true, from: -150 },
 ];
 
 /**
@@ -321,13 +321,9 @@ export function seed(nowIso = new Date().toISOString()): State {
     st.docs[id] = doc;
     st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: p.by, validUntil: doc.validUntil, doc: id });
   }
-  for (const m of MANDATES) {
-    const id = `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`;
-    const docId = `DOC-${id}`;
-    st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: m.importer, submittedBy: m.importer, person: signer(m.importer), at: at(m.from), version: 1, fingerprint: hash(docId), source: "papers", date: at(m.from), validUntil: at(m.until), holder: m.broker };
-    st.mandates.push({ id, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), until: at(m.until), shareWithCustoms: m.share, doc: docId } as Mandate);
-  }
-  st.mandates.push({ id: "MDT-KAP-MIRQAB", importer: "kap", broker: "mirqab", state: "pending", from: at(0), until: at(365), shareWithCustoms: true });
+  for (const m of MANDATES)
+    st.mandates.push({ id: `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), shareWithCustoms: m.share } as Mandate);
+  st.mandates.push({ id: "MDT-KAP-MIRQAB", importer: "kap", broker: "mirqab", state: "pending", from: at(0), shareWithCustoms: true });
 
   // PAFN's precautionary measures: Indian chillies sampled for aflatoxins since Mumbai Spice Exports' consignment was
   // refused for them; poultry from Poland suspended for avian influenza
@@ -399,8 +395,8 @@ export function seed(nowIso = new Date().toISOString()): State {
     { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
     { id: "N5", ws: "broker", org: "mirqab", at: at(-1, 14), title: b("Weight mismatch on SF-26-0389", "عدم تطابق الوزن في SF-26-0389"), body: b("The road consignment note disagrees with the packing list", "مستند النقل البري لا يطابق قائمة التعبئة"), href: "/broker/file/?id=SF-26-0389", read: false },
     { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
-    { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false },
-    { id: "N12", ws: "agency", org: "pafn", at: at(-2, 9), title: b("New file for you: turmeric and dried chillies", "ملف جديد لكم: كركم وفلفل حار مجفف"), body: b("SF-26-0398 · food from India, arriving at Shuwaikh Port", "SF-26-0398 · أغذية من الهند، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0398", read: false },
+    { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false, desk: true },
+    { id: "N12", ws: "agency", org: "pafn", at: at(-2, 9), title: b("New file for you: turmeric and dried chillies", "ملف جديد لكم: كركم وفلفل حار مجفف"), body: b("SF-26-0398 · food from India, arriving at Shuwaikh Port", "SF-26-0398 · أغذية من الهند، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0398", read: false, desk: true },
     { id: "N9", ws: "admin", org: "sila", at: at(-2, 16), title: b("New verification to review", "توثيق جديد للمراجعة"), body: b("Izmir Steel Profiles · invited through a request link", "إزمير للصلب · عبر رابط طلب"), href: "/admin/verifications/", read: false },
   ];
 
@@ -510,12 +506,16 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
   addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
-  // the broker appointment fills itself (the company's papers are its account's, not the file's)
-  for (const it of s.checklist) {
-    const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker) : undefined;
-    if (mandate?.doc) { it.doc = mandate.doc; it.state = "checked"; s.docs.push(mandate.doc); }
+  // the broker's appointment for this shipment, signed by the importer as it gave the file to its broker
+  const mandate = d.broker ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker && m.state === "active") : undefined;
+  const appointment = s.checklist.find((i) => i.type === "MANDATE");
+  if (mandate && appointment) {
+    const docId = `DOC-${mandate.id}-${s.id}`;
+    st.docs[docId] = { id: docId, type: "MANDATE", number: `${mandate.id}/${s.id}`, shipment: s.id, issuer: d.importer, submittedBy: d.importer, person: signer(d.importer), at: s.createdAt, version: 1, fingerprint: hash(docId), source: "member", date: s.createdAt, holder: mandate.broker };
+    Object.assign(appointment, { doc: docId, state: "checked" });
+    s.docs.push(docId);
+    addEvent(s, s.createdAt, b(`Appointment of ${st.orgs[mandate.broker].short.en} for this shipment signed`, `وُقّع تفويض ${st.orgs[mandate.broker].short.ar} لهذه الشحنة`), imp.short);
   }
-  if (s.checklist.some((i) => i.type === "MANDATE" && i.doc)) addEvent(s, s.createdAt, b("Broker appointment attached", "أُرفق تفويض المخلّص"), imp.short);
   // paid through the banks: the paper originals go through them
   if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };
   if (d.shared) {

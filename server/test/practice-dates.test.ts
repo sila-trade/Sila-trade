@@ -39,6 +39,20 @@ describe("under a letter of credit, the sale sets the credit's day", () => {
 });
 
 describe("days no rule sets", () => {
+  it("no day of Sila's to declare by: the declaration's documents are due by the free time this shipment's delivery order states", () => {
+    expect(dueAt("before_declaration", { etd: day(5), eta: day(20), mode: "sea" })).toBeUndefined();
+    const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "open", etd: day(5), eta: day(20) }) as string;
+    const declaring = file(id).checklist.filter((i) => i.due === "before_declaration");
+    expect(declaring.length).toBeGreaterThan(0);
+    expect(declaring.every((i) => !i.dueAt)).toBe(true);
+    // the goods arrive; the delivery order states the carrier's free time, to the 26th day
+    now += 21 * DAY;
+    const dOrder = item(id, "DO"), by = { org: dOrder.owner, person: Object.values(st.people).find((p) => p.org === dOrder.owner)!.id };
+    COMMANDS.submitDocument(st, by, id, dOrder.key, pdf("do"), "member", undefined, { number: "DO-1", freeUntil: new Date(Date.parse(AT) + 26 * DAY).toISOString() });
+    expect(file(id).freeUntil?.slice(0, 10)).toBe(new Date(Date.parse(AT) + 26 * DAY).toISOString().slice(0, 10));
+    for (const i of file(id).checklist.filter((x) => x.due === "before_declaration" && x.addedBy === "rules")) expect(i.dueAt?.slice(0, 10)).toBe(new Date(Date.parse(AT) + 26 * DAY).toISOString().slice(0, 10));
+  });
+
   it("no expected day for an agency's release", () => {
     expect(dueAt("before_release", { etd: day(5), eta: day(20), mode: "sea" })).toBeUndefined();
   });

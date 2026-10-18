@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/#reviewed$/.test(p.url()), "picking a tab writes it to the address");
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(700);
   ok((await sel()) === "Reviewed", "a reload keeps the tab");
-  ok(await p.getByLabel(/^E-mail me each morning the files arriving soon/).isVisible(), "the shift e-mail option stays on arrivals");
+  ok(await p.getByLabel(/^E-mail me each morning how many files arrive soon/).isVisible(), "the shift e-mail option stays on arrivals");
   // questions open where the work is
   await as("customs", "kgac", "p-fahad", "/customs/questions/");
   ok((await sel()) === "Answered", "questions: none waiting, so it opens on the answers");

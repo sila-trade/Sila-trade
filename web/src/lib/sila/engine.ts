@@ -24,7 +24,7 @@ export const addDays = (iso: string, days: number) => new Date(new Date(iso).get
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
   if (m === "before_shipping") return s.etd;
   // counting from the arrival, which isn't known yet
   if (!s.eta) return undefined;
@@ -32,7 +32,9 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): 
   if (m === "before_arrival") { const t = addDays(s.eta, -PERIODS.beforeArrivalDays[s.mode]); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
   // an agency releases when it decides, in its own system: Sila sets no expected day (PAFN Resolution 6/2023 sets none)
   if (m === "before_release") return undefined;
-  return addDays(s.eta, PERIODS.declarationAfterArrivalDays);
+  // no law sets a day to lodge the declaration (GCC Common Customs Law): what costs is the carrier's free time, which this
+  // shipment's delivery order states; until it does, no due date
+  return s.freeUntil;
 }
 
 /**

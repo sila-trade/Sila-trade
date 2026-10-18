@@ -137,8 +137,8 @@ export default function CustomsDesk() {
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post
-          ? tx(`E-mail me each morning the files arriving soon at ${L(POSTS[me.person.post].name)}`, `أرسل لي بالبريد كل صباح الملفات التي تصل قريباً إلى ${L(POSTS[me.person.post].name)}`)
-          : tx("E-mail me each morning the files arriving soon, post by post", "أرسل لي بالبريد كل صباح الملفات التي تصل قريباً، مركزاً بمركز")}
+          ? tx(`E-mail me each morning how many files arrive soon at ${L(POSTS[me.person.post].name)}`, `أرسل لي بالبريد كل صباح عدد الملفات التي تصل قريباً إلى ${L(POSTS[me.person.post].name)}`)
+          : tx("E-mail me each morning how many files arrive soon, post by post", "أرسل لي بالبريد كل صباح عدد الملفات التي تصل قريباً، مركزاً بمركز")}
       </label>
     </>
   );

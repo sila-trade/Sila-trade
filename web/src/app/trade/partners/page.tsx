@@ -1,5 +1,4 @@
 "use client";
-import { PERIODS, periodText } from "@/lib/sila/periods";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
@@ -21,7 +20,7 @@ import { arOpenFiles } from "@/lib/i18n";
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
   const me = useMe();
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const [pick, setPick] = useState("");
   // an appointment sends the importer's files to customs before arrival by default; its row turns that off
@@ -45,7 +44,7 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
-        sub={importer ? tx("Signing the appointment gives your broker your letter of representation and end-user letter, and sends your company papers to them.", "يمنح توقيعُ التفويض مخلّصك خطاب التمثيل وإقرار المستخدم النهائي، ويرسل إليه أوراق شركتك.")
+        sub={importer ? tx("Appointing a broker sends your company papers to them. You sign their appointment for each shipment on that shipment.", "يرسل تفويضُ المخلّص أوراق شركتك إليه، وتوقّع تفويضه لكل شحنة في ملفها.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
       {importer && draft && (
         <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
@@ -65,7 +64,7 @@ export default function Partners() {
                       <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
-                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>}
+                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {tx(`since ${fmtDate(m.from, "en")}`, `منذ ${fmtDate(m.from, "ar")}`)}</div>}
                           {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${arOpenFiles(n)}`); })()}</div>}
                         </div>
@@ -131,7 +130,7 @@ export default function Partners() {
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: L(periodText(PERIODS.appointmentDays)) }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, pick, share); setPick(""); }} />
     </>
   );

@@ -112,8 +112,7 @@ function Profile() {
             <Card>
               <CardHeader title={tx("Appointment", "التفويض")} />
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
-                <div className="flex justify-between gap-3"><span className="text-muted">{tx("From", "من")}</span><span>{fmtDate(m.from, lang)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted">{tx("Until", "حتى")}</span><span>{fmtDate(m.until, lang)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted">{tx("Since", "منذ")}</span><span>{fmtDate(m.from, lang)}</span></div>
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
                   {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{tx("Consents to share files with customs", "يوافق على مشاركة الملفات مع الجمارك")}</> : <><ShieldOff className="size-4 shrink-0" />{tx("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك")}</>}
                 </div>

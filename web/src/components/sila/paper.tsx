@@ -112,7 +112,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={tx("Number", "الرقم")}><span className="ltr font-mono">{doc.number}</span></Box>
           {doc.type === "INSCERT" || doc.type === "INSPOL"
             ? <Box label={tx("Sum insured", "مبلغ التأمين")}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
-            : <Box label={doc.type === "MANDATE" ? tx("Appointed until", "التفويض حتى") : tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
+            : doc.type === "MANDATE" ? <Box label={tx("For", "لـ")}>{doc.shipment ? tx(`Shipment ${doc.shipment}`, `الشحنة ${doc.shipment}`) : doc.validUntil ? tx(`Until ${fmtDate(doc.validUntil, "en")}`, `حتى ${fmtDate(doc.validUntil, "ar")}`) : "—"}</Box>
+            : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
         </>}
       </div>
 

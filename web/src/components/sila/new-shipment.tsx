@@ -1,5 +1,4 @@
 "use client";
-import { PERIODS, periodText } from "@/lib/sila/periods";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
@@ -155,6 +154,9 @@ function Wizard() {
   // the brokerage whose appointment is signed as the file opens: one of the importer's own (the shortlist is its own;
   // another is added by its e-mail)
   const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : "";
+  // the brokerage the importer signs for as the file opens: each shipment's appointment is its own (GCC Common Customs
+  // Law Arts. 110–111), for the broker it appointed already as for one it appoints now
+  const signs = forBroker ? "" : signing || broker;
   const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || !!signing || (pick === "invite" && !!f.ibName.trim() && isEmail(f.ibEmail));
   // the goods are their lines in Kuwait's tariff: the tariff decides their kind and the approvals they need
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
@@ -231,8 +233,9 @@ function Wizard() {
   };
   const valid = keys.map((k) => ok[k]);
 
-  // `appointed`: the brokerage whose appointment was just signed; `inForce`: it took effect (else it waits for their answer)
-  const open = async (appointed?: string, inForce = false) => {
+  // `appointing`: the brokerage whose appointment for this shipment was just signed, given the file as it opens (or the
+  // file waits for its answer)
+  const open = async (appointing?: { broker: string; share: boolean }) => {
     // the named place, asked once: under C and D terms where the goods arrive (the next step's place); under E and F
     // terms the supplier's invoice gives it (where the supplier hands the goods over)
     const arrival = /^[CD]/.test(incoterm) ? POSTS[post] : undefined;
@@ -241,15 +244,15 @@ function Wizard() {
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
-    const waiting = appointed && !inForce ? appointed : pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
-    const to = appointed ? (inForce ? appointed : undefined) : broker || undefined;
+    const waiting = appointing ? undefined : pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
+    const to = appointing ? undefined : broker || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
-      share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      share: (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       importer: forBroker ? importer : undefined,
@@ -257,11 +260,12 @@ function Wizard() {
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
     });
     if (!id) return;
+    if (appointing) await appointBroker(me.actor, appointing.broker, appointing.share, id);
     clearDraft(me.org.id);
     router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
   };
-  // appointing a brokerage on Sila is signed: the appointment first, then the file opens with it
-  const submit = () => (signing ? setSign(true) : open());
+  // the broker's appointment for this shipment is signed: the signature first, then the file opens and goes to them
+  const submit = () => (signs ? setSign(true) : open());
 
   const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
   const termButton = (t: { k: string; hint: Bi }) => (
@@ -611,7 +615,7 @@ function Wizard() {
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل شحنك")) : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                          {i.type === "MANDATE" && mandate && <span className="shrink-0 text-[12px] text-ok">{tx("Signed already", "موقّع مسبقاً")}</span>}
+                          {i.type === "MANDATE" && signs && <span className="shrink-0 text-[12px] text-muted">{tx("Signed as the file opens", "يوقَّع عند فتح الملف")}</span>}
                         </li>
                       ))}
                     </ul>
@@ -630,9 +634,10 @@ function Wizard() {
           </Card>
         </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signing }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: L(periodText(PERIODS.appointmentDays)) }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { const state = await appointBroker(me.actor, signing, f.shareNew); await open(signing, state === "active"); }} />
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "appointBroker", subject: signs }} title={tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة")}
+        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signs ? L(st.orgs[signs]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signs]?.ids.brokerLicence ?? "" },
+          { label: tx("Shipment", "الشحنة"), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: (signing ? f.shareNew : willShare) ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => open({ broker: signs, share: (signing ? f.shareNew : willShare) })} />
     </>
   );
 }

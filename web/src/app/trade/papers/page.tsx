@@ -94,7 +94,7 @@ export default function Papers() {
           {mandates.length > 0 && (
             <Card>
               <CardHeader title={tx("Your broker sees these", "يراها مخلّصك")} />
-              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{tx("until", "حتى")} {fmtDate(m.until, lang)}</div></li>)}</ul>
+              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{tx(`since ${fmtDate(m.from, "en")}`, `منذ ${fmtDate(m.from, "ar")}`)}</div></li>)}</ul>
             </Card>
           )}
           {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{tx(`Your ${used(me.org.id)} shipment${used(me.org.id) === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتك (${used(me.org.id)}) من هنا.`)}</p>}

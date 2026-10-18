@@ -134,9 +134,9 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتك، وتنبّهك صلة قبل انتهائه."),
   },
   MANDATE: {
-    what: b("Your appointment of the broker. It replaces the paper letter of representation and the end-user letter.", "تفويضك للمخلّص، ويحل محل خطاب التمثيل الورقي وإقرار المستخدم النهائي."),
-    who: b("You sign it in Sila as you choose your broker, and the broker accepts it there. Nothing is uploaded.", "توقّعه في صلة عند اختيار مخلّصك، ويقبله المخلّص فيها، دون رفع أي مستند."),
-    when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
+    what: b("Your appointment of the broker to clear this shipment. It replaces the paper letter of representation.", "تفويضك للمخلّص بتخليص هذه الشحنة، ويحل محل خطاب التمثيل الورقي."),
+    who: b("You sign it in Sila for each shipment. A broker that isn't yours yet accepts it there. Nothing is uploaded.", "توقّعه في صلة لكل شحنة، ويقبله فيها المخلّص الذي لم يكن مخلّصك بعد، دون رفع أي مستند."),
+    when: b("Before the declaration: the broker declares under it (GCC Common Customs Law Arts. 110–111).", "قبل البيان: يقدّم المخلّص البيان بموجبه (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)."),
   },
   KTIR: {
     what: b("A PAI-approved inspection body's report that this shipment conforms to Kuwait's standards. PAI issues the certificate of conformity on it.", "تقرير جهة فحص معتمدة لدى الهيئة العامة للصناعة بمطابقة هذه الشحنة للمواصفات الكويتية، وتصدر هيئة الصناعة شهادة المطابقة بناءً عليه."),

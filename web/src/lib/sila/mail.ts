@@ -53,8 +53,9 @@ export const MAIL: Record<MailKind, MailTemplate> = {
  * News about a file (a document in, an update, a message) waits a few minutes and goes out together, one e-mail to each
  * company at an address (server: mail/burst.ts), so a supplier sending six documents makes one e-mail, not six. What
  * asks the reader to act goes at once, each its own e-mail: a party named on a file or asked for documents (its link),
- * a correction, a question, documents presented to a bank, a file for customs or an agency, the declaration ready; and
- * a reminder, what joins companies (invitations, appointments, verification), the account's own e-mails and the day's.
+ * a correction, a question, documents presented to a bank, the declaration ready; and a reminder, what joins companies
+ * (invitations, appointments, verification), the account's own e-mails and the day's. Customs and the agencies are not
+ * e-mailed about files (actions.ts notify): customs_file and agency_file only name e-mails sent before that.
  */
 export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["documents_asked", "correction", "question", "ready", "bank", "bank_act", "collection_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
   "new_file", "customs_file", "agency_file", "reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest"]);
