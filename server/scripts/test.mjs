@@ -12,8 +12,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import net from "node:net";
 
 const here = new URL("..", import.meta.url).pathname;
-const lane = ["core", "db"].includes(process.argv[2]) ? process.argv[2] : "both";
-const extra = lane === "both" ? process.argv.slice(2) : process.argv.slice(3);
+// (scripts/check.sh names the lane "both"; anything else after the lane goes to vitest)
+const named = ["core", "db", "both"].includes(process.argv[2]);
+const lane = named ? process.argv[2] : "both";
+const extra = process.argv.slice(named ? 3 : 2);
 const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 const db = files.filter((f) => readFileSync(`${here}test/${f}`, "utf8").includes("freshDb")).map((f) => `test/${f}`);
 
@@ -27,7 +29,8 @@ const run = (name, args) => new Promise((done) => {
     // the summary and every failure; the passing files stay quiet
     const lines = out.split("\n").filter((l) => /FAIL|✗|×|Error:|AssertionError|Test Files|Tests  |expected/.test(l));
     console.log(`\n── ${name}: ${code === 0 ? "passed" : "FAILED"} in ${Math.round((Date.now() - t) / 1000)}s`);
-    console.log(lines.slice(0, 60).join("\n"));
+    // a lane that stops before any test runs says why (the summary lines above would be empty)
+    console.log((lines.length || code === 0 ? lines : out.trim().split("\n").slice(-15)).slice(0, 60).join("\n"));
     done(code ?? 1);
   });
 });
