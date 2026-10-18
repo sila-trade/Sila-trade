@@ -33,6 +33,7 @@ import { answerBl, answerOrder, askLine, claimAccount, nameForwarder, openedLink
 import { BlPaper } from "@/components/sila/bill";
 import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
+import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
@@ -800,6 +801,11 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
   const held = e.holder === org && e.state === "active";
   const had = e.steps.some((x) => x.to === org);
+  // the holder asked this agent or line to take it back: for delivery, or for paper originals in its place
+  const ask = e.state === "surrendering" ? e.ask : undefined;
+  const askedMe = ask?.to === org;
+  // the surrender to this agent (its acceptance is the next step)
+  const given = e.steps.findLast((x) => x.kind === "surrendered" && x.to === org);
   const banks = s.payment === "lc" || s.payment === "cad";
   const sub = held
     ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
@@ -809,17 +815,22 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
       : s.payment === "advance" ? tx(`You were paid in advance: endorse it to ${name(s.importer)}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${name(s.importer)}.`)
       : tx(`Endorse it to ${name(s.importer)} with your documents.`, `ظهّروها إلى ${name(s.importer)} مع مستنداتكم.`)
     : e.state === "surrendered" ? (e.holder === org
-      ? tx(`Surrendered to you for delivery by ${name(e.steps.at(-1)?.by ?? "")}, ${fmtDate(e.steps.at(-1)?.at, lang)}.`, `سلّمها إليكم ${name(e.steps.at(-1)?.by ?? "")} لاستلام البضاعة، ${fmtDate(e.steps.at(-1)?.at, lang)}.`)
+      ? tx(`Surrendered to you for delivery by ${name(given?.by ?? "")}, ${fmtDate(given?.at, lang)}.`, `سلّمها إليكم ${name(given?.by ?? "")} لاستلام البضاعة، ${fmtDate(given?.at, lang)}.`)
       : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
+    : askedMe ? undefined
+    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}; waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}؛ بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}; waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم البوليصة؛ بانتظار ردّه.`))
     : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
     : had || org === s.exporter ? tx(`Passed on; now with ${name(e.holder)}.`, `نُقلت؛ وهي الآن لدى ${name(e.holder)}.`)
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
-    <Card className={cx("mt-6", held && "border-sea-300")}>
-      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />
+    <Card className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
+      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة")
+        : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "البوليصة الإلكترونية المسلّمة إليكم لاستلام البضاعة"))
+        : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
+      {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
-      {e.state === "surrendered" && e.holder === org && (
+      {((e.state === "surrendered" && e.holder === org) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
           {([
             [tx("eBL", "البوليصة"), doc.number, true],

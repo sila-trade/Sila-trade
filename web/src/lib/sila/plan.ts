@@ -643,11 +643,21 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
       : { tone: "done", title: tx("Declared", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in MicroClear.`, `اعتمد ${broker} البيان${on} ويقدّمه في مايكروكلير.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in MicroClear.`, `اعتمد ${by} البيان${on}، ويقدّمه ${broker} في مايكروكلير.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && deciders(st, s).length ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منك بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
+  // the holder asked the line or its agent to take the eBL back (for delivery, or for paper originals in its place): it
+  // waits for the answer, which is theirs to give
+  const titleAsk = bl?.ebl?.state === "surrendering" ? bl.ebl.ask : undefined;
+  if (titleAsk?.by === me.org.id && !ownFix && !mineNow.length) return titleAsk.why === "paper"
+    ? { tone: "wait", title: tx(`Waiting for ${owns(name(titleAsk.to))} answer on paper originals`, `بانتظار ردّ ${name(titleAsk.to)} على طلب الأصول الورقية`),
+      body: tx(`You asked for paper originals in place of the eBL on ${day(titleAsk.at, "en")}. Once ${name(titleAsk.to)} agrees, the file runs on the paper bill; if it refuses, the eBL stays with you.`, `طلبت أصولاً ورقية بدلاً من البوليصة الإلكترونية في ${day(titleAsk.at, "ar")}. وبعد موافقة ${name(titleAsk.to)} يسير الملف على البوليصة الورقية، وإن رفض تبقى البوليصة الإلكترونية لديك.`),
+      primary: message(titleAsk.to) }
+    : { tone: "wait", title: tx(`Waiting for ${name(titleAsk.to)} to accept the eBL's surrender`, `بانتظار قبول ${name(titleAsk.to)} تسلّم البوليصة الإلكترونية`),
+      body: tx(`You surrendered it for delivery on ${day(titleAsk.at, "en")}. ${name(titleAsk.to)} accepts it once its charges are settled and issues the delivery order; if it refuses, the eBL comes back to you with its reason.`, `سلّمتها لاستلام البضاعة في ${day(titleAsk.at, "ar")}. ويقبلها ${name(titleAsk.to)} بعد تسوية رسومه ويصدر إذن التسليم، وإن رفضها تعود البوليصة إليك مع ذكر السبب.`),
+      primary: message(titleAsk.to) };
   // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
   // gives the delivery order outside Sila (the broker adds it), or names the agent first
   if (isImporter && s.mode === "sea" && !s.agent && bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && !ownFix && !mineNow.length) return {
     tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
-    body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${name(bl.ebl.carrier)}, the line that issued it, or name its agent at the port first.`, `الملكية لديك. لا وكيل ملاحياً مسمّى في الملف: سلّمها إلى ${name(bl.ebl.carrier)}، الخط الذي أصدرها، أو سمِّ وكيله في الميناء أولاً.`),
+    body: tx(`You hold title to the goods. No shipping agent is named on the file: surrender it to ${name(bl.ebl.carrier)}, the line that issued it, which accepts it and gives the delivery order through its agent; or name its agent at the port first.`, `الملكية لديك. لا وكيل ملاحياً مسمّى في الملف: سلّمها إلى ${name(bl.ebl.carrier)}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله؛ أو سمِّ وكيله في الميناء أولاً.`),
     primary: { kind: "surrender", doc: bl.id, label: tx(`Surrender to ${name(bl.ebl.carrier)}`, `سلّمها إلى ${name(bl.ebl.carrier)}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمِّ الوكيل") },
   };
   // the broker prepares the declaration as soon as everything it is made from is in, before the goods arrive: by sea and
@@ -703,7 +713,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     };
     if (holder === me.org.id) return {
       tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
-      body: tx(`You hold title. Surrender it to ${agentName}; they issue the delivery order into this file once their charges are settled.`, `الملكية لديك. سلّمها إلى ${agentName}، وتصدر إذن التسليم في هذا الملف بعد تسوية رسومها.`),
+      body: tx(`You hold title. Surrender it to ${agentName}; they accept it once their charges are settled and issue the delivery order into this file.`, `الملكية لديك. سلّمها إلى ${agentName}، فتقبلها بعد تسوية رسومها وتصدر إذن التسليم في هذا الملف.`),
       primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${agentName}`, `سلّمها إلى ${agentName}`) }, secondary: message(s.agent),
     };
     // paid through the banks: what the bank has to do comes first
@@ -720,6 +730,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     }
     if (holder === s.exporter) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to transfer the eBL`, `بانتظار نقل ${name(holder)} للبوليصة الإلكترونية`), body: tx(`They hold title until paid, then transfer it ${isImporter ? "to you" : `to ${name(s.importer)}`}; it is then surrendered to ${agentName} for the delivery order.`, `يحتفظون بالملكية حتى الدفع ثم ينقلونها ${isImporter ? "إليك" : `إلى ${name(s.importer)}`}، وتُسلَّم بعدها إلى ${agentName} لإذن التسليم.`), primary: message(holder) };
     if (holder) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to surrender the eBL`, `بانتظار تسليم ${name(holder)} للبوليصة الإلكترونية`), body: tx(`${agentName} issues the delivery order once it is surrendered.`, `تصدر ${agentName} إذن التسليم بعد تسليمها.`), primary: message(holder) };
+    // surrendered, not yet accepted: the delivery order follows the acceptance
+    if (titleAsk?.why === "delivery") return { tone: "wait", title: tx(`Waiting for ${name(titleAsk.to)} to accept the eBL's surrender`, `بانتظار قبول ${name(titleAsk.to)} تسلّم البوليصة الإلكترونية`),
+      body: tx(`${name(titleAsk.by)} surrendered it for delivery on ${day(titleAsk.at, "en")}. The delivery order follows once ${name(titleAsk.to)} accepts it.`, `سلّمتها ${name(titleAsk.by)} لاستلام البضاعة في ${day(titleAsk.at, "ar")}. ويتبع إذن التسليم قبول ${name(titleAsk.to)} لها.`), primary: message(titleAsk.to) };
     // a sea waybill, like a telex release, needs no original
     const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
     const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared: it is approved and filed in MicroClear against it.", " البيان مُعدّ: ويُعتمد ويُقدَّم في مايكروكلير مقابله.") : "";
@@ -955,6 +968,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
     const page = (path: "/request/" | "/request/bl/", label: Bi) => (req ? { primary: { kind: "link" as const, href: `${path}?t=${req.token}`, label: L(label) } } : {});
     const issuer = (o?: string) => !!o && (st.orgs[o]?.kind === "carrier" || st.orgs[o]?.profile === "forwarder");
+    // the holder asked this agent or line to take the eBL back: its answer comes first
+    const ask = bl?.ebl?.state === "surrendering" ? bl.ebl.ask : undefined;
+    if (ask?.to === me.org.id) {
+      const go = req ? page("/request/", { en: "Answer", ar: "أجب" }) : { primary: { kind: "link" as const, href: "/trade/#asked", label: tx("Answer", "أجب") } };
+      return ask.why === "paper"
+        ? { tone: "do", title: tx(`${name(ask.by)} asks for paper originals`, `تطلب ${name(ask.by)} أصولاً ورقية`),
+          body: tx(`In place of eBL ${bl!.number}. Issue the paper bill to them and the eBL ends; or keep it electronic, saying why.`, `بدلاً من البوليصة الإلكترونية ${bl!.number}. أصدر البوليصة الورقية إليها فتنتهي الإلكترونية، أو أبقها إلكترونية مع ذكر السبب.`), ...go, secondary: message(ask.by) }
+        : { tone: "do", title: tx("Accept the eBL's surrender", "اقبل تسلّم البوليصة الإلكترونية"),
+          body: tx(`${name(ask.by)} surrendered eBL ${bl!.number} to you for delivery. Accept it once your charges are settled, then issue the delivery order; or refuse it, saying why.`, `سلّمت ${name(ask.by)} إليك البوليصة الإلكترونية ${bl!.number} لاستلام البضاعة. اقبلها بعد تسوية رسومك ثم أصدر إذن التسليم، أو ارفضها مع ذكر السبب.`), ...go, secondary: message(ask.by) };
+    }
     // the shipper checks the draft: approves it, or asks for a change
     if (f?.state === "checking" && f.shipper === me.org.id) return { tone: "do", title: tx(`Check the draft eBL from ${name(f.issuer)}`, `راجع مسودة البوليصة الإلكترونية من ${name(f.issuer)}`),
       body: tx(`${name(f.issuer)} drafted it from this file. Approve it, or ask for a change: it is issued to you once the goods are on board.`, `أعدّها ${name(f.issuer)} من هذا الملف. اعتمدها أو اطلب تعديلاً، وتصدر إليك بعد شحن البضاعة.`),

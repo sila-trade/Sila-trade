@@ -13,8 +13,8 @@ was wrong, what is fixed, and the decisions left for the owner.
 | Under a credit | The seller presents; the bank examines within five banking days (UCP 600 Art. 14, eUCP 2.1 for electronic records); refused documents are held or returned (Art. 16) | The documents count as received when the eBL reaches the bank; the bank records its decision; it endorses the eBL to the importer on settlement, which releases the set; a return sends the eBL back to the seller | Banks receive eBLs through its bank API |
 | Under a collection | Released against payment or acceptance (URC 522 Art. 7); unpaid documents held for the seller's instruction, then returned (Art. 26) | Same: the bank endorses the eBL to the importer on payment or acceptance; a return sends it back to the seller | As under a credit |
 | Amendment | The holder asks the carrier; the amended bill replaces the old one | The holder asks; the issuer reissues it as a new version; it stays with the holder and can't pass on until reissued | Surrender for amendment, accepted by the carrier; the old eBL is voided and the new one issued |
-| Delivery | The holder surrenders the bill to the carrier's agent at destination, which issues the delivery order once charges are paid | The holder surrenders it in Sila to the agent the line named (registered on Sila), or to the line itself; the delivery order follows the surrender, never before | A surrender request the carrier accepts; the token is burned on-chain |
-| Switch to paper | The carrier issues paper originals on the holder's request | The holder switches it; the file runs on a paper bill from then | A request the carrier accepts |
+| Delivery | The holder surrenders the bill to the carrier's agent at destination, which issues the delivery order once charges are paid | The holder surrenders it in Sila to the agent the line named (registered on Sila), or to the line itself; the agent or line accepts it or refuses it with a reason; the delivery order follows the acceptance, never before | A surrender request the carrier accepts; the token is burned on-chain |
+| Switch to paper | The carrier issues paper originals on the holder's request | The holder asks the line; the line issues the paper bill (the file then runs on it) or keeps the eBL with a reason | A request the carrier accepts |
 | Other platforms | Interoperability through DCSA PINT | Sent and received over DCSA PINT; surrendered to the carrier there | DCSA PINT 3.0 with a control tracking registry |
 
 ## 2. What was run
@@ -43,7 +43,7 @@ was wrong, what is fixed, and the decisions left for the owner.
   - the bill form changed while drafting;
   - an unverified supplier;
   - the seller's own bank in the chain.
-- **Kept as tests:** `server/test/journeys.test.ts` holds the 30-journey matrix plus 11 eBL exception tests. On this
+- **Kept as tests:** `server/test/journeys.test.ts` holds the 30-journey matrix plus 13 eBL exception tests (a refused surrender added on 18 October). On this
   code:
   - core lane: 542 passed;
   - database lane: 343 passed;
@@ -81,12 +81,14 @@ was wrong, what is fixed, and the decisions left for the owner.
 1. **Documents beside an eBL under a credit or collection.** Today they are presented electronically through Sila
    (eUCP 2.1, eURC 1.1), with only the agency certificates on paper. *Recommend keeping this, and flagging a credit
    not issued subject to eUCP: that bank may insist on paper originals.*
-2. **Switch to paper.** Today the holder of an eBL drafted in Sila switches on its own; an eBL a carrier's own system
-   issued into Sila already goes back as a request the carrier answers. CargoX and DCSA make it a request the carrier accepts,
-   because the carrier prints and signs the paper originals. *Recommend the request with the carrier's acceptance.*
-3. **Surrender for delivery.** Today it takes effect when the holder surrenders. CargoX makes it a request the
-   carrier or its agent accepts or rejects (for example, charges unpaid). *Recommend the request with the agent's
-   acceptance, which also matches the DCSA surrender response.*
+2. **Switch to paper.** *Agreed 18 October and done:* the holder asks the line that issued the eBL; the line issues
+   the paper bill (the file then runs on it, its originals by courier or through the bank) or keeps the eBL electronic
+   with its reason. As on CargoX and in DCSA's surrender (AREQ, then SURR or SREJ).
+3. **Surrender for delivery.** *Agreed 18 October and done:* the holder surrenders it to the agent (or to the line
+   when no agent is named); the agent accepts it once its charges are settled, and only then issues the delivery order,
+   or refuses it with its reason (for example, charges unpaid) and the eBL is back with the holder. While it is asked,
+   the eBL can't pass on. As on CargoX and in DCSA's surrender (SREQ, then SURR or SREJ). The chain mirror follows
+   the same steps: the request moves the token to the agent, the acceptance burns it, a refusal returns it.
 4. **Title apart from possession, blank and bearer endorsement.** Not supported. To-order and named consignees cover
    Kuwait-bound trade. *Recommend later, when a bank asks for it.*
 5. **A collection released to a third party the seller names after non-payment.** Today the bank's release is

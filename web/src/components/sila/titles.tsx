@@ -6,6 +6,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useTx } from "./bits";
 import { TitlePass } from "./title-pass";
+import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
 import { type Bi, lowerFirst } from "@/lib/i18n";
 import { titleNext } from "@/lib/sila/parties";
@@ -128,7 +129,9 @@ export function TitlesDesk({ me }: { me: Me }) {
   const rows = st.shipments.flatMap((s) => docsOn(s).map((id) => st.docs[id]).filter((d): d is Doc => !!d?.ebl).map((d) => ({ s, d })))
     .filter(({ d }) => { const e = d.ebl!; return e.holder === org || e.carrier === org || e.steps.some((x) => x.by === org || x.to === org); });
   const held = rows.filter(({ d }) => d.ebl!.state === "active" && d.ebl!.holder === org);
-  const rest = rows.filter((r) => !held.includes(r));
+  // surrendered to it for delivery, or paper originals asked of it: its answer
+  const asked = rows.filter(({ d }) => d.ebl!.state === "surrendering" && d.ebl!.ask?.to === org);
+  const rest = rows.filter((r) => !held.includes(r) && !asked.includes(r));
   // a carrier asked for a file's bill of lading, from its link to the file: an eBL it issues in Sila (drafted there,
   // checked by the shipper), a paper bill or a sea waybill it uploads as it issued it
   const toIssue = me.org.kind === "carrier"
@@ -155,8 +158,21 @@ export function TitlesDesk({ me }: { me: Me }) {
           </ul>
         </Card>
       )}
+      {asked.length > 0 && (
+        <Card id="asked">
+          <CardHeader title={tx("Asked of you", "المطلوب منكم")} count={asked.length} />
+          <ul className="divide-y divide-line">
+            {asked.map(({ s, d }) => (
+              <li key={d.id} className="px-5 py-4">
+                <div className="text-[14px] font-semibold"><span className="ltr">{d.number}</span> · {s.id}</div>
+                <div className="mt-2"><SurrenderAnswer s={s} me={me} doc={d} /></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {/* the eBLs with this company now; an empty card only when the desk has nothing else to show */}
-      {(held.length > 0 || (!toIssue.length && !rest.length)) && <Card id="titles">
+      {(held.length > 0 || (!toIssue.length && !rest.length && !asked.length)) && <Card id="titles">
         <CardHeader title={tx("eBLs you hold", "البوالص الإلكترونية لديكم")} count={held.length} />
         {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا بوليصة إلكترونية لديكم الآن")} /> : (
           <ul className="divide-y divide-line">
@@ -191,7 +207,9 @@ export function TitlesDesk({ me }: { me: Me }) {
             <ul className="divide-y divide-line border-t border-line">
               {rest.map(({ s, d }) => {
                 const e = d.ebl!;
-                const where = e.state === "active" ? tx(`with ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`surrendered to ${name(e.holder)}`, `سُلّمت إلى ${name(e.holder)}`) : e.state === "paper" ? tx("switched to paper", "حُوّلت إلى ورقية") : tx("on another platform", "على منصة أخرى");
+                const where = e.state === "active" ? tx(`with ${name(e.holder)}`, `لدى ${name(e.holder)}`)
+                  : e.state === "surrendering" ? tx(`with ${name(e.holder)}, ${e.ask?.why === "paper" ? "paper originals" : "surrender"} asked of ${name(e.ask?.to ?? e.carrier)}`, `لدى ${name(e.holder)}، ${e.ask?.why === "paper" ? "طُلبت أصول ورقية" : "طُلب التسليم"} من ${name(e.ask?.to ?? e.carrier)}`)
+                  : e.state === "surrendered" ? tx(`surrendered to ${name(e.holder)}`, `سُلّمت إلى ${name(e.holder)}`) : e.state === "paper" ? tx("switched to paper", "حُوّلت إلى ورقية") : tx("on another platform", "على منصة أخرى");
                 return <li key={d.id} className="px-5 py-3 text-[13px]"><span className="ltr font-medium">{d.number}</span> · {s.id} · <span className="text-muted">{where}</span></li>;
               })}
             </ul>

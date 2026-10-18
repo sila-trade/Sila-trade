@@ -167,6 +167,14 @@ function eblMove(): boolean {
     doing(bl.issuer, "issues the eBL, naming the agent at the port", () => COMMANDS.issueBl(st, actor(bl.issuer), id, "ebl", true, "gma"));
     return true;
   }
+  // surrendered, or paper asked: the line or its agent it was asked of answers when its step says so
+  const asked = file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "surrendering" && !!d.ebl.ask);
+  if (asked?.ebl?.ask) {
+    const { to, why } = asked.ebl.ask, p = planOf(to);
+    if (p?.tone !== "do" || !/surrender|paper/i.test(p.title)) problems.push(`step ${step}: ${nm(to)} is asked to take the eBL back, but is told "${toldLine(to)}"`);
+    doing(to, why === "paper" ? "issues paper originals in place of the eBL" : "accepts the eBL's surrender", () => COMMANDS.answerSurrender(st, actor(to), id, asked.id, true));
+    return true;
+  }
   const e = file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active");
   if (!e?.ebl) return false;
   const holder = e.ebl.holder, s2 = file();
@@ -675,11 +683,25 @@ describe("the eBL's paths that go wrong", () => {
     expect(planOf("qibla")?.tone).toBe("done");
   });
 
-  it("switched to paper by its holder: the file runs on a paper bill, and the delivery order follows an original handed in", () => {
+  it("paper originals asked by the holder: the line answers; once it agrees the file runs on a paper bill, and the delivery order follows an original handed in", () => {
     openFile("open", "ebl");
     issue();
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     COMMANDS.eblToPaper(st, actor("gulf"), id, ebl()!.id);
+    // a request the line answers: until then the eBL stays as it was, with its holder
+    expect(ebl()?.ebl).toMatchObject({ state: "surrendering", holder: "gulf", ask: { why: "paper", to: "pearl", by: "gulf" } });
+    expect(file().billKind).toBe("ebl");
+    expect(titleOf("pearl")).toBe("Gulf Horizon Trading asks for paper originals");
+    expect(titleOf("gulf")).toMatch(/^Waiting for Pearl.*answer on paper originals$/);
+    expect(() => COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "not_yours" }));
+    // kept electronic: back as it was, with the line's reason
+    expect(() => COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, false)).toThrow(expect.objectContaining({ code: "no_reason" }));
+    COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, false, "The credit calls for an eBL");
+    expect(ebl()?.ebl).toMatchObject({ state: "active", holder: "gulf" });
+    expect(ebl()?.ebl?.ask).toBeUndefined();
+    COMMANDS.eblToPaper(st, actor("gulf"), id, ebl()!.id);
+    COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, true);
+    expect(ebl()?.ebl?.state).toBe("paper");
     expect(file()).toMatchObject({ billKind: "paper", originals: { how: "courier" } });
     now = ETA + DAY;
     const dlv = file().checklist.find((i) => i.type === "DO")!;
@@ -703,7 +725,28 @@ describe("the eBL's paths that go wrong", () => {
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     expect(submitBlockers(st, viewFor(st, "gma").shipments.find((x) => x.id === id)!, actor("gma"), dlv).map((x) => x.code)).toContain("ebl_not_surrendered");
     COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
+    // the agent accepts it first (once its charges are settled), and only then issues the delivery order
+    expect(planOf("gma")).toMatchObject({ tone: "do", title: "Accept the eBL's surrender" });
+    expect(titleOf("gulf")).toMatch(/^Waiting for .* to accept the eBL's surrender$/);
+    expect(submitBlockers(st, viewFor(st, "gma").shipments.find((x) => x.id === id)!, actor("gma"), dlv).map((x) => x.code)).toContain("ebl_not_surrendered");
+    COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, true);
+    expect(ebl()?.ebl).toMatchObject({ state: "surrendered", holder: "gma" });
     expect(planOf("gma")).toMatchObject({ tone: "do", title: "Issue the delivery order for Gulf Horizon Trading" });
+  });
+
+  it("a surrender the agent refuses (its charges unpaid) comes back to the holder with the reason, and nothing passes on meanwhile", () => {
+    openFile("open", "ebl");
+    issue();
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    now = ETA + DAY;
+    COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
+    // frozen while it is asked: not passed on, surrendered again or switched
+    expect(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "ebl_not_active" }));
+    expect(() => COMMANDS.eblToPaper(st, actor("gulf"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "ebl_not_active" }));
+    COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, false, "Freight and port charges unpaid");
+    expect(ebl()?.ebl).toMatchObject({ state: "active", holder: "gulf" });
+    expect(ebl()?.ebl?.steps.at(-1)).toMatchObject({ kind: "surrendered", by: "gma", to: "gulf", code: "SREJ", note: "Freight and port charges unpaid" });
+    expect(planOf("gulf")?.primary?.kind).toBe("surrender");
   });
 
   it("a straight eBL passes to the consignee it names: transferred, not endorsed", () => {

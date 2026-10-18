@@ -11,6 +11,7 @@ import { refusal } from "@/lib/sila/actions";
 import { leavesFrom } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
+import { surrenderee } from "@/lib/sila/parties";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -23,6 +24,7 @@ import { download } from "@/lib/live/api";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
 import { TermHelp } from "./explain";
 import { TitlePass } from "./title-pass";
+import { SurrenderAnswer } from "./surrender";
 
 /** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
@@ -243,17 +245,20 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const reach = elsewhere && e.dcsa?.carrier && platforms.some((p) => p.platform === e.dcsa!.carrier!.platform) ? e.dcsa.carrier : undefined;
   const holder = me && e.holder === me.org.id && e.state === "active";
   const ship = st.shipments.find((s) => s.id === doc.shipment);
-  /** the carrier's agent in Kuwait who takes a surrender in Sila and issues the delivery order */
-  const agent = ship?.agent ?? (LIVE ? undefined : AGENT);
+  /** whom a surrender goes to: the carrier's agent in Kuwait, which accepts it and issues the delivery order; with no
+   * agent on the file, the line that issued it */
+  const agent = ship ? (!ship.agent && !LIVE ? AGENT : surrenderee(st, ship, e)) : undefined;
   // an eBL passes only between companies on Sila: the file's agent takes it once it has registered from its link
   const unregistered = !!ship?.agent && !st.orgs[ship.agent]?.member;
+  // what the holder asked, and of whom (an eBL issued into Sila by the carrier's system: that carrier)
+  const asked = e.ask ? { why: e.ask.why, to: e.ask.to } : { why: e.dcsa?.asked ?? "delivery", to: e.carrier };
   return (
     <div data-show="ebl-title" className="mt-4 rounded-xl border border-line bg-surface-solid">
       <div className="border-b border-line px-4 py-3">
         <div className="flex items-center gap-1 text-[13.5px] font-semibold">{tx("Title", "الملكية")}<TermHelp term="ebl" /></div>
         <div className="mt-0.5 text-[12.5px] text-muted">
           {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
-            : e.state === "surrendering" ? (e.dcsa?.asked === "paper" ? tx(`Paper originals asked of ${name(e.carrier)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(e.carrier)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(e.carrier)}; waiting for its answer`, `طُلب من ${name(e.carrier)} تسلّم البوليصة؛ بانتظار ردّه`))
+            : e.state === "surrendering" ? (asked.why === "paper" ? tx(`Paper originals asked of ${name(asked.to)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(asked.to)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(asked.to)}; waiting for its answer`, `طُلب من ${name(asked.to)} تسلّم البوليصة؛ بانتظار ردّه`))
             : e.state === "transferring" ? tx(`On its way to ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? ""}`, `في طريقها إلى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? ""}`)
             : e.state === "elsewhere" ? tx(`Held by ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? "another platform"}`, `لدى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? "منصة أخرى"}`)
             : tx("Switched to paper", "حُوّلت إلى ورقية")}
@@ -287,9 +292,11 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           <button disabled={(!agent || unregistered) && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
             : agent && unregistered ? tx(`${name(agent)}, the carrier's agent in Kuwait, registers on Sila from its link first: an eBL passes only between companies on Sila.`, `يسجّل ${name(agent)} وكيل الناقل في الكويت في صلة من رابطه أولاً: لا تنتقل البوليصة الإلكترونية إلا بين شركات مسجّلة في صلة.`)
-            : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(agent)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)
+            : agent && agent === e.carrier ? tx(`No agent is named on this file: it goes to ${name(agent)}, the line that issued it, which accepts it and gives the delivery order through its agent.`, `لا وكيل مسمّى في هذا الملف: تذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله.`)
+            : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, accepts the surrender and issues the delivery order into this file.`, `يقبل ${name(agent)} وكيل الناقل في الكويت التسليم ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
-          <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}
+          <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button>
+          <p className="text-[12px] text-muted">{tx(`${name(e.carrier)} issues them in its place, or keeps it electronic with its reason.`, `يصدرها ${name(e.carrier)} بدلاً منها، أو يبقيها إلكترونية مع ذكر السبب.`)}</p></>}
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
@@ -300,10 +307,12 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
                   <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>)}
         </div>
       )}
+      {/* asked of this agent or line: its answer */}
+      {me && ship && e.ask?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
           act={{ name: reach ? "surrenderElsewhere" : e.dcsa?.api ? "askSurrender" : act === "surrender" ? "surrenderEbl" : "eblToPaper", subject: ship.id }}
-          title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
+          title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Ask for paper originals in place of the eBL for ${ship.id}`, `طلب أصول ورقية بدلاً من البوليصة الإلكترونية للملف ${ship.id}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
             ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: tx("Surrender to", "التسليم إلى"), value: name(agent ?? "") }] : [])]}
           confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم لاستلام البضاعة") : tx("Ask for paper originals", "اطلب أصولاً ورقية")}

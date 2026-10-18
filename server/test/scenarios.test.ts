@@ -83,6 +83,9 @@ function walkTitle(id: string, n: number): string | undefined {
     if (e.ebl.holder === s.importer) {
       if (!arrived || !s.checklist.some((i) => i.type === "DO" && isOpen(i))) return;
       COMMANDS.surrenderEbl(st, actor(s.importer), id, e.id);
+      // accepted by the agent or the line it went to
+      const to = st.docs[e.id].ebl!.ask!.to;
+      COMMANDS.answerSurrender(st, actor(to), id, e.id, true);
       return "eBL surrendered";
     }
     const to = titleNext(st, s, e.ebl, e.consignee).find((x) => x.expected)?.to;

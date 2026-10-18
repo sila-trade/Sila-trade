@@ -68,6 +68,8 @@ describe("an eBL with no shipping agent on the file", () => {
     // the real product, where no demo agent stands in
     setEnv({ fabricate: false });
     COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id);
+    expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendering", holder: "kap", ask: { why: "delivery", to: "pearl" } });
+    COMMANDS.answerSurrender(st, { org: "pearl", person: "p-pearl" }, FILE, doc.id, true);
     expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendered", holder: "pearl" });
   });
 
@@ -88,6 +90,9 @@ describe("an eBL with no shipping agent on the file", () => {
     // registered: the importer surrenders it to the agent, which issues the delivery order on it
     st.orgs.gga.member = true;
     COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id);
+    expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendering", ask: { to: "gga" } });
+    st.people["p-gga"] = { ...st.people["p-gma"], id: "p-gga", org: "gga" };
+    COMMANDS.answerSurrender(st, { org: "gga", person: "p-gga" }, FILE, doc.id, true);
     expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendered", holder: "gga" });
   });
 });

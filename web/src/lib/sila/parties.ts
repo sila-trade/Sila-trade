@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
-import type { DocType, Org, Shipment, State } from "./types";
+import type { DocType, Ebl, Org, Shipment, State } from "./types";
 
 // The parties to an electronic bill of lading and its payment (research/26, docs/adr/0026): who each is in law, what it
 // does with the bill, the papers it gives Sila to be verified, and how title moves between them. Every rule here cites
@@ -194,3 +194,13 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
 
 /** The eBL terms every issuer and holder accepts: dealing electronically is by agreement (Law 20/2014, Art. 4–5). */
 export const EBL_TERMS_BASIS: Cite[] = [...etl("2", "3", "4", "5", "9", "11"), ...mar("178"), ...cite("uncitral-mletr")];
+
+/**
+ * Who answers what an eBL's holder asks of the carrier side (as on CargoX, and in DCSA's surrender, the carrier answers):
+ * a surrender for delivery, the line's agent at the port of discharge named on the file, else the line that issued it,
+ * which releases the goods through its agent outside Sila; paper originals in its place, only the line.
+ */
+export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">, e: Pick<Ebl, "carrier">, why: "delivery" | "paper" = "delivery"): string | undefined {
+  if (why === "delivery" && s.agent) return s.agent;
+  return st.orgs[e.carrier] ? e.carrier : undefined;
+}

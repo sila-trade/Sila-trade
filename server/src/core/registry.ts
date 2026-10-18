@@ -195,6 +195,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   nameSellerBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { link: true, ws: ["trade"] }),
   surrenderEbl: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
   eblToPaper: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),
+  // the line or its agent answers on its own account or its link (an eBL passes only between companies on Sila)
+  answerSurrender: spec(t(id, id, z.boolean(), text(500).optional()), onFile, { link: true }),
   askAmendment: spec(t(id, text(1000)), onFile, { ws: ["trade", "broker"] }),
 
   // ---- the broker's declaration

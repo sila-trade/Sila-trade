@@ -218,6 +218,10 @@ export const canNameSellerBank = (st: St, s: Shipment, a: Actor) =>
 /** Passing an eBL's title on: its holder, by its own people, while it is active on Sila. */
 export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: string }) =>
   !!e && e.state === "active" && e.holder === a.org && !!person(st, a);
+/** Answering an eBL's surrender, or a request for paper in its place: the line or its agent it was asked of, by its own
+ * people (an agent on its link registers first, as an eBL passes only between companies on Sila). */
+export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: string; ask?: { to: string } } }) =>
+  doc.ebl?.state === "surrendering" && doc.ebl.ask?.to === a.org && !!person(st, a);
 /** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
 export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
   bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer === "accepted")) && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);

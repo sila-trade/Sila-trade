@@ -303,7 +303,11 @@ describe("payment and title, every combination", () => {
       if (agent) { const r = refused(() => send("DO"), "ebl_not_surrendered"); if (r) fail("before surrender", r); }
       plan("gulf", "surrender", /^Surrender the eBL for the delivery order$/, "do");
       COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id);
-      if (ebl()!.ebl!.state !== "surrendered" || ebl()!.ebl!.holder !== (agent ? "gma" : "pearl")) fail("surrendered", `${ebl()!.ebl!.state} with ${ebl()!.ebl!.holder}`);
+      // the agent (or the line) accepts it, and only then does the delivery order follow
+      const to = agent ? "gma" : "pearl";
+      plan(to, "surrender asked", /^Accept the eBL's surrender$/, "do");
+      COMMANDS.answerSurrender(st, actor(to), id, e.id, true);
+      if (ebl()!.ebl!.state !== "surrendered" || ebl()!.ebl!.holder !== to) fail("surrendered", `${ebl()!.ebl!.state} with ${ebl()!.ebl!.holder}`);
       check("surrendered");
     }
     if (d.mode !== "land") {

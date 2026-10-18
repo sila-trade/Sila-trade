@@ -345,7 +345,8 @@ export type EblStep = {
   /** the person who took the step in Sila (none when another system did, over DCSA's standards) */
   person?: string;
   /** between platforms: the other platform, the party there, the other platform's answer (DCSA's code), and what
-   * happened to the eBL on other platforms before it came to Sila */
+   * happened to the eBL on other platforms before it came to Sila. On a surrender or paper asked of the line or its
+   * agent, DCSA's codes too: asked (SREQ, AREQ), accepted (SURR), refused (SREJ) */
   platform?: string; party?: string; code?: string; history?: EblElsewhere[];
 };
 /** One transaction on another platform's transfer chain (DCSA's action code, the parties by name, the platform). */
@@ -355,7 +356,7 @@ export type OtherPlatformParty = { name: string; platform: string; code: string;
 export type Ebl = {
   carrier: string; // org id of the issuing carrier
   form: "to_order" | "straight";
-  /** on Sila (active), surrender asked of its carrier and not yet answered (surrendering), handed in (surrendered),
+  /** on Sila (active), surrender or paper asked of its carrier or its agent and not yet answered (surrendering), handed in (surrendered),
    * switched to paper, on its way to another platform (transferring), or held there (elsewhere) */
   state: "active" | "surrendering" | "surrendered" | "paper" | "transferring" | "elsewhere";
   holder: string; // org id holding title now (the last on Sila, while it is elsewhere)
@@ -366,6 +367,9 @@ export type Ebl = {
    * carrier as its own platform names it (an eBL that came from another platform); whether its carrier issued it into
    * Sila over DCSA's issuance API (and so answers surrenders over DCSA's surrender API); and what was asked of it */
   dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper" };
+  /** an eBL issued in Sila, surrendering: what its holder asked (surrender for delivery, or paper originals instead), of
+   * whom (the line's agent on Sila, or the line; paper only of the line), by whom and when. It is answered in Sila */
+  ask?: { why: "delivery" | "paper"; to: string; by: string; at: string };
 };
 
 /** How a bill of lading prepared in Sila is issued: an eBL to order (title), a sea waybill (no title) or paper. */

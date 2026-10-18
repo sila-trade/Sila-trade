@@ -79,13 +79,28 @@ export function titleMoves(st: Pick<State, "docs">, s: Shipment, docId: string):
     switch (x.kind) {
       // a bank returning documents it refused gives possession back the same way
       case "endorsed": case "returned": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to, ...who }); break;
-      case "paper": out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.by, ...who }); break;
+      // paper asked of the line (AREQ) moves nothing; once it agrees (SURR), the holder's switch burns the token, signed
+      // by whoever asked for it; a refusal (SREJ) leaves it where it was
+      case "paper":
+        if (!x.code) out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.by, ...who });
+        else if (x.code === "SURR") {
+          const asked = steps.slice(0, i).reverse().find((y) => y.kind === "paper" && y.code === "AREQ");
+          out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.to, ...(asked?.person ? { person: asked.person } : {}) });
+        }
+        break;
       case "amended":
         out.push({ key: `${key}:asked`, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_AMENDMENT", by: x.to });
         out.push({ key, stay, kind: "move", action: "AMEND", by: x.by, amended: true, ...who });
         break;
       case "surrendered":
         if (x.platform) { if (gone(i)) out.push({ key, stay, kind: "move", action: "LEAVE_TO_PLATFORM", by: x.by, platform: x.platform, ...who }); break; }
+        // a surrender the line or its agent answers: asked (SREQ) moves the token to it, which accepts (burned) or
+        // refuses (back to the holder)
+        if (x.code) {
+          const action = x.code === "SREQ" ? "REQUEST_SURRENDER_FOR_DELIVERY" : x.code === "SURR" ? "ACCEPT_SURRENDER_FOR_DELIVERY" : "REJECT_SURRENDER";
+          out.push({ key, stay, kind: "move", action, by: x.by, ...(x.code === "SREQ" ? { to: x.to } : {}), ...who });
+          break;
+        }
         out.push({ key, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_DELIVERY", by: x.by, to: x.to, ...who });
         // accepted when the company it was surrendered to (the carrier's agent) issues the delivery order into the file
         if (docsOn(s).some((id) => st.docs[id]?.type === "DO" && st.docs[id].submittedBy === x.to && st.docs[id].at >= x.at))

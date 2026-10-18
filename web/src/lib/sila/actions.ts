@@ -21,13 +21,13 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
-import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "./parties";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -927,49 +927,105 @@ function closeRequest(st: State, s: Shipment, org: string) {
 }
 
 
-/** The title holder surrenders the eBL for delivery; the carrier's agent issues the delivery order into the file. */
+/**
+ * The title holder surrenders the eBL for delivery: a request the line's agent (or the line) accepts or refuses, as on
+ * CargoX and in DCSA's surrender. Until then the eBL is frozen; once accepted, the agent issues the delivery order.
+ * One its carrier issued into Sila over DCSA's issuance API goes back to that carrier's own system instead.
+ */
 export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم البوليصة الإلكترونية إلا حاملها");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
-  const t = now();
-  // surrendered to the carrier's agent at the port of discharge; with no agent on the file, to the carrier that issued
-  // it, which gives the delivery order through its agent outside Sila (the demo has its own agent)
-  const to = s.agent ?? (fabricating() ? AGENT : st.orgs[doc.ebl.carrier] ? doc.ebl.carrier : undefined);
+  if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "delivery");
+  // to the carrier's agent at the port of discharge; with no agent on the file, to the line that issued it, which gives
+  // the delivery order through its agent outside Sila (the demo has its own agent)
+  const to = !s.agent && fabricating() ? AGENT : surrenderee(st, s, doc.ebl);
   need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
   // an eBL passes only between companies on Sila: the shipping agent takes it once it has registered from its link
   need(to !== s.agent || !!st.orgs[to]?.member, "agent_not_registered", `${orgName(st, to).en} registers on Sila from its link before the eBL can be surrendered to it`, `تسجّل ${orgName(st, to).ar} في صلة من رابطها قبل أن تُسلَّم إليها البوليصة الإلكترونية`);
-  doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to, person: a.person });
-  doc.ebl.state = "surrendered";
-  doc.ebl.holder = to;
-  addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, to).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, to).ar}`), nameOf(st, a));
-  // the agent, on its link, can now issue the delivery order
-  askAgent(st, s, a.org);
-  // the agent issues the delivery order on it: e-mailed; the others on the file see it in Sila
-  notify(st, wsOf(st, to), to, b(`eBL surrendered to you for delivery · ${s.id}`, `سُلّمت إليكم البوليصة لاستلام البضاعة · ${s.id}`), b(`By ${orgName(st, a.org).en}: issue the delivery order`, `من ${orgName(st, a.org).ar}: أصدروا إذن التسليم`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
-  tellParties(st, s, [a.org, to], b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, to).en}`, `إلى ${orgName(st, to).ar}`));
-  audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
+  askBack(st, s, a, doc as Doc & { ebl: Ebl }, "delivery", to);
 }
 
-/** The title holder asks the carrier for paper originals instead (MLETR change of medium). */
+/** The title holder asks the line for paper originals instead (MLETR change of medium): the line answers. */
 export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل البوليصة الإلكترونية");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
-  const t = now();
-  doc.ebl.steps.push({ at: t, kind: "paper", by: a.org, to: doc.ebl.carrier, person: a.person });
-  doc.ebl.state = "paper";
-  // the file runs on a paper bill from here: its originals, issued to the holder, travel as a paper bill's do, and the
-  // delivery order is issued against one handed in
+  if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "paper");
+  const to = surrenderee(st, s, doc.ebl, "paper");
+  need(to, "no_carrier", "The line that issued the eBL isn't on Sila", "الخط الذي أصدر البوليصة الإلكترونية ليس على صلة");
+  askBack(st, s, a, doc as Doc & { ebl: Ebl }, "paper", to);
+}
+
+/** The holder's request, to the line or its agent: the eBL waits for the answer, its holder unchanged meanwhile. */
+function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why: "delivery" | "paper", to: string) {
+  const t = now(), them = orgName(st, to), holder = orgName(st, a.org), paper = why === "paper";
+  doc.ebl.state = "surrendering";
+  doc.ebl.ask = { why, to, by: a.org, at: t };
+  doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: a.org, to, code: paper ? "AREQ" : "SREQ", person: a.person });
+  const what = paper ? b(`Paper originals asked of ${them.en} in place of the eBL`, `طُلبت من ${them.ar} أصول ورقية بدلاً من البوليصة الإلكترونية`)
+    : b(`eBL surrendered for delivery to ${them.en}, for its acceptance`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${them.ar} لقبولها`);
+  addEvent(s, t, what, nameOf(st, a));
+  notify(st, wsOf(st, to), to, paper ? b(`Paper originals asked of you · ${s.id}`, `طُلبت منكم أصول ورقية · ${s.id}`) : b(`eBL surrendered to you for delivery · ${s.id}`, `سُلّمت إليكم البوليصة لاستلام البضاعة · ${s.id}`),
+    paper ? b(`By ${holder.en}: issue the paper bill in its place, or keep the eBL with your reason`, `من ${holder.ar}: أصدروا البوليصة الورقية بدلاً منها، أو أبقوها إلكترونية مع ذكر السبب`)
+      : b(`By ${holder.en}: accept it, and the delivery order follows; or refuse it with your reason`, `من ${holder.ar}: اقبلوها ويتبعها إذن التسليم، أو ارفضوها مع ذكر السبب`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+  tellParties(st, s, [a.org, to], paper ? b(`Paper originals asked · ${s.id}`, `طُلبت أصول ورقية · ${s.id}`) : b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`Waiting for ${them.en}'s answer`, `بانتظار ردّ ${them.ar}`));
+  audit(st, a, wsOf(st, a.org), paper ? b(`Asked ${them.en} for paper originals for ${s.id}`, `طلب من ${them.ar} أصولاً ورقية للملف ${s.id}`) : b(`Surrendered the eBL for ${s.id} to ${them.en}`, `سلّم البوليصة الإلكترونية للملف ${s.id} إلى ${them.ar}`));
+}
+
+/** The file runs on a paper bill from here: its originals, issued to the eBL's last holder, travel as a paper bill's do,
+ * and the delivery order is issued against one handed in. */
+function onPaper(s: Shipment, holder: string) {
   s.billKind = "paper";
-  s.originals = { how: (s.payment === "lc" || s.payment === "cad") && a.org !== s.importer ? "bank" : "courier" };
-  addEvent(s, t, b(`eBL switched to paper; ${orgName(st, doc.ebl.carrier).en} issues paper originals to ${orgName(st, a.org).en}`, `حُوّلت البوليصة إلى ورقية؛ ويصدر ${orgName(st, doc.ebl.carrier).ar} الأصول الورقية إلى ${orgName(st, a.org).ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`eBL switched to paper · ${s.id}`, `حُوّلت البوليصة الإلكترونية إلى ورقية · ${s.id}`), b(`${orgName(st, doc.ebl.carrier).en} issues paper originals to ${orgName(st, a.org).en}`, `يصدر ${orgName(st, doc.ebl.carrier).ar} الأصول الورقية إلى ${orgName(st, a.org).ar}`));
-  audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
+  s.originals = { how: (s.payment === "lc" || s.payment === "cad") && holder !== s.importer ? "bank" : "courier" };
+}
+
+/**
+ * The line or its agent answers the holder: a surrender accepted (the eBL is handed in, the delivery order follows) or
+ * refused (back with the holder); paper originals issued (the eBL ends, the file runs on the paper bill) or refused (it
+ * stays electronic). The decision is theirs; a refusal says why.
+ */
+export function answerSurrender(st: State, a: Actor, shipId: string, docId: string, accepted: boolean, reason = "") {
+  const s = ship(st, shipId);
+  const doc = st.docs[docId];
+  need(doc?.ebl && doc.shipment === s.id, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
+  const ask = doc.ebl.ask;
+  need(doc.ebl.state === "surrendering" && ask, "not_asked", "Nothing is asked of you on this eBL", "لا شيء مطلوب منكم على هذه البوليصة الإلكترونية");
+  need(canAnswerSurrender(st, a, doc), "not_yours", `It was asked of ${orgName(st, ask.to).en}`, `طُلب ذلك من ${orgName(st, ask.to).ar}`);
+  const why = reason.trim().slice(0, 500);
+  need(accepted || why, "no_reason", "Say why you refuse it", "اذكروا سبب الرفض");
+  const t = now(), holder = ask.by, by = orgName(st, a.org), them = orgName(st, holder), paper = ask.why === "paper";
+  delete doc.ebl.ask;
+  doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: a.org, to: holder, code: accepted ? "SURR" : "SREJ", person: a.person, ...(why ? { note: why } : {}) });
+  if (!accepted) {
+    doc.ebl.state = "active";
+    const what = paper ? b(`${by.en} keeps the eBL electronic: ${why}`, `أبقى ${by.ar} البوليصة إلكترونية: ${why}`) : b(`${by.en} refused the eBL's surrender: ${why}`, `رفض ${by.ar} تسلّم البوليصة الإلكترونية: ${why}`);
+    addEvent(s, t, what, nameOf(st, a));
+    notify(st, wsOf(st, holder), holder, paper ? b(`Paper originals refused · ${s.id}`, `رُفض طلب الأصول الورقية · ${s.id}`) : b(`eBL surrender refused · ${s.id}`, `رُفض تسلّم البوليصة · ${s.id}`),
+      b(`${why}. The eBL stays with you.`, `${why}. وتبقى البوليصة لديكم.`), fileHref(wsOf(st, holder), s.id), { mail: "decision" });
+    audit(st, a, wsOf(st, a.org), what);
+    return;
+  }
+  if (paper) {
+    doc.ebl.state = "paper";
+    onPaper(s, holder);
+    const what = b(`${by.en} took the eBL back and issues paper originals to ${them.en}`, `استعاد ${by.ar} البوليصة الإلكترونية ويصدر الأصول الورقية إلى ${them.ar}`);
+    addEvent(s, t, what, nameOf(st, a));
+    tellParties(st, s, a.org, b(`eBL switched to paper · ${s.id}`, `حُوّلت البوليصة الإلكترونية إلى ورقية · ${s.id}`), what);
+    audit(st, a, wsOf(st, a.org), what);
+    return;
+  }
+  doc.ebl.state = "surrendered";
+  doc.ebl.holder = a.org;
+  addEvent(s, t, b(`${by.en} accepted the eBL's surrender for delivery`, `قبل ${by.ar} تسلّم البوليصة الإلكترونية لاستلام البضاعة`), nameOf(st, a));
+  // the agent, on its link or its account, issues the delivery order on it
+  askAgent(st, s, holder);
+  tellParties(st, s, a.org, b(`eBL surrender accepted · ${s.id}`, `قُبل تسلّم البوليصة · ${s.id}`), b(`By ${by.en}: the delivery order follows`, `من ${by.ar}: ويتبعه إذن التسليم`));
+  audit(st, a, wsOf(st, a.org), b(`Accepted the eBL's surrender for ${s.id}`, `قبل تسلّم البوليصة الإلكترونية للملف ${s.id}`));
 }
 
 // ------------------------------------------------------------------ eBLs between platforms (DCSA PINT)
@@ -1085,6 +1141,7 @@ export function surrenderAnswered(st: State, _a: Actor | null, docId: string, ac
   doc.ebl.state = !accepted ? "active" : paper ? "paper" : "surrendered";
   if (accepted && !paper) doc.ebl.holder = carrier;
   doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: carrier, to: holder, code: accepted ? "SURR" : "SREJ", ...(comment?.trim() ? { note: comment.trim().slice(0, 255) } : {}) });
+  if (s && accepted && paper) onPaper(s, holder);
   if (s) {
     const c = orgName(st, carrier);
     addEvent(s, t, accepted ? (paper ? b(`${c.en} took the eBL back; paper originals follow`, `استعاد ${c.ar} البوليصة الإلكترونية وتتبعها أصول ورقية`) : b(`${c.en} accepted the eBL's surrender for delivery`, `قبل ${c.ar} تسليم البوليصة لاستلام البضاعة`))
@@ -5271,14 +5328,14 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  * document rules. Everything else is a plain act, kept in the file's history with who did it and when.
  */
 export const SIGNED = [
-  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper",
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,

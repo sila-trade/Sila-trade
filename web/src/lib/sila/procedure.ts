@@ -112,8 +112,16 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  */
 const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
   // (to the agent, before it is surrendered to it, as its view names the holder)
-  const by = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"))?.holder ?? s.eblHeldBy;
+  const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
+  const by = e?.holder ?? s.eblHeldBy;
   if (!by) return [];
+  // surrendered, for the line or its agent to accept
+  const to = e?.state !== "surrendering" ? undefined : e.ask ? (e.ask.why === "delivery" ? e.ask.to : undefined) : e.dcsa?.asked === "delivery" ? e.carrier : undefined;
+  if (to) {
+    const them = short(st, to, { en: "the line", ar: "الخط" });
+    return [blocker("ebl_not_surrendered", `The delivery order is issued once ${them.en} accepts the eBL's surrender for delivery`,
+      `يصدر إذن التسليم بعد أن يقبل ${them.ar} تسلّم البوليصة الإلكترونية لاستلام البضاعة`)];
+  }
   const holder = short(st, by, { en: "the holder", ar: "حاملها" });
   return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery: ${holder.en} still holds it`,
     `يصدر إذن التسليم مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
