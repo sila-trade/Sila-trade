@@ -5,6 +5,7 @@ import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { eblReady } from "./kyb";
+import { paperCerts } from "./originals";
 import { isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
 import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
@@ -225,15 +226,17 @@ export const canPresentNow = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer === "accepted")) && a.org === s.exporter && !!s.bank && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
-type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined" | "originalsSent">;
+type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined" | "originalsSent" | "paperIn"> & { docs?: string[] };
 /** The seller records sending a set's originals to the importer's bank (by courier, itself or through its own bank), once,
  * while that bank hasn't recorded them received. */
 export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
-  bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent && !onRegister(st, s);
-/** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received. */
+  bankingLive(s) && a.org === s.exporter && !!person(st, a) && awaitingOriginals(set) && !set.originalsSent && (!onRegister(st, s) || paperCerts(st, set.docs ?? []).length > 0);
+/** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received, but
+ * for the certificates an agency takes only on paper, which still go by courier. */
 const onRegister = (st: St, s: Shipment) => s.docs.some((id) => !!st.docs[id]?.ebl);
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them. */
-export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set) && !onRegister(st, s);
+export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set) && awaitingOriginals(set) && !set.paperIn
+  && (!onRegister(st, s) || paperCerts(st, set.docs ?? []).length > 0);
 /** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
 export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */

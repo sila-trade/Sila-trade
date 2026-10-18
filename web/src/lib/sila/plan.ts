@@ -1,5 +1,5 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
-import { bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
+import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs } from "./guide";
@@ -10,7 +10,8 @@ import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
 import { titleNext } from "./parties";
-import { ORIGINAL_CERTS, originalsOwed, originalsWhat } from "./originals";
+import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
+import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
 import { amends, byLink, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
@@ -28,10 +29,10 @@ export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.req
 export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): Bi =>
   org === CUSTOMS ? { en: `Customs (${POSTS[s.post]?.name.en ?? ""})`, ar: `الجمارك (${POSTS[s.post]?.name.ar ?? ""})` } : st.orgs[org]?.short ?? { en: org, ar: org };
 
-/** Where a set lives for this viewer: in their workspace, or on their request link. */
 /** The file's bill is an eBL issued in Sila: it travels on the register, never by courier. */
 const eblOn = (st: Pick<State, "docs">, s: Shipment) => docsOn(s).some((id) => !!st.docs[id]?.ebl);
 
+/** Where a set lives for this viewer: in their workspace, or on their request link. */
 export function bankSetHref(me: Pick<Me, "ws">, s: Shipment, set?: string, token?: string) {
   const q = set ? `&set=${set}` : "";
   return token ? `/request/bank-set/?t=${token}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
@@ -349,7 +350,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"),
       body: s.payment === "lc" || s.payment === "cad"
         ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوها إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
-        : tx(`Endorse it to ${name(s.importer)} once you've been paid.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع.`),
+        : s.payment === "advance"
+          ? tx(`You were paid in advance: endorse it to ${name(s.importer)}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${name(s.importer)}.`)
+          : tx(`On open account, title passes to ${name(s.importer)} with your documents; it pays on the date you agreed. Endorse it to ${name(s.importer)}.`, `في الحساب المفتوح تنتقل الملكية إلى ${name(s.importer)} مع مستنداتكم، وتدفع في الموعد المتفق عليه. ظهّروها إلى ${name(s.importer)}.`),
       primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") } };
   };
   // the seller's set at the buyer's bank, from its presentation to the bank's last act on it (it runs past the
@@ -367,12 +370,19 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const open = { kind: "link" as const, href: bankSetHref(me, s, mySet.id), label: tx("Open the set", "افتح المجموعة") };
       // presented with the eBL still with the seller: title goes to the bank with the documents
       if (!last && title) return passOn();
+      // the eBL on its way through the seller's own bank: that bank passes it on
+      const eblWith = eblOn(st, s) ? docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.state === "active")?.holder : undefined;
+      const certs = eblOn(st, s) ? paperCerts(st, mySet.docs) : [];
+      if (!last && !mySet.received && eblWith && eblWith !== mySet.to && eblWith !== me.org.id && (!certs.length || mySet.originalsSent)) return { tone: "wait", title: tx(`${name(eblWith)} passes the eBL to ${at}`, `ينقل ${name(eblWith)} البوليصة الإلكترونية إلى ${at}`),
+        body: tx(`It holds title now; ${at} ${s.payment === "lc" ? "examines" : "presents"} the documents once the eBL reaches it.`, `الملكية لديه الآن؛ و${s.payment === "lc" ? "يفحص" : "يقدّم"} ${at} المستندات حين تصله البوليصة.`), primary: open };
       // the originals go to the bank by courier (itself, or through its own bank): the bank examines or presents them
-      // once it has them (UCP 600 Art. 14(b), URC 522 Art. 6)
-      if (!last && !mySet.received) {
+      // once it has them (UCP 600 Art. 14(b), URC 522 Art. 6); with an eBL, only the certificates an agency takes on paper
+      if (!last && !mySet.received && (!eblOn(st, s) || (certs.length && !mySet.paperIn))) {
         const sent = mySet.originalsSent, by = s.payment === "lc" ? presentBy(st, s) : undefined;
-        if (!sent) return { tone: "do", title: tx(`Send the originals to ${at}`, `أرسل الأصول إلى ${at}`),
-          body: tx(`${at} has the ${mySet.docs.length} documents as scans${s.payment === "lc" ? ", and examines the originals" : ", and presents the originals"}. Send them${mySet.through ? ` through ${mySet.through}` : ""} by courier${by ? `, to reach it by ${day(by, "en")}` : ""}, and record the courier and its tracking number here.`,
+        const what = certs.length ? originalsWhat(s, { bills: false, certs: certs.map((d) => st.docs[d].type) }) : undefined;
+        if (!sent) return { tone: "do", title: what ? tx(`Send ${at} the original certificates`, `أرسل أصول الشهادات إلى ${at}`) : tx(`Send the originals to ${at}`, `أرسل الأصول إلى ${at}`),
+          body: what ? tx(`The eBL goes on the register; ${what.en} ${certs.length > 1 ? "go" : "goes"} on paper, as the agency at the port takes ${certs.length > 1 ? "them" : "it"} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"}${mySet.through ? ` through ${mySet.through}` : ""} by courier${by ? `, to reach the bank by ${day(by, "en")}` : ""}, and record the courier and its tracking number here.`, `تنتقل البوليصة الإلكترونية على السجل؛ أما ${what.ar} فورقية، إذ لا تقبلها الجهة في المنفذ إلا أصولاً. أرسلها${mySet.through ? ` عبر ${mySet.through}` : ""} بالبريد السريع${by ? `، لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّل شركة البريد ورقم التتبع هنا.`)
+            : tx(`${at} has the ${mySet.docs.length} documents as scans${s.payment === "lc" ? ", and examines the originals" : ", and presents the originals"}. Send them${mySet.through ? ` through ${mySet.through}` : ""} by courier${by ? `, to reach it by ${day(by, "en")}` : ""}, and record the courier and its tracking number here.`,
             `لدى ${at} المستندات (${mySet.docs.length}) صوراً، ${s.payment === "lc" ? "ويفحص الأصول" : "ويقدّم الأصول"}. أرسلها${mySet.through ? ` عبر ${mySet.through}` : ""} بالبريد السريع${by ? `، لتصل بحلول ${day(by, "ar")}` : ""}، وسجّل شركة البريد ورقم التتبع هنا.`),
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّل الإرسال") }, secondary: message(s.importer) };
         return { tone: "wait", title: tx(`${at} receives the originals`, `يتسلّم ${at} الأصول`), body: tx(`Sent by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. ${s.payment === "lc" ? "The bank examines them once they're in, and records its decision here." : `The bank presents them to ${name(s.importer)} once they're in.`}`,
@@ -481,7 +491,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (set && !last && !set.received) { const sent = set.originalsSent;
       const after = s.payment === "lc" ? tx(`You examine them within five banking days of receipt.`, `وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.`) : tx(`Then present them to ${buyer}.`, `ثم قدّموها إلى ${buyer}.`);
       // an eBL comes on the register: the set is received once it reaches you
-      if (eblOn(st, s)) return { tone: "wait", title: tx(`Waiting for the eBL from ${seller}`, `بانتظار البوليصة الإلكترونية من ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. They count as received once ${seller} passes the eBL to you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. وتُعدّ مستلمة حين تنقل ${seller} البوليصة الإلكترونية إليكم.`)} ${after}`, primary: open };
+      const certs = eblOn(st, s) ? paperCerts(st, set.docs) : [];
+      const eblIn = !!docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.steps.some((y) => y.to === me.org.id));
+      // with an eBL, the original certificates an agency takes on paper come by courier: recorded as they arrive
+      if (eblOn(st, s) && certs.length && sent && !set.paperIn) return { tone: "do", title: tx("Record the original certificates received", "سجّلوا استلام أصول الشهادات"),
+        body: `${tx(`${seller} sent them by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you${eblIn ? "" : "; the documents count as received once the eBL reaches you too"}.`, `أرسلتها ${seller} عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها${eblIn ? "" : "، وتُعدّ المستندات مستلمة حين تصلكم البوليصة الإلكترونية أيضاً"}.`)} ${after}`, primary: open };
+      if (eblOn(st, s)) { const now0 = docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.state === "active")?.holder;
+        const from = now0 && now0 !== s.exporter && now0 !== me.org.id ? now0 : s.exporter;
+        return { tone: "wait", title: eblIn ? tx(`Waiting for ${owns(seller)} original certificates`, `بانتظار أصول شهادات ${seller}`) : tx(`Waiting for the eBL from ${name(from)}`, `بانتظار البوليصة الإلكترونية من ${name(from)}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. They count as received once ${eblIn ? `the original certificates reach you` : `${name(from)} passes the eBL to you${certs.length ? ", and the original certificates are in" : ""}`}.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. وتُعدّ مستلمة حين ${eblIn ? "تصلكم أصول الشهادات" : `ينقل ${name(from)} البوليصة الإلكترونية إليكم${certs.length ? "، وتصل أصول الشهادات" : ""}`}.`)} ${after}`, primary: open }; }
       return sent ? { tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${set.docs.length} documents by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you.`, `أرسلت ${seller} أصول مستنداتها (${set.docs.length}) عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
         : { tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
     if (set && !last) {
@@ -548,6 +565,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       return { tone: "wait", title: L(actName(s, last.kind)), body: `${sentence(L(DISPOSAL[last.disposal ?? "holding"]))}${last.disposal === "waiver" ? tx(`${buyer} tells you here whether it waives them.`, `وتبلغكم ${buyer} هنا إن كانت تتنازل عنها.`) : tx(`${buyer} may waive them, or ${seller} instruct you.`, `قد تتنازل ${buyer} عنها، أو تبلغكم ${seller} بتعليماتها.`)}${until}`, primary: open! };
     }
     const to = held ? titleNext(st, s, held.ebl!, held.consignee).find((x) => x.expected)?.to : undefined;
+    // the buyer's bank holds title for the credit or the collection: it passes it to the buyer only on its release
+    // (above, once the buyer has settled, paid or accepted); a bank on the way passes it on to the next
+    if (held && me.org.id === s.bank && to === s.importer && (s.payment === "lc" || s.payment === "cad")) return { tone: "wait", title: tx("Holding the eBL", "تحتفظون بالبوليصة الإلكترونية"),
+      body: tx(`You hold title to the goods for this ${s.payment === "lc" ? "credit" : "collection"}. You pass it to ${buyer} when you release the documents, once it has ${s.payment === "lc" ? "settled" : da ? "accepted the draft" : "paid"}.`, `الملكية لديكم لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}. تنقلونها إلى ${buyer} عند الإفراج عن المستندات، بعد ${s.payment === "lc" ? "تسويتها" : da ? "قبولها الكمبيالة" : "سدادها"}.`), primary: open ?? titlePass };
     if (held) return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"), body: to ? tx(`You hold title to the goods: pass it on to ${name(to)} under your reference.`, `الملكية لديكم: انقلوها إلى ${name(to)} بمرجعكم.`) : tx("You hold title to the goods.", "الملكية لديكم."), primary: titlePass };
     // goods consigned to it: released once the importer has paid or accepted, from its page (GoodsAtBank)
     if (goods) {
@@ -846,6 +867,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "fix", offline: true, title: tx("Have the carrier name another consignee", "اطلب من الناقل تسمية مرسل إليه آخر"),
       body: tx(`The transport document consigns the goods to ${name(stray)}, which ${s.collecting?.org === stray && s.collecting.answer === "declined" ? "declined the collection" : "isn't collecting it"}. A bank need not take delivery of goods consigned to it without its agreement (URC 522 Art. 10). Have the carrier issue it to ${to} instead, and send the corrected one here.`, `يذكر مستند النقل ${name(stray)} مرسلاً إليه البضاعة، وهو ${s.collecting?.org === stray && s.collecting.answer === "declined" ? "اعتذر عن التحصيل" : "ليس البنك المحصّل"}. ولا يلزم البنك استلام بضاعة مرسلة إليه دون موافقته (المادة 10 من URC 522). اطلب من الناقل إصداره باسم ${to} بدلاً منه، وأرسل النسخة المصحّحة هنا.`),
       primary: message(s.importer) }; }
+  // the credit in: the applicant checks it against what it applied for, and asks its bank to amend it where it differs
+  // (UCP 600 Art. 10). Sila's comparison is a fixed rule on the credit's confirmed fields; the decision is the importer's
+  // (ahead of its own documents: a difference reaches the bank before the seller ships under it)
+  if (s.payment === "lc" && isImporter && canCheckCredit(st, s, me.actor)) {
+    const k = creditOf(st, s)!, off = creditAgainstApplication(st, s).filter((r) => r.ok === false), issuer = name(st.docs[k.doc]?.submittedBy ?? s.bank ?? "");
+    return { tone: off.length ? "fix" : "do", title: tx("Check the credit against your application", "راجع الاعتماد مقابل طلبك"),
+      body: off.length ? tx(`${issuer} issued credit ${k.ref}. It differs from your application on ${off.map((r) => lowerFirst(L(r.k))).join(", ")}: ask the bank to amend it, or take it as issued.`, `أصدر ${issuer} الاعتماد ${k.ref}، ويختلف عن طلبك في ${off.map((r) => L(r.k)).join("، ")}: اطلب من البنك تعديله، أو اقبله كما صدر.`)
+        : tx(`${issuer} issued credit ${k.ref}. Check its terms against your application, then take it or ask the bank to amend it.`, `أصدر ${issuer} الاعتماد ${k.ref}. راجع شروطه مقابل طلبك، ثم اقبله أو اطلب من البنك تعديله.`),
+      primary: { kind: "link", href: "#credit-check", label: tx("Check the credit", "راجع الاعتماد") }, ...(s.bank ? { secondary: message(s.bank) } : {}) };
+  }
+  { const p = eblStep(); if (p) return p; }
   if (mineNow.length) {
     if (bankToName && mineNow[0].type === "LC") return nameBankPlan();
     const i = mineNow[0], more = mineNow.length - 1;
@@ -913,6 +945,63 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const isDO = i.type === "DO";
     return { tone: "do", title: approval ? tx(`Your turn: apply for ${doc(i)}`, `دورك: قدّم طلب ${doc(i)}`) : i.question ? tx(`Your turn: send ${doc(i)}`, `دورك: أرسل ${doc(i)}`)  : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدر إذن التسليم لـ${name(s.importer)}`) : tx(`Your turn: submit ${doc(i)}`, `دورك: قدّم ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${isDO ? "" : due(i.dueAt, true)}${isDO ? "" : "."}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
+  // ---- an eBL is never uploaded: the line or the forwarder drafts it in Sila from the file, the shipper checks the
+  // draft, it is issued once the goods are on board, and the shipping agent issues the delivery order on its surrender.
+  // Each of those is a step here, in place of a document to send (research/13, research/26)
+  function eblStep(): Plan | undefined {
+    if (s.billKind !== "ebl" || isImporter || isBroker || me.org.kind === "bank") return undefined;
+    const f = s.bl, item = blItem && isOpen(blItem) ? blItem : undefined;
+    // its own request link on the file: where its eBL steps are
+    const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
+    const page = (path: "/request/" | "/request/bl/", label: Bi) => (req ? { primary: { kind: "link" as const, href: `${path}?t=${req.token}`, label: L(label) } } : {});
+    const issuer = (o?: string) => !!o && (st.orgs[o]?.kind === "carrier" || st.orgs[o]?.profile === "forwarder");
+    // the shipper checks the draft: approves it, or asks for a change
+    if (f?.state === "checking" && f.shipper === me.org.id) return { tone: "do", title: tx(`Check the draft eBL from ${name(f.issuer)}`, `راجع مسودة البوليصة الإلكترونية من ${name(f.issuer)}`),
+      body: tx(`${name(f.issuer)} drafted it from this file. Approve it, or ask for a change: it is issued to you once the goods are on board.`, `أعدّها ${name(f.issuer)} من هذا الملف. اعتمدها أو اطلب تعديلاً، وتصدر إليك بعد شحن البضاعة.`),
+      ...page("/request/", { en: "Check the draft", ar: "راجع المسودة" }), secondary: message(f.issuer) };
+    // the issuer amends what the holder asked
+    if (f?.doc && f.amend && f.issuer === me.org.id) return { tone: "do", title: tx("Amend the eBL", "عدّل البوليصة الإلكترونية"),
+      body: tx(`Asked: "${f.amend.text.replace(/[.\s]+$/, "")}." Reissue it as version ${f.version + 1}; its holder keeps it.`, `المطلوب: «${f.amend.text.replace(/[.\s]+$/, "")}». أعد إصدارها بالإصدار ${f.version + 1}، وتبقى لدى حاملها.`),
+      ...page("/request/bl/", { en: "Amend it", ar: "عدّلها" }) };
+    if (item && item.owner === me.org.id && isActionable(item, s, now) && !underCredit(item)) {
+      // the supplier books the carriage: it names the line, which issues the eBL in Sila
+      if (!issuer(me.org.id)) return { tone: "do", title: tx("Name the line that issues the eBL", "سمِّ الخط الذي يصدر البوليصة الإلكترونية"),
+        body: tx(`An eBL is issued in Sila by the shipping line that carries the goods: name it, and Sila sends it its own link to issue it.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`, `تصدر البوليصة الإلكترونية في صلة من الخط الملاحي الذي ينقل البضاعة: سمِّه، فترسل إليه صلة رابطاً لإصدارها.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`),
+        ...page("/request/", { en: "Name the line", ar: "سمِّ الخط" }), secondary: message(s.importer) };
+      const shipper = f?.shipper ?? s.exporter;
+      // issued only to a company Sila has verified, by one it has verified
+      if (!eblReady(st, shipper) || !eblReady(st, me.org.id)) { const who = !eblReady(st, me.org.id) ? me.org.id : shipper;
+        return { tone: "wait", title: who === me.org.id ? tx("Complete your verification on Sila", "أكمل توثيقك في صلة") : tx(`Waiting for ${name(shipper)}'s verification on Sila`, `بانتظار توثيق ${name(shipper)} في صلة`),
+          body: tx(`An eBL is issued only between companies Sila has verified. ${who === me.org.id ? "Give your company's papers" : `${name(shipper)} gives its papers`}; meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. ${who === me.org.id ? "قدّم مستندات شركتك" : `تقدّم ${name(shipper)} مستندات شركتها`}، ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
+          primary: message(who === me.org.id ? s.importer : shipper) }; }
+      if (!f || f.state === "draft") return { tone: "do", title: f ? tx(`Finish the draft eBL and send it to ${name(shipper)}`, `أكمل مسودة البوليصة الإلكترونية وأرسلها إلى ${name(shipper)}`) : tx("Draft the eBL in Sila", "أعدّ البوليصة الإلكترونية في صلة"),
+        body: tx(`Pre-filled from this file: add the vessel, voyage, containers and seals, and send the draft to ${name(shipper)} to check. You issue it once the goods are on board.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`, `معبّأة مسبقاً من هذا الملف: أضف السفينة والرحلة والحاويات والأختام، وأرسل المسودة إلى ${name(shipper)} لمراجعتها. وتصدرها بعد شحن البضاعة.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`),
+        ...page("/request/bl/", f ? { en: "Open the draft", ar: "افتح المسودة" } : { en: "Draft the eBL", ar: "أعدّ البوليصة" }) };
+      if (f.state === "changes") { const asked = f.notes[f.notes.length - 1]?.text;
+        return { tone: "fix", title: tx(`${name(shipper)} asked for a change`, `طلب ${name(shipper)} تعديلاً`),
+          body: tx(`${asked ? `"${asked.replace(/[.\s]+$/, "")}." ` : ""}Make it on the draft and send it back to check.`, `${asked ? `«${asked.replace(/[.\s]+$/, "")}». ` : ""}أجرِه على المسودة وأعدها للمراجعة.`),
+          ...page("/request/bl/", { en: "Make the change", ar: "أجرِ التعديل" }), secondary: message(shipper) }; }
+      if (f.state === "checking") return { tone: "wait", title: tx(`${name(shipper)} is checking the draft`, `يراجع ${name(shipper)} المسودة`),
+        body: tx("You issue it once it is approved and the goods are on board.", "تصدرها بعد اعتمادها وشحن البضاعة."), primary: message(shipper) };
+      const onBoard = !f.onBoard || kwDay(f.onBoard) <= kwDay(new Date(now + DAY).toISOString());
+      if (f.state === "approved" && !onBoard) return { tone: "wait", title: tx("Draft approved: issue it once the goods are on board", "اعتُمدت المسودة: أصدرها بعد شحن البضاعة"),
+        body: tx(`The goods go on board on ${fmtDate(f.onBoard, "en")}.`, `تُشحن البضاعة في ${fmtDate(f.onBoard, "ar")}.`), ...page("/request/bl/", { en: "Open the draft", ar: "افتح المسودة" }) };
+      if (f.state === "approved") return { tone: "do", title: tx("Issue the eBL", "أصدر البوليصة الإلكترونية"),
+        body: tx(`${name(shipper)} approved the draft and the goods are on board: sign and issue it to ${name(shipper)}, naming your agent at the port.`, `اعتمد ${name(shipper)} المسودة وشُحنت البضاعة: وقّعها وأصدرها إلى ${name(shipper)}، مع تسمية وكيلك في الميناء.`),
+        ...page("/request/bl/", { en: "Issue it", ar: "أصدرها" }) };
+    }
+    // the shipping agent: the delivery order follows the eBL's surrender to it, which it takes only once on Sila
+    // (it sees the eBL once surrendered to it; until then its view names who holds it)
+    const e = bl?.ebl, held = e ? (e.state === "active" || e.state === "surrendering" ? e.holder : undefined) : s.eblHeldBy;
+    if (dlv && isOpen(dlv) && dlv.owner === me.org.id && held && isActionable(dlv, s, now)) {
+      if (!me.org.member) return { tone: "do", title: tx("Register on Sila to take the eBL", "سجّل في صلة لتسلّم البوليصة الإلكترونية"),
+        body: tx(`${name(held)} surrenders the eBL to you for the delivery order. An eBL passes only between companies on Sila: register from your link, then issue the delivery order on it.`, `تسلّم ${name(held)} البوليصة الإلكترونية إليك لإذن التسليم. ولا تنتقل البوليصة إلا بين شركات مسجّلة في صلة: سجّل من رابطك، ثم أصدر إذن التسليم بناءً عليها.`),
+        ...page("/request/", { en: "Register", ar: "سجّل" }) };
+      return { tone: "wait", title: tx("Waiting for the eBL's surrender to you", "بانتظار تسليم البوليصة الإلكترونية إليك"),
+        body: tx(`${name(held)} holds it now. You issue the delivery order once it is surrendered to you: you're told when it is.`, `${name(held)} تحملها الآن. تصدر إذن التسليم بعد تسليمها إليك، ويصلك إشعار بذلك.`), primary: message(s.importer) };
+    }
+    return undefined;
+  }
   // the seller's documents are in, but the goods aren't loaded yet: its part isn't over, as the originals follow the
   // transport document (to the importer's bank with the documents it presents, or to the importer, the certificates an
   // agency takes as originals)
@@ -921,10 +1010,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const carriage = s.checklist.find((x) => CARRIAGE_TYPES.includes(x.type) && isOpen(x) && x.owner !== me.org.id);
     if (!carriage) return undefined;
     const when = s.etd ? tx(` around ${fmtDate(s.etd, "en")}`, ` نحو ${fmtDate(s.etd, "ar")}`) : "";
-    if ((s.payment === "lc" || s.payment === "cad") && s.bank) return s.payment === "lc"
-      ? tx(`Your documents are in. They are presented to ${name(s.bank)} under the credit with ${owns(name(carriage.owner))} ${lowerFirst(docOn(s, carriage.type).en)}, once the goods are loaded${when}; you then send the bank your original documents.`, `مستنداتك مقدّمة، وتُقدَّم إلى ${name(s.bank)} بموجب الاعتماد مع ${docOn(s, carriage.type).ar} من ${name(carriage.owner)} بعد تحميل البضاعة${when}، ثم ترسل إلى البنك مستنداتك الأصلية.`)
-      : tx(`Your documents are in. They go to ${name(s.bank)} for collection with ${owns(name(carriage.owner))} ${lowerFirst(docOn(s, carriage.type).en)}, once the goods are loaded${when}; you then send the bank your original documents.`, `مستنداتك مقدّمة، وتُرسل إلى ${name(s.bank)} للتحصيل مع ${docOn(s, carriage.type).ar} من ${name(carriage.owner)} بعد تحميل البضاعة${when}، ثم ترسل إلى البنك مستنداتك الأصلية.`);
-    const certs = ORIGINAL_CERTS.filter((t) => s.checklist.some((x) => x.type === t && x.owner === me.org.id && !!x.doc));
+    const thenWhat = s.billKind === "ebl" ? { en: "you then pass the eBL to the bank", ar: "ثم تنقل البوليصة الإلكترونية إلى البنك" } : { en: "you then send the bank your original documents", ar: "ثم ترسل إلى البنك مستنداتك الأصلية" };
+    const mine = ORIGINAL_CERTS.filter((t) => s.checklist.some((x) => x.type === t && x.owner === me.org.id && !!x.doc));
+    const banks = (s.payment === "lc" || s.payment === "cad") && !!s.bank;
+    // (a certificate the credit doesn't call for goes to the importer direct)
+    const certs = banks ? mine.filter((t) => !bankCalls(st, s).includes(t)) : mine;
+    const also = banks && certs.length ? originalsWhat(s, { bills: false, certs }) : undefined;
+    const direct = also ? { en: `, and send ${name(s.importer)} ${also.en} by courier, for the agency at the port`, ar: `، وترسل إلى ${name(s.importer)} ${also.ar} بالبريد السريع للجهة في المنفذ` } : { en: "", ar: "" };
+    if (banks && s.bank) return s.payment === "lc"
+      ? tx(`Your documents are in. They are presented to ${name(s.bank)} under the credit with ${owns(name(carriage.owner))} ${lowerFirst(docOn(s, carriage.type).en)}, once the goods are loaded${when}; ${thenWhat.en}${direct.en}.`, `مستنداتك مقدّمة، وتُقدَّم إلى ${name(s.bank)} بموجب الاعتماد مع ${docOn(s, carriage.type).ar} من ${name(carriage.owner)} بعد تحميل البضاعة${when}، ${thenWhat.ar}${direct.ar}.`)
+      : tx(`Your documents are in. They go to ${name(s.bank)} for collection with ${owns(name(carriage.owner))} ${lowerFirst(docOn(s, carriage.type).en)}, once the goods are loaded${when}; ${thenWhat.en}${direct.en}.`, `مستنداتك مقدّمة، وتُرسل إلى ${name(s.bank)} للتحصيل مع ${docOn(s, carriage.type).ar} من ${name(carriage.owner)} بعد تحميل البضاعة${when}، ${thenWhat.ar}${direct.ar}.`);
     if (!certs.length) return undefined;
     const what = originalsWhat(s, { bills: false, certs });
     return s.mode === "land"
@@ -998,6 +1093,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
     const issuer = name(blf.issuer), shipper = name(blf.shipper);
     const amending = !!blf.doc;
+    // (nothing goes by courier but the certificates an agency takes as originals)
+    const unpapered = !s.checklist.some((x) => ORIGINAL_CERTS.includes(x.type));
     return {
       tone: "wait",
       title: amending ? tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`)
@@ -1006,7 +1103,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         : tx(`${issuer} is preparing the eBL in Sila`, `يُعدّ ${issuer} البوليصة الإلكترونية في صلة`),
       body: amending ? tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`)
         : blf.state === "changes" ? tx(`${shipper} asked for a change; ${issuer} is making it.`, `طلب ${shipper} تعديلاً ويجريه ${issuer}.`)
-        : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: the supplier passes it to you once paid, with nothing to courier.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ينقلها المورد إليك بعد الدفع دون بريد.`),
+        : s.payment === "lc" || s.payment === "cad"
+          ? tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}. It comes to ${isImporter ? "you" : name(s.importer)} through the banks once ${isImporter ? "you have" : `${name(s.importer)} has`} ${s.payment === "lc" ? "settled under the credit" : s.collection === "da" ? "accepted the draft" : "paid"}${unpapered ? ", with nothing to courier" : ""}.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، وتصل ${isImporter ? "إليك" : `إلى ${name(s.importer)}`} عبر البنوك بعد ${s.payment === "lc" ? "التسوية بموجب الاعتماد" : s.collection === "da" ? "قبول الكمبيالة" : "السداد"}${unpapered ? "، دون بريد" : ""}.`)
+          : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: the supplier passes it to ${isImporter ? "you" : name(s.importer)} with its documents${unpapered ? ", with nothing to courier" : ""}.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ينقلها المورد ${isImporter ? "إليك" : `إلى ${name(s.importer)}`} مع مستنداته${unpapered ? "، دون بريد" : ""}.`),
       primary: message(blf.issuer),
     };
   }
@@ -1018,15 +1117,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const issuer = lcItem.doc ? st.docs[lcItem.doc]?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
     const then = tx(`Then ${name(s.exporter)} is asked for its documents under it.`, `ثم يُطلب من ${name(s.exporter)} مستنداته بموجبه.`);
     if (issuer && issuer !== s.importer) return { tone: "wait", title: tx(`Waiting on ${name(issuer)} for the letter of credit`, `بانتظار ${name(issuer)} للاعتماد المستندي`), body: then, primary: message(issuer) };
-  }
-  // the credit in: the applicant checks it against what it applied for, and asks its bank to amend it where it differs
-  // (UCP 600 Art. 10). Sila's comparison is a fixed rule on the credit's confirmed fields; the decision is the importer's
-  if (lcItem && isImporter && canCheckCredit(st, s, me.actor)) {
-    const k = creditOf(st, s)!, off = creditAgainstApplication(st, s).filter((r) => r.ok === false), issuer = name(st.docs[k.doc]?.submittedBy ?? s.bank ?? "");
-    return { tone: off.length ? "fix" : "do", title: tx("Check the credit against your application", "راجع الاعتماد مقابل طلبك"),
-      body: off.length ? tx(`${issuer} issued credit ${k.ref}. It differs from your application on ${off.map((r) => lowerFirst(L(r.k))).join(", ")}: ask the bank to amend it, or take it as issued.`, `أصدر ${issuer} الاعتماد ${k.ref}، ويختلف عن طلبك في ${off.map((r) => L(r.k)).join("، ")}: اطلب من البنك تعديله، أو اقبله كما صدر.`)
-        : tx(`${issuer} issued credit ${k.ref}. Check its terms against your application, then take it or ask the bank to amend it.`, `أصدر ${issuer} الاعتماد ${k.ref}. راجع شروطه مقابل طلبك، ثم اقبله أو اطلب من البنك تعديله.`),
-      primary: { kind: "link", href: "#credit-check", label: tx("Check the credit", "راجع الاعتماد") }, ...(s.bank ? { secondary: message(s.bank) } : {}) };
   }
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)

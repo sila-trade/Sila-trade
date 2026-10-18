@@ -282,7 +282,7 @@ const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", Bi> = {
   paper: b("The shipping agent, once the freight and local charges are paid: against an original bill of lading, endorsed where it is made out to order, with a Civil ID copy.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية: مقابل أصل البوليصة، مظهّراً إن كانت لأمر، مع صورة البطاقة المدنية."),
   telex: b("The shipping agent, once the freight and local charges are paid, to the consignee named: the bill was surrendered at origin (telex release), so no original is handed over.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المذكور: سُلّمت البوليصة في بلد الشحن (إفراج برقي)، فلا أصل يُسلَّم."),
   swb: b("The shipping agent, once the freight and local charges are paid, to the consignee the sea waybill names, with no original.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، إلى المرسل إليه المسمّى في البوليصة البحرية غير القابلة للتداول، دون أصل."),
-  ebl: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered to it in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل البوليصة الإلكترونية المسلّمة إليه في صلة."),
+  ebl: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered for delivery.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة."),
 };
 /** The transport document a file's consignee is named on, by its mode and bill. */
 const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>

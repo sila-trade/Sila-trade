@@ -356,6 +356,9 @@ function releasedTo(st: State, org: string): State {
     // who asked a question on the file (customs, unless an agency did)
     const askerOf = (qid: string) => s.customs.questions.find((q) => q.id === qid)?.org ?? CUSTOMS;
     const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
+    // the delivery order's issuer issues it against the eBL's surrender: who still holds it, while it doesn't see it
+    const unseenEbl = s.checklist.some((i) => i.type === "DO" && i.owner === org)
+      ? s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && hide.has(d.id) && (d.ebl.state === "active" || d.ebl.state === "surrendering")) : undefined;
     const checklist = s.checklist
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice), nor
       // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers)
@@ -399,6 +402,7 @@ function releasedTo(st: State, org: string): State {
       // named from the lines the file opened with where the invoice isn't seen
       goods: s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
       bl: draft,
+      eblHeldBy: unseenEbl?.ebl?.holder ?? s.eblHeldBy,
       releases: mine,
       // to customs and each agency: its own questions; to an agency, its own side of the file (customs keeps the
       // agencies' status)

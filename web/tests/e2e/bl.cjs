@@ -6,6 +6,8 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+// the broker's appointment for the shipment, signed as the file opens
+const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Review and sign|المراجعة والتوقيع/ }); if (!(await d.waitFor({ state: "visible", timeout: 2500 }).then(() => true).catch(() => false))) return; await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /Sign appointment|توقيع التفويض/ }).click(); await p.waitForTimeout(3300); };
 const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const base = `http://127.0.0.1:${srv.address().port}`;
@@ -25,14 +27,14 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     await p.getByRole("button", { name: "Continue" }).click();
     await transport(p, "Ningbo", { payment, forwarder, bill });
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
+    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];
   };
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
   try {
 
   // 1. open account, with a forwarder, an eBL agreed: it issues a house bill as an eBL
-  const f1 = await newFile(/Pay later/, "Al-Wafra Logistics", /^Electronic bill of lading/);
+  const f1 = await newFile(/^Open account/, "Al-Wafra Logistics", /^Electronic bill of lading/);
   let s = await st();
   const fw = s.requests.find((r) => r.shipment === f1.id && r.to === "wafra");
   const sup = s.requests.find((r) => r.shipment === f1.id && r.to === "ningbo");
@@ -108,8 +110,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   s = await st(); f = s.shipments.find((x) => x.id === f1.id); doc = s.docs[f.bl.doc];
   ok(f.bl.version === 2 && doc.version === 2 && doc.ebl.steps.some((x) => x.kind === "amended") && doc.ebl.holder === "gulf", "reissued as version 2, the holder unchanged");
 
-  // 2. paid in advance, an eBL agreed; without a forwarder the supplier names the line
-  const f2 = await newFile(/Paid in advance/, undefined, /^Electronic bill of lading/);
+  // 2. on open account, an eBL agreed; without a forwarder the supplier names the line
+  // (paid in advance, the supplier is asked for its shipping documents only once the money is in)
+  const f2 = await newFile(/^Open account/, undefined, /^Electronic bill of lading/);
   s = await st();
   const sup2 = s.requests.find((r) => r.shipment === f2.id && r.to === "ningbo");
   await link(`/request/?t=${sup2.token}`);
@@ -123,10 +126,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await link(`/request/?t=${lineReq.token}`);
   ok(await p.getByRole("link", { name: /^(Issue the eBL in Sila|Issue the bill of lading|Issue it in Sila)$/ }).isVisible(), "the line's link offers to issue it");
   await p.goto(base + `/request/bl/?t=${lineReq.token}`); await p.waitForTimeout(600);
-  await p.getByRole("button", { name: /Use an example/ }).click(); await p.waitForTimeout(1800);
+  await p.getByRole("button", { name: /Fill in the form/ }).click(); await p.waitForTimeout(600);
   s = await st(); f = s.shipments.find((x) => x.id === f2.id);
-  ok(f.bl && f.bl.source === "pdf" && !f.bl.house && f.bl.kind === "ebl", "started from the line's PDF; the eBL agreed");
-  ok(f.bl.containers.length > 0 && /^MSKU/.test(f.bl.containers[0].no), "a full container from the file, with a seal");
+  ok(f.bl && f.bl.issuer === "pearl" && !f.bl.house && f.bl.kind === "ebl" && f.bl.shipper === "ningbo", "the line's own bill, drafted from the file; the eBL agreed");
 
   // phone, Arabic
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));

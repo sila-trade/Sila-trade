@@ -399,7 +399,9 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
     return b(`the identity of the consignee the ${note.en} names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}`);
   }
   const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
-  if (bl?.ebl || s.billKind === "ebl") return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
+  // an eBL held on another platform is surrendered there, to the carrier; one switched to paper is a paper bill now
+  if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return b(`the eBL surrendered to the carrier on ${bl.ebl.dcsa?.to?.platform ?? "its platform"}`, `تسليم البوليصة الإلكترونية إلى الناقل على ${bl.ebl.dcsa?.to?.platform ?? "منصته"}`);
+  if ((bl?.ebl && bl.ebl.state !== "paper") || (!bl && s.billKind === "ebl")) return b("the eBL surrendered to it", "تسليم البوليصة الإلكترونية إليه");
   if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في البوليصة، دون أصل");
   if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم البوليصة في مكتب بلد الشحن (إفراج برقي)");
   // a straight bill names its consignee and is not to order: an original handed in by it, with no endorsement

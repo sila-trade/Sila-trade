@@ -26,7 +26,7 @@ import { NAMES_SIGNERS, titleNext, validBic, validCarrierCode, validLei } from "
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome } from "./types";
-import { originalsOwed, originalsWhat } from "./originals";
+import { originalsOwed, originalsWhat, paperCerts } from "./originals";
 import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
@@ -963,7 +963,12 @@ export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   const t = now();
   doc.ebl.steps.push({ at: t, kind: "paper", by: a.org, to: doc.ebl.carrier, person: a.person });
   doc.ebl.state = "paper";
-  addEvent(s, t, b("eBL switched to paper; the carrier issues paper originals", "حُوّلت البوليصة إلى ورقية ويصدر الناقل الأصول الورقية"), nameOf(st, a));
+  // the file runs on a paper bill from here: its originals, issued to the holder, travel as a paper bill's do, and the
+  // delivery order is issued against one handed in
+  s.billKind = "paper";
+  s.originals = { how: (s.payment === "lc" || s.payment === "cad") && a.org !== s.importer ? "bank" : "courier" };
+  addEvent(s, t, b(`eBL switched to paper; ${orgName(st, doc.ebl.carrier).en} issues paper originals to ${orgName(st, a.org).en}`, `حُوّلت البوليصة إلى ورقية؛ ويصدر ${orgName(st, doc.ebl.carrier).ar} الأصول الورقية إلى ${orgName(st, a.org).ar}`), nameOf(st, a));
+  tellParties(st, s, a.org, b(`eBL switched to paper · ${s.id}`, `حُوّلت البوليصة الإلكترونية إلى ورقية · ${s.id}`), b(`${orgName(st, doc.ebl.carrier).en} issues paper originals to ${orgName(st, a.org).en}`, `يصدر ${orgName(st, doc.ebl.carrier).ar} الأصول الورقية إلى ${orgName(st, a.org).ar}`));
   audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
 }
 
@@ -1499,6 +1504,8 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
   need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل البوليصة الإلكترونية إلا حاملها");
+  // asked to be amended, it is with its issuer until reissued: it doesn't move meanwhile (DCSA, surrender for amendment)
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL passes on once its issuer has reissued it", "طُلب تعديل البوليصة: تنتقل بعد أن يعيد مُصدِرها إصدارها");
   const step = titleNext(st, s, doc.ebl, doc.consignee).find((x) => x.to === to);
   need(step, "not_next", "That company can't take this eBL now: title follows the bill's form and how the goods are paid for", "لا يمكن لهذه الشركة أن تتسلم البوليصة الآن: تنتقل الملكية وفق شكل البوليصة وطريقة الدفع");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
@@ -1510,8 +1517,10 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   doc.ebl.holder = to;
   // an eBL travels on the register, not by courier: the bank a set went to holds its bill once the eBL reaches it, and
   // examines or presents the set from then (UCP 600 Art. 14(b), URC 522 Art. 6)
+  // (the certificates an agency takes only on paper still go by courier: the set counts as received once they are in too)
   if (step.kind !== "return" && st.orgs[to]?.kind === "bank")
-    for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === to && awaitingOriginals(x))) set.received = { at: t, by: a.person };
+    for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === to && awaitingOriginals(x)))
+      if (!paperCerts(st, set.docs).length || set.paperIn) set.received = { at: t, by: a.person, ...(set.paperIn?.ref ? { ref: set.paperIn.ref } : {}) };
   // the bank the goods are consigned to, endorsing the eBL to the importer, releases them
   // against acceptance, a bank hands the documents over on the importer's acceptance of the draft presented to it with
   // them (URC 522, Art. 7(c))
@@ -1910,10 +1919,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (bill) bill.label = { ...DOC[c.billKind === "swb" ? "SWB" : "BL"].name };
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
     // lading to order, as drafted
-    if (s.bl && s.bl.state !== "issued") {
-      s.bl.kind = c.billKind; s.bl.toOrder = c.billKind !== "swb";
-      if (c.billKind === "swb" && s.bl.consignee === s.bl.shipper) s.bl.consignee = s.importer;
-    }
+    // a draft eBL in the making goes: a paper bill or a sea waybill is uploaded as the line or forwarder issued it
+    if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), b("The draft eBL is dropped: the bill is now uploaded as issued", "أُلغيت مسودة البوليصة الإلكترونية: تُرفع البوليصة الآن كما صدرت"), nameOf(st, a)); }
     changed.push(b("transport document", "مستند النقل"));
   }
   if (c.terms) {
@@ -2371,7 +2378,7 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
   set.to = bank; set.presentedAt = t;
   // presented again while the bank still holds the eBL (it held the documents after refusing them): received at once
-  if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank)) set.received = { at: t, by: a.person };
+  if (s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder === bank) && !paperCerts(st, set.docs).length) set.received = { at: t, by: a.person };
   // the pre-check as of the day it is presented, not the day the set was made
   set.terms = againstTerms(st, s, { docs: set.docs, at: t });
   // through the seller's own bank: the one it named on the file, else the one it says
@@ -2495,6 +2502,18 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity } : {}),
   }];
   const what = actName(s, kind), bank = orgName(st, a.org);
+  // the documents returned (refused under a credit, or unpaid under a collection): the eBL among them goes back with
+  // them, to whoever passed it to the bank, under the same reference (UCP 600 Art. 16(c)(iii)(b); URC 522 Art. 26)
+  const title = kind === "returned" ? s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === a.org) : undefined;
+  if (title?.ebl) {
+    const from = [...title.ebl.steps].reverse().find((x) => x.to === a.org && x.by !== a.org)?.by ?? s.exporter;
+    title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
+    title.ebl.holder = from;
+    addEvent(s, t, b(`eBL returned by ${bank.en} to ${orgName(st, from).en} with the documents${refIn(ref.trim())}`, `أعاد ${bank.ar} البوليصة الإلكترونية إلى ${orgName(st, from).ar} مع المستندات${refIn(ref.trim())}`), bank, "banks");
+    notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيدت إليكم البوليصة الإلكترونية · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
+    // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
+    bankReleased(st, s, a, ref.trim(), orgName(st, from).en);
+  }
   const also = kind === "discrepant" && extra.disposal ? b(`. ${DISPOSAL[extra.disposal].en}`, `. ${DISPOSAL[extra.disposal].ar}`) : kind === "accepted" && extra.maturity ? b(`, maturing ${fmtDate(extra.maturity, "en")}`, `، تستحق في ${fmtDate(extra.maturity, "ar")}`) : b("", "");
   addEvent(s, t, b(`${bank.en}: ${lowerFirst(what.en)}${refIn(ref.trim())}${also.en}${note.trim() ? `. ${note.trim()}` : ""}`, `${bank.ar}: ${what.ar}${refIn(ref.trim())}${also.ar}${note.trim() ? `. ${note.trim()}` : ""}`), bank, "banks");
   // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
@@ -2660,6 +2679,14 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canReceiveOriginals(st, s, a, set), "not_now", "Only the bank the set went to records its originals received, once", "لا يسجّل استلام الأصول إلا البنك الذي أُرسلت إليه المجموعة، مرة واحدة");
   const t = now(), bank = orgName(st, a.org), yours = ref.trim().slice(0, 80);
+  // with an eBL, the paper certificates reach the bank apart from it: the set counts as received once the eBL has too
+  const title = s.docs.map((d) => st.docs[d]?.ebl).find((e) => !!e);
+  if (title && !title.steps.some((x) => x.to === a.org)) {
+    set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
+    addEvent(s, t, b(`${bank.en} received the original certificates of set ${set.id}${refIn(yours)}; the documents count as received once the eBL reaches it`, `تسلّم ${bank.ar} أصول الشهادات للمجموعة ${set.id}${refIn(yours)}؛ وتُعدّ المستندات مستلمة حين تصله البوليصة الإلكترونية`), bank, "banks");
+    audit(st, a, "trade", b(`Received the original certificates of ${set.id}${refIn(yours)}`, `تسلّم أصول الشهادات للمجموعة ${set.id}${refIn(yours)}`));
+    return;
+  }
   set.received = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
   const by = s.payment === "lc" ? presentBy(st, s) : undefined;
   if (by && !set.through && kwDay(t) > kwDay(by))

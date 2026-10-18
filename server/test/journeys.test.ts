@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { dueFrom, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
+import { dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
+import { titleNext } from "@core/parties";
 import { canAnswerPresentation, canSendAdvice } from "@core/policy";
 import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -21,7 +22,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // something to do at the end. JOURNEY_OUT=<dir> writes each configuration's journey there, to read.
 
 type Pay = "lc" | "dp" | "da" | "open" | "advance";
-type Form = "paper" | "swb" | "air" | "land";
+type Form = "paper" | "swb" | "ebl" | "eblfob" | "air" | "land";
 const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { payment: "cad", collection: "dp" }, da: { payment: "cad", collection: "da" }, open: { payment: "open" }, advance: { payment: "advance" } };
 // each transport with its own goods, terms and origin: lamps by sea on a bill of lading (KUCAS conformity), rice by sea on
 // a waybill bought FOB (the buyer's forwarder; food), routers by air (conformity and telecoms), biscuits by road from
@@ -29,6 +30,8 @@ const PAYS: Record<Pay, Partial<NewShipment>> = { lc: { payment: "lc" }, dp: { p
 const FORMS: Record<Form, Partial<NewShipment> & { label: string }> = {
   paper: { label: "sea, bill of lading, CIF, lamps from China", mode: "sea", billKind: "paper", post: "shuwaikh", country: "CN", incoterm: "CIF Shuwaikh", exporter: "ningbo", codes: ["940542000000"] },
   swb: { label: "sea, sea waybill, FOB (buyer's forwarder named at opening), rice from China", mode: "sea", billKind: "swb", post: "shuwaikh", country: "CN", incoterm: "FOB Ningbo", exporter: "ningbo", forwarder: "wafra", codes: ["100630000000"] },
+  ebl: { label: "sea, eBL, CIF (the supplier names the line, which issues it in Sila), lamps from China", mode: "sea", billKind: "ebl", post: "shuwaikh", country: "CN", incoterm: "CIF Shuwaikh", exporter: "ningbo", codes: ["940542000000"] },
+  eblfob: { label: "sea, eBL, FOB (the buyer's forwarder issues its house eBL in Sila), rice from China", mode: "sea", billKind: "ebl", post: "shuwaikh", country: "CN", incoterm: "FOB Ningbo", exporter: "ningbo", forwarder: "wafra", codes: ["100630000000"] },
   air: { label: "air, air waybill, CIP, routers from China", mode: "air", post: "airport", country: "CN", incoterm: "CIP Kuwait", exporter: "ningbo", codes: ["851762100000"] },
   land: { label: "road, consignment note, DAP, biscuits from Saudi Arabia", mode: "land", post: "nuwaiseeb", country: "SA", incoterm: "DAP Nuwaiseeb", exporter: "najd", codes: ["190531000000"] },
 };
@@ -117,9 +120,86 @@ function sendTold(): boolean {
   return false;
 }
 
+/** what a party is told, in one line, for the checks below */
+const toldLine = (org: string) => { const p = planOf(org); return p ? `${p.tone} | ${p.title}${p.primary ? ` ▶ ${act(p.primary)}` : ""}` : "(no step)"; };
+const isDo = (org: string) => { const p = planOf(org); return !!p && (p.tone === "do" || p.tone === "fix"); };
+const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo", onBoard: iso(ETD), eta: iso(ETA),
+  goods: s.lines.map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234567", seal: "SL0042" }] });
+
+/**
+ * The eBL, as the parties work it in Sila: the supplier names the line (where the bill is its own), the line or the
+ * forwarder drafts it from the file and sends it to the shipper to check, issues it once the goods are on board, each
+ * holder passes title on as the file's path has it, and the importer surrenders it for the delivery order. Each act is
+ * taken by the party it falls to; where that party's step doesn't lead to it, the gap is recorded.
+ */
+function eblMove(): boolean {
+  const s = file();
+  if (s.billKind !== "ebl") return false;
+  const it = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const issuer = (o?: string) => !!o && (st.orgs[o]?.kind === "carrier" || st.orgs[o]?.profile === "forwarder");
+  // the supplier owes the bill (it books the carriage): it names the line, which issues it
+  if (it && isOpen(it) && !s.bl && it.owner === s.exporter && isActionable(it, s, now) && !heldBack(st, s, it)) {
+    if (!/line|issue/i.test(`${planOf(s.exporter)?.title} ${planOf(s.exporter)?.body}`)) problems.push(`step ${step}: ${nm(s.exporter)} owes the eBL, but is told "${toldLine(s.exporter)}" (it names the line that issues it in Sila)`);
+    doing(s.exporter, "names the line that issues the eBL", () => COMMANDS.askLine(st, actor(s.exporter), id, "pearl"));
+    return true;
+  }
+  // the line or forwarder drafts it from the file and sends it to the shipper to check
+  if (it && isOpen(it) && !s.bl && issuer(it.owner) && isActionable(it, s, now) && !heldBack(st, s, it)) {
+    const p = planOf(it.owner);
+    if (!isDo(it.owner) || !/eBL|bill of lading/i.test(p?.title ?? "") || (p?.primary?.kind === "submit")) problems.push(`step ${step}: ${nm(it.owner)} issues the eBL, but is told "${toldLine(it.owner)}"`);
+    doing(it.owner, "drafts the eBL from the file and sends it to the shipper to check", () => {
+      COMMANDS.startBl(st, actor(it.owner), id, "form");
+      COMMANDS.saveBl(st, actor(it.owner), id, BL_FORM(file(), n++));
+      COMMANDS.sendBlForCheck(st, actor(it.owner), id);
+    });
+    return true;
+  }
+  const bl = file().bl;
+  if (bl && bl.state === "checking") {
+    if (!isDo(bl.shipper) || !/draft/i.test(planOf(bl.shipper)?.title ?? "")) problems.push(`step ${step}: the draft eBL is with ${nm(bl.shipper)} to check, but it is told "${toldLine(bl.shipper)}"`);
+    doing(bl.shipper, "approves the draft eBL", () => COMMANDS.answerBl(st, actor(bl.shipper), id, true));
+    return true;
+  }
+  if (bl && bl.state === "approved" && !bl.doc) {
+    // issued once the goods are on board
+    if (now < ETD) return false;
+    if (!isDo(bl.issuer) || !/issue/i.test(planOf(bl.issuer)?.title ?? "")) problems.push(`step ${step}: the approved draft waits for ${nm(bl.issuer)} to issue it, but it is told "${toldLine(bl.issuer)}"`);
+    doing(bl.issuer, "issues the eBL, naming the agent at the port", () => COMMANDS.issueBl(st, actor(bl.issuer), id, "ebl", true, "gma"));
+    return true;
+  }
+  const e = file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active");
+  if (!e?.ebl) return false;
+  const holder = e.ebl.holder, s2 = file();
+  const dlv = s2.checklist.find((i) => i.type === "DO" && isOpen(i));
+  // the importer surrenders it for the delivery order once the goods are in
+  if (holder === s2.importer) {
+    if (!dlv || now < ETA) return false;
+    const p = planOf(holder);
+    if (p?.primary?.kind !== "surrender" && p?.secondary?.kind !== "surrender") problems.push(`step ${step}: ${nm(holder)} holds the eBL with the goods in, but is told "${toldLine(holder)}"`);
+    doing(holder, "surrenders the eBL for the delivery order", () => COMMANDS.surrenderEbl(st, actor(holder), id, e.id));
+    return true;
+  }
+  // a holder before the importer passes it on, when its step says so
+  const next = titleNext(st, s2, e.ebl, e.consignee).find((x) => x.expected)?.to;
+  const p = planOf(holder);
+  const says = !!p && (p.tone === "do" || p.tone === "fix") && (/eBL/.test(`${p.title} ${p.body}`) || (p.primary?.kind === "link" && p.primary.href.includes("#titles")));
+  if (says && next) {
+    const bank = st.orgs[holder]?.kind === "bank";
+    doing(holder, `passes the eBL to ${nm(next)}`, () => COMMANDS.transferEbl(st, actor(holder), id, e.id, next, bank ? `QB-T${step}` : "", "", true, s2.collection === "da" ? iso(Math.max(now, ETA) + 60 * DAY) : undefined));
+    return true;
+  }
+  return false;
+}
+
 /** the next step anyone can take, in the order the file runs; false when nothing is left */
 function move(): boolean {
   const s = file(), imp = s.importer;
+  // the importer signs its broker's appointment for this shipment first, as it does on opening the file, when its next
+  // step says so
+  const signing = planOf(imp);
+  if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, true, id)); return true; }
+  // and checks the credit once its bank issues it, before the seller ships under it
+  if ((signing?.tone === "do" || signing?.tone === "fix") && signing.primary?.kind === "link" && signing.primary.href === "#credit-check") { doing(imp, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(imp), id)); return true; }
   // a credit: the importer asks its bank for it, with the supplier's proforma
   const lc = s.checklist.find((i) => i.type === "LC");
   const proforma = s.checklist.find((i) => i.type === "PROFORMA");
@@ -129,12 +209,11 @@ function move(): boolean {
   if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
   // documents: whoever is told to send one
   if (sendTold()) return true;
+  // the eBL: drafted, checked, issued, passed on, surrendered
+  if (eblMove()) return true;
   // the originals on paper: whoever is told to send them records the courier
   for (const org of parties()) {
     const p = planOf(org);
-    // the importer signs its broker's appointment for this shipment, as its next step tells it
-    if (p?.tone === "do" && p.primary?.kind === "sheet" && file().checklist.find((i) => i.key === (p.primary as { key: string }).key)?.type === "MANDATE") { doing(org, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(org), file().broker!, true, id)); return true; }
-    if ((p?.tone === "do" || p?.tone === "fix") && p.primary?.kind === "link" && p.primary.href === "#credit-check") { doing(org, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(org), id)); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
@@ -212,6 +291,9 @@ describe("every configuration, walked by whoever Sila tells to act", () => {
     }
     const s = file();
     const finished = s.declaration.state === "filed" && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance");
+    // an eBL ends surrendered to the carrier's side, the delivery order issued on it
+    const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
+    if (s.billKind === "ebl" && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
     if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
     for (const org of parties()) { const p = planOf(org); if (p && (p.tone === "do" || p.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${p.title}"`); }
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
@@ -522,5 +604,157 @@ describe("the paths that go wrong", () => {
     COMMANDS.answerCollection(st, actor("qibla"), id, false, "QB-X", "No relationship with the remitting bank");
     COMMANDS.nameBank(st, actor("gulf"), id, "qibla");
     expect(titleOf("qibla")).toMatch(/^Take on the collection/);
+  });
+});
+
+// ---- the eBL's paths that go wrong: the draft sent back, an amendment, refused and unpaid documents, the bill switched
+// to paper or changed while drafting, a port agent not on Sila, an unverified shipper, the seller's own bank in the chain
+describe("the eBL's paths that go wrong", () => {
+  const ebl = () => file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active") ?? file().docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
+  /** the line drafts the eBL from the file and sends it to the supplier to check */
+  const draft = () => { COMMANDS.startBl(st, actor("pearl"), id, "form"); COMMANDS.saveBl(st, actor("pearl"), id, BL_FORM(file(), n++)); COMMANDS.sendBlForCheck(st, actor("pearl"), id); };
+  /** named by the supplier, drafted, approved, and issued to it once the goods are on board */
+  const issue = () => { COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY; COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma"); };
+
+  it("the draft: the supplier asks for a change, the line makes it, and issues it once the goods are on board", () => {
+    openFile("open", "ebl");
+    expect(titleOf("ningbo")).toBe("Name the line that issues the eBL");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Draft the eBL in Sila" });
+    draft();
+    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Check the draft eBL from Pearl Gulf Line" });
+    COMMANDS.answerBl(st, actor("ningbo"), id, false, "The consignee must be to order");
+    expect(planOf("pearl")).toMatchObject({ tone: "fix", title: "Ningbo Everbright Lighting asked for a change" });
+    COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR242E" });
+    COMMANDS.sendBlForCheck(st, actor("pearl"), id);
+    COMMANDS.answerBl(st, actor("ningbo"), id, true);
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_on_board" }));
+    expect(planOf("pearl")?.tone).toBe("wait");
+    now = ETD + DAY;
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Issue the eBL" });
+  });
+
+  it("an amendment asked by the holder keeps the eBL where it is until the line reissues it", () => {
+    openFile("open", "ebl");
+    issue();
+    expect(() => COMMANDS.askAmendment(st, actor("gulf"), id, "Port of discharge Shuaiba")).toThrow(expect.objectContaining({ code: "not_holder" }));
+    COMMANDS.askAmendment(st, actor("ningbo"), id, "Port of discharge Shuaiba");
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Amend the eBL" });
+    expect(() => COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "amendment_open" }));
+    COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E" });
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
+    expect(ebl()?.ebl?.holder).toBe("ningbo");
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    expect(ebl()?.ebl?.holder).toBe("gulf");
+  });
+
+  it("a credit's documents refused and returned: the eBL goes back to the seller, and the goods consigned to the bank with it", () => {
+    openFile("lc", "ebl");
+    upTo(presented);
+    const set = sets()[0];
+    expect(ebl()?.ebl?.holder).toBe("qibla");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "discrepant", "QB-R1", "Invoice description differs from the credit", [], { disposal: "returning" });
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "returned", "QB-R2");
+    expect(ebl()?.ebl).toMatchObject({ holder: "ningbo", state: "active" });
+    expect(ebl()?.ebl?.steps.at(-1)).toMatchObject({ kind: "returned", by: "qibla", to: "ningbo" });
+    expect(!file().bankHold || !!file().bankHold?.released).toBe(true);
+    expect(titleOf("qibla")).not.toMatch(/eBL|Release the goods/);
+    expect(titleOf("gulf")).not.toMatch(/^Settle|^Surrender/);
+  });
+
+  it("a collection unpaid and returned: the eBL goes back to the seller, never on to the buyer that didn't pay", () => {
+    openFile("dp", "ebl");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "The goods arrived short");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U1");
+    expect(titleOf("qibla")).not.toMatch(/Pass the eBL/);
+    COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "return", "Return them to us");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "returned", "QB-U2");
+    expect(ebl()?.ebl).toMatchObject({ holder: "ningbo", state: "active" });
+    expect(planOf("qibla")?.tone).toBe("done");
+  });
+
+  it("switched to paper by its holder: the file runs on a paper bill, and the delivery order follows an original handed in", () => {
+    openFile("open", "ebl");
+    issue();
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    COMMANDS.eblToPaper(st, actor("gulf"), id, ebl()!.id);
+    expect(file()).toMatchObject({ billKind: "paper", originals: { how: "courier" } });
+    now = ETA + DAY;
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    expect(submitBlockers(st, file(), actor("gma"), dlv).map((x) => x.code)).not.toContain("ebl_not_surrendered");
+    expect(bodyOf("gma")).toMatch(/original bill of lading/);
+  });
+
+  it("the port agent takes the surrender only once on Sila, and issues the delivery order after it, not before", () => {
+    st.orgs.gma = { ...st.orgs.gma, member: false };
+    openFile("open", "ebl");
+    issue();
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    now = ETA + DAY;
+    expect(planOf("gma")).toMatchObject({ tone: "do", title: "Register on Sila to take the eBL" });
+    expect(titleOf("gulf")).toMatch(/to register on Sila/);
+    expect(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "agent_not_registered" }));
+    st.orgs.gma = { ...st.orgs.gma, member: true };
+    // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
+    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you" });
+    expect(bodyOf("gma")).toMatch(/^Gulf Horizon Trading holds it now/);
+    const dlv = file().checklist.find((i) => i.type === "DO")!;
+    expect(submitBlockers(st, viewFor(st, "gma").shipments.find((x) => x.id === id)!, actor("gma"), dlv).map((x) => x.code)).toContain("ebl_not_surrendered");
+    COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
+    expect(planOf("gma")).toMatchObject({ tone: "do", title: "Issue the delivery order for Gulf Horizon Trading" });
+  });
+
+  it("the bill changed while the eBL is drafted: the draft is dropped, and the line uploads the paper bill instead", () => {
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    COMMANDS.startBl(st, actor("pearl"), id, "form");
+    COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "paper" });
+    expect(file().bl).toBeUndefined();
+    expect(planOf("pearl")?.primary?.kind).toBe("submit");
+    COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "ebl" });
+    expect(titleOf("pearl")).toBe("Draft the eBL in Sila");
+  });
+
+  it("a supplier Sila hasn't verified: the line is told it waits for that, not to issue", () => {
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    draft();
+    COMMANDS.answerBl(st, actor("ningbo"), id, true);
+    now = ETD + DAY;
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
+    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: "Waiting for Ningbo Everbright Lighting's verification on Sila" });
+  });
+
+  it("the seller's own bank in the chain: title passes through it, and the credit's bank examines once the eBL reaches it", () => {
+    st.orgs.sino = { ...st.orgs.qibla, id: "sino", name: { en: "Sino Trade Bank", ar: "Sino Trade Bank" }, short: { en: "Sino Bank", ar: "Sino Bank" }, country: "CN", email: "tf@sino.example", member: true };
+    st.people["p-sino"] = { ...Object.values(st.people).find((p) => p.org === "qibla")!, id: "p-sino", org: "sino", email: "tf@sino.example" };
+    openFile("lc", "ebl");
+    COMMANDS.nameSellerBank(st, actor("ningbo"), id, "sino");
+    upTo(() => ebl()?.ebl?.holder === "sino");
+    const set = sets()[0];
+    expect(set.received).toBeFalsy();
+    expect(titleOf("ningbo")).toBe("Sino Bank passes the eBL to Qibla Bank");
+    expect(planOf("qibla")).toMatchObject({ tone: "wait", title: "Waiting for the eBL from Sino Bank" });
+    expect(planOf("sino")).toMatchObject({ tone: "do", title: "Pass the eBL on" });
+    COMMANDS.transferEbl(st, actor("sino"), id, ebl()!.id, "qibla", "SB-1", "", true);
+    expect(sets()[0].received).toBeTruthy();
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Examine the documents" });
+  });
+
+  it("certificates an agency takes on paper: in a collection they go to the bank by courier beside the eBL", () => {
+    openFile("dp", "eblfob");
+    upTo(() => ebl()?.ebl?.holder === "qibla");
+    expect(sets()[0].received).toBeFalsy();
+    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Send Qibla Bank the original certificates" });
+    upTo(() => !!sets()[0]?.received);
+    expect(sets()[0].docs.map((d) => st.docs[d].type)).toEqual(expect.arrayContaining(["HEALTH", "PHYTO"]));
+  });
+  it("…and under a credit that doesn't call for them, they go to the importer by courier", () => {
+    openFile("lc", "eblfob");
+    upTo(() => !!file().originalsSent);
+    expect(originalsOwed(st, file())).toMatchObject({ how: "courier", to: "gulf", certs: ["HEALTH", "PHYTO"] });
   });
 });

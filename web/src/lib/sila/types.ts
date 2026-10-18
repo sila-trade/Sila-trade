@@ -722,6 +722,8 @@ export type Shipment = {
   advanceReceived?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
+  /** in the view of the delivery order's issuer, which doesn't see the eBL until it is surrendered to it: who holds it */
+  eblHeldBy?: string;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };
@@ -972,6 +974,9 @@ export type BankSet = {
    * (a credit, UCP 600 Art. 14(b)) or presents (a collection, URC 522 Art. 6) the originals once it holds them */
   originalsSent?: { at: string; by: string; courier?: string; ref?: string };
   received?: { at: string; by: string; ref?: string };
+  /** with an eBL, the original certificates an agency takes on paper, received before the eBL reached the bank: the
+   * set counts as received once both are in */
+  paperIn?: { at: string; by: string; ref?: string };
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */

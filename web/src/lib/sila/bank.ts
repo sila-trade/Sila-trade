@@ -1,5 +1,5 @@
 import { type Bi, arDaysOf, enDays } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, PAPER_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
 import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
@@ -142,7 +142,9 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
  * insurance certificate under CIF and CIP): a presentation never waits for a document nobody is asked for.
  */
 export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls
-  ?? bankDocsFor(s).filter((t) => s.checklist.some((i) => answers(t, i.type)) || s.docs.some((id) => !!st.docs[id] && answers(t, st.docs[id].type)));
+  // (a collection goes with the seller's documents as it sends them, the certificates an agency takes as originals among
+  // them: the importer's bank releases them all against payment or acceptance)
+  ?? [...bankDocsFor(s), ...(s.payment === "cad" ? ORIGINAL_CERTS : [])].filter((t) => s.checklist.some((i) => answers(t, i.type)) || s.docs.some((id) => !!st.docs[id] && answers(t, st.docs[id].type)));
 
 /** The documents on the file that can go to a bank, each at its current version, those called for first. */
 export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {

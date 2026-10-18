@@ -32,6 +32,9 @@ export const billOn = (s: Pick<Shipment, "mode" | "billKind"> | null | undefined
  * shipment doesn't carry them; the checks and the declaration sheet read them from the account.
  */
 export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"];
+/** The certificates an agency takes as originals at the port: PAFN's health and halal certificates (Resolution 6/2023
+ * Art. 18), PAAF's phytosanitary certificate. */
+export const ORIGINAL_CERTS: DocType[] = ["HEALTH", "HALAL", "PHYTO"];
 /**
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.

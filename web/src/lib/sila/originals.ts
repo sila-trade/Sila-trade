@@ -1,12 +1,11 @@
 import { type Bi, lowerFirst } from "../i18n";
-import { CARRIAGE_TYPES, docOn } from "./catalog";
+import { bankCalls } from "./bank";
+import { CARRIAGE_TYPES, docOn, ORIGINAL_CERTS } from "./catalog";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The certificates an agency takes as originals at the port: PAFN's health and halal certificates (Resolution 6/2023
- * Art. 18), PAAF's phytosanitary certificate. */
-export const ORIGINAL_CERTS: DocType[] = ["HEALTH", "HALAL", "PHYTO"];
+export { ORIGINAL_CERTS };
 
 /**
  * What travels on paper once the goods are shipped: a paper bill of lading's full set (one original is handed to the
@@ -22,14 +21,21 @@ export function originalsOwed(st: Pick<State, "docs">, s: Shipment): { bills: bo
   if (!bills && !certs.length) return undefined;
   // they go once the goods are shipped, with the transport document (by road, with the truck)
   if (!s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) return undefined;
-  // paid through the banks, every original travels with the documents to the importer's bank, which releases them
-  // against payment or acceptance; only a bill its sender sends otherwise (a third original straight to the buyer, as a
-  // credit may allow) goes by courier
-  const banks = (s.payment === "lc" || s.payment === "cad") && !!s.bank;
-  const how = bills ? (s.originals!.how === "bank" ? "bank" : s.mode === "land" ? "truck" : "courier") : banks ? "bank" : s.mode === "land" ? "truck" : "courier";
-  const from = bills ? bill!.submittedBy : s.checklist.find((i) => certs.includes(i.type) && !!i.doc)?.owner ?? s.exporter;
-  return { bills, certs, how, to: how === "bank" && s.bank ? s.bank : s.importer, from };
+  const certFrom = (ts: DocType[]) => s.checklist.find((i) => ts.includes(i.type) && !!i.doc)?.owner ?? s.exporter;
+  // paid through the banks, what the credit or the collection calls for travels with the documents to the importer's
+  // bank, which releases them against payment or acceptance (a collection carries the seller's certificates with its
+  // documents). A bill its sender sends otherwise (a third original straight to the buyer, as a credit may allow), and a
+  // certificate the credit doesn't call for (the bank disregards it, UCP 600 Art. 14(g)), go to the importer direct
+  if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
+    const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t)), bill2 = bills && s.originals!.how !== "bank";
+    if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? bill!.submittedBy : certFrom(certs) };
+    return { bills: bill2, certs: direct, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bill2 ? bill!.submittedBy : certFrom(direct) };
+  }
+  return { bills, certs, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: bills ? bill!.submittedBy : certFrom(certs) };
 }
+
+/** The certificates in a set an agency takes only on paper: with an eBL they still travel to the bank by courier. */
+export const paperCerts = (st: Pick<State, "docs">, docs: string[]) => docs.filter((d) => ORIGINAL_CERTS.includes(st.docs[d]?.type as DocType));
 
 /** The originals in words: "the 3 original bills of lading and the original health certificate". */
 export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocType[] }): Bi {

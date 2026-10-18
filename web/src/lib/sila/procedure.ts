@@ -111,9 +111,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  * eBL surrender). The delivery order follows the surrender, never comes before it.
  */
 const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
-  const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
-  if (!e) return [];
-  const holder = short(st, e.holder, { en: "the holder", ar: "حاملها" });
+  // (to the agent, before it is surrendered to it, as its view names the holder)
+  const by = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"))?.holder ?? s.eblHeldBy;
+  if (!by) return [];
+  const holder = short(st, by, { en: "the holder", ar: "حاملها" });
   return [blocker("ebl_not_surrendered", `The delivery order is issued against the eBL's surrender for delivery: ${holder.en} still holds it`,
     `يصدر إذن التسليم مقابل تسليم البوليصة الإلكترونية لاستلام البضاعة: ما زالت لدى ${holder.ar}`)];
 };
