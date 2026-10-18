@@ -1552,11 +1552,14 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
+  // (a straight bill names its consignee and isn't to order: it passes unendorsed, transferred)
+  const straight = doc.ebl.form === "straight";
+  const moved = step.kind === "return" ? b("returned", "أُعيدت") : straight ? b("transferred", "نُقلت") : b("endorsed", "ظُهّرت");
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
   if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
-    b(`eBL ${step.kind === "return" ? "returned" : "endorsed"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "ظُهّرت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  else tellParties(st, s, a.org, b(`eBL ${step.kind === "return" ? "returned" : "endorsed"} · ${s.id}`, `${step.kind === "return" ? "أُعيدت" : "ظُهّرت"} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
-  audit(st, a, wsOf(st, a.org), b(`${step.kind === "return" ? "Returned" : "Endorsed"} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : "ظهّر"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
+    b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  else tellParties(st, s, a.org, b(`eBL ${moved.en} · ${s.id}`, `${moved.ar} البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${toName.en}`, `الملكية لدى ${toName.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`${upperFirst(moved.en)} the eBL for ${s.id} to ${toName.en}`, `${step.kind === "return" ? "أعاد" : straight ? "نقل" : "ظهّر"} البوليصة الإلكترونية للملف ${s.id} إلى ${toName.ar}`));
 }
 
 /** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */

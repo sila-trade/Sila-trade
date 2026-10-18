@@ -208,7 +208,9 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const STEP = {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
-    endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`),
+    // (a straight eBL passes to the consignee it names unendorsed: transferred)
+    endorsed: (x: EblStep) => e.form === "straight" ? tx(`Transferred by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `نقلها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`)
+      : tx(`Endorsed by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}`),
     returned: (x: EblStep) => tx(`Returned by ${name(x.by)} to ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`, `أعادها ${name(x.by)} إلى ${name(x.to)}${x.ref ? ` (${x.ref})` : ""}${x.note ? `: ${x.note}` : ""}`),
     surrendered: (x: EblStep) => x.platform
       ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform} لاستلام البضاعة`)

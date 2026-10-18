@@ -22,6 +22,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const e = doc.ebl!;
+  // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
+  const straight = e.form === "straight";
   const next = titleNext(me.st, s, e, doc.consignee);
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");
@@ -64,14 +66,14 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
         <div key={`${x.kind}-${x.to}`}>
           <button disabled={plain(x) && (!terms || !ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
-            {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
+            {x.kind === "return" ? tx(`Return to ${name(x.to)}`, `إعادة إلى ${name(x.to)}`) : straight ? tx(`Transfer to ${name(x.to)}`, `نقل إلى ${name(x.to)}`) : tx(`Endorse to ${name(x.to)}`, `تظهير إلى ${name(x.to)}`)}
           </button>
           <p className="mt-1 text-[12px] text-muted">{L(x.why)} <Cites cs={x.cite} /></p>
           {!ready(x.to) && <p className="text-[12px] text-warn">{tx(`${name(x.to)} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${name(x.to)} غير موثّق في صلة بعد: لا تنتقل البوليصة إلا بين شركات موثّقة.`)}</p>}
         </div>
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">
-          <div className="text-[13px] font-medium">{pick.kind === "return" ? tx(`Return the eBL to ${name(pick.to)}`, `إعادة البوليصة إلى ${name(pick.to)}`) : tx(`Endorse the eBL to ${name(pick.to)}`, `تظهير البوليصة إلى ${name(pick.to)}`)}</div>
+          <div className="text-[13px] font-medium">{pick.kind === "return" ? tx(`Return the eBL to ${name(pick.to)}`, `إعادة البوليصة إلى ${name(pick.to)}`) : straight ? tx(`Transfer the eBL to ${name(pick.to)}`, `نقل البوليصة إلى ${name(pick.to)}`) : tx(`Endorse the eBL to ${name(pick.to)}`, `تظهير البوليصة إلى ${name(pick.to)}`)}</div>
           {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it (optional)", "مرجعكم لها (اختياري)")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
@@ -86,11 +88,11 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {pick && (
         <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "transferEbl", subject: s.id }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-          title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
+          title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : straight ? tx(`Transfer eBL ${doc.number} to ${name(pick.to)}`, `نقل البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
-            { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
+            { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : straight ? tx("Transfer to", "النقل إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
             ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: maturity, mono: true }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
-          confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : tx("Endorse", "ظهّر")}
+          confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : straight ? tx("Transfer", "انقل") : tx("Endorse", "ظهّر")}
           onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}
     </div>

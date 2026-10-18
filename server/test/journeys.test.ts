@@ -706,6 +706,23 @@ describe("the eBL's paths that go wrong", () => {
     expect(planOf("gma")).toMatchObject({ tone: "do", title: "Issue the delivery order for Gulf Horizon Trading" });
   });
 
+  it("a straight eBL passes to the consignee it names: transferred, not endorsed", () => {
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    COMMANDS.startBl(st, actor("pearl"), id, "form");
+    COMMANDS.saveBl(st, actor("pearl"), id, { ...BL_FORM(file(), n++), consignee: "gulf", toOrder: false });
+    COMMANDS.sendBlForCheck(st, actor("pearl"), id);
+    COMMANDS.answerBl(st, actor("ningbo"), id, true);
+    now = ETD + DAY;
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
+    expect(ebl()?.ebl?.form).toBe("straight");
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    expect(ebl()?.ebl?.holder).toBe("gulf");
+    const said = st.notices.filter((x) => x.href.includes(id) || x.title.en.includes(id)).map((x) => x.title.en);
+    expect(said.some((x) => /^eBL transferred/.test(x))).toBe(true);
+    expect(said.some((x) => /^eBL endorsed/.test(x))).toBe(false);
+  });
+
   it("the bill changed while the eBL is drafted: the draft is dropped, and the line uploads the paper bill instead", () => {
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");

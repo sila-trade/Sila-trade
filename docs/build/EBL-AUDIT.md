@@ -81,7 +81,8 @@ was wrong, what is fixed, and the decisions left for the owner.
 1. **Documents beside an eBL under a credit or collection.** Today they are presented electronically through Sila
    (eUCP 2.1, eURC 1.1), with only the agency certificates on paper. *Recommend keeping this, and flagging a credit
    not issued subject to eUCP: that bank may insist on paper originals.*
-2. **Switch to paper.** Today the holder switches on its own. CargoX and DCSA make it a request the carrier accepts,
+2. **Switch to paper.** Today the holder of an eBL drafted in Sila switches on its own; an eBL a carrier's own system
+   issued into Sila already goes back as a request the carrier answers. CargoX and DCSA make it a request the carrier accepts,
    because the carrier prints and signs the paper originals. *Recommend the request with the carrier's acceptance.*
 3. **Surrender for delivery.** Today it takes effect when the holder surrenders. CargoX makes it a request the
    carrier or its agent accepts or rejects (for example, charges unpaid). *Recommend the request with the agent's
@@ -93,10 +94,13 @@ was wrong, what is fixed, and the decisions left for the owner.
    party on Sila, or the holder switches it to paper.*
 6. **Open account.** The seller endorses the eBL with its documents at shipment, as it sends a paper bill direct.
    *Recommend keeping this as the default; the seller may hold it until paid.*
-7. **A straight eBL** (named consignee, not to order) passing to the consignee is recorded as "endorsed". *Recommend
-   "transferred": a straight bill isn't endorsed.*
-8. **The port agent must be on Sila to take a surrender** (CargoX requires the same of every party). Where it won't
-   register, surrender to the line remains. *Recommend keeping this.*
+7. **A straight eBL** (named consignee, not to order) passing to the consignee is recorded as "endorsed". *Agreed
+   18 October and done: it now reads "transferred" in its history, notices and buttons.*
+8. **The port agent must be on Sila to take a surrender** (CargoX requires the same of every party). Correction: the
+   surrender goes to the shipping line itself only when the line named no agent. When it named an agent that won't
+   register, the surrender is refused and the holder's only way out is switching to paper. *Recommend letting the
+   holder surrender to the line in that case: the line is on Sila (it issued the eBL there) and tells its agent to
+   release outside Sila, and the importer or broker uploads the delivery order.*
 
 ## 5. Where it lives
 

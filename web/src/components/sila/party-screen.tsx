@@ -804,7 +804,10 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const sub = held
     ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
       : banks ? tx("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
-      : tx(`Endorse it to ${name(s.importer)} once you've been paid.`, `ظهّروها إلى ${name(s.importer)} بعد أن يصلكم الدفع.`)
+      // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
+      : e.form === "straight" ? tx(`Transfer it to ${name(s.importer)} with your documents.`, `انقلوها إلى ${name(s.importer)} مع مستنداتكم.`)
+      : s.payment === "advance" ? tx(`You were paid in advance: endorse it to ${name(s.importer)}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${name(s.importer)}.`)
+      : tx(`Endorse it to ${name(s.importer)} with your documents.`, `ظهّروها إلى ${name(s.importer)} مع مستنداتكم.`)
     : e.state === "surrendered" ? (e.holder === org
       ? tx(`Surrendered to you for delivery by ${name(e.steps.at(-1)?.by ?? "")}, ${fmtDate(e.steps.at(-1)?.at, lang)}.`, `سلّمها إليكم ${name(e.steps.at(-1)?.by ?? "")} لاستلام البضاعة، ${fmtDate(e.steps.at(-1)?.at, lang)}.`)
       : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
