@@ -74,7 +74,8 @@ describe("valuation benchmarks from UN Comtrade", () => {
   });
 
   it("is fetched for the products and origins on files, kept, and shown with the files in view", async () => {
-    // a few per run: the demo's files carry 16 products and origins
+    // a few per run: the demo's files carry 16 products and origins, and 15 products, each also from every country
+    asked.length = 0;
     const total = { fetched: 0, none: 0, runs: 0 };
     for (;;) {
       const r = await refreshBenchmarks(pool, ctx, quiet);
@@ -82,7 +83,9 @@ describe("valuation benchmarks from UN Comtrade", () => {
       total.fetched += r.fetched; total.none += r.none; total.runs++;
     }
     // the stand-in has Comtrade's figures for LED panels from China only; the rest are kept as nothing to compare with
-    expect(total).toEqual({ fetched: 1, none: 15, runs: 2 });
+    expect(total).toEqual({ fetched: 1, none: 31, runs: 4 });
+    // from every country: Comtrade's partner 0, the world
+    expect(asked.some((u) => /partnerCode=0&cmdCode=940542/.test(String(u)))).toBe(true);
     const kept = (await pool.query("select key, usd_kg, years from ref_benchmarks where key = '940542-CN'")).rows[0];
     expect(kept).toMatchObject({ usd_kg: 6.25, years: expect.stringMatching(/^20\d\d/) });
     // not asked again until due
@@ -98,6 +101,9 @@ describe("valuation benchmarks from UN Comtrade", () => {
     setRates({ USD: 0.3065 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
     expect(valuationOf(on!.l, on!.s, st.benchmarks)).toMatchObject({ per: { en: "a kilo" }, years: expect.stringMatching(/^20\d\d/) });
     expect(Object.keys(await benchmarksFor(pool, ["940542-CN", "999999-CN"]))).toEqual(["940542-CN"]);
+    // no price from the line's own country: Kuwait's imports of the product from every country
+    expect(valuationOf({ ...on!.l, origin: "VN" }, on!.s, { "940542-WLD": { usdKg: 5, years: "2024–2025" } })).toMatchObject({ world: true });
+    expect(valuationOf(on!.l, on!.s, { ...st.benchmarks, "940542-WLD": { usdKg: 5, years: "2024–2025" } })).toMatchObject({ world: false });
   });
 
   it("a line priced far under it raises the duty-at-stake signal on customs' screen, from the benchmark the server holds", async () => {

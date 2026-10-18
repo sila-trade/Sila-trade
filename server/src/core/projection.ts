@@ -171,11 +171,11 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   }
   // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
   st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
-  // UN Comtrade's benchmarks for the products and origins on the goods lines in view
+  // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country
   const keys = new Set<string>();
   for (const l of [...st.shipments.flatMap((s) => s.lines ?? []), ...Object.values(st.docs).flatMap((d) => d.lines ?? [])]) {
     const hs = String(l.hs ?? "").replace(/\D/g, "");
-    if (hs.length >= 6 && /^[A-Za-z]{2}$/.test(l.origin ?? "")) keys.add(`${hs.slice(0, 6)}-${l.origin.toUpperCase()}`);
+    if (hs.length >= 6 && /^[A-Za-z]{2}$/.test(l.origin ?? "")) keys.add(`${hs.slice(0, 6)}-${l.origin.toUpperCase()}`).add(`${hs.slice(0, 6)}-WLD`);
   }
   st.benchmarks = await benchmarksFor(q, [...keys]);
   // the sanctions lists as last checked, and when the companies in view were last screened against them

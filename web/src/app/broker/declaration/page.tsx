@@ -101,12 +101,12 @@ function Inner() {
   // records what was open
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
-  // what holds the approval that the broker can't put right from here: the client's appointment for this shipment, the
-  // arrival date, which the transport document brings (or a document it is made from, back for correction)
+  // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
+  // check found, a document back for correction, the arrival date the transport document brings
   const toApprove = d.state === "draft" ? approveBlockers(st, s, me.actor) : [];
-  const noArrival = toApprove.find((x) => x.code === "no_appointment" || x.code === "no_arrival" || x.code === "correction_open");
+  const held = refusals(toApprove).filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
-  const flagged = toApprove.filter((x) => x.code === "flagged");
+  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
   const noOrder = d.state === "draft" && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 
@@ -137,12 +137,12 @@ function Inner() {
       body: me.licensed
         ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Review what you approve: the values and the documents as filed, then sign.`, `أعدّه ${who(d.preparedBy)}. راجع ما تعتمده: القيم والمستندات كما تُقدَّم، ثم وقّع.`)}</p>
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
-          {noArrival && <p className="rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{L(noArrival.reason)}</p>}
+          {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
           {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
-          {!noArrival && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمده بعد وروده.`)}</p>}
+          {!held.length && noOrder && <p className="text-muted">{tx(`MicroClear files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في مايكروكلير مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمده بعد وروده.`)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجع ملف التقديم")}</Link>
-            <button disabled={!!noArrival} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
+            <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button>
           </div></>
         : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
     },

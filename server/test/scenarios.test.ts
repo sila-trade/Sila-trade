@@ -6,7 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
-import { viewFor } from "@core/view";
+import { needsDoc, seesDoc, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every kind of import, walked from opening to the declaration through Sila's core, the way its parties work it: each
@@ -168,8 +168,11 @@ describe("every kind of import, walked through", () => {
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));
     }
-    // the declaration: the broker prepares it from what it has, the licensed broker approves it
+    // the declaration: the importer sends its broker what it declares from, the broker prepares it, and the licensed
+    // broker approves it once it has every document
     try {
+      const unseen = file(id).checklist.filter((i) => i.doc && !seesDoc(st, file(id), "mirqab", i.doc) && needsDoc(st, file(id), "mirqab", i.doc)).map((i) => i.doc!);
+      if (unseen.length) COMMANDS.releaseDocuments(st, imp, id, ["mirqab"], unseen);
       COMMANDS.prepareDeclaration(st, { org: "mirqab", person: "p-khalid" }, id);
       problems.push(...invariants(id, "prepared"));
       COMMANDS.approveDeclaration(st, { org: "mirqab", person: "p-khalid" }, id);

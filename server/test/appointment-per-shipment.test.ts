@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
-import { approveBlockers } from "@core/procedure";
+import { approveBlockers, flags, refusals } from "@core/procedure";
 import { resetEnv } from "@core/env";
 import { inForce } from "@core/view";
 import { seed } from "@core/seed";
@@ -62,6 +62,21 @@ describe("a broker's appointment, per shipment", () => {
     expect(appointment(id).state).toBe("checked");
     expect(approveBlockers(st, file(id), broker).map((x) => x.code)).not.toContain("no_appointment");
     expect(file(id).events.some((e) => /Appointment of .* for this shipment signed/.test(e.action.en))).toBe(true);
+  });
+
+  it("approval waits for every required document and for plain errors to be put right; any other difference flags", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    COMMANDS.prepareDeclaration(st, broker, id);
+    const codes = (xs: { code: string }[]) => xs.map((x) => x.code);
+    // nothing sent yet: the documents it is made from hold the approval
+    expect(codes(refusals(approveBlockers(st, file(id), broker)))).toContain("missing");
+    // a plain error a check found holds it; a difference to weigh only flags
+    file(id).checks = [{ key: "math", label: { en: "", ar: "" }, state: "fail", detail: { en: "Lines total 90 but the invoice says 100", ar: "" }, docs: [] },
+      { key: "weights", label: { en: "", ar: "" }, state: "fail", detail: { en: "Weights differ", ar: "" }, docs: [] }];
+    expect(codes(refusals(approveBlockers(st, file(id), broker)))).toContain("plain_error");
+    expect(refusals(approveBlockers(st, file(id), broker)).some((x) => x.reason.en.includes("Weights"))).toBe(false);
+    expect(codes(flags(approveBlockers(st, file(id), broker)))).not.toContain("plain_error");
   });
 
   it("signed for a shipment from a brokerage not yet the importer's: the file goes to it with that appointment once it accepts", () => {

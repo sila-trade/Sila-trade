@@ -66,11 +66,13 @@ export function valueReview(st: State, s: Shipment) {
     else if (!l.netKg) bench = { state: "none", text: b("No net weight on the invoice line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة لمقارنة السعر للكيلو") };
     else {
       const v = valuationOf(l, { currency, uplift }, st.benchmarks);
-      if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no imports of HS ${hs6} from ${from.en}`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات من الرمز ${hs6} من ${from.ar}`) };
+      if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`) };
       else {
         const state = v.ratio < level ? "bad" as const : "ok" as const;
-        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${from.en}: ${money(v.benchmark).en} (UN Comtrade, ${v.years}, CIF), ${Math.round(v.ratio * 100)}%`,
-          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${from.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${v.years}، CIF)، ${Math.round(v.ratio * 100)}%`);
+        // (from every country where the line's own has no price)
+        const src = v.world ? b(`all countries (none priced from ${from.en})`, `جميع الدول (لا أسعار من ${from.ar})`) : from;
+        const at = b(`${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} (UN Comtrade, ${v.years}, CIF), ${Math.round(v.ratio * 100)}%`,
+          `${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} (UN Comtrade، ${v.years}، CIF)، ${Math.round(v.ratio * 100)}%`);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? b(`${at.en}. About ${money(stake).en} of duty at stake`, `${at.ar}. نحو ${money(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };

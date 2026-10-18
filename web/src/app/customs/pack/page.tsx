@@ -20,7 +20,7 @@ import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { hasArrived, isDeclared, isOpen, progress } from "@/lib/sila/engine";
+import { fromFiling, gateOf, hasArrived, isDeclared, isOpen, progress } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { markReviewed, viewPack } from "@/lib/sila/store";
 import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
@@ -74,13 +74,12 @@ function Inner() {
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
-              <ReviewCard s={s} me={me} />
+              <StandsCard s={s} me={me} />
               <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} />
               <AgenciesCard s={s} me={me} />
             </div>
             <div className="space-y-6">
               <PackFacts s={s} me={me} />
-              <DeclarationCard s={s} me={me} />
             </div>
           </div>
         )}
@@ -111,20 +110,53 @@ function Inner() {
   );
 }
 
-/** Where the review stands and the one thing to do: mark it reviewed before the goods arrive, or who did and when. */
-function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
+/**
+ * Where the file stands for customs, and the one thing to do: before arrival, the pre-arrival review; then the
+ * declaration as the broker's office prepared, approved and filed it, with what the licensed broker approved it past.
+ * The file closes in Sila at the broker's approval and its MicroClear number; what customs decides on it after (the
+ * assessment, an inspection, the release) stays in MicroClear, and the agencies' decisions in their own systems.
+ */
+function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const r = s.customs.reviewed;
   const arrived = hasArrived(s);
+  const declared = isDeclared(s);
+  const d = s.declaration;
+  const person = (id?: string) => (id ? L(me.st.people[id]?.name ?? { en: "", ar: "" }) : "");
+  const broker = L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" });
+  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
+  // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
+  const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
+  // where it stands, in one line
+  const title = d.tempNo ? tx(`Filed in MicroClear · ${d.tempNo}`, `قُدّم في مايكروكلير · ${d.tempNo}`)
+    : d.state === "approved" ? tx("Declaration approved, to be filed in MicroClear", "البيان معتمد، ويُقدَّم في مايكروكلير")
+    : d.state === "draft" ? tx("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
+    : arrived ? tx("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
+    : r ? tx("Reviewed before arrival", "رُوجع قبل الوصول") : tx("Pre-arrival review", "المراجعة قبل الوصول");
+  const rows: [string, string][] = [];
+  if (d.tempNo) rows.push([tx("Filed", "قُدّم"), `${broker}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}`]);
+  if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
+  if (d.preparedAt) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
+  if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
+  else if (!r && (arrived || declared)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), tx("Not reviewed before arrival", "لم يُراجع قبل الوصول")]);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Pre-arrival review", "المراجعة قبل الوصول")}<TermHelp term="preArrival" /></span>}
-        action={<Badge tone={r ? "ok" : "neutral"}>{r ? tx("Reviewed", "تمت المراجعة") : arrived ? tx("Arrived", "وصلت") : tx("Not reviewed yet", "لم تُراجع بعد")}</Badge>} />
-      <div className="px-5 py-4 text-[12.5px]">
-        {r ? <p className="text-muted">{L(me.st.people[r.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.at, lang, true)}</p>
-          : arrived ? <p className="text-muted">{tx("The goods are here: the rest is in MicroClear.", "وصلت البضاعة: والباقي في مايكروكلير.")}</p>
-            : <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>}
+      <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}
+        sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
+      <div className="space-y-3 px-5 py-4 text-[12.5px]">
+        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>}
+        {d.state === "not_ready" && <p className="text-muted">{open
+          ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
+          : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}
+        {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
+        {past.length > 0 && <div>
+          <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
+          <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{past.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
+        </div>}
+        {declared && <p className="text-muted">{d.tempNo
+          ? tx("Closed in Sila. The assessment, any inspection and the release are in MicroClear; the agencies decide in their own systems.", "أُغلق في صلة. التقييم وأي معاينة والإفراج في مايكروكلير، والجهات تقرّر في أنظمتها.")
+          : tx(`Closed in Sila at the approval. ${broker} files it in MicroClear and records its number here.`, `أُغلق في صلة عند الاعتماد. يقدّمه ${broker} في مايكروكلير ويسجّل رقمه هنا.`)}</p>}
       </div>
     </Card>
   );
@@ -201,28 +233,6 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
       ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
         ? tx(`No signals so far. ${waiting} of the ${govChecks(s).length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(govChecks(s).length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
         : tx("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.")}</p>}
-    </Card>
-  );
-}
-
-/** The declaration as the broker's office prepared and approved it in Sila; it is filed in MicroClear from there. */
-function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const d = s.declaration;
-  const person = (id?: string) => (id ? L(me.st.people[id]?.name ?? { en: "", ar: "" }) : "");
-  const rows: [string, string | undefined][] = [
-    [tx("Prepared", "أُعدّ"), d.preparedAt && `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`],
-    [tx("Approved", "اعتُمد"), isDeclared(s) ? `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}` : undefined],
-    [tx("Filed in MicroClear", "قُدّم في مايكروكلير"), d.tempNo ? `${d.tempNo}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}` : d.state === "approved" ? tx("Not yet", "ليس بعد") : undefined],
-  ];
-  const shown = rows.filter(([, v]) => v);
-  return (
-    <Card>
-      <CardHeader title={tx("Declaration", "البيان")} sub={tx("Filed in MicroClear by the broker", "يقدّمه المخلّص في مايكروكلير")} />
-      {shown.length ? (
-        <dl className="divide-y divide-line text-[12.5px]">{shown.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}</dl>
-      ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx(`Not declared yet · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`, `لم يُقدَّم بعد · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`)}</p>}
     </Card>
   );
 }

@@ -5,7 +5,7 @@ import { AGENT_NAME, CARRIAGE_TYPES, docOn, hasAgent, POSTS, readField, sellerCa
 import { sheetAs } from "./guide";
 import { collectingOf, DAY, deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
 import { agencyOf, isApproval, stepRank } from "./process";
-import { correctionsOpen, flags, refusals, submitBlockers } from "./procedure";
+import { approveBlockers, correctionsOpen, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
@@ -728,6 +728,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (back) return { tone: "wait", title: tx(`Prepared: the ${lowerFirst(L(back.label))} is back for correction`, `مُعدّ: ${L(back.label)} معادة للتصحيح`),
         body: tx(`${name(back.owner)} corrects it. Approve the declaration once the corrected one is in, and check the values against it.`, `تصحّحها ${name(back.owner)}. اعتمد البيان بعد ورود المصحّحة، وراجع القيم مقابلها.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") }, secondary: message(back.owner) };
+      // a required document not in, or a plain error a check found: approved once it is put right
+      const hold = refusals(approveBlockers(st, s, me.actor)).find((x) => ["missing", "not_released", "plain_error"].includes(x.code));
+      if (hold) return { tone: "wait", title: tx("Prepared: not approvable yet", "مُعدّ: لا يُعتمد بعد"), body: L(hold.reason),
+        primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
       // prepared before the goods are in: by sea and air it is approved and filed against the delivery order
       // (unless the delivery order is its own to add: with no shipping agent on Sila, it adds the one it collected)
       if (dlv && isOpen(dlv) && s.mode !== "land" && !mineNow.includes(dlv)) return { tone: "wait", title: tx("Prepared: approved once the delivery order is in", "مُعدّ: يُعتمد بعد ورود إذن التسليم"),

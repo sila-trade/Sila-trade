@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForAdvance, heldForCredit } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, holdsApproval, isOpen, orderOf, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
@@ -116,6 +116,16 @@ const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
 // ------------------------------------------------------------------ the declaration
 
 /** Before the broker prepares the declaration: everything it is made from, in, checked and released to it (flags). */
+/**
+ * The checklist's documents the broker declares from: its own and those it uses (not the letter of credit or the bank's
+ * papers), without what the importer's bank asked the importer for (between them: the broker doesn't see it), the
+ * delivery order (what the declaration is filed against, after arrival, unless sent back: beforeGoods), a bank's
+ * refusal of a document in the seller's presentation (the sale's matter, not customs'), or the appointment (signed in
+ * Sila, approveBlockers).
+ */
+const declaredFrom = (st: St, s: Shipment, broker: string) => s.checklist.filter((it) => (it.owner === broker || usersOf(st, s, it.type).includes(broker))
+  && !it.askedBy && (it.type !== "DO" || it.state === "needs_correction") && !(it.bankReturn && it.state === "needs_correction") && it.type !== "MANDATE");
+
 export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
@@ -146,7 +156,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 
 /** What the declaration is made from that is out for correction, among the documents the broker declares from (the
  * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs').
- * `flagged`: those a check sent back (not a person), which never hold the approval (engine.ts holdsApproval). */
+ * `flagged`: those a check sent back (not a person), which hold the approval only on a plain error (engine.ts). */
 const outForCorrection = (st: St, s: Shipment, broker: string) =>
   s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
 export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter(holdsApproval);
@@ -171,8 +181,31 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction: approve once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح: يُعتمد البيان بعد ورود المصحّح`));
     }
-    // and one a check asked its sender to correct: the broker may approve without it
+    // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
+    for (const it of declaredFrom(st, s, a.org)) {
+      if (it.state === "needs_correction" || gateOf(it) === "release" || fromFiling(it)) continue;
+      const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
+      // a document no rule requires, that the importer chose to add, flags only
+      const optional = !!it.rule && !!s.asked?.includes(it.rule);
+      if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you: approve once you have it`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك: يُعتمد البيان بعد وصولها`));
+      else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
+      else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en}): approve once it is`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar}): يُعتمد البيان بعد ورودها`));
+    }
+    // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a
+    // code not in the tariff or prohibited goods): approved once it is put right
+    const plain = s.checks.filter(plainError);
+    for (const c of plain) {
+      const back = outForCorrection(st, s, a.org).find((it) => !!it.doc && c.docs.includes(it.doc));
+      const owner = short(st, back?.owner, { en: "its sender", ar: "مرسله" });
+      out.push(blocker("plain_error", back
+        ? `${c.detail.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(back.label.en)}: approve once it is in`
+        : c.detail.en, back
+        ? `${c.detail.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${back.label.ar}: يُعتمد البيان بعد ورودها`
+        : c.detail.ar));
+    }
+    // and one a check asked its sender to correct for any other difference: the broker may approve without it
     for (const it of flaggedOpen(st, s, a.org)) {
+      if (plain.some((c) => !!it.doc && c.docs.includes(it.doc))) continue;
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
       out.push(flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`));
@@ -180,8 +213,9 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
-  if (!s.eta) {
-    const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
+  const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
+  // (a transport document not in yet is said once, as missing)
+  if (!s.eta && !(tr && !tr.doc && out.some((x) => x.code === "missing" && x.reason.en.includes(lower(tr.label.en))))) {
     const who = short(st, tr?.owner, { en: "its sender", ar: "مرسله" });
     const doc = tr ? { en: lower(tr.label.en), ar: tr.label.ar } : { en: "transport document", ar: "مستند النقل" };
     out.push(blocker("no_arrival", tr?.doc

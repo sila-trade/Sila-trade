@@ -1016,11 +1016,21 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
 }
 
 /**
- * A document out for correction holds the declaration's approval only when a person sent it back. A check that fails
- * flags and asks the sender for a corrected document, but the licensed broker may approve without it: whether the
- * difference matters is the broker's call, and customs' (docs/build/PRACTICE-REVIEW.md, decisions of 18 October).
+ * A document out for correction holds the declaration's approval when a person sent it back. A check that fails asks
+ * the sender for a corrected document too, and holds the approval only when it is a plain error (plainError): any other
+ * difference flags, and whether it matters is the licensed broker's call, and customs' (docs/build/PRACTICE-REVIEW.md,
+ * decisions of 18 October).
  */
 export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correction" && !!it.returnedBy;
+
+/**
+ * A failed check that is a plain error, not a difference to weigh: the invoice doesn't add up, the consignee isn't the
+ * import licence's holder (or the licence lapses before arrival), a document was used on another file, a code isn't a
+ * line of Kuwait's tariff or its goods are prohibited, or the origin is barred (the boycott check, which names no
+ * document). The declaration isn't approved on one until it is put right.
+ */
+export const plainError = (c: Check) => c.state === "fail"
+  && (["math", "consignee", "duplicate", "hs"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

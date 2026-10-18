@@ -51,13 +51,13 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
   // PAI gives the certificate on the filed declaration, after arrival: not a missing document before it
   ok(!(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet/).count()), "signals: no 'not in yet' for the certificate PAI gives after the declaration");
   let s = await st();
-  ok(await p.getByText(/Not declared yet · Al-Bahar Clearing/).isVisible(), "declaration card: not declared yet");
+  ok(await p.getByText(/Al-Bahar Clearing prepares the declaration from the documents|Arrived, not declared yet|Pre-arrival review/).first().isVisible(), "where it stands: not declared yet");
   ok(!(await p.getByPlaceholder(/MicroClear/).count()), "no box for officers to retype MicroClear");
   await p.screenshot({ path: "cust/2-head-pack.png", fullPage: true });
   await p.goto(base + "/customs/pack/?id=SF-26-0377"); await p.waitForTimeout(900);
   await p.screenshot({ path: "cust/2b-pack-0377.png", fullPage: true });
   { const card = await p.locator("main").innerText();
-    ok(/Approved\s+Khalid Al-Mirqab/.test(card) && /Filed in MicroClear by the broker/.test(card) && !/Temporary number/.test(card), "declaration card: approved by the licensed broker, filed in MicroClear by the broker"); }
+    ok(/Approved\s+Khalid Al-Mirqab/.test(card) && /Closed in Sila/.test(card) && !/Temporary number/.test(card), "where it stands: approved by the licensed broker, closed in Sila"); }
 
   // 3. the customs home: look at first
   await p.goto(base + "/customs/"); await p.waitForTimeout(900);

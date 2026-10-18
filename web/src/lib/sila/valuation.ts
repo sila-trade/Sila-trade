@@ -54,8 +54,11 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
  * gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
  */
 export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number }, table?: Benchmarks) {
-  // the real product compares only with what the server fetched; the demo with its own table
-  const bm = (table ?? (fabricating() ? BENCHMARK : {}))[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
+  // the real product compares only with what the server fetched; the demo with its own table. Where Kuwait's imports
+  // of the product from the line's country give no price, its imports from every country do (`world`)
+  const t = table ?? (fabricating() ? BENCHMARK : {}), hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
+  const own = t[`${hs6}-${l.origin}`], bm = own ?? t[`${hs6}-WLD`];
+  const world = !own;
   if (!bm || !l.netKg || !l.value || !hasRate(s.currency)) return undefined;
   const kwd = (usd: number) => toKwd(usd, "USD");
   const cif = toKwd(l.value, s.currency) * (s.uplift ?? 1);
@@ -66,13 +69,13 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));
   const rate = dutyLine(l, s).rate;
   const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
-  return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per] };
+  return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per], world };
 }
 
 /** The signal's words: the line's value, the benchmark it is under, and the duty at stake. */
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const c = COUNTRY[l.origin] ?? b(l.origin, l.origin);
+  const c = v.world ? b("all countries", "جميع الدول") : COUNTRY[l.origin] ?? b(l.origin, l.origin);
   return b(`${l.desc.en}: ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`,
     `${l.desc.ar}: ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`);
 }

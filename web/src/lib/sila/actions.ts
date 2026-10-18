@@ -3796,8 +3796,9 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const open = needNone(approveBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
   addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a), "gov");
-  // approved past a difference a check only flags: the file records it
-  goneAhead(st, s, a, "approve", open.filter((x) => x.code === "flagged"), "gov");
+  // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
+  // importer chose to add): the file records it, for customs to read beside the declaration
+  goneAhead(st, s, a, "approve", open.filter((x) => !["not_arrived", "no_delivery_order"].includes(x.code)), "gov");
   // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
   const broker = orgName(st, a.org);
   // nothing more on Sila, unless an agency decides on it or the banking side still runs (UCP 600 Art. 4: the credit or

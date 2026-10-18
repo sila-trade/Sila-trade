@@ -175,7 +175,7 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
       <CardHeader title={tx("Value", "القيمة")}
         action={review?.stake ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${fmtNum(Math.round(review.stake), lang)}`, `الرسوم المعرّضة للخطر: نحو ${fmtNum(Math.round(review.stake), lang)} ${HOME.currency.ar}`)}</span> : undefined} />
       {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
-      {review?.stake && me?.ws === "customs" && (() => {
+      {!!review?.stake && me?.ws === "customs" && (() => {
         const asked = s.checklist.some((i) => i.question && i.type === "REMIT" && !i.doc);
         return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{tx("Proof of the price paid is asked for.", "طُلب إثبات الثمن المدفوع.")}</span>
           : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلب إثبات الثمن المدفوع")}</button>

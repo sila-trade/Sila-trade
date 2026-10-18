@@ -4,8 +4,8 @@ import type { Q } from "../db/q";
 import { get as httpGet, type Getter } from "../lib/get";
 
 // Valuation benchmarks (research/22 §valuation): what Kuwait paid per kilo, and per item or square metre where it
-// counts them, for each product (HS 6) from each country, from UN Comtrade's public data (reporter Kuwait, imports,
-// CIF). Fetched for the products and origins that appear on files, kept, and refreshed twice a year. A benchmark only
+// counts them, for each product (HS 6) from each country and from all countries together, from UN Comtrade's public
+// data (reporter Kuwait, imports, CIF). Fetched for the products and origins that appear on files, kept, and refreshed twice a year. A benchmark only
 // points at a value worth a look; the customs value stays the transaction value (WTO Valuation Agreement).
 
 export const COMTRADE = "https://comtradeapi.un.org";
@@ -13,6 +13,8 @@ const KUWAIT = 414;
 /** Comtrade's quantity units Sila compares with: items and square metres (the kilo is always compared). */
 const UNIT: Record<number, "item" | "m2"> = { 5: "item", 2: "m2" };
 const STALE_DAYS = 182, RETRY_DAYS = 7, PER_RUN = 8;
+/** The origin of a benchmark over Kuwait's imports of a product from every country, where its own has none. */
+export const WORLD = "WLD";
 
 export type BenchmarkCtx = { get: Getter; base: string; pause: number };
 export const benchmarksFrom = (base = COMTRADE, get: Getter = httpGet, pause = 2500): BenchmarkCtx => ({ get, base, pause });
@@ -41,8 +43,9 @@ type Row = { period: string; qtyUnitCode: number; qty: number; netWgt: number; c
  * the two most recent years for each measure.
  */
 export async function fetchBenchmark(ctx: BenchmarkCtx, hs6: string, origin: string, thisYear = new Date().getUTCFullYear()): Promise<Benchmark | null> {
-  const partner = (await partnerCodes(ctx)).get(origin);
-  if (!partner) return null;
+  // `WLD`: from every country (Comtrade's partner 0, the world)
+  const partner = origin === WORLD ? 0 : (await partnerCodes(ctx)).get(origin);
+  if (partner === undefined) return null;
   const years: { year: number; usdKg?: number; usdUnit?: number; unit?: "item" | "m2" }[] = [];
   for (let y = thisYear - 1; y >= thisYear - 3 && years.length < 2; y--) {
     const r = await ctx.get(`${ctx.base}/public/v1/preview/C/A/HS?reporterCode=${KUWAIT}&period=${y}&partnerCode=${partner}&cmdCode=${hs6}&flowCode=M`, { maxBytes: 1024 * 1024, timeoutMs: 30_000, accept: "application/json" });
@@ -71,14 +74,16 @@ export async function fetchBenchmark(ctx: BenchmarkCtx, hs6: string, origin: str
   };
 }
 
-/** The products and origins on goods lines anywhere in Sila (invoices and files), as `hs6-CC`. */
+/** The products and origins on goods lines anywhere in Sila (invoices and files), as `hs6-CC`, and each product from
+ * every country (`hs6-WLD`). */
 async function pairsInUse(q: Q | Pool): Promise<string[]> {
   const r = await (q as Q).query<{ k: string }>(`
     select distinct substr(regexp_replace(l->>'hs', '\\D', '', 'g'), 1, 6) || '-' || upper(l->>'origin') as k from (
       select jsonb_array_elements(data->'lines') as l from docs where jsonb_typeof(data->'lines') = 'array'
       union all select jsonb_array_elements(data->'lines') as l from shipments where jsonb_typeof(data->'lines') = 'array'
     ) x where length(regexp_replace(l->>'hs', '\\D', '', 'g')) >= 6 and l->>'origin' ~ '^[A-Za-z]{2}$' and upper(l->>'origin') <> 'KW'`);
-  return r.rows.map((x) => x.k);
+  const pairs = r.rows.map((x) => x.k);
+  return [...pairs, ...new Set(pairs.map((k) => `${k.split("-")[0]}-${WORLD}`))];
 }
 
 /**
