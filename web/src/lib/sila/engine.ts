@@ -423,7 +423,10 @@ export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(s
  */
 // what a document doesn't state (0) is neither a match nor a difference
 const kgOf = (d: Doc) => d.grossKg ?? 0, pkOf = (d: Doc) => d.packages ?? 0;
-const sameWeights = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || Math.abs(kgOf(x) - kgOf(y)) <= Math.max(kgOf(x), kgOf(y)) * 0.005) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
+// weights agree when they differ only by rounding to the whole kilogram (ICC DOCDEX 241 took 1,627.7 kg and 1,627 kg as
+// one weight; UCP 600 Art. 14(d): data need not be identical, only not conflict); packages exactly
+const kgAgree = (x: number, y: number) => Math.abs(x - y) < 1;
+const sameWeights = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || kgAgree(kgOf(x), kgOf(y))) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
 /** The one document that disagrees with every other, while those agree with each other (none with two documents). */
 const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
   const rest = ds.filter((e) => e !== d);
@@ -469,7 +472,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
       const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
-      const kgOk = kg.length < 2 || Math.max(...kg) - Math.min(...kg) <= Math.max(...kg) * 0.005, pkOk = new Set(pk).size <= 1;
+      const kgOk = kg.length < 2 || kgAgree(Math.max(...kg), Math.min(...kg)), pkOk = new Set(pk).size <= 1;
       const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[d.grossKg ? `${fmt(d.grossKg)} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[d.grossKg ? `${fmt(d.grossKg)} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       let detail = b(parts, partsAr);
@@ -924,26 +927,45 @@ export function exportDeclOf(st: Pick<State, "docs">, s: Shipment): Doc | undefi
   return docOf(st, s, "EXPORTDECL") ?? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "EXPORTDECL");
 }
 
+/** How much of the cost of getting the goods to the buyer a price on each Incoterms rule includes, from the seller's
+ * door (EXW) to the buyer's (DDP); rules on one step include the same costs. */
+const COSTS_IN: Record<string, number> = { EXW: 0, FCA: 1, FAS: 2, FOB: 3, CFR: 4, CPT: 4, CIF: 5, CIP: 5, DAP: 6, DPU: 6, DDP: 7 };
+
 /**
- * The export declaration against the invoice, product by product (6-digit HS): the same quantities, and an invoice
- * value no lower than the value declared for export (an export value is usually free on board, so an invoice that
- * includes freight should be higher, not lower). The duty at stake is what the gap would carry at each line's rate.
+ * The export declaration against the invoice, product by product (6-digit HS), on the same basis
+ * (docs/build/PRACTICE-REVIEW.md, B3). The values in one currency only (Sila has no exchange rate both documents
+ * used), each on its own Incoterms rule: the declaration's, else FOB (an export value is FOB-type: UN IMTS 2010, ch. 4).
+ * On rules with the same costs in them the two agree to rounding; a price on a rule that includes more (CIF on the
+ * invoice against FOB for export) can't be lower, and one that includes less can't be higher. Quantities in the same
+ * unit agree to rounding. The duty at stake is what an invoice under the export value would carry at each line's rate.
  */
 export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
   const ed = exportDeclOf(st, s), inv = docOf(st, s, "INV");
-  if (!ed?.lines?.length || !inv?.lines?.length || !hasRate(ed.currency ?? s.currency) || !hasRate(inv.currency ?? s.currency)) return undefined;
+  if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
+  const cur = (d: Doc) => (d.currency?.trim() || s.currency).toUpperCase();
+  const rules = { export: incotermOf(ed.incoterm).rule || "FOB", invoice: incotermOf(inv.incoterm).rule || incotermOf(s.incoterm).rule };
+  const valued = cur(ed) === cur(inv) && !!rules.invoice;
+  const more = valued ? Math.sign(COSTS_IN[rules.invoice] - COSTS_IN[rules.export]) : 0;
   const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
-  const kwd = (v: number, cur?: string) => toKwd(v, cur ?? s.currency);
+  const kwd = (v: number, c: string) => (hasRate(c) ? toKwd(v, c) : 0);
   const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {
     const e = ed.lines!.filter((l) => six(l.hs) === hs), i = inv.lines!.filter((l) => six(l.hs) === hs);
     const sum = (ls: Line[], k: "qty" | "value") => ls.reduce((a, l) => a + l[k], 0);
     const first = i[0] ?? e[0];
-    const exportKwd = kwd(sum(e, "value"), ed.currency), invoiceKwd = kwd(sum(i, "value"), inv.currency);
+    const exportValue = sum(e, "value"), invoiceValue = sum(i, "value"), exportQty = sum(e, "qty"), invoiceQty = sum(i, "qty");
+    // rounding: under one unit of the currency, or of the quantity, for each line summed
+    const round = Math.max(e.length, i.length, 1);
+    const gap = invoiceValue - exportValue;
+    const apart = valued && (more > 0 ? gap <= -round : more < 0 ? gap >= round : Math.abs(gap) >= round);
+    const units = new Set([...e, ...i].map((l) => l.unit.trim().toLowerCase()));
+    const exportKwd = kwd(exportValue, cur(ed)), invoiceKwd = kwd(invoiceValue, cur(inv));
     const rate = dutyLine(first, s).rate;
-    return { hs, desc: first.desc, unit: first.unit, exportQty: sum(e, "qty"), invoiceQty: sum(i, "qty"), exportValue: sum(e, "value"), invoiceValue: sum(i, "value"),
-      exportKwd, invoiceKwd, rate, stake: Math.round(Math.max(0, exportKwd - invoiceKwd) * rate) / 100 };
+    return { hs, desc: first.desc, unit: first.unit, exportQty, invoiceQty, exportValue, invoiceValue, exportKwd, invoiceKwd, rate, apart,
+      qtyApart: e.length > 0 && i.length > 0 && units.size === 1 && Math.abs(exportQty - invoiceQty) >= round,
+      stake: apart && gap < 0 ? Math.round(Math.max(0, exportKwd - invoiceKwd) * rate) / 100 : 0 };
   });
-  return { doc: ed, inv, groups, under: groups.filter((g) => g.invoiceKwd < g.exportKwd * 0.95), qty: groups.filter((g) => Math.abs(g.exportQty - g.invoiceQty) > Math.max(g.exportQty, g.invoiceQty) * 0.005) };
+  const values = groups.filter((g) => g.apart);
+  return { doc: ed, inv, groups, rules, valued, values, under: values.filter((g) => g.invoiceValue < g.exportValue), qty: groups.filter((g) => g.qtyApart) };
 }
 
 function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | undefined {
@@ -954,16 +976,21 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmt(Math.round(v))}`;
   const diffs: Bi[] = [
     ...g.qty.map((x) => b(`${x.desc.en}: ${fmt(x.exportQty)} ${x.unit} on the export declaration, ${fmt(x.invoiceQty)} on the invoice`, `${x.desc.ar}: ${fmt(x.exportQty)} ${x.unit} في بيان التصدير و${fmt(x.invoiceQty)} في الفاتورة`)),
-    ...g.under.map((x) => {
-      const less = Math.round((1 - x.invoiceKwd / x.exportKwd) * 100);
-      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)}; the invoice says ${money(x.invoiceValue, g.inv.currency)}, ${less}% less`,
-        `${x.desc.ar}: صُرّح بها للتصدير من ${from.ar} بقيمة ${money(x.exportValue, g.doc.currency)}، والفاتورة تذكر ${money(x.invoiceValue, g.inv.currency)}، أي أقل بنسبة ${less}%`);
+    ...g.values.map((x) => {
+      const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
+      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)} ${g.rules.export}; the invoice says ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}, ${pct}% ${lower ? "less" : "more"}`,
+        `${x.desc.ar}: صُرّح بها للتصدير من ${from.ar} بقيمة ${money(x.exportValue, g.doc.currency)} ${g.rules.export}، والفاتورة تذكر ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}، أي ${lower ? "أقل" : "أكثر"} بنسبة ${pct}%`);
     }),
   ];
   if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join("; "), diffs.map((d) => d.ar).join("؛ ")), docs: [g.doc.id, inv.id] };
   const total = g.groups.reduce((a, x) => a + x.exportValue, 0);
+  // in two currencies, or on terms the invoice doesn't state, only the goods and their quantities are compared
+  const [ec, ic] = [g.doc.currency ?? s.currency, g.inv.currency ?? s.currency];
+  const values = g.valued ? b(`, declared at ${money(total, g.doc.currency)} ${g.rules.export}`, `، بقيمة ${money(total, g.doc.currency)} ${g.rules.export}`)
+    : g.rules.invoice ? b(`; its value is in ${ec} and the invoice's in ${ic}, not compared`, `؛ قيمته بعملة ${ec} وقيمة الفاتورة بعملة ${ic}، فلم تُقارنا`)
+      : b("; the invoice states no Incoterms rule, so the values are not compared", "؛ لا تذكر الفاتورة قاعدة إنكوترمز، فلم تُقارن القيمتان");
   return { key: "export", label, state: "pass", docs: [g.doc.id, inv.id],
-    detail: b(`${owns(from.en)} export declaration ${g.doc.number}: the same goods, declared at ${money(total, g.doc.currency)}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها، بقيمة ${money(total, g.doc.currency)}`) };
+    detail: b(`${owns(from.en)} export declaration ${g.doc.number}: the same goods${values.en}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها${values.ar}`) };
 }
 
 /** Which checklist item a failed check sends back for correction. */
@@ -986,6 +1013,18 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
     return odd ? [odd.type] : ds.map((d) => d.type);
   }
   return [];
+}
+
+/**
+ * The checks that only flag (docs/build/PRACTICE-REVIEW.md, B3 and B4): the weights and packages across the documents,
+ * and the invoice against the export declaration. The sender is still asked for a corrected document, but the licensed
+ * broker may approve the declaration without it; whether the difference matters is the broker's call, and customs'.
+ */
+export const FLAG_ONLY = ["weights", "export"];
+/** A document out for correction holds the declaration's approval: sent back by a person, or by a check that does more than flag. */
+export function holdsApproval(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem) {
+  if (it.state !== "needs_correction") return false;
+  return !!it.returnedBy || s.checks.some((c) => !FLAG_ONLY.includes(c.key) && blame(st, s, c).includes(it.type));
 }
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */

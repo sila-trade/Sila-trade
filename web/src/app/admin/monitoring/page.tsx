@@ -129,9 +129,7 @@ export default function MonitoringPage() {
                     <ul className="mt-1 list-disc ps-5">{o.kyb.refused.reasons.map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
                   </div>
                 ) : o.kyb?.asked && !o.kyb.given && status !== "verified" ? (
-                  <div className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", o.kyb.asked.lapsed ? "text-bad" : "text-muted")}>{o.kyb.asked.lapsed
-                    ? tx(`Gave nothing to verify it: asked on ${fmtDate(o.kyb.asked.at, "en")}, due ${fmtDate(o.kyb.asked.due, "en")}`, `لم تقدّم ما يوثّقها: طُلب منها في ${fmtDate(o.kyb.asked.at, "ar")}، والموعد ${fmtDate(o.kyb.asked.due, "ar")}`)
-                    : tx(`Asked for its registry extract, signatory and account on ${fmtDate(o.kyb.asked.at, "en")}; due ${fmtDate(o.kyb.asked.due, "en")}`, `طُلب منها مستخرج السجل والمفوض والحساب في ${fmtDate(o.kyb.asked.at, "ar")}؛ قبل ${fmtDate(o.kyb.asked.due, "ar")}`)}</div>
+                  <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-muted">{tx(`Asked for its registry extract, signatory and account on ${fmtDate(o.kyb.asked.at, "en")}`, `طُلب منها مستخرج السجل والمفوض والحساب في ${fmtDate(o.kyb.asked.at, "ar")}`)}</div>
                 ) : null}
                 {o.kyb?.given?.extract && me.st.docs[o.kyb.given.extract] && (
                   <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">

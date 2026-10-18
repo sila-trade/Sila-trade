@@ -20,10 +20,6 @@ export const PERIODS = {
   freshFileHours: 12,
   /** a paper renewed in the demo is valid this many days */
   renewedPaperDays: 365,
-  /** a supplier's refused consignments counted in its record over this many days (PAFN Resolution 6/2023, Art. 6.2) */
-  refusalLookbackDays: 365,
-  /** a foreign supplier has this many days to give what verifies it, once Sila asks */
-  kybDays: 14,
   /** a company paper expiring within this many days is shown as expiring, so it is renewed in time */
   paperExpiryWarnDays: 60,
   /** documents due within this many days are listed as due soon on a desk */

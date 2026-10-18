@@ -70,7 +70,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // ---- 0416: the invoice under the export declaration
   s = await st();
   const c16 = ship(s, "SF-26-0416").checks.find((c) => c.key === "export");
-  ok(c16 && c16.state === "fail" && /declared for export from Spain at EUR 60,480; the invoice says EUR 43,920, 27% less/.test(c16.detail.en), "tiles: the invoice is 27% under the export declaration");
+  ok(c16 && c16.state === "fail" && /declared for export from Spain at EUR 60,480 [A-Z]{3}; the invoice says EUR 43,920 [A-Z]{3}, 27% less/.test(c16.detail.en), "tiles: the invoice is 27% under the export declaration");
   ok(ship(s, "SF-26-0415").checks.find((c) => c.key === "export").state === "pass" && ship(s, "SF-26-0353").checks.find((c) => c.key === "export").state === "pass", "tyres and the earlier tiles: export declarations agree");
   ok(ship(s, "SF-26-0416").customs.questions.some((q) => q.type === "EXPORTDECL" && q.state === "answered"), "tiles: customs' question answered with the declaration");
 
@@ -98,7 +98,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/Goods not under a precautionary measure/.test(t) && /Every consignment of dried chillies and peppers from India is sampled for aflatoxins \(PAFN-PM-26-014\)/.test(t), "turmeric file: the aflatoxin measure on the chillies");
   // (PAFN decides on the filed declaration: an outcome its system gave before that is recorded on demand)
   ok(/Not filed in MicroClear yet: the decision is on the filed declaration/.test(t) && /Record it now/.test(t) && !/Released\s+decided in your system/.test(t), "turmeric file: the goods are here; PAFN's outcome is its own to record");
-  ok(/Refused by you once in the last 365 days/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
+  ok(/Refused by you once/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
   await p.goto(B + "/agency/file/?id=SF-26-0398#goods"); await p.waitForTimeout(700);
   // (one refusal on record isn't repeated non-compliance: Resolution 6/2023, Art. 6.2 takes more than one)
   ok(/High risk\s+First import by Al-Dhow Foodstuff/.test(await text()) && !/consignments from Mumbai Spice Exports refused/.test(await text()), "turmeric goods: high risk from the first import; one refusal on record doesn't raise it");
@@ -152,7 +152,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // (recorded before the declaration is filed: what is still open is said, and the agency records it anyway)
   if (await p.getByRole("button", { name: "Record it anyway" }).count()) { await p.getByRole("button", { name: "Record it anyway" }).click(); await p.waitForTimeout(500); }
   t = await text();
-  ok(/Refused: re-export within 2 weeks\s+decided in your system · PAI-RX-26-0712/.test(t) && /Refused by you once in the last 365 days/.test(t), "fridges: refused, on the supplier's record");
+  ok(/Refused: re-export within 2 weeks\s+decided in your system · PAI-RX-26-0712/.test(t) && /Refused by you once/.test(t), "fridges: refused, on the supplier's record");
   s = await st();
   ok((s.orgs.jebel.refused ?? []).some((r) => r.ref === "PAI-RX-26-0712" && r.file === "SF-26-0377") && ship(s, "SF-26-0377").events.some((e) => /PAI recorded the outcome from its system: Refused/.test(e.action.en)), "fridges: the refusal on Jebel Ali's record and the file's history");
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377#customs");

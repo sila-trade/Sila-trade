@@ -356,10 +356,10 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   return (
     <Card>
       <CardHeader title={<>{tx("Export declaration", "بيان التصدير")} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}
-        action={check ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Matches the invoice", "يطابق الفاتورة") : tx("Invoice is lower", "الفاتورة أقل")}</Badge> : undefined} />
+        action={check ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Matches the invoice", "يطابق الفاتورة") : tx("Differs from the invoice", "يختلف عن الفاتورة")}</Badge> : undefined} />
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {g.groups.map((x) => {
-          const under = g.under.includes(x);
+          const under = g.values.includes(x) || g.qty.includes(x);
           return (
             <li key={x.hs} className="px-5 py-2.5">
               <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>

@@ -94,10 +94,10 @@ export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
 export type SanctionMatch = { list: SanctionList; ref: string; listed: string; words?: { ours: string; listed: string; how: "same" | "spelling" }[]; unmatched?: { ours: string[]; listed: string[] }; countries?: string[]; programs?: string[] };
 /**
  * `since`: verified (by Sila's reviewer, on its application) and monitored since. `asked`: Sila asked the supplier, on
- * its link, for what verifies it, by `due` (`lapsed`: the day passed with nothing given, and Sila's reviewers were told).
+ * its link, for what verifies it, with no period (`due` and `lapsed`: the period asks made before 18 October 2026 had).
  * `given`: what the supplier gave. `refused`: Sila's reviewer rejected its application, and why (it gives again).
  */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] };
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due?: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] };
   /** the last change a verified supplier made to what verifies it, from where, and whether its buyers were told */
   changed?: { at: string; what: KybKey[]; from: "link" | "workspace"; told?: true } };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */

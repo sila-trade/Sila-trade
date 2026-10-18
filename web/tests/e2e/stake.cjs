@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   t = await text();
   ok(/Duty at stake: about KWD 277/.test(t), "tiles: the stake on the signals card, from the export declaration");
   // (the stake heads the card; the signal says what was compared)
-  ok(/Porcelain tiles 60×60, matt: declared for export from Spain at EUR 60,480; the invoice says EUR 43,920, 27% less/.test(t), "tiles: the signal compares the export declaration with the invoice");
+  ok(/Porcelain tiles 60×60, matt: declared for export from Spain at EUR 60,480 [A-Z]{3}; the invoice says EUR 43,920 [A-Z]{3}, 27% less/.test(t), "tiles: the signal compares the export declaration with the invoice");
   ok(!/57% of the KWD 3\.57/.test(t), "tiles: the benchmark signal gives way to the export declaration");
   await p.goto(B + "/customs/pack/?id=SF-26-0416#goods"); await p.waitForTimeout(800);
   t = await text();

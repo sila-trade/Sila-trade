@@ -516,7 +516,7 @@ describe("a company that can't be what it says", () => {
     expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);
   });
 
-  it("a supplier is asked to verify only when a file requires it (an eBL); asked and giving nothing by the day: Sila's reviewers hear it once; nothing is refused", async () => {
+  it("a supplier is asked to verify only when a file requires it (an eBL); asked once, with no period: it stays not verified until it gives; nothing is refused", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;
     const open = (billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "AE", locode: "AEJEA", post: "shuwaikh", exporter: org, broker: "mirqab", currency: "USD", incoterm: "FOB Jebel Ali", codes: ["940542000000"], share: false, payment: "open", billKind }]);
@@ -530,14 +530,14 @@ describe("a company that can't be what it says", () => {
     const ebl = (await open("paper")).json().result as string;
     await pool.query(`update shipments set data = jsonb_set(data, '{billKind}', '"ebl"') where id = $1`, [ebl]);
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
-    expect((await admin.state()).orgs[org].kyb?.asked?.due).toBeTruthy();
-    // fifteen days on
-    setEnv({ now: () => Date.now() + 15 * 86_400_000 });
+    expect((await admin.state()).orgs[org].kyb?.asked?.at).toBeTruthy();
+    // with no period: weeks on, it is still simply not verified, and nothing more is asked or decided
+    setEnv({ now: () => Date.now() + 30 * 86_400_000 });
     try { await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-2"); }
     finally { installServerEnv(); }
     const st = await admin.state(), o = st.orgs[org];
     expect(o.kyb?.refused).toBeUndefined();
-    expect(o.kyb?.asked?.lapsed).toBeTruthy();
-    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Gave nothing to verify it: Silent Exports Ltd")).toHaveLength(1);
+    expect(o.kyb?.asked?.due).toBeUndefined();
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en.startsWith("Gave nothing"))).toHaveLength(0);
   });
 });

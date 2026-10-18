@@ -10,7 +10,7 @@ import { agencyOf } from "./process";
 import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
-import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS } from "./diligence";
+import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
@@ -3766,9 +3766,11 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
 
 export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  needNone(approveBlockers(st, s, a));
+  const open = needNone(approveBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
   addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a), "gov");
+  // approved past a difference a check only flags: the file records it
+  goneAhead(st, s, a, "approve", open.filter((x) => x.code === "flagged"), "gov");
   // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
   const broker = orgName(st, a.org);
   // nothing more on Sila, unless an agency decides on it or the banking side still runs (UCP 600 Art. 4: the credit or
@@ -4797,36 +4799,24 @@ function applicationOf(st: State, o: Org) {
 }
 
 /**
- * Sila asks a foreign supplier for what verifies it, once, when a file requires it (kybNeed: an eBL passing through it) and its registry isn't confirmed by a register Sila reads: due in KYB_DAYS; Sila's
- * reviewers hear if nothing came by then (kybRound). Any other supplier is asked nothing.
+ * Sila asks a foreign supplier for what verifies it, once, when a file requires it (kybNeed: an eBL passing through it) and its registry isn't confirmed by a register Sila reads,
+ * with no period: it shows as not verified until it gives it. Any other supplier is asked nothing.
  */
 function askKyb(st: State, o: Org, mail = true) {
   if (!o.kyb || o.kyb.asked || o.kyb.given || o.kyb.checks.registry.state === "ok") return;
   const why = kybNeed(st, o.id);
   if (!why) return;
-  o.kyb.asked = { at: now(), due: addDays(now(), KYB_DAYS) };
+  o.kyb.asked = { at: now() };
   const file = lastFileOf(st, o.id);
   const reason = b("An electronic bill of lading passes only between verified companies", "لا تنتقل بوليصة الشحن الإلكترونية إلا بين شركات موثّقة");
   if (mail && file) notify(st, wsOf(st, o.id), o.id, b("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
-    b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, by ${fmtDate(o.kyb.asked.due, "en")}, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، قبل ${fmtDate(o.kyb.asked.due, "ar")}، من رابطكم.`),
+    b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، من رابطكم.`),
     fileHref("trade", file), { mail: "verification" });
 }
 
-/**
- * The daily round for foreign suppliers: asked for what verifies them once; when nothing came by the day, Sila's
- * reviewers hear it once (the supplier stays not verified on its buyers' files, as it was; nothing is decided for it).
- */
+/** The daily round for foreign suppliers: each asked once for what verifies it, where a file requires it. */
 function kybRound(st: State) {
-  for (const o of Object.values(st.orgs)) {
-    const k = o.kyb;
-    if (!k) continue;
-    askKyb(st, o);
-    if (k.asked && !k.given && !k.asked.lapsed && Date.parse(k.asked.due) < clock() && kybNeed(st, o.id)) {
-      k.asked.lapsed = now();
-      notify(st, "admin", OPERATOR, b(`Gave nothing to verify it: ${o.short.en}`, `لم تقدّم ما يوثّقها: ${o.short.ar}`),
-        b(`Asked on ${fmtDate(k.asked.at, "en")}, due ${fmtDate(k.asked.due, "en")}. Its buyers' files show it as not verified.`, `طُلب منها في ${fmtDate(k.asked.at, "ar")}، والموعد ${fmtDate(k.asked.due, "ar")}. تظهر في ملفات مشتريها غير موثّقة.`), "/admin/monitoring/");
-    }
-  }
+  for (const o of Object.values(st.orgs)) if (o.kyb) askKyb(st, o);
 }
 
 // ------------------------------------------------------------------ Sila admin

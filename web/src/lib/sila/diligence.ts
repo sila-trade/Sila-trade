@@ -3,7 +3,6 @@ import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
 import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
-import { PERIODS } from "./periods";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -244,9 +243,6 @@ const domainFail = (o: Org, c: DdCheck): Bi => {
     : c.throwaway ? b(`Mail for ${d} goes to ${c.throwaway}, a throwaway mail service: not an address a company holds`, `يصل بريد ${d} إلى ${c.throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة`)
     : b(`The e-mail domain ${d} doesn't exist`, `نطاق البريد ${d} غير موجود`);
 };
-
-/** Days a foreign supplier has to give what verifies it, once Sila asks. */
-export const KYB_DAYS = PERIODS.kybDays;
 
 /**
  * The fixed rules, as Sila's admin reads them: what weighs high on an application (it can't be right as given), what

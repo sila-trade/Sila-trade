@@ -2,12 +2,11 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays } from "../i18n";
-import { DAY, docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
+import { docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
 import { agencyOwn } from "./gov";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
-import { PERIODS } from "./periods";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -243,9 +242,12 @@ export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Ship
 
 // ------------------------------------------------------------------ measures and outcomes
 
-/** A supplier's consignments the agency refused within the record's lookback (PERIODS.refusalLookbackDays), newest first. */
-export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock()) =>
-  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && now - new Date(r.at).getTime() < PERIODS.refusalLookbackDays * DAY).sort((x, y) => y.at.localeCompare(x.at));
+/**
+ * A supplier's consignments the agency refused, newest first: its whole record on Sila. Resolution 6/2023 Art. 6 makes
+ * high risk the foods whose record shows repeated non-conformity, and sets no period.
+ */
+export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string) =>
+  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org).sort((x, y) => y.at.localeCompare(x.at));
 
 /** Whether an agency's rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
 export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)?.measures;

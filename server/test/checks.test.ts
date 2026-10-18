@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
-import { recheck, runChecks } from "@core/engine";
+import { exportGaps, recheck, runChecks } from "@core/engine";
+import { correctionsOpen } from "@core/procedure";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -119,6 +120,51 @@ describe("the checks on a file's documents", () => {
     // the packing list corrected: both pass
     send("PL", PL);
     expect([itemOf("INV").state, itemOf("PL").state, check("weights").state]).toEqual(["checked", "checked", "pass"]);
+  });
+
+  it("weights: under a kilogram apart is rounding (DOCDEX 241); a kilogram or more is a difference, however small a share", () => {
+    send("INV", INV);
+    send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 0.7 : g.grossKg })) });
+    expect(check("weights").state).toBe("pass");
+    resend("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 30 : g.grossKg })) });
+    expect(check("weights").state).toBe("fail");
+  });
+
+  it("a weight difference only flags: its documents go back to their senders, but the declaration's approval isn't held; a document sent back by hand holds it", () => {
+    send("INV", INV);
+    send("PL", { ...PL, lines: GOODS.map((g, i) => line(g, { qty: 0, unitPrice: 0, value: 0, grossKg: i === 0 ? g.grossKg + 30 : g.grossKg })) });
+    expect([itemOf("INV").state, itemOf("PL").state]).toEqual(["needs_correction", "needs_correction"]);
+    const broker = file().broker!;
+    expect(correctionsOpen(st, file(), broker)).toEqual([]);
+    send("COO", COO);
+    COMMANDS.returnItem(st, importer, FILE, itemOf("COO").key, { en: "Check it", ar: "راجعها" });
+    expect(correctionsOpen(st, file(), broker).map((i) => i.type)).toEqual(["COO"]);
+  });
+
+  it("the export declaration against the invoice, on the same basis: one currency, each value on its Incoterms rule", () => {
+    send("INV", INV);
+    const declare = (over: Partial<Doc>) => {
+      const s = file(), id = "DOC-EXPORT-TEST";
+      st.docs[id] = { id, type: "EXPORTDECL", number: "CN-EXP-26-1", date: AT, at: AT, version: 1, fingerprint: "x", source: "link", currency: "USD",
+        lines: INV.lines!.map((l) => ({ ...l, desc: l.desc })), ...over } as Doc;
+      if (!s.docs.includes(id)) s.docs.push(id);
+      return exportGaps(st, s)!;
+    };
+    // no rule stated: FOB-type; the invoice is CFR, so it may be higher, never lower
+    expect(declare({}).values).toEqual([]);
+    const lower = declare({ lines: INV.lines!.map((l, i) => ({ ...l, value: i === 0 ? l.value + 500 : l.value })) });
+    expect(lower.values.map((g) => g.hs)).toEqual(["940542"]);
+    expect(lower.under).toHaveLength(1);
+    // on the same rule: equal to rounding, so a higher invoice is a difference too
+    expect(declare({ incoterm: "CFR Shuwaikh", lines: INV.lines!.map((l, i) => ({ ...l, value: i === 0 ? l.value - 0.4 : l.value })) }).values).toEqual([]);
+    const higher = declare({ incoterm: "CFR Shuwaikh", lines: INV.lines!.map((l, i) => ({ ...l, value: i === 0 ? l.value - 50 : l.value })) });
+    expect(higher.values).toHaveLength(1);
+    expect(higher.under).toEqual([]);
+    // in another currency, only the goods and their quantities are compared
+    const cny = declare({ currency: "CNY", lines: INV.lines!.map((l) => ({ ...l, value: l.value * 7 })) });
+    expect([cny.valued, cny.values]).toEqual([false, []]);
+    const qty = declare({ lines: INV.lines!.map((l, i) => ({ ...l, qty: i === 1 ? l.qty + 1 : l.qty })) });
+    expect(qty.qty.map((g) => g.hs)).toEqual(["853952"]);
   });
 
   it("invoice arithmetic: a line or a total that doesn't add up fails", () => {

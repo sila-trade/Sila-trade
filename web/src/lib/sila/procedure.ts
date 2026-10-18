@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForAdvance, heldForCredit } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isOpen, orderOf, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, holdsApproval, isOpen, orderOf, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
@@ -145,9 +145,12 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 }
 
 /** What the declaration is made from that is out for correction, among the documents the broker declares from (the
- * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs'). */
-export const correctionsOpen = (st: St, s: Shipment, broker: string) =>
+ * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs').
+ * `flagged`: those out only on a check that flags (engine.ts FLAG_ONLY), which never hold the approval. */
+const outForCorrection = (st: St, s: Shipment, broker: string) =>
   s.checklist.filter((it) => it.state === "needs_correction" && !it.askedBy && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
+export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => holdsApproval(st, s, it));
+const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => !holdsApproval(st, s, it));
 
 /** The licensed broker approving the prepared declaration. */
 export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
@@ -163,6 +166,12 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     for (const it of correctionsOpen(st, s, a.org)) {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction: approve once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح: يُعتمد البيان بعد ورود المصحّح`));
+    }
+    // and one asked of its sender only on a check that flags: the broker may approve without it
+    for (const it of flaggedOpen(st, s, a.org)) {
+      const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
+      const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
+      out.push(flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`));
     }
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The

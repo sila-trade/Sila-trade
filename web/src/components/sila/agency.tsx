@@ -1,6 +1,6 @@
 "use client";
 import { atCustoms } from "@/lib/sila/policy";
-import { lowerFirst, arDays, arDocsOf, arN, arProblems, enDays, owns } from "@/lib/i18n";
+import { lowerFirst, arDocsOf, arN, arProblems, owns } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
@@ -16,7 +16,6 @@ import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
-import { PERIODS } from "@/lib/sila/periods";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import { finalOutcome } from "@/lib/sila/types";
@@ -645,14 +644,14 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       <div><label htmlFor="out-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{tx("Reason", "السبب")}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد")} /></div>}
       {refused && <p className="text-muted">{regimeOf(me.org)?.scheme === "food"
-        ? tx(`A refusal goes on ${owns(exp.en)} record: two within ${enDays(PERIODS.refusalLookbackDays)} make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان خلال ${arDays(PERIODS.refusalLookbackDays)} يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
-        : tx(`A refusal goes on ${owns(exp.en)} record, shown on its next files for ${enDays(PERIODS.refusalLookbackDays)}.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية لمدة ${arDays(PERIODS.refusalLookbackDays)}.`)}</p>}
+        ? tx(`A refusal goes on ${owns(exp.en)} record: two make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
+        : tx(`A refusal goes on ${owns(exp.en)} record, shown on its next files.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية.`)}</p>}
       <GoAhead disabled={!ready} open={open} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
     </div>
   );
 }
 
-/** The supplier's consignments this agency refused within the record's lookback (its record, which raises the risk), as lines. */
+/** The supplier's consignments this agency refused (its record, which raises the risk), as lines. */
 export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -660,11 +659,11 @@ export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="border-t border-line px-5 py-3 text-[12.5px]">
       {rs.length ? <>
-        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last ${enDays(PERIODS.refusalLookbackDays)}`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])} خلال آخر ${arDays(PERIODS.refusalLookbackDays)}`)}</div>
+        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`}`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])}`)}</div>
         <ul className="mt-1 space-y-0.5 text-muted">
           {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
         </ul>
-      </> : <span className="text-muted">{tx(`No consignment refused by you in the last ${enDays(PERIODS.refusalLookbackDays)}.`, `لم ترفضوا أي شحنة له خلال آخر ${arDays(PERIODS.refusalLookbackDays)}.`)}</span>}
+      </> : <span className="text-muted">{tx("No consignment refused by you.", "لم ترفضوا أي شحنة له.")}</span>}
     </div>
   );
 }
