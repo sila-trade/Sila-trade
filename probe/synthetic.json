@@ -1,0 +1,813 @@
+[
+ {
+  "pdf": "synthetic.pdf",
+  "page": 0,
+  "name": "sepBT",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 1,
+  "name": "oneBT",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 2,
+  "name": "trailspace",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 3,
+  "name": "hyphen",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     338.2719986438751,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts every-"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     240.26799869537354,
+     690.2
+    ],
+    "text": "one around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 4,
+  "name": "softhyphen",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 5,
+  "name": "actualtext",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 6,
+  "name": "justifiedTw",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 7,
+  "name": "paddedSpaces",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 8,
+  "name": "stretchTz",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 9,
+  "name": "rise",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 10,
+  "name": "invisible",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 11,
+  "name": "tight12",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   680.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     692.2
+    ],
+    "to": [
+     269.60799860954285,
+     692.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     680.2
+    ],
+    "to": [
+     292.22799921035767,
+     680.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 12,
+  "name": "overlap8",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   688.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     696.2
+    ],
+    "to": [
+     269.60799860954285,
+     696.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     688.2
+    ],
+    "to": [
+     292.22799921035767,
+     688.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 13,
+  "name": "loose20",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   664.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     684.2
+    ],
+    "to": [
+     269.60799860954285,
+     684.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     664.2
+    ],
+    "to": [
+     292.22799921035767,
+     664.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 14,
+  "name": "nbspEnd",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "synthetic.pdf",
+  "page": 15,
+  "name": "oneLine",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   325.5999987125397,
+   704.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     325.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers."
+   }
+  ]
+ },
+ {
+  "pdf": "tagged.pdf",
+  "page": 0,
+  "name": "taggedP",
+  "expect": "Sila is a trade and customs platform. It puts everyone around a shipment into one ecosystem: importers, exporters, brokers.",
+  "from": [
+   72.5,
+   704.2
+  ],
+  "to": [
+   292.22799921035767,
+   676.2
+  ],
+  "lines": [
+   {
+    "from": [
+     72.5,
+     704.2
+    ],
+    "to": [
+     301.5999987125397,
+     704.2
+    ],
+    "text": "Sila is a trade and customs platform. It puts"
+   },
+   {
+    "from": [
+     72.5,
+     690.2
+    ],
+    "to": [
+     269.60799860954285,
+     690.2
+    ],
+    "text": "everyone around a shipment into one"
+   },
+   {
+    "from": [
+     72.5,
+     676.2
+    ],
+    "to": [
+     292.22799921035767,
+     676.2
+    ],
+    "text": "ecosystem: importers, exporters, brokers."
+   }
+  ]
+ }
+]

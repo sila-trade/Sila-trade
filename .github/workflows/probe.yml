@@ -1,0 +1,17 @@
+name: PDFKit probe
+on:
+  push:
+    branches: [pdfkit-probe]
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe with Apple PDFKit
+        run: |
+          sw_vers
+          swift --version
+          swift probe.swift probe > out.json
+          echo "bytes: $(wc -c < out.json)"
+          echo "=====BEGIN"; cat out.json; echo; echo "=====END"
