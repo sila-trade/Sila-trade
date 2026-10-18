@@ -106,7 +106,7 @@ slide(f"""
 # whose terms; then the three sections that follow (customs, the approving authorities, Kuwait as a whole)
 OVERVIEW = [("Sila puts the paperwork ahead of the goods.",
              "Sila is a trade and customs platform. Every party to a shipment sends its documents through Sila once, checked at "
-             "the source, and customs and the approving authorities see every import before it arrives."),
+             "the source; with the importer&#39;s consent, customs and the approving authorities see each import before it arrives."),
             ("Today, customs sees most imports only once they arrive.",
              "Kuwait's KD 11.7bn of imports a year clear on documents passed around by e-mail, WhatsApp and courier. Carriers "
              "file their cargo manifest on arrival, and land imports may be pre-cleared under KGAC Instruction 24/2026, but on "
@@ -123,7 +123,7 @@ OVERVIEW = [("Sila puts the paperwork ahead of the goods.",
 TRADE6 = [("building-complex", "Importer"), ("package", "Supplier abroad"), ("ship", "Forwarder or carrier"),
           ("anchor", "Shipping agent"), ("file-check", "Customs broker"), ("landmark", "Banks")]
 GOV2 = [("shield-check", "Customs"), ("flask-conical", "The approving authorities")]
-SECTIONS3 = [("shield-check", "For customs", "Every import on Sila ranked before it lands, with the duty at stake"),
+SECTIONS3 = [("shield-check", "For customs", "Each import sent to it ranked before it lands, with the duty at stake"),
              ("flask-conical", "For the approving authorities", "Their own shipments before arrival, checked against their regulation"),
              ("landmark", "For Kuwait", "Duty protected, trade faster and cheaper, records that hold up")]
 
@@ -160,7 +160,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:818px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
 {"".join(f'<div class="card" style="padding:22px 28px">{item(i, h, t, SEA, SEA_SOFT, 50, 22, 18)}</div>' for i, h, t in SECTIONS3)}
 </div>
-""", src="World Bank, Logistics Performance Index 2023 (Kuwait 51st of 139, last in the GCC); GCC Common Customs Law Art. 30, 36 and 39 (cargo manifests on arrival); KGAC Instruction 24/2026 (land pre-clearance, 13 May 2026); Cabinet Resolution 73/2015 (the single window); the Sila platform as built.")
+""", src="World Bank, Logistics Performance Index 2023 (Kuwait 51st of 139, last in the GCC); imports: Central Statistical Bureau via Al-Rai (18 Mar 2025); GCC Common Customs Law Art. 30, 36 and 39 (cargo manifests on arrival); KGAC Instruction 24/2026 (land pre-clearance, 13 May 2026); Cabinet Resolution 73/2015 (the single window); the Sila platform as built.")
 
 
 def pairs(head, rows, band_text, src, band_color=OK, band_bg=OK_SOFT, rh=132):
@@ -185,7 +185,7 @@ divider("For customs", "Each import on Sila checked and ranked at its post befor
 
 pairs("Customs sees imports checked before arrival, by sea, air or land", [
     (("Cargo data only on arrival", "Carriers file their cargo manifest on arrival (GCC Common Customs Law Art. 30, 39); land imports may be pre-cleared, but on the same unverified scans."),
-     ("Every mode, before arrival", "The post sees each import on Sila, with its arrival date, from the supplier&#39;s invoice on, by sea, air or land; the other documents follow as they are sent.")),
+     ("Every mode, before arrival", "The post sees each import sent to it, with its arrival date, from the supplier&#39;s invoice on, by sea, air or land; the other documents follow as they are sent.")),
     (("Papers nobody can verify", "Scans by e-mail and WhatsApp, retyped by the broker into the customs system; a forged invoice or certificate looks genuine."),
      ("Sent by their issuers", "Each document comes from the party that issued it, fingerprinted on arrival, and is checked against the others, the tariff and the law.")),
     (("Duty on values nobody checked", "About KD 240m of customs revenue a year is assessed on those copies; KD 2.6bn of GCC and Arab imports enter duty free on certificates nobody verifies with their issuer."),
@@ -195,7 +195,7 @@ pairs("Customs sees imports checked before arrival, by sea, air or land", [
     BOLD + "Where the documents come first:</b> Egypt cut release from 16–29 days to 3–9 and revenue rose 13%, its single-window operator reported; Saudi Arabia cut clearance from 12 days in 2017 to about 2 hours in 2022, ZATCA reported.",
     "GCC Common Customs Law Art. 30, 36, 39; KGAC Instruction 24/2026; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); imports by partner: UN Comtrade, Kuwait 2024; Egypt: WCO News 99 (2022) and CargoX; Saudi Arabia: ZATCA (2022).")
 
-DESK = [("eye", "What is coming, before it lands", "Each import on Sila at the post, by sea, air or land, with its arrival date, from the supplier&#39;s invoice on; any file found by its declaration, bill of lading, container or truck plate."),
+DESK = [("eye", "What is coming, before it lands", "Each import its importer sends to customs (the default), by sea, air or land, with its arrival date, from the supplier&#39;s invoice on; any file found by its declaration, bill of lading, container or truck plate."),
         ("list-ordered", "The riskiest files first", "Ordered by what the checks found: an invoice already used on another file, a value far below Kuwait&#39;s import price, a duty-free claim its certificate doesn&#39;t back."),
         ("scale", "Each finding with its reason", "Every signal names the rule that raised it and, for value and origin, the duty at stake."),
         ("circle-check", "Acted on before arrival", "The officer asks the importer for a document or an explanation, or marks the file reviewed; the request appears on the importer&#39;s checklist straight away."),
@@ -245,7 +245,7 @@ VALUE_GAIN = [("What is at stake", "About KD 240m of customs revenue a year is a
               ("Customs decides", "The invoice price stays the basis of the customs value (WTO Valuation Agreement). A flag shows the officer where to look; traders never see the reference prices.")]
 VALUE3 = [("Kuwait&#39;s own import prices",
            "Each invoice line is compared with the average price Kuwait paid for the same product, from the same country, or from all countries where there is none (UN Comtrade).",
-           "Under half that price: flagged, with the duty the difference would carry."),
+           "Under half that price, or the level the post&#39;s head sets: flagged, with the duty the difference would carry."),
           ("The exporter&#39;s export declaration",
            "Where the export declaration is on the file, its goods, quantities and values are compared with the invoice, on the same Incoterms basis and currency.",
            "An invoice lower than the value declared for export: flagged."),
@@ -258,17 +258,17 @@ slide(f"""
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px">
 {"".join(f'<div class="card" style="padding:34px 34px 30px;height:410px;display:flex;flex-direction:column"><div class="h3" style="font-size:26px">{h}</div>'
          f'<p style="font-size:21px;line-height:1.5;color:{BODY};margin-top:12px">{t}</p>'
-         f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:18px;border-top:1px solid {LINE}">{r}</p></div>' for h, t, r in VALUE3)}
+         f'<p style="font-size:20px;line-height:1.45;color:{NAVY};font-weight:600;margin-top:auto;padding-top:18px;min-height:105px;border-top:1px solid {LINE}">{r}</p></div>' for h, t, r in VALUE3)}
 </div>
 {at(120, 650, 1680, f'<div class="card dark" style="padding:30px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
 """, src="UN Comtrade, Kuwait&#39;s imports (CIF) by product and partner, 2023–2024; customs revenue: Ministry of Finance via Times Kuwait (3 Apr 2024); GCC Common Customs Law (Law 10/2003) Art. 15, 25–27, 85 and 88; the GCC Economic Agreement (2001); GAFTA rules of origin; WTO Customs Valuation Agreement.")
 
 CHAIN = [("Sent", "By its issuer"), ("Fingerprinted", "On arrival"), ("Signed", "Every binding act"),
-         ("Chained", "Events in order"), ("Sealed", "In batches, for a public chain"), ("Verified", "By anyone, by number or file")]
+         ("Chained", "Events in order"), ("Sealed", "In batches, each linked to the last"), ("Verified", "By anyone, by number or file")]
 PROOF = [("In a customs audit", "Years later, the file as it was: who sent each document, when, and every version since."),
          ("In a dispute or in court", "Electronic records carry the effect of writing and are kept as evidence under Law 20/2014 (Art. 3, 14); the record shows who signed what, and when."),
-         ("Against forgery", "A paper that differs from what its issuer sent shows it at once; nobody, Sila included, can change a record unseen.")]
+         ("Against forgery", "A paper that differs from what its issuer sent shows it at once; a record changed afterwards no longer matches its sealed batch.")]
 
 
 def chain_row(y=214, h=180):
@@ -287,8 +287,8 @@ slide(f"""
 {"".join(f'<div class="card" style="padding:34px 36px;height:250px"><div class="h3" style="font-size:25px">{h}</div>'
          f'<p style="font-size:21px;line-height:1.5;color:{BODY};margin-top:14px">{t}</p></div>' for h, t in PROOF)}
 </div>
-{band("", BOLD + "The evidence stands apart from Sila:</b> each batch of records is sealed with a fingerprint anyone can check against the record, without asking Sila.", y=750)}
-""", src="The Sila platform as built: the evidence ledger, open verification, signatures; Law 20/2014 on electronic transactions Art. 3 and 14.")
+{band("", BOLD + "Proof outside Sila, when wanted:</b> each batch&#39;s seal can also be published on a public blockchain, so anyone can check a record without asking Sila.", y=750)}
+""", src="The Sila platform as built: the evidence ledger, open verification, signatures, the anchoring contract; Law 20/2014 on electronic transactions Art. 3 and 14.")
 
 FLOW = [("The parties send", "Each document comes from its source, into one file per shipment."),
         ("Sila checks; customs reviews", "Rules check each document; the post sees a shared file before arrival."),
@@ -418,7 +418,7 @@ pairs("Kuwait&#39;s imports are slow, costly and checked too late", [
     (("Last in the GCC for logistics", "Kuwait scored 3.2 on the World Bank&#39;s Logistics Performance Index 2023, 51st of 139 and last in the GCC; the UAE scored 4.0."),
      ("Declaration ready when the goods land", "Each import&#39;s documents are in and checked before arrival, so customs can clear with the goods, not the paperwork.")),
     (("96 hours of paperwork per import", "The World Bank&#39;s last measure (2019 data): 96 hours and USD 332 of document work per import, against 3.4 hours and USD 24 in high-income OECD economies."),
-     ("Sent once, used by every party", "Each document is sent once by its issuer and used by the broker, customs and every authority, with nothing retyped or couriered.")),
+     ("Sent once, used by every party", "Each document is sent once by its issuer and used by the broker, customs and every authority, with no scans chased by e-mail or WhatsApp.")),
     (("Revenue resting on unverified papers", "About KD 240m of customs revenue a year, and KD 2.6bn of duty-free imports from GCC and Arab states, rest on scans nobody verifies with their issuer."),
      ("The duty at stake, before assessment", "Low values and unbacked duty-free claims are flagged with the duty they would cost, file by file and in each post&#39;s monthly brief.")),
     (("Trade-based money laundering", "Kuwait&#39;s 2024 FATF evaluation rated 4 of 11 outcomes low; invoices nobody can trace are a known laundering channel."),
@@ -485,7 +485,7 @@ GRADE = [("Decisions stay with their owner", "Sila never grants what customs or 
          ("Every access logged", "Each officer&#39;s opening of a file is logged, and the trader sees when customs opened it."),
          ("Signed and fingerprinted", "Binding acts are signed; every record is fingerprinted, chained and kept as evidence under Law 20/2014."),
          ("Rules signed by each post", "A new rule applies at a post once its head signs it."),
-         ("Open standards, no lock-in", "The WCO Data Model, the Harmonized System and UN/LOCODE; each file downloads in full."),
+         ("Open standards, no lock-in", "The WCO Data Model, the Harmonized System and UN/LOCODE; each file&#39;s declaration data downloads in the WCO&#39;s format."),
          ("Government data held in Kuwait", "Government data will be held only in Kuwait, with a CITRA-licensed provider; today&#39;s test deployment holds no government data.")]
 
 slide(f"""

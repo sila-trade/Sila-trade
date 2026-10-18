@@ -95,6 +95,8 @@ describe("valuation benchmarks from UN Comtrade", () => {
     // customs sees the benchmark beside the file's goods line, and the rule compares the line's value with it
     const st = await projection(pool, { kind: "seat", ws: "customs", org: "kgac", person: "p-noura" });
     expect(st.benchmarks?.["940542-CN"]).toMatchObject({ usdKg: 6.25 });
+    // a trader never gets the reference prices its values are compared with
+    expect((await projection(pool, { kind: "seat", ws: "trade", org: "kap", person: "p-kap" })).benchmarks).toEqual({});
     const on = st.shipments.flatMap((x) => x.lines.map((l) => ({ s: x, l }))).find(({ l }) => l.hs.startsWith("940542") && l.origin === "CN");
     expect(on).toBeTruthy();
     // compared in dinars, at the Central Bank's rate (no rate, no comparison)
