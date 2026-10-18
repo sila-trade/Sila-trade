@@ -73,7 +73,7 @@ describe("an eBL with no shipping agent on the file", () => {
     expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendered", holder: "pearl" });
   });
 
-  it("goes to the file's shipping agent only once the agent has registered on Sila from its link", () => {
+  it("goes to the file's shipping agent once it is on Sila, and to the line while it isn't", () => {
     const FILE = "SF-26-0415";
     const f = st.shipments.find((x) => x.id === FILE)!;
     for (const o of ["kap", "siam", "pearl"]) st.orgs[o].eblTerms = AT;
@@ -85,7 +85,9 @@ describe("an eBL with no shipping agent on the file", () => {
     st.orgs["gga"] = { ...st.orgs.gma, id: "gga", member: false };
     f.agent = "gga";
     setEnv({ fabricate: false });
-    expect(() => COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id)).toThrow(expect.objectContaining({ code: "agent_not_registered" }));
+    COMMANDS.surrenderEbl(st, { org: "kap", person: "p-kap" }, FILE, doc.id);
+    expect(st.docs[doc.id].ebl).toMatchObject({ state: "surrendering", ask: { to: "pearl" } });
+    COMMANDS.answerSurrender(st, { org: "pearl", person: "p-pearl" }, FILE, doc.id, false, "Freight unpaid");
     expect(st.docs[doc.id].ebl).toMatchObject({ state: "active", holder: "kap" });
     // registered: the importer surrenders it to the agent, which issues the delivery order on it
     st.orgs.gga.member = true;

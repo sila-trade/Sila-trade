@@ -12,6 +12,7 @@ import { leavesFrom } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import { surrenderee } from "@/lib/sila/parties";
+import { heldBy } from "@/lib/sila/bank";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -248,7 +249,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   /** whom a surrender goes to: the carrier's agent in Kuwait, which accepts it and issues the delivery order; with no
    * agent on the file, the line that issued it */
   const agent = ship ? (!ship.agent && !LIVE ? AGENT : surrenderee(st, ship, e)) : undefined;
-  // an eBL passes only between companies on Sila: the file's agent takes it once it has registered from its link
+  // an eBL passes only between companies on Sila: with the file's agent not on it, the surrender goes to the line
   const unregistered = !!ship?.agent && !st.orgs[ship.agent]?.member;
   // what the holder asked, and of whom (an eBL issued into Sila by the carrier's system: that carrier)
   const asked = e.ask ? { why: e.ask.why, to: e.ask.to } : { why: e.dcsa?.asked ?? "delivery", to: e.carrier };
@@ -257,7 +258,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       <div className="border-b border-line px-4 py-3">
         <div className="flex items-center gap-1 text-[13.5px] font-semibold">{tx("Title", "الملكية")}<TermHelp term="ebl" /></div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
+          {e.state === "active" ? (ship ? L(heldBy(st, ship, e.holder)) : tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`)) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
             : e.state === "surrendering" ? (asked.why === "paper" ? tx(`Paper originals asked of ${name(asked.to)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(asked.to)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(asked.to)}; waiting for its answer`, `طُلب من ${name(asked.to)} تسلّم البوليصة؛ بانتظار ردّه`))
             : e.state === "transferring" ? tx(`On its way to ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? ""}`, `في طريقها إلى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? ""}`)
             : e.state === "elsewhere" ? tx(`Held by ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? "another platform"}`, `لدى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? "منصة أخرى"}`)
@@ -289,9 +290,9 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           </> : <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p>) : <>
           {/* a holder before the buyer passes title on first; the buyer surrenders it */}
           {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
-          <button disabled={(!agent || unregistered) && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
+          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
-            : agent && unregistered ? tx(`${name(agent)}, the carrier's agent in Kuwait, registers on Sila from its link first: an eBL passes only between companies on Sila.`, `يسجّل ${name(agent)} وكيل الناقل في الكويت في صلة من رابطه أولاً: لا تنتقل البوليصة الإلكترونية إلا بين شركات مسجّلة في صلة.`)
+            : agent && unregistered ? tx(`${name(ship.agent!)}, the carrier's agent in Kuwait, isn't on Sila, so it goes to ${name(agent)}, the line that issued it, which accepts it and has its agent release the goods.`, `${name(ship.agent!)} وكيل الناقل في الكويت ليس مسجّلاً في صلة، فتذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويطلب من وكيله الإفراج عن البضاعة.`)
             : agent && agent === e.carrier ? tx(`No agent is named on this file: it goes to ${name(agent)}, the line that issued it, which accepts it and gives the delivery order through its agent.`, `لا وكيل مسمّى في هذا الملف: تذهب إلى ${name(agent)}، الخط الذي أصدرها، فيقبلها ويعطي إذن التسليم عبر وكيله.`)
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, accepts the surrender and issues the delivery order into this file.`, `يقبل ${name(agent)} وكيل الناقل في الكويت التسليم ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>

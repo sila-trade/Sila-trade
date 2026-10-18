@@ -197,10 +197,10 @@ export const EBL_TERMS_BASIS: Cite[] = [...etl("2", "3", "4", "5", "9", "11"), .
 
 /**
  * Who answers what an eBL's holder asks of the carrier side (as on CargoX, and in DCSA's surrender, the carrier answers):
- * a surrender for delivery, the line's agent at the port of discharge named on the file, else the line that issued it,
- * which releases the goods through its agent outside Sila; paper originals in its place, only the line.
+ * a surrender for delivery, the line's agent at the port of discharge once it is on Sila (an eBL passes only between
+ * companies on Sila), else the line that issued it, which has its agent release the goods; paper originals, the line.
  */
 export function surrenderee(st: Pick<State, "orgs">, s: Pick<Shipment, "agent">, e: Pick<Ebl, "carrier">, why: "delivery" | "paper" = "delivery"): string | undefined {
-  if (why === "delivery" && s.agent) return s.agent;
+  if (why === "delivery" && s.agent && st.orgs[s.agent]?.member) return s.agent;
   return st.orgs[e.carrier] ? e.carrier : undefined;
 }

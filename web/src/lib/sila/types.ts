@@ -293,6 +293,9 @@ export type Doc = {
   cover?: number;
   /** a letter of credit: the bank it is available with, as it names it ("Any bank" when any bank may take the documents) */
   availableWith?: string;
+  /** a letter of credit: the rules it is subject to, as field 40E of the MT700 states them ("UCP LATEST VERSION"; "EUCP
+   * LATEST VERSION" where documents may be presented electronically, the eBL among them: eUCP 2.1) */
+  rules?: string;
   /** a letter of credit: the days after shipment the documents are presented within, where it sets its own (UCP 600 Art. 14 c) */
   presentationDays?: number;
   /** a letter of credit: the tolerance on its amount, in % either way ("about" a sum: 10, UCP 600 Art. 30 a) */

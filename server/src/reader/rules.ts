@@ -799,6 +799,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const bank = f?.s.split(/,|\bby (?:negotiation|payment|acceptance|deferred payment)\b/i)[0].trim();
     if (bank) put("availableWith", /^any bank\b/i.test(bank) ? "Any bank" : bank, f!.conf);
   }
+  // the rules a credit is subject to (MT700 field 40E: "UCP LATEST VERSION", "EUCP LATEST VERSION")
+  if (asked("rules")) {
+    const m = /\b(EUCP|UCP)(?:URR)?\s+LATEST\s+VERSION\b/i.exec(text);
+    if (m) put("rules", `${m[1].toUpperCase()} LATEST VERSION`, 0.9);
+    else if (/\beUCP\b/i.test(text)) put("rules", "EUCP LATEST VERSION", 0.6);
+  }
   // an insurance certificate's sum insured, and its currency with it
   if (kind === "charges" && asked("total") && !r.total) {
     const f = labeled(rows, /^(sum insured|amount insured|insured amount|insured value|total sum insured)$/), n = f && amountIn(f.s);
@@ -834,7 +840,7 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

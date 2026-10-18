@@ -709,16 +709,27 @@ describe("the eBL's paths that go wrong", () => {
     expect(bodyOf("gma")).toMatch(/original bill of lading/);
   });
 
-  it("the port agent takes the surrender only once on Sila, and issues the delivery order after it, not before", () => {
+  it("a port agent not on Sila: the surrender goes to the line, which accepts it, and the agent issues the delivery order from its link", () => {
     st.orgs.gma = { ...st.orgs.gma, member: false };
     openFile("open", "ebl");
     issue();
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     now = ETA + DAY;
-    expect(planOf("gma")).toMatchObject({ tone: "do", title: "Register on Sila to take the eBL" });
-    expect(titleOf("gulf")).toMatch(/to register on Sila/);
-    expect(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "agent_not_registered" }));
-    st.orgs.gma = { ...st.orgs.gma, member: true };
+    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender" });
+    expect(planOf("gulf")).toMatchObject({ tone: "do", title: "Surrender the eBL for the delivery order", primary: { kind: "surrender", label: "Surrender to Pearl Gulf Line" } });
+    COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
+    expect(ebl()?.ebl?.ask).toMatchObject({ why: "delivery", to: "pearl" });
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Accept the eBL's surrender" });
+    COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, true);
+    expect(ebl()?.ebl).toMatchObject({ state: "surrendered", holder: "pearl" });
+    expect(titleOf("gma")).toBe("Issue the delivery order for Gulf Horizon Trading");
+  });
+
+  it("the port agent on Sila takes the surrender, accepts it, and issues the delivery order after it, not before", () => {
+    openFile("open", "ebl");
+    issue();
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    now = ETA + DAY;
     // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
     expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you" });
     expect(bodyOf("gma")).toMatch(/^Gulf Horizon Trading holds it now/);

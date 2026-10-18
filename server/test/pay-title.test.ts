@@ -292,11 +292,10 @@ describe("payment and title, every combination", () => {
     // an eBL is surrendered for the delivery order: to the agent once it is registered on Sila, to the line without one
     if (form === "ebl") {
       const e = ebl()!;
+      // (an agent not on Sila: the surrender would go to the line, the journeys suite walks that)
       if (agent) {
         st.orgs.gma.member = false;
-        plan("gulf", "agent not registered", /^Waiting for Gulf Maritime Agencies to register on Sila$/, "wait");
-        const r = refused(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id), "agent_not_registered");
-        if (r) fail("agent not registered", r);
+        plan("gulf", "agent not registered", /^Surrender the eBL for the delivery order$/, "do");
         st.orgs.gma.member = true;
       }
       // the delivery order follows the eBL's surrender for delivery, never comes before it

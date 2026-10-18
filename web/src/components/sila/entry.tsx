@@ -77,7 +77,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -371,6 +371,13 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
           {currency(tx("Currency", "العملة"))}
           {num("total", tx("Amount", "المبلغ"))}
           {text("availableWith", tx("Available with (the bank it names, or any bank)", "متاح لدى (البنك الذي يسمّيه، أو أي بنك)"))}
+          <div><label htmlFor="e-rules" className={label}>{tx("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)")}</label>
+            <select id="e-rules" value={value.rules ?? ""} onChange={(e) => set({ rules: e.target.value || undefined })} className={cx(field, "ltr", d("rules"))}>
+              <option value="">—</option>
+              <option value="UCP LATEST VERSION">UCP LATEST VERSION</option>
+              <option value="EUCP LATEST VERSION">EUCP LATEST VERSION</option>
+              <option value="OTHR">{tx("Other", "أخرى")}</option>
+            </select><Check k="rules" /></div>
           {date("latestShipment", tx("Latest shipment date", "آخر موعد للشحن"))}
           {date("validUntil", tx("Expiry", "تاريخ الانتهاء"))}
           {num("tolerance", tx("Tolerance on the amount, % either way (10 for \"about\"; empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"))}

@@ -273,6 +273,20 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   return rows;
 }
 
+/**
+ * Who holds an active eBL, as practice says it of a bank: under a collection the banks hold the documents for the seller,
+ * whose title they stay until released (URC 522); under a credit, the issuing bank that honoured them holds them until
+ * the importer reimburses it (UCP 600 Art. 7, 13).
+ */
+export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder: string): Bi {
+  const n = (id: string) => st.orgs[id]?.short ?? b(id, id), h = n(holder);
+  if (st.orgs[holder]?.kind === "bank" && s.payment === "cad") return b(`Held by ${h.en} for ${n(s.exporter).en}`, `لدى ${h.ar} لحساب ${n(s.exporter).ar}`);
+  if (st.orgs[holder]?.kind === "bank" && s.payment === "lc" && holder === s.bank
+    && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === holder && !x.replacedBy && x.acts?.some((a) => a.kind === "complying")))
+    return b(`Held by ${h.en} until ${n(s.importer).en} reimburses it`, `لدى ${h.ar} حتى يسدّد له ${n(s.importer).ar}`);
+  return b(`Held by ${h.en}`, `لدى ${h.ar}`);
+}
+
 /** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
 export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: Bi }> = {
   complying: { name: b("Complying presentation, honoured", "تقديم مطابق، يُسدَّد") },

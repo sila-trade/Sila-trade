@@ -705,12 +705,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && (d.state === "not_ready" || d.state === "draft") && isActionable(dlv, s, now);
   if (agentDo && !fix && !mineNow.length) {
     const holder = bl?.ebl?.state === "active" ? bl.ebl.holder : undefined;
-    // an eBL passes only between companies on Sila: the agent registers from its link before it can take it
-    if (holder === me.org.id && !st.orgs[s.agent ?? ""]?.member) return {
-      tone: "wait", title: tx(`Waiting for ${agentName} to register on Sila`, `بانتظار تسجيل ${agentName} في صلة`),
-      body: tx(`You hold title. An eBL passes only between companies on Sila: once ${agentName} registers from its link, you surrender it to them for the delivery order.`, `الملكية لديك. لا تنتقل البوليصة الإلكترونية إلا بين شركات مسجّلة في صلة: بعد أن تسجّل ${agentName} من رابطها تسلّمها إليها لإذن التسليم.`),
-      primary: message(s.agent),
-    };
+    // an eBL passes only between companies on Sila: with the agent not on it, the surrender goes to the line that issued
+    // it, which has its agent release the goods (as on CargoX, where the carrier takes the surrender)
+    if (holder === me.org.id && !st.orgs[s.agent ?? ""]?.member) { const line = name(bl!.ebl!.carrier);
+      return { tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
+        body: tx(`You hold title. ${agentName} isn't on Sila, so it goes to ${line}, the line that issued it, which accepts it and has ${agentName} issue the delivery order.`, `الملكية لديك. ${agentName} ليست مسجّلة في صلة، فتُسلَّم إلى ${line}، الخط الذي أصدرها، فيقبلها ويطلب من ${agentName} إصدار إذن التسليم.`),
+        primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${line}`, `سلّمها إلى ${line}`) }, secondary: message(s.agent) }; }
     if (holder === me.org.id) return {
       tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
       body: tx(`You hold title. Surrender it to ${agentName}; they accept it once their charges are settled and issue the delivery order into this file.`, `الملكية لديك. سلّمها إلى ${agentName}، فتقبلها بعد تسوية رسومها وتصدر إذن التسليم في هذا الملف.`),
@@ -1013,13 +1013,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         body: tx(`${name(shipper)} approved the draft and the goods are on board: sign and issue it to ${name(shipper)}, naming your agent at the port.`, `اعتمد ${name(shipper)} المسودة وشُحنت البضاعة: وقّعها وأصدرها إلى ${name(shipper)}، مع تسمية وكيلك في الميناء.`),
         ...page("/request/bl/", { en: "Issue it", ar: "أصدرها" }) };
     }
-    // the shipping agent: the delivery order follows the eBL's surrender to it, which it takes only once on Sila
+    // the shipping agent: the delivery order follows the eBL's surrender, to it once it is on Sila, else to the line
     // (it sees the eBL once surrendered to it; until then its view names who holds it)
     const e = bl?.ebl, held = e ? (e.state === "active" || e.state === "surrendering" ? e.holder : undefined) : s.eblHeldBy;
     if (dlv && isOpen(dlv) && dlv.owner === me.org.id && held && isActionable(dlv, s, now)) {
-      if (!me.org.member) return { tone: "do", title: tx("Register on Sila to take the eBL", "سجّل في صلة لتسلّم البوليصة الإلكترونية"),
-        body: tx(`${name(held)} surrenders the eBL to you for the delivery order. An eBL passes only between companies on Sila: register from your link, then issue the delivery order on it.`, `تسلّم ${name(held)} البوليصة الإلكترونية إليك لإذن التسليم. ولا تنتقل البوليصة إلا بين شركات مسجّلة في صلة: سجّل من رابطك، ثم أصدر إذن التسليم بناءً عليها.`),
-        ...page("/request/", { en: "Register", ar: "سجّل" }) };
+      if (!me.org.member) { const line = e ? name(e.carrier) : s.line ? name(s.line) : tx("the line", "الخط");
+        return { tone: "wait", title: tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية"),
+          body: tx(`${name(held)} holds it. You aren't on Sila, so it is surrendered to ${line}, which has you release the goods; you then issue the delivery order here. Register from your link and it is surrendered to you instead.`, `${name(held)} تحملها. ولأنك لست مسجّلاً في صلة تُسلَّم إلى ${line}، الذي يطلب منك الإفراج عن البضاعة، ثم تصدر إذن التسليم هنا. سجّل من رابطك فتُسلَّم إليك بدلاً منه.`),
+          ...page("/request/", { en: "Register", ar: "سجّل" }) }; }
       return { tone: "wait", title: tx("Waiting for the eBL's surrender to you", "بانتظار تسليم البوليصة الإلكترونية إليك"),
         body: tx(`${name(held)} holds it now. You issue the delivery order once it is surrendered to you: you're told when it is.`, `${name(held)} تحملها الآن. تصدر إذن التسليم بعد تسليمها إليك، ويصلك إشعار بذلك.`), primary: message(s.importer) };
     }

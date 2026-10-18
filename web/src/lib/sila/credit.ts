@@ -96,6 +96,9 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value (UCP 600, Art. 28)`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"} (المادة 28 من UCP 600)`);
     return name;
   };
+  // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
+  if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
+    v: b("EUCP LATEST VERSION: the bill of lading is an eBL, presented electronically", "EUCP LATEST VERSION: بوليصة الشحن إلكترونية وتُقدَّم إلكترونياً") });
   const calls = bankDocsFor(s).map(call);
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
     `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });
@@ -133,6 +136,9 @@ export function creditAgainstApplication(st: Pick<State, "docs">, s: Shipment): 
     ok: !latest || !sail ? null : kwDay(latest) >= kwDay(sail) });
   rows.push({ k: b("Expiry", "انتهاء الصلاحية"), asked: latest ? b(`After the latest shipment date, ${fmtDate(latest, "en")}`, `بعد آخر موعد للشحن، ${fmtDate(latest, "ar")}`) : b("After the latest shipment date", "بعد آخر موعد للشحن"), issued: day(d.validUntil),
     ok: !d.validUntil || !latest ? null : kwDay(d.validUntil) >= kwDay(latest) });
+  // an eBL is presented electronically, which a bank takes only under a credit subject to eUCP (field 40E)
+  if (s.billKind === "ebl") rows.push({ k: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), asked: b("EUCP LATEST VERSION, for the eBL", "EUCP LATEST VERSION، للبوليصة الإلكترونية"),
+    issued: d.rules?.trim() ? b(d.rules.trim(), d.rules.trim()) : b("Not stated", "غير مذكور"), ok: d.rules?.trim() ? /^EUCP/i.test(d.rules.trim()) : null });
   // the documents: those the application listed against those the credit calls for
   const want = bankDocsFor(s), have = d.calls ?? [];
   const missing = want.filter((w) => !have.some((h) => answersCall(w, h))), extra = have.filter((h) => !want.some((w) => answersCall(w, h)));

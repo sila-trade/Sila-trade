@@ -616,7 +616,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -939,12 +939,10 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم البوليصة الإلكترونية إلا حاملها");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "delivery");
-  // to the carrier's agent at the port of discharge; with no agent on the file, to the line that issued it, which gives
-  // the delivery order through its agent outside Sila (the demo has its own agent)
+  // to the carrier's agent at the port of discharge once it is on Sila; else to the line that issued it, which has its
+  // agent release the goods (the demo has its own agent)
   const to = !s.agent && fabricating() ? AGENT : surrenderee(st, s, doc.ebl);
   need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
-  // an eBL passes only between companies on Sila: the shipping agent takes it once it has registered from its link
-  need(to !== s.agent || !!st.orgs[to]?.member, "agent_not_registered", `${orgName(st, to).en} registers on Sila from its link before the eBL can be surrendered to it`, `تسجّل ${orgName(st, to).ar} في صلة من رابطها قبل أن تُسلَّم إليها البوليصة الإلكترونية`);
   askBack(st, s, a, doc as Doc & { ebl: Ebl }, "delivery", to);
 }
 

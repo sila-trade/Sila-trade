@@ -57,7 +57,7 @@ export const FAQ: FaqItem[] = [
     a: b("It depends on the goods and the route. Usually: a detailed invoice with 12-digit HS codes, a packing list, a certificate of origin legalised by the chamber and the Kuwaiti embassy, and the transport document.", "يعتمد ذلك على البضاعة والمسار. وغالباً: فاتورة مفصّلة برموز النظام المنسق من 12 رقماً، وقائمة تعبئة، وشهادة منشأ مصدّقة من الغرفة والسفارة الكويتية، ومستند النقل.") },
   { id: "verify", for: ["general", "customs", "banks"],
     q: b("Can someone outside Sila verify a document?", "هل يستطيع شخص من خارج صلة التحقق من مستند؟"),
-    a: b("Yes. Anyone can verify a Sila document by its number, its QR code or the file itself, without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه أو رمز QR أو ملفه نفسه، دون حساب."),
+    a: b("Yes. Anyone can verify a Sila document by its number or the file itself, without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه أو بملفه نفسه، دون حساب."),
     link: { href: "/verify/", label: b("Verify a document", "تحقق من مستند") } },
   { id: "forwarder-clients", for: ["logistics"],
     q: b("Can a forwarder submit for many clients?", "هل يستطيع وكيل الشحن التقديم لعدة عملاء؟"),

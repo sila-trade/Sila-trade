@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, CircleAlert, CircleCheck, CircleDashed, CircleX, Download, FileSearch, History, LoaderCircle, Search, ShieldCheck, Upload } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { HashGlyph } from "@/components/sila/paper";
 import { btn, cx, field } from "@/components/ui";
 import { fmtDate, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -130,8 +129,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${hit.newer.version}`, `الإصدار ${hit.newer.version}`)} · {fmtDate(hit.newer.at, lang)}</dd></div>}
             </dl>
             {hit.fingerprint && (
-              <div className="mt-5 flex items-center gap-4">
-                <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
+              <div className="mt-5">
                 <p className="text-start text-[12px] text-muted"><span className="flex items-center gap-1 font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}<TermHelp term="fingerprint" /></span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
               </div>
             )}
