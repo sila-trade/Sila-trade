@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, heldModelDocs, MODEL_DOCS, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, heldModelDoc, MODEL_DOCS, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -437,6 +437,9 @@ export type NewShipment = {
   autoRelease?: boolean;
   /** the optional documents (their rules' ids) the importer asks for as it opens the file */
   asked?: string[];
+  /** a model's documents the importer holds from its other files (MODEL_DOCS), given as it opens the file: nobody is
+   * asked for them */
+  held?: string[];
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -570,6 +573,13 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   st.shipments.unshift(s);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
+  // the type approval, G-mark certificate or safety data sheet the importer already holds for the model goes in now,
+  // before the supplier's request: it isn't asked for what the approval rests on
+  for (const doc of new Set(d.held ?? [])) {
+    const it = s.checklist.find((i) => i.type === st.docs[doc]?.type && isOpen(i));
+    need(it, "not_held_kind", "That document isn't one this shipment needs", "هذا المستند ليس مما تحتاجه هذه الشحنة");
+    giveHeld(st, a, s.id, it.key, doc);
+  }
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
   const underCredit = s.payment === "lc" && !fabricating();
@@ -750,7 +760,11 @@ function loadedAt(s: Shipment, pol?: Bi, code?: string) {
   addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
 }
 
+// a model's document given again from the importer's records (giveHeld), while it goes in: set only inside giveHeld
+let giving: Doc | undefined;
 export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed, entered?: Entered) {
+  const held = giving;
+  giving = undefined;
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
@@ -763,7 +777,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(fabricating() || it.type !== "DO" || (!!s.eta && kwDay(now()) >= kwDay(s.eta)), "do_before_arrival",
     s.eta ? `The delivery order is issued once the goods have arrived (${fmtDate(s.eta, "en")})` : "The delivery order is issued once the goods have arrived: their arrival date comes first",
     s.eta ? `يصدر إذن التسليم بعد وصول البضاعة (${fmtDate(s.eta, "ar")})` : "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً");
-  const open = needNone(submitBlockers(st, s, a, it));
+  // (a model's approval held from an earlier shipment is not applied for again: nothing it is made from is awaited)
+  const open = needNone(submitBlockers(st, s, a, it)).filter((x) => !held || x.code !== "made_from");
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
@@ -881,7 +896,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
-  if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
+  if (held) addEvent(s, doc.at, b(`${docOn(s, type).en} ${held.number} given from ${held.shipment ?? "the importer's records"}, as held for the model`, `قُدّم ${docOn(s, type).ar} ${held.number} من ${held.shipment ?? "سجلات المستورد"}، كما هو لدى المستورد للطراز`), nameOf(st, a), banks, type);
+  else if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
   else addEvent(s, doc.at, b(`${docOn(s, type).en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${docOn(s, type).ar}`), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
   goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"));
@@ -971,19 +987,19 @@ export function giveHeld(st: State, a: Actor, shipId: string, key: string, docId
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
   need(canGiveHeld(st, a, s), "not_yours", "Only the importer or its broker gives the documents the importer holds", "لا يقدّم المستندات التي يحتفظ بها المستورد إلا المستورد أو مخلّصه");
   need(MODEL_DOCS.includes(it.type) && isOpen(it), "not_held_kind", "This document isn't one a model keeps from shipment to shipment, or it's already in", "هذا المستند ليس مما يبقى للطراز من شحنة إلى أخرى، أو أنه قُدّم");
-  const held = heldModelDocs(st, s.importer, it.type, kwDay(now()), s.id).find((d) => d.id === docId);
+  const held = heldModelDoc(st, s.importer, it.type, kwDay(now()), docId, s.id);
   need(held, "not_held", "That isn't a valid document the importer holds from its other shipments", "هذا ليس مستنداً سارياً يحتفظ به المستورد من شحناته الأخرى");
   const entered: Entered = {
     number: held.number, date: held.date, validUntil: held.validUntil, issuedIn: held.issuedIn, covers: held.covers, verifyRef: held.verifyRef,
     body: held.body, ter: held.ter, basis: held.basis, gcc: held.gcc, issuingBody: held.issuingBody?.en,
   };
-  submitDocument(st, a, shipId, key, held.file, "member", undefined, entered);
+  giving = held;
+  try { submitDocument(st, a, shipId, key, held.file, "member", undefined, entered); } finally { giving = undefined; }
   const d = st.docs[it.doc!];
   // the issuer's own document, as it was given before: not one the importer made, nor one received outside Sila
   d.issuer = held.issuer; d.issuingBody = held.issuingBody; d.heldFrom = held.id; d.fingerprint = held.fingerprint;
   delete d.addedFor;
   recheck(st, s);
-  addEvent(s, now(), b(`${DOC[it.type].name.en} ${held.number} given from ${held.shipment ?? "the importer's records"}`, `قُدّم ${DOC[it.type].name.ar} ${held.number} من ${held.shipment ?? "سجلات المستورد"}`), nameOf(st, a));
 }
 
 // ------------------------------------------------------------------ electronic bills of lading (research/08 §2.2)

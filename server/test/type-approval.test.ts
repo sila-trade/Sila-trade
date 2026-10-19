@@ -75,6 +75,9 @@ describe("CITRA's type approval", () => {
     // the supplier isn't asked for the declaration of conformity the approval rests on
     expect(item(next, "DOCONF")).toBeUndefined();
     expect(asked(next, "ningbo")).not.toContain(decl);
+    // its history says what happened: given from the earlier file, not signed anew, nothing applied for
+    expect(file(next).events.some((e) => /CITRA-TA-2025-0931 given from/.test(e.action.en))).toBe(true);
+    expect(file(next).events.some((e) => /Type approval \(CITRA\) submitted and signed|applied for with/.test(e.action.en))).toBe(false);
     // given once, it's in: not given twice
     expect(() => COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, held.id)).toThrow();
   });
@@ -95,6 +98,25 @@ describe("CITRA's type approval", () => {
     expect(() => COMMANDS.giveHeld(st, supplier, next, item(next, "TYPE")!.key, item(third, "TYPE")!.doc!)).toThrow();
     COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, item(third, "TYPE")!.doc!);
     expect(st.docs[item(next, "TYPE")!.doc!].number).toBe("CITRA-TA-2026-0202");
+  });
+});
+
+describe("a model's type approval given as the file opens", () => {
+  it("the supplier's first request leaves out the declaration of conformity the held approval rests on", () => {
+    const first = phones();
+    COMMANDS.submitDocument(st, imp, first, item(first, "TYPE")!.key, pdf("ta"), "member", undefined, { number: "CITRA-TA-2025-0931", validUntil: "2028-03-01T06:00:00.000Z", covers: { models: ["NX-5"] } });
+    const held = item(first, "TYPE")!.doc!;
+    const next = take(COMMANDS.createShipment(st, imp, {
+      mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport",
+      codes: ["851713000000"], share: true, broker: "mirqab", payment: "open", held: [held],
+    }) as string);
+    expect(item(next, "TYPE")!.state).toBe("checked");
+    expect(st.docs[item(next, "TYPE")!.doc!].heldFrom).toBe(held);
+    expect(item(next, "DOCONF")).toBeUndefined();
+    expect(asked(next, "ningbo")).not.toContain("DOCONF");
+    expect(asked(next, "ningbo").length).toBeGreaterThan(0);
+    // a held document of a kind this shipment doesn't need is refused, not slipped in
+    expect(() => COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false, payment: "open", held: [held] })).toThrow();
   });
 });
 

@@ -131,6 +131,9 @@ describe("commands on a slice match the whole state", () => {
     const next = await open();
     await both(imp, "giveHeld", [next, "TYPE", held]);
     expect(world.docs[world.shipments.find((x) => x.id === next)!.checklist.find((i) => i.type === "TYPE")!.doc!]).toMatchObject({ heldFrom: held, number: "CITRA-TA-2025-0931" });
+    // or as the file opens: the supplier isn't asked for the declaration of conformity it rests on
+    const third = (await both(imp, "createShipment", [{ mode: "air", country: "CN", post: "airport", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait Airport", codes: ["851713000000"], share: true, payment: "open", held: [held] }])).result as string;
+    expect(world.shipments.find((x) => x.id === third)!.checklist.some((i) => i.type === "DOCONF")).toBe(false);
   });
   it("importer releases what the supplier sent to its broker and customs", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;

@@ -437,7 +437,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           </div>
         </div>
       )}
-      {type === "DOCONF" && (
+      {/* a model's document names the models (a safety data sheet, the products) it is for: the next shipment of them gives it again */}
+      {type === "SDS" && (
+        <div><label htmlFor="c-models" className={label}>{tx("Products it covers", "المنتجات التي تشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+      )}
+      {(type === "DOCONF" || type === "TYPE") && (
         <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
       )}
       {type === "GTEC" && (
