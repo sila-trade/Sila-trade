@@ -59,6 +59,13 @@ describe("goods that need an import permit before they ship, under a credit", ()
     expect(keys.indexOf("approvals")).toBeLessThan(keys.indexOf("credit"));
     expect(steps.find((x) => x.key === "proforma")!.items.map((i) => i.type)).toEqual(["PROFORMA"]);
     expect(steps.find((x) => x.key === "credit")!.items.map((i) => i.type)).not.toContain("PROFORMA");
+    // the freight invoice goes with the carriage, not among the supplier's documents; the payment under the credit
+    // shows after loading and before arrival even while no bank is named yet
+    expect(steps.find((x) => x.key === "shipping")!.items.map((i) => i.type)).toContain("FREIGHT");
+    expect(steps.find((x) => x.key === "supplier")!.items.map((i) => i.type)).not.toContain("FREIGHT");
+    expect(file(id).bank).toBeUndefined();
+    expect(keys.indexOf("shipping")).toBeLessThan(keys.indexOf("payment"));
+    expect(steps.find((x) => x.key === "payment")!.who).toEqual(["ningbo"]);
   });
 
   it("the permit goes to the supplier: its country's certificate is issued to the permit's conditions", () => {

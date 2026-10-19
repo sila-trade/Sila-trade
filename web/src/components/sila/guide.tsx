@@ -58,7 +58,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
   function paying(st: Step): React.ReactNode {
     if (st.state === "upcoming") return null;
-    const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+    const seller = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), bank = L(me.st.orgs[s.bank ?? ""]?.short ?? (me.org.id === s.importer ? { en: "your bank", ar: "بنكك" } : { en: "the importer's bank", ar: "بنك المستورد" }));
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     if (!last) {

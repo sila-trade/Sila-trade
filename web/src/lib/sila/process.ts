@@ -88,7 +88,7 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
  */
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 0 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
-    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
+    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.
@@ -120,11 +120,13 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const prepaid = s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!s.advanceReceived);
   const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
   const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
-  const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
+  // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document)
+  const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT";
+  const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
   const paying = s.payment === "advance" && advancePending(s) && !filed;
   const approvals = items(APPROVALS);
-  const shipping = items(TRANSPORT);
+  const shipping = items(carriage);
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
   const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));
   const preclear = items(fromFiling);
@@ -152,12 +154,12 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
-  if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
+  if (s.payment === "lc" || s.payment === "cad") {
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
     const last = presented.at(-1);
     const due = docState(supplier) === "done" && docState(shipping) === "done";
     const state: StepState = last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
-    docs.push({ key: "payment", who: [s.exporter, s.bank], items: [], state, when: last?.presentedAt });
+    docs.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt });
   }
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   // by the day each falls on (a step with no date yet keeps its place after the one before it); on the same day, in

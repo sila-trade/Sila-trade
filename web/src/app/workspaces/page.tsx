@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BriefcaseBusiness, Building2, ClipboardCheck, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Building2, ChevronDown, ClipboardCheck, Folder, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
 import { chooseWorkspace, HOME, logout, useSession } from "@/lib/auth";
 import type { Bi } from "@/lib/i18n";
 import type { Ws } from "@/lib/sila/types";
@@ -135,6 +135,8 @@ export default function Page() {
 // ship agent, a bank), else the workspace
 const KIND: Record<Ws, Bi> = { trade: b("Trading company", "شركة تجارية"), broker: b("Customs brokerage", "مكتب تخليص جمركي"), customs: b("Customs", "الجمارك"), agency: b("Government agency", "جهة حكومية"), admin: b("Sila", "صلة") };
 const ICON: Record<Ws, LucideIcon> = { trade: Building2, broker: BriefcaseBusiness, customs: Landmark, agency: ClipboardCheck, admin: ShieldCheck };
+// customs and the agencies: one folder beside the companies, so a list of twenty regulators doesn't bury them
+const REGULATOR = (x: Seat) => x.ws === "customs" || x.ws === "agency";
 
 /** Live mode: the companies this account works for, each a seat; pick one. */
 function Seats() {
@@ -143,6 +145,7 @@ function Seats() {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [folder, setFolder] = useState(false);
   useEffect(() => { ensureMe(); }, []);
   useEffect(() => { if (me === null || (me && !me.mfa.done)) router.replace("/login/"); }, [me, router]);
   if (!me) return <main className="min-h-screen bg-ice" />;
@@ -174,6 +177,11 @@ function Seats() {
       </section>
     );
   };
+  // the regulators fold away only beside companies; an account that is only regulators lists them
+  const regulators = me.seats.filter(REGULATOR);
+  const fold = regulators.length > 0 && regulators.length < me.seats.length;
+  const companies = fold ? me.seats.filter((x) => !REGULATOR(x)) : me.seats;
+  const here = regulators.some((x) => x.person === me.seat);
   return (
     <main className="min-h-screen bg-ice text-fg">
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
@@ -191,7 +199,20 @@ function Seats() {
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر الجهة" : "Choose where to work"}</h1>
         {me.seats.length > 0 ? (
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.seats.map((x) => card(x, false))}</div>
+          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {companies.map((x) => card(x, false))}
+            {fold && (
+              <section className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", here && "border-sea-300", folder && "md:col-span-2 xl:col-span-3")}>
+                <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Folder className="size-5" strokeWidth={1.75} /></span>
+                <h2 className="mt-4 text-[16px] font-semibold">{lang === "ar" ? "الجهات الرقابية" : "Regulators"}<span className="ms-2 font-normal tabular-nums text-faint">{regulators.length}</span></h2>
+                <p className="mb-5 mt-1 text-[13px] text-muted">{lang === "ar" ? "الجمارك والجهات الحكومية" : "Customs and the government agencies"}</p>
+                <button aria-expanded={folder} onClick={() => setFolder(!folder)} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
+                  {folder ? (lang === "ar" ? "إغلاق" : "Close") : lang === "ar" ? "فتح" : "Open"}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
+                </button>
+                {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{regulators.map((x) => card(x, false))}</div>}
+              </section>
+            )}
+          </div>
         ) : !invitations.length && (
           <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابك ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link></p>
         )}
