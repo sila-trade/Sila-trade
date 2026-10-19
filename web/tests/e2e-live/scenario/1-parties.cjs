@@ -6,6 +6,7 @@
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/scenario/1-parties.cjs
 const { stage } = require("./kit.cjs");
 const C = require("./cast.cjs");
+const { onboard } = require("./onboard.cjs");
 
 stage("parties", async (k) => {
   const { B, ok, PW, ctx, day, until, signHere, main, go, shot, mail, seen } = k;
@@ -17,25 +18,7 @@ stage("parties", async (k) => {
   await shot(adm, "sila-admin-first-sign-in");
 
   // ---------------------------------------------------------------- an invitation, accepted from its e-mail
-  const accept = async (email, home) => {
-    const m = await mail(email, /added you|invit/i);
-    if (!m?.link) { ok(false, `no invitation e-mail for ${email}`); return null; }
-    const p = await k.page(email);
-    await go(p, m.link, 1200);
-    await p.fill("#password", PW); await p.fill("#again", PW);
-    await p.getByRole("button", { name: /^Accept$/ }).click();
-    await k.keycloak(p, email, PW);
-    await p.waitForURL(home, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(800);
-    return ok(home.test(p.url()), `${email} accepts the invitation e-mailed to them, sets a password and signs in`) ? p : null;
-  };
-  const addPerson = async (orgRow, who) => {
-    await go(adm, "/admin/organisations/", 1200);
-    const row = adm.locator("tr").filter({ hasText: orgRow }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first();
-    await row.getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
-    await adm.fill("#m-name", who.name); await adm.fill("#m-email", who.email); await adm.fill("#m-title", who.title);
-    if (who.post !== undefined) await adm.selectOption("#m-post", who.post);
-    await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
-  };
+  const { accept, addPerson, register, papers, addColleague, verify, appoint } = onboard(k);
 
   // ---------------------------------------------------------------- customs: four heads of post and the pre-arrival desk
   const heads = {};
@@ -113,70 +96,6 @@ stage("parties", async (k) => {
   ok(Object.values(dir.orgs).some((o) => o.name.en === C.DESKS.agent.name && o.kind === "carrier"), "Sila adds a shipping agent to the directory");
 
   // ---------------------------------------------------------------- companies register themselves
-  const register = async (co) => {
-    const p = await k.page(co.personEmail);
-    await go(p, "/register/", 800);
-    await p.getByRole("button", { name: co.kind }).click();
-    await p.fill("#r-name", co.name); await p.fill("#r-cr", co.cr); await p.fill("#r-city", co.city); await p.fill("#r-email", co.email);
-    if (co.licence && (await p.locator("#r-licence").count())) await p.fill("#r-licence", co.licence);
-    if (await p.locator("#r-customsCode").count()) await p.fill("#r-customsCode", co.customsCode ?? `1${co.cr.replace(/\D/g, "").slice(-5)}`);
-    await p.fill("#r-person", co.person); await p.fill("#r-role", co.role); await p.fill("#r-personEmail", co.personEmail);
-    await p.fill("#r-pw", PW); await p.fill("#r-pw2", PW);
-    await shot(p, `register-${co.name.split(" ")[0]}`);
-    await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
-    const m = await mail(co.personEmail, /confirm/i);
-    if (!m?.link) { ok(false, `no confirmation e-mail for ${co.personEmail}`); return p; }
-    await go(p, m.link, 1000);
-    await k.keycloak(p, co.personEmail, PW);
-    await p.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await p.waitForTimeout(2000);
-    ok(/\/(trade|broker)\//.test(p.url()), `${co.name} registers, confirms its e-mail from the message Sila sent, and signs in`);
-    return p;
-  };
-  /** registering's second step: each paper the workspace asks for, printed as its issuer would issue it, uploaded and signed */
-  const papers = async (p, co, base) => {
-    await go(p, `${base}/`, 1500);
-    ok(await p.getByRole("heading", { name: "Finish registering" }).count() > 0, `${co.name}: the workspace asks for its papers before anything else`);
-    const PAPERS = {
-      "Commercial registration": () => C.kuwaitPaper(co, { title: "Commercial registration certificate", titleAr: "شهادة قيد في السجل التجاري", number: co.cr, date: day(-900), validUntil: day(560), issuer: "Ministry of Commerce and Industry", issuerAr: "وزارة التجارة والصناعة",
-        text: `${co.name} is entered in the commercial register under number ${co.cr}, at ${co.city}, Kuwait.`, textAr: `قيدت ${co.nameAr} في السجل التجاري برقم ${co.cr}.` }),
-      "Import licence": () => C.kuwaitPaper(co, { title: "Import licence", titleAr: "رخصة استيراد", number: co.licence, date: day(-120), validUntil: day(245), issuer: "Ministry of Commerce and Industry", issuerAr: "وزارة التجارة والصناعة",
-        text: `${co.name} is licensed to import goods into the State of Kuwait in its own name for one year.`, textAr: "مرخص للشركة باستيراد البضائع إلى دولة الكويت باسمها لمدة سنة." }),
-      "Signature authentication (KCCI)": () => C.kuwaitPaper(co, { title: "Authentication of authorised signatories", titleAr: "اعتماد المفوضين بالتوقيع", number: `KCCI-SIG-${co.cr.replace(/\D/g, "")}`, date: day(-60), validUntil: day(305), issuer: "Kuwait Chamber of Commerce and Industry", issuerAr: "غرفة تجارة وصناعة الكويت",
-        text: `The Chamber authenticates the signature of ${co.person}, ${co.role}, as authorised to sign for ${co.name}.`, textAr: `تعتمد الغرفة توقيع ${co.person} مفوضاً بالتوقيع عن الشركة.` }),
-      "Chamber membership (KCCI)": () => C.kuwaitPaper(co, { title: "Chamber membership certificate", titleAr: "شهادة عضوية", number: `KCCI-M-${co.cr.replace(/\D/g, "")}`, date: day(-200), validUntil: day(165), issuer: "Kuwait Chamber of Commerce and Industry", issuerAr: "غرفة تجارة وصناعة الكويت",
-        text: `${co.name} is a member in good standing of the Kuwait Chamber of Commerce and Industry.`, textAr: "الشركة عضو في غرفة تجارة وصناعة الكويت." }),
-      "Customs broker licence": () => C.kuwaitPaper(co, { title: "Customs clearance licence", titleAr: "رخصة تخليص جمركي", number: co.licence, date: day(-150), validUntil: day(215), issuer: "General Administration of Customs", issuerAr: "الإدارة العامة للجمارك",
-        text: `${co.name} is licensed to clear goods through Kuwait's customs posts for others, its licensed broker ${co.person}.`, textAr: "مرخّص للمكتب بتخليص البضائع للغير في المنافذ الجمركية الكويتية." }),
-    };
-    let n = 0;
-    for (let i = 0; i < 8; i++) {
-      // the next paper the step asks for
-      const row = p.locator("main li").filter({ has: p.getByRole("button", { name: /^Add$/ }) }).first();
-      if (!(await row.count())) break;
-      const name = (await row.innerText()).split("\n")[0].trim();
-      if (!PAPERS[name]) { ok(false, `${co.name}: no printed paper for "${name}"`); break; }
-      await row.getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
-      const spec = PAPERS[name]();
-      await p.locator("input[type=file]").first().setInputFiles(await k.pdf(`${co.cr.replace(/\W/g, "")}-${name.replace(/\W+/g, "-")}.pdf`, spec)); await p.waitForTimeout(1500);
-      await p.fill("#e-number", spec.meta[0][1]);
-      if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", spec.issuer.name);
-      if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", spec.meta[2][1]);
-      await p.getByRole("button", { name: /^Sign and add$|^Sign and replace$/ }).click(); await p.waitForTimeout(400);
-      await signHere(p, PW); n++;
-    }
-    const st = await until(p, (s) => s.papers.filter((x) => s.docs[x.doc]?.file).length >= n);
-    ok(n === 4 && st.papers.filter((x) => st.docs[x.doc]?.file).length >= n, `${co.name} uploads its ${n} papers, each signed`);
-    await go(p, `${base}/`, 1500);
-    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), `${co.name} has finished registering: its workspace opens`);
-    await shot(p, `papers-${co.name.split(" ")[0]}`);
-  };
-  const addColleague = async (p, base, who) => {
-    await go(p, `${base}/${base === "/broker" ? "team" : "settings"}/`, 1500);
-    await p.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await p.waitForTimeout(300);
-    await p.fill("#tm-name", who.name); await p.fill("#tm-email", who.email); await p.fill("#tm-title", who.title);
-    await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(1500);
-    return accept(who.email, new RegExp(`\\${base}\\/`));
-  };
 
   const brk = await register(C.BROKER);
   await papers(brk, C.BROKER, "/broker");
@@ -191,18 +110,6 @@ stage("parties", async (k) => {
   // ---------------------------------------------------------------- Sila's reviewer verifies each, signed
   await go(adm, "/admin/verifications/", 1500);
   await shot(adm, "sila-verifications-queue");
-  const verify = async (name) => {
-    // the reviewer decides once the sanctions screening (every two minutes) has put its result on the evidence
-    const line = (st) => { const o = Object.values(st.orgs).find((x) => x.name.en === name); const v = o && st.verifications.find((x) => x.org === o.id && !x.person && x.state === "pending_review"); return v?.evidence.find((e) => e.label.en === "Sanctions lists"); };
-    const sc = line(await until(adm, (st) => line(st)?.ok === true || line(st)?.ok === false, 240000));
-    ok(sc?.ok === true && sc.note.en === "No match on the lists", `${name} is screened against the UN, EU and US sanctions lists before Sila's reviewer decides (${sc ? sc.note.en : "no screening line"})`);
-    await go(adm, "/admin/verifications/", 1500);
-    const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
-    if (!(await row.count())) return ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`);
-    for (let i = 0; i < 12 && await row.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await row.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); }
-    await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-  };
   for (const co of [C.BROKER, C.SANABEL, C.RAWABI]) await verify(co.name);
   const v = await until(adm, (st) => [C.BROKER, C.SANABEL, C.RAWABI].every((co) => Object.values(st.orgs).some((o) => o.name.en === co.name && o.verified === "verified")));
   ok([C.BROKER, C.SANABEL, C.RAWABI].every((co) => Object.values(v.orgs).some((o) => o.name.en === co.name && o.verified === "verified")), "Sila verifies the brokerage and both importers against their papers, signed");
@@ -217,13 +124,6 @@ stage("parties", async (k) => {
   }
 
   // ---------------------------------------------------------------- each importer appoints the brokerage, with consent to share with customs
-  const appoint = async (p, who) => {
-    // added by the brokerage's e-mail: the importer sees only the brokers it added
-    await require("../lib.cjs").addBroker(p, B, (await until(p, (s) => !!s.orgs[ctx.orgs.broker])).orgs[ctx.orgs.broker]);
-    await signHere(p, PW);
-    const st = await until(p, (s) => s.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"));
-    ok(st.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"), `${who} appoints ${C.BROKER.name}, signed: it waits for the broker's answer`);
-  };
   await appoint(san, C.SANABEL.name);
   await appoint(raw, C.RAWABI.name);
   // the brokerage answers each in its requests: accepted, the appointment is in force and the client hears it

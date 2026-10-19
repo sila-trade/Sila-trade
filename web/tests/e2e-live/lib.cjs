@@ -143,8 +143,11 @@ async function start() {
   const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
   const browser = await chromium.launch();
   /** a browser for one person: English on a laptop, or (opts) another language and screen */
+  // every person's browser, for a picture of each when a run stops
+  const pages = [];
   const page = async (who, opts = {}) => {
     const c = await browser.newContext({ viewport: opts.viewport ?? { width: 1360, height: 900 } }); const p = await c.newPage();
+    pages.push({ who: who ?? "page", p });
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
     return p;
@@ -379,7 +382,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, papers, openOnLink, send, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

@@ -7,6 +7,7 @@ function flows(k) {
   const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state, pickGoods, setDates } = k;
   const fileOf = (st, id) => st?.shipments?.find((x) => x.id === id);
   const item = (st, id, type) => fileOf(st, id)?.checklist.find((i) => i.type === type);
+  let brokerSeat;
 
   /** the importer's colleague (or whoever) opens a file through the new-file steps; its id and the parties' links */
   async function openFile(p, f, opts) {
@@ -55,7 +56,10 @@ function flows(k) {
       await tick.check();
     }
     await shot(p, `${opts.tag}-new-file-review`);
-    await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
+    await p.getByRole("button", { name: /^Open the file/ }).click();
+    // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+    if (await p.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(p, PW);
+    await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
     await setDates(p, opts.etd.slice(0, 10), opts.eta.slice(0, 10));
     // under a letter of credit the supplier is asked for its proforma first; its forwarder once the credit is in
@@ -68,9 +72,10 @@ function flows(k) {
       const supTok = st.requests.find((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.supplier.name)?.token;
       const sp = await k.page(f.supplier.email); sp.link = supTok;
       await viaLink(sp, supTok, f.supplier.email);
-      await sp.getByRole("button", { name: "Name your forwarder" }).first().click();
+      // the transport document's row asks who sends it: the supplier's forwarder, named with its e-mail
+      await sp.getByRole("button", { name: "Your forwarder" }).first().click();
       await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Their e-mail").fill(f.forwarder.email);
-      await sp.getByRole("button", { name: "Ask them to send it in Sila" }).click(); await sp.waitForTimeout(1500);
+      await sp.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
       st = await until(p, (s) => s.requests.some((r) => r.shipment === id && s.orgs[r.to]?.name.en === f.forwarder.name));
       theirs = await until(sp, (s) => s.requests.filter((r) => r.shipment === id && r.token).length >= 2, 30000);
       ok(st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.forwarder.name), `${f.supplier.name} books the transport under ${opts.incoterm}: it names its forwarder, ${f.forwarder.name}, from its link`);
@@ -78,6 +83,9 @@ function flows(k) {
     const named = (n) => Object.values(st.orgs).find((o) => o.name.en === n);
     const tok = (org) => st.requests.find((r) => r.shipment === id && r.to === org?.id)?.token || theirs?.requests.find((r) => r.shipment === id && r.to === org?.id)?.token;
     const sup = named(f.supplier.name), fwd = f.forwarder ? named(f.forwarder.name) : undefined;
+    // the broker the importer asked to clear it answers next: accepted, the file is the broker's too, and goes on to
+    // customs and the agencies as consented
+    if (fileOf(st, id)?.awaitingBroker && !opts.forClient) { brokerSeat ??= await k.as(C.BROKER.personEmail, /\/broker\//); await brokerAccepts(brokerSeat, id); }
     return { id, st, s: fileOf(st, id), sup, fwd, supTok: tok(sup), fwdTok: tok(fwd), tok };
   }
 
@@ -89,6 +97,14 @@ function flows(k) {
       await signIn.first().click(); await k.keycloak(p, email, PW);
       await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500);
     }
+    await acceptOrder(p);
+  }
+  /** the supplier accepts the importer's order the first time it opens the file, before anything else on it */
+  async function acceptOrder(p) {
+    const accept = p.getByRole("button", { name: /^Accept the order$/ });
+    if (!(await accept.count())) return;
+    await accept.first().click(); await p.waitForTimeout(1500);
+    ok(!(await accept.count()), "the supplier accepts the importer's order on its first visit to the file");
   }
 
   /** a party abroad finishes sign-up from its request link, signs in, and uploads its registry extract */
@@ -147,6 +163,7 @@ function flows(k) {
   async function onLink(p, token, name, pdf, fill, signer) {
     // (signing on a link asks the code Sila e-mails the company, read from this link's own state)
     p.link = token; await go(p, `/request/?t=${token}`);
+    await acceptOrder(p);
     const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
     if (!(await row.count())) return ok(false, `the link has no ${name.toLowerCase()} to send: ${await seen(p)}`);
     await row.first().click(); await p.waitForTimeout(500);
@@ -216,6 +233,17 @@ function flows(k) {
     }
   };
 
+  /** the broker accepts a shipment its client asked it to clear (Requests): the file is the broker's from then on, and
+   * the customs and agencies it was consented for see it */
+  async function brokerAccepts(p, id) {
+    await go(p, "/broker/requests/", 1500);
+    const row = p.locator("li").filter({ hasText: id });
+    if (!(await row.count())) { ok(false, `${id}: the broker has no request to answer: ${await seen(p)}`); return; }
+    await row.getByRole("button", { name: /^Accept$/ }).click();
+    const st = await until(p, (x) => !!fileOf(x, id));
+    ok(!!fileOf(st, id), `${id}: the broker accepts the shipment from its requests; the file is on its desk`);
+  }
+
   /** the importer sends what came in on, each document to the parties that use it (ADR 0014) */
   // eslint-disable-next-line no-unused-vars
   async function release(p, id, parties = []) {
@@ -276,7 +304,7 @@ function flows(k) {
     return true;
   }
 
-  return { fileOf, item, openFile, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, originLines, release, declare, press, message, state };
+  return { fileOf, item, openFile, brokerAccepts, claim, sign, onLink, onFile, certFields, invoiceFields, packingFields, originLines, release, declare, press, message, state };
 }
 
 module.exports = { flows };

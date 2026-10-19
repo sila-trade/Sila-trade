@@ -7,7 +7,7 @@ import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady 
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -768,6 +768,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
+  lawStated(st, s, it.type, entered);
   // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
   // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
   const prev = it.doc ? st.docs[it.doc] : undefined;
@@ -1718,12 +1719,34 @@ function keepFileCodes(s: Shipment, doc: ReturnType<typeof readDocument>, entere
   });
 }
 
+/**
+ * What the law requires a document to state on these goods (agency.ts lawRequires): the sender's form marks the same
+ * fields and won't sign without them, and a document sent any other way (the API) is held to them too.
+ */
+function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
+  if (fabricating()) return;
+  const has = (key: string) => {
+    const v = key.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), e);
+    return v !== undefined && v !== null && String(v).trim() !== "";
+  };
+  const missing = lawRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
+  if (!missing.length) return;
+  const field = (k: string): Bi => k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
+  const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
+  const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
+  const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
+  need(false, "law_requires",
+    `Missing: the ${what.map((x) => x.en).join(" and ")}${lines.length ? ` of line ${lines.join(", ")}` : ""}. ${why.map((x) => x.en).join(". ")}`,
+    `ناقص: ${what.map((x) => x.ar).join(" و")}${lines.length ? ` في البند ${lines.join("، ")}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
+}
+
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string) {
   const s = ship(st, shipId);
   // past the declaration only the banks' side adds to the file, for the credit or collection it still runs
   if (!onBanksSide(s, a.org)) stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
+  lawStated(st, s, type, entered);
   // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
   // latest one, and goes to whoever had it
   const old = replaces ? st.docs[replaces] : undefined;

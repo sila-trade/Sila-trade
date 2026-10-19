@@ -97,7 +97,9 @@ function entered(type: string): Entered {
   const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
   const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: s.origin.country }));
   if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, total: 1000 } as Entered;
-  if (type === "PL") return { ...base, lines };
+  // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) };
+  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` };
   if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10, grossKg: 110, pol: "Origin", pod: "Kuwait" };
   if (type === "LC") return { ...base, currency: "USD", total: 100_000, latestShipment: iso(ETD + 10 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: "Any bank" };
   return base;

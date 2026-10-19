@@ -42,10 +42,9 @@ on file or missing, and the inspections and tests its law sets (PAAF's quarantin
 circulation, EPA's testing before approval, CITRA's samples, the Fire Force's approval). An agency sees the documents
 its law asks of that file: PAFN sees PAAF's permit on a fish file, not on a file of dates.
 
-## Unchanged, as the owner decided
+## Workflow documents
 
 - The insurance certificate under CIF and CIP, and the safety data sheet, stay: they are the workflow.
-- CITRA's type approval and EPA's approval stay due before the declaration.
 
 ## Shown, not asked: the agency applies them from its own list
 

@@ -59,7 +59,9 @@ function entered(s: Shipment, type: string, n: number): Entered {
   const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: l.qty || 100, unit: l.unit || "kg", unitPrice: l.unitPrice || 10, value: (l.qty || 100) * (l.unitPrice || 10), netKg: l.netKg || 100, grossKg: l.grossKg || 110, packages: l.packages || 10, origin: l.origin || s.origin.country }));
   const base: Entered = { number: `${type}-${n}`, date: iso(now).slice(0, 10) } as Entered;
   if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines } as Entered;
-  if (type === "PL") return { ...base, lines } as Entered;
+  // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
+  if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) } as Entered;
+  if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` } as Entered;
   // the transport document: the consignee as the terms of payment have it (to the shipper's order for a bill under the
   // banks, consigned to the importer's bank for a waybill under them, else the importer), loaded and bound for the post
   if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) {

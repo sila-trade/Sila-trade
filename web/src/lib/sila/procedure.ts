@@ -275,8 +275,10 @@ function beforeGoods(s: Shipment): Blocker[] {
   if (s.mode === "land") return [];
   const out: Blocker[] = [];
   if (s.eta && !hasArrived(s)) out.push(flag("not_arrived", "The goods haven't arrived yet: the declaration is filed against the arrival", "لم تصل البضاعة بعد: يُقدَّم البيان على الوصول"));
+  // by sea and air the declaration is filed against the delivery order (MicroClear takes it with the bill or air
+  // waybill): it is approved once the order is in, as the broker's steps say
   const dlv = s.checklist.find((i) => i.type === "DO");
-  if (dlv && isOpen(dlv)) out.push(flag("no_delivery_order", "The delivery order isn't in yet: the declaration is filed against it", "إذن التسليم لم يُقدَّم بعد: يُقدَّم البيان مقابله"));
+  if (dlv && isOpen(dlv)) out.push(blocker("no_delivery_order", "The delivery order isn't in yet: the declaration is filed against it, so approve it once the order is in", "إذن التسليم لم يُقدَّم بعد: يُقدَّم البيان مقابله، فيُعتمد بعد وروده"));
   return out;
 }
 

@@ -59,6 +59,14 @@ async function stage(name, run) {
     ok(false, `stopped: ${e.message.split("\n")[0]}`);
     // where it stopped, for the stage's .err (the scenario's own lines only)
     console.error((e.stack ?? "").split("\n").filter((l) => /e2e-live/.test(l)).slice(0, 4).join("\n"));
+    // what each person's screen showed when it stopped
+    fs.mkdirSync(path.join(DIR, "stopped"), { recursive: true });
+    for (const [i, { who, p }] of t.pages.entries()) {
+      if (p.isClosed()) continue;
+      const tag = `${name}-${i}-${String(who).replace(/[^\w.-]+/g, "-")}`;
+      await p.screenshot({ path: path.join(DIR, "stopped", `${tag}.png`), fullPage: true }).catch(() => {});
+      console.error(`--- ${who} at ${p.url()}\n${(await main(p).catch(() => "")).split("\n").filter(Boolean).slice(0, 40).join(" / ")}`);
+    }
   }
   save(ctx);
   fs.writeFileSync(path.join(DIR, `result-${name}.txt`), t.out.join("\n") + "\n");

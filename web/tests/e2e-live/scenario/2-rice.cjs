@@ -106,7 +106,7 @@ stage("rice", async (k) => {
   ok(!!F.item(held, id, "INV")?.held, "the broker doesn't see the supplier's documents yet: they reach the importer first");
   await F.release(imp, id, [/^Customs/, /^PAFN$/]);
   const rel1 = await until(brk, (st) => !F.fileOf(st, id)?.checklist.some((i) => i.held && i.doc));
-  ok(!!rel1 && !F.fileOf(rel1, id)?.checklist.some((i) => i.held && i.doc), "the importer releases them to the broker, customs at Shuwaikh and PAFN, signed");
+  ok(!!F.fileOf(rel1, id) && !F.fileOf(rel1, id).checklist.some((i) => i.held && i.doc), "the importer releases them to the broker, customs at Shuwaikh and PAFN, signed");
 
   // ---------------------------------------------------------------- PAFN before arrival: a question, the check, the plan
   await go(pafn, "/agency/", 1800);
@@ -161,7 +161,7 @@ stage("rice", async (k) => {
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order, endorsed when paid
   const fwTok = o.fwdTok;
   await go(fw, `/request/?t=${fwTok}`);
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
   const fillForm = fw.getByRole("button", { name: /Fill in the form/ });
   if (await fillForm.count()) { await fillForm.click(); await fw.waitForTimeout(500); }
   const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
@@ -248,6 +248,15 @@ stage("rice", async (k) => {
     const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state !== "active", 20000);
     ok(Object.values(gone.docs).find((d) => d.number === f.bl)?.ebl?.steps.some((x) => x.kind === "surrendered"), "the importer surrenders the eBL to the agent for delivery, signed");
   } else ok(false, `the importer can't surrender the eBL: ${await seen(col, 30)}`);
+  // the agent accepts the surrender once its charges are settled (or refuses it, saying why), signed: then it issues the
+  // delivery order
+  await go(ag, `/request/?t=${agReq?.token}`);
+  const take = ag.getByRole("button", { name: "Accept the surrender" });
+  if (await take.count()) {
+    await take.click(); await ag.waitForTimeout(400); await F.sign(ag, f.agent.contact);
+    const took = await until(col, (st) => Object.values(st.docs).find((d) => d.number === f.bl)?.ebl?.state === "surrendered", 20000);
+    ok(Object.values(took.docs).find((d) => d.number === f.bl)?.ebl?.state === "surrendered", `${f.agent.name} accepts the surrender, signed: the eBL is spent`);
+  } else ok(false, `the agent has no surrender to accept: ${await seen(ag, 30)}`);
   const dor = C.certificate(null, { title: "Delivery order", number: "GBSA-DO-26-9881", date: day(0), issuer: f.agent.name, issuerColor: f.agent.color, lines: f.agent.addr,
     text: `To the terminal operator, Shuwaikh Port: please deliver container ${f.container} (${f.vessel} ${f.voyage}, B/L ${f.bl}) to ${C.SANABEL.name} or their broker ${C.BROKER.name}. Charges paid; eBL surrendered.` });
   await F.onLink(ag, agReq?.token, "Delivery order", await k.pdf("rice-do.pdf", dor), async (p) => { await p.fill("#e-number", "GBSA-DO-26-9881"); }, f.agent.contact);

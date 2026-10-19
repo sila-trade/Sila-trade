@@ -55,8 +55,21 @@ stage("dairy", async (k) => {
   await go(col, `/trade/shipment/?id=${id}#documents`, 2000);
   ok(/Asked today/.test(await main(col)) || !(await col.getByRole("button", { name: "Remind" }).count()), "a party asked today isn't reminded the same day");
 
-  // ---------------------------------------------------------------- the producer's documents and the carrier's CMR
+  // ---------------------------------------------------------------- paid in advance: the proforma, the importer's transfer, the seller's confirmation
   const sp = await k.page("rawdah"); sp.link = o.supTok;
+  await F.onLink(sp, o.supTok, "Proforma invoice", await k.pdf("dairy-proforma.pdf", { ...C.invoice(f, { number: "RDI/PI/2026/1187", date: day(-5), payment: "100% in advance by transfer before dispatch" }), title: "Proforma invoice" }),
+    async (p) => { await F.invoiceFields(f, "RDI/PI/2026/1187", day(-5), "AED")(p); for (const [sel, v] of [["#e-payBank", f.supplier.bank.name], ["#e-payBic", f.supplier.bank.bic], ["#e-payAccount", f.supplier.bank.account]]) if (await p.locator(sel).count()) await p.fill(sel, v); }, f.supplier.contact);
+  await F.onFile(imp, "/trade/shipment/", id, "Bank transfer confirmation", await k.pdf("dairy-mt103.pdf", C.certificate(null, { title: "MT103 single customer credit transfer", number: "NBK-MT103-26-77120", date: day(-1), issuer: "Kuwait commercial bank (ordering)", text: `Ordering customer ${C.SANABEL.name}; beneficiary ${f.supplier.name}, ${f.supplier.bank.account}; AED ${C.total(f.lines)}.` })),
+    async (p) => { for (const [sel, v] of [["#e-number", "NBK-MT103-26-77120"], ["#e-date", day(-1)], ["#e-total", String(C.total(f.lines))]]) if (await p.locator(sel).count()) await p.fill(sel, v); if (await p.locator("#e-currency").count()) await p.selectOption("#e-currency", "AED"); }, "the importer");
+  await go(sp, `/request/?t=${o.supTok}`, 1800);
+  const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
+  if (await arrived.count()) {
+    await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200);
+    const paid = await until(col, (st) => !!F.fileOf(st, id)?.advanceReceived);
+    ok(!!F.fileOf(paid, id)?.advanceReceived, "the producer confirms the importer's transfer arrived: it is asked for its shipping documents now");
+  } else ok(false, `the producer has no payment to confirm: ${await seen(sp, 30)}`);
+
+  // ---------------------------------------------------------------- the producer's documents and the carrier's CMR
   await F.onLink(sp, o.supTok, "Commercial invoice", await k.pdf("dairy-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Paid in advance by transfer, 3 October" })), F.invoiceFields(f, f.invoiceNo, D.inv, "AED"), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Packing list", await k.pdf("dairy-packing.pdf", C.packing(f, { number: "RDI/PL/2026/1187", date: D.inv })), F.packingFields(f, "RDI/PL/2026/1187", D.inv), f.supplier.contact);
   await F.onLink(sp, o.supTok, "Certificate of origin", await k.pdf("dairy-origin.pdf", C.origin(f, { number: "ADCCI-GCC-26-118870", date: D.inv, chamber: "Abu Dhabi Chamber of Commerce and Industry", issuedIn: "United Arab Emirates", form: "gcc", chamberColor: "#20506b" })),

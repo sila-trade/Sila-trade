@@ -1,8 +1,7 @@
 // Stage 3, office furniture from China under a letter of credit: Rawabi's purchasing manager opens the file and asks
 // Dasman Bank, through a link, for the credit, which the bank uploads there. The supplier, on its link, sends its
-// documents; the broker sends the certificate of origin back once; the forwarder drafts the house bill in Sila, the
-// supplier asks for a change, approves the corrected draft, and it is issued on paper; the supplier makes its document
-// set for its own bank; Rawabi shares the shipping documents with Dasman Bank, which examines and pays in its own
+// documents; the broker sends the certificate of origin back once; the forwarder uploads the paper house bill it issued,
+// to the bank's order, naming its agent at Shuwaikh; the documents reach the bank with the last of them; Rawabi shares the shipping documents with Dasman Bank, which examines and pays in its own
 // system; customs' valuation officer asks the broker a question; the shipping agent issues the delivery order; the
 // licensed broker approves the declaration, Sila's last step.
 const { stage } = require("./kit.cjs");
@@ -74,52 +73,22 @@ stage("desks", async (k) => {
     await F.release(col, id, [/^Customs/]);
   } else ok(false, `the broker has no way to send the certificate back: ${await seen(brk)}`);
 
-  // ---------------------------------------------------------------- the house bill: drafted, changed, approved, issued on paper
+  // ---------------------------------------------------------------- the house bill: issued on paper by the forwarder, uploaded from its link
+  // (a paper bill is issued in the forwarder's own system and uploaded; to the order of the issuing bank under the
+  // credit, its agent at Shuwaikh named for the delivery order)
   const fw = await k.page("pearl-delta"); fw.link = o.fwdTok;
-  const draft = async (marks) => {
-    await go(fw, `/request/bl/?t=${o.fwdTok}`);
-    const fill = fw.getByRole("button", { name: /Fill in the form/ });
-    if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
-    // a full container: the forwarder enters it (the supplier's packing list didn't say which)
-    const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
-    if (await sharedBox.count() && await sharedBox.isChecked()) { await sharedBox.uncheck(); await fw.waitForTimeout(300); }
-    // the form states no container until someone does: the forwarder adds its own
-    if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
-    const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-    for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ...(ids.includes("bl-p1") ? [["#bl-p0", "120"], ["#bl-w0", "4440"], ["#bl-m0", "30"], ["#bl-p1", "240"], ["#bl-w1", "3216"], ["#bl-m1", "28.2"]] : [["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"]]), ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v); await k.blPort(fw, f.pol);
-    const go2 = fw.getByRole("button", { name: /Send to Foshan Jiaxin/ });
-    if (!(await go2.count()) || await go2.isDisabled()) return ok(false, `the forwarder can't send the draft: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
-    await go2.click(); await fw.waitForTimeout(1200); return true;
-  };
-  ok(await draft("JIAXIN / KUWAIT"), "the forwarder drafts the house bill of lading in Sila and sends it to the supplier to check");
-  await go(sp, `/request/?t=${o.supTok}`);
-  const change = sp.getByRole("button", { name: "Ask for a change" });
-  if (await change.count()) {
-    await change.click(); await sp.waitForTimeout(300);
-    await sp.fill("#bl-change", `Marks must read ${f.marks}, as on the cartons and the packing list.`);
-    await sp.getByRole("button", { name: "Send to the issuer" }).click(); await sp.waitForTimeout(1000);
-    const asked = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "changes");
-    ok(F.fileOf(asked, id)?.bl?.state === "changes", "the supplier asks for a change to the marks; the draft goes back to the forwarder");
-  } else ok(false, `the supplier's link has no draft to answer: ${await seen(sp)}`);
-  ok(await draft(f.marks), "the forwarder corrects the marks and sends the draft again");
-  await go(sp, `/request/?t=${o.supTok}`);
-  await shot(sp, "desks-supplier-checks-draft");
-  const approve = sp.getByRole("button", { name: "Approve the draft" });
-  if (await approve.count()) {
-    await approve.click(); await sp.waitForTimeout(1200);
-    const ap = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "approved");
-    ok(F.fileOf(ap, id)?.bl?.state === "approved", "the supplier approves the corrected draft");
-  }
-  else ok(false, `no corrected draft to approve: ${await seen(sp)}`);
-  await go(fw, `/request/bl/?t=${o.fwdTok}`);
-  await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
-  // a forwarder abroad names its agent at Shuwaikh, from Sila's directory: it issues the delivery order there
-  await fw.selectOption("#bl-agent", ctx.orgs.shamiya);
-  const issue = fw.getByRole("button", { name: /Sign and issue/ });
-  if (await issue.isEnabled()) { await issue.click(); await fw.waitForTimeout(400); await signHere(fw, f.forwarder.contact); }
-  else ok(false, `the forwarder can't issue: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
-  const issued = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "issued", 30000);
-  ok(F.fileOf(issued, id)?.bl?.state === "issued" && F.fileOf(issued, id)?.bl?.marks === f.marks, `the house bill ${f.bl} is issued on paper with the agreed marks; its originals travel through the banks`);
+  const bankName = await k.state(col).then((st) => st.orgs[F.fileOf(st, id)?.bank]?.name.en);
+  const blPdf = await k.pdf("desks-bl.pdf", C.certificate(null, { title: "Bill of lading", number: f.bl, date: D.etd, issuer: f.forwarder.name, issuerColor: f.forwarder.color, lines: f.forwarder.addr,
+    text: `Shipper: ${f.supplier.name}. Consignee: to the order of ${bankName}. Notify: ${C.RAWABI.name}, Kuwait. ${f.vessel} voyage ${f.voyage}, ${f.pol} to Shuwaikh Port. Container ${f.container}, seal ${f.seal}. 360 packages, 7,656 kg gross. Marks: ${f.marks}. Shipped on board ${D.etd}. Three originals.` }));
+  await F.onLink(fw, o.fwdTok, "Bill of lading", blPdf, async (p) => {
+    for (const [sel, v] of [["#e-number", f.bl], ["#e-date", D.etd], ["#e-vessel", f.vessel], ["#e-voyage", f.voyage], ["#e-container", f.container], ["#e-packages", "360"], ["#e-grossKg", "7656"], ["#e-marks", f.marks]]) if (await p.locator(sel).count()) await p.fill(sel, v);
+    if (await p.locator("#e-pol").count() && !(await p.locator("#e-pol").inputValue()).trim()) await k.pickPort(p, f.pol).catch(() => {});
+    if (await p.locator("#e-consignee").count() && bankName) await p.locator("#e-consignee").selectOption({ label: bankName }).catch(() => {});
+    if (await p.locator("#sail-agent").count()) await p.selectOption("#sail-agent", ctx.orgs.shamiya);
+  }, f.forwarder.contact);
+  const issued = await until(col, (st) => !!F.item(st, id, "BL")?.doc, 30000);
+  const blDoc = issued.docs[F.item(issued, id, "BL")?.doc];
+  ok(blDoc?.number === f.bl && F.fileOf(issued, id)?.agent === ctx.orgs.shamiya, `the forwarder uploads the house bill ${f.bl} it issued on paper, to the order of ${bankName}, and names ${f.agent.name} at Shuwaikh; its originals travel through the banks`);
   await shot(fw, "desks-bl-issued");
 
   // ---------------------------------------------------------------- the documents go to the importer's bank with the last of them
