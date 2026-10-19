@@ -52,13 +52,14 @@ stage("exceptions", async (k) => {
     const dlg = sp.getByRole("dialog");
     await dlg.getByRole("button", { name: /Proforma invoice/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
     const pf = { ...f, importer: C.RAWABI, incoterm: "CFR Shuwaikh", currency: "USD", pol: "Izmir (Alsancak)", pod: "Shuwaikh Port", lines: [{ desc: "Cotton upholstery fabric, 280 cm, 420 g/m²", hs: "520932000000", qty: 6000, unit: "m", price: 4.9, origin: "TR" }],
-      supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884" } };
+      supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884",
+        bank: { name: "Türkiye İş Bankası, Izmir Alsancak branch", bic: "ISBKTRIS", account: "TR29 0006 4000 0011 2345 6789 01" } } };
     const file = await k.pdf("fabric-proforma.pdf", { ...C.invoice(pf, { number: "EGE-PI-2026-0388", date: day(-6), payment: "30% advance, 70% against copy B/L" }), title: "Proforma invoice" });
     const input = dlg.locator("input[type=file]");
     if (await input.count()) { await input.first().setInputFiles(file); await sp.locator("#e-number").waitFor({ timeout: 20000 }).catch(() => {}); }
     if (await sp.locator("#e-number").count()) await F.invoiceFields(pf, "EGE-PI-2026-0388", day(-6), "USD")(sp);
     // the bank details the pro-forma prints: the seller's bank, its SWIFT code and the account
-    if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", "Türkiye İş Bankası, Izmir Alsancak branch"); await sp.fill("#e-payBic", "ISBKTRIS"); await sp.fill("#e-payAccount", "TR33 0006 4000 0011 2345 6789 01"); }
+    if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", pf.supplier.bank.name); await sp.fill("#e-payBic", pf.supplier.bank.bic); await sp.fill("#e-payAccount", pf.supplier.bank.account); }
     await shot(sp, "fabric-supplier-adds-proforma");
     const signAdd = dlg.getByRole("button", { name: "Sign and add to the file" });
     if (await signAdd.count() && await signAdd.isEnabled()) {

@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, mustRegister } from "@/lib/sila/policy";
+import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
@@ -25,11 +25,11 @@ import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
-import { blPreference, sheetOn, type Sheet } from "@/lib/sila/guide";
+import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { answerBl, answerOrder, askLine, claimAccount, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -326,7 +326,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                       {how === it.key && <>
                         {rule && !sheetOn(st, s, it.type)?.shows && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
-                        {sheetOn(st, s, it.type) && <HowTo sheet={sheetOn(st, s, it.type)!} />}
+                        {sheetTo(st, s, it.type, it.owner) && <HowTo sheet={sheetTo(st, s, it.type, it.owner)!} />}
                       </>}
                     </>
                   )}
@@ -364,6 +364,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {/* the dates it books, below what it is asked for: the upload comes first */}
       {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
+      {/* a forwarder, line or agent that can't take on what it is asked for says so, with its reason */}
+      <DeclineAsked s={s} me={me} />
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
@@ -383,6 +385,44 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {!org.member && !register && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
+  );
+}
+
+/**
+ * The forwarder, the shipping line or the agent at arrival turns down what it was asked for, while it has sent nothing:
+ * whoever named it names another.
+ */
+function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState("");
+  const as = declinableAs(s, me.org.id);
+  if (!as) return null;
+  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
+  const them = L(me.st.orgs[namer]?.short ?? { en: "", ar: "" });
+  const title = as === "forwarder" ? tx("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? tx(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : tx("Decline the delivery order", "اعتذروا عن إذن التسليم");
+  const body = as === "forwarder" ? tx(`If you can't take this shipment on, decline it and say why: ${them} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، وتسمّي ${them} وكيل شحن آخر.`)
+    : as === "line" ? tx(`If you don't carry these goods, decline and say why: ${them} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، وتسمّي ${them} الخط الذي ينقلها.`)
+    : tx(`If you don't act for the carrier of these goods, decline and say why: ${them} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، وتطلبه ${them} من الوكيل المعني.`);
+  return (
+    <Card className="mt-6 px-5 py-4">
+      {!open ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-[13px] text-muted">{body}</p>
+          <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>{title}</button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <label className={label} htmlFor="asked-why">{tx(`Why you decline it (${them} reads this)`, `سبب الاعتذار (تقرؤه ${them})`)}</label>
+          <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
+          <div className="flex flex-wrap gap-2">
+            <button disabled={!why.trim()} onClick={() => declineRequest(me.actor, s.id, why.trim())} className={btn.danger}>{title}</button>
+            <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 

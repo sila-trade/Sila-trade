@@ -1,0 +1,101 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { isOpen } from "@core/engine";
+import { planFor } from "@core/plan";
+import { canDeclineRequest } from "@core/policy";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The forwarder, the shipping line and the agent at arrival may each turn down what they are asked for on a file, with
+// their reason, while they have sent nothing on it: a forwarder a booking, a line a bill for goods it doesn't carry, an
+// agent a delivery order for a line it doesn't act for. What they were to send goes back, and whoever names the next
+// one is told so as its next step.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const person = (org: string) => Object.values(st.people).find((p) => p.org === org && !p.left)!.id;
+const actor = (org: string) => ({ org, person: person(org) });
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+// the broker takes on the shipment, and the importer signs its appointment for it
+const take = (id: string) => { const s = file(id); if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s.awaitingBroker), id); COMMANDS.appointBroker(st, imp, file(id).broker!, true, id); return id; };
+const open = (more: Record<string, unknown> = {}) => take(COMMANDS.createShipment(st, imp, {
+  mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+  codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ...more,
+}) as string);
+function planOf(id: string, org: string) {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org];
+  const p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, Date.parse(AT), words as never);
+}
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("a forwarder, line or agent declines what it was asked for", () => {
+  it("the buyer's forwarder declines the booking: its link stops, and the importer names another", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
+    const wafra = actor("wafra");
+    expect(canDeclineRequest(file(id), wafra)).toBe(true);
+    expect(() => COMMANDS.declineRequest(st, wafra, id, " ")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    COMMANDS.declineRequest(st, wafra, id, "No space on Ningbo sailings this month");
+    const s = file(id);
+    expect(s.forwarder).toBeUndefined();
+    // the buyer's transport document waits with the importer, not the supplier
+    expect(item(id, "BL").owner).toBe("gulf");
+    expect(st.requests.filter((r) => r.shipment === id && r.to === "wafra" && r.state === "open")).toHaveLength(0);
+    expect(s.turnedDown?.at(-1)).toMatchObject({ org: "wafra", as: "forwarder", reason: "No space on Ningbo sailings this month" });
+    expect(st.notices.some((x) => x.org === "gulf" && /declined the booking/.test(x.title.en))).toBe(true);
+    const p = planOf(id, "gulf");
+    expect(p.title).toBe("Al-Wafra Logistics declined the booking");
+    expect(p.primary?.kind).toBe("details");
+    // naming another takes the step away
+    COMMANDS.correctDetails(st, imp, id, { forwarder: "wafra" });
+    expect(item(id, "BL").owner).toBe("wafra");
+    expect(planOf(id, "gulf").title).not.toMatch(/declined/);
+  });
+
+  it("the line the supplier named declines the waybill: it comes back to the supplier, who names the line or uploads it", () => {
+    const id = open();
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(item(id, "BL").owner).toBe("pearl");
+    COMMANDS.declineRequest(st, actor("pearl"), id, "We don't carry this cargo");
+    const s = file(id);
+    expect(s.line).toBeUndefined();
+    expect(item(id, "BL").owner).toBe("ningbo");
+    expect(st.notices.some((x) => x.org === "ningbo" && /declined the sea waybill/.test(x.title.en))).toBe(true);
+    const p = planOf(id, "ningbo");
+    expect(p.title).toBe("Pearl Gulf Line declined the sea waybill");
+    expect(p.body).toMatch(/We don't carry this cargo/);
+  });
+
+  it("the agent at arrival declines the delivery order: the importer and its broker ask another", () => {
+    const id = open({ forwarder: undefined });
+    COMMANDS.askForOrder(st, imp, id, "gma");
+    expect(item(id, "DO").owner).toBe("gma");
+    COMMANDS.declineRequest(st, actor("gma"), id, "We don't act for this line");
+    expect(file(id).agent).toBeUndefined();
+    expect(item(id, "DO").owner).not.toBe("gma");
+    for (const org of ["gulf", "mirqab"]) {
+      const p = planOf(id, org);
+      expect(p.title).toBe("Gulf Maritime Agencies declined the delivery order");
+      expect(p.primary?.kind).toBe("sheet");
+    }
+  });
+
+  it("nothing to decline once it has sent a document, and only for what it was asked", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
+    expect(() => COMMANDS.declineRequest(st, supplier, id, "No")).toThrow(expect.objectContaining({ code: "not_asked" }));
+    COMMANDS.submitDocument(st, actor("wafra"), id, item(id, "BL").key, pdf("BL"), "link", { dates: { etd: AT, eta: "2026-10-20T09:00:00.000Z" } }, { number: "SWB-1", consignee: "gulf" });
+    expect(isOpen(item(id, "BL"))).toBe(false);
+    expect(canDeclineRequest(file(id), actor("wafra"))).toBe(false);
+    expect(() => COMMANDS.declineRequest(st, actor("wafra"), id, "Too late")).toThrow(expect.objectContaining({ code: "not_asked" }));
+  });
+});

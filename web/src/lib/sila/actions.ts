@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -1871,6 +1871,50 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   if (!accept) for (const o of [s.forwarder, s.agent].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, b(`${orgName(st, s.importer).en} names another supplier or cancels the file: hold any booking for it until then.`, `تسمّي ${orgName(st, s.importer).ar} مورّداً آخر أو تلغي الملف: أوقفوا أي حجز له حتى ذلك الحين.`), fileHref(wsOf(st, o), s.id), { mail: "decision" });
   audit(st, a, wsOf(st, a.org), accept ? b(`Accepted the order on ${s.id}`, `قبل الطلب في ${s.id}`) : b(`Declined the order on ${s.id}`, `اعتذر عن الطلب في ${s.id}`));
+}
+
+/**
+ * The forwarder, the shipping line or the agent at arrival turns down what it was asked for on a file, with its reason,
+ * while it has sent nothing on it (a forwarder declines a booking, a line a bill for goods it doesn't carry, an agent a
+ * delivery order for a line it doesn't act for). Its link stops asking, what it was to send goes back to whoever has it
+ * without one, and whoever names the next one is told: the supplier for its line or its forwarder, the importer for the
+ * forwarder it named, the importer and its broker for the agent.
+ */
+export function declineRequest(st: State, a: Actor, shipId: string, reason: string) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  const as = declinableAs(s, a.org);
+  need(as, "not_asked", "Nothing asked of you on this file is left to decline, or you have sent documents on it: write to the importer instead", "لم يبقَ ما تعتذرون عنه في هذا الملف، أو أرسلتم مستندات فيه: راسلوا المستورد بدلاً من ذلك");
+  need(reason.trim(), "no_reason", "Say why you decline it", "اذكروا سبب الاعتذار");
+  const t = now(), who = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
+  // whoever names the next one: the supplier books the carriage under its terms and names its line; the importer names
+  // its own forwarder, and it or its broker asks the agent at arrival
+  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
+  // its part on the file ends: what it was to send goes to whoever has it without one
+  if (s.forwarder === a.org) s.forwarder = undefined;
+  if (s.line === a.org) s.line = undefined;
+  if (s.agent === a.org) s.agent = undefined;
+  const moved: ChecklistItem[] = [];
+  for (const i of s.checklist) if (i.owner === a.org && isOpen(i) && !i.doc) {
+    const kind = st.rules.find((r) => r.id === i.rule)?.owner;
+    // (the buyer's own forwarder: the transport document waits with the importer, who names the next one)
+    i.owner = kind === "forwarder" && namer === s.importer ? s.importer : kind ? ownerOf(kind, s) : TRANSPORT_ITEMS.includes(i.type) ? s.exporter : s.importer;
+    moved.push(i);
+  }
+  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") { r.state = "done"; r.token = newToken(); delete r.opened; delete r.sent; }
+  // the supplier asked again for what came back to it (not what waits for the credit or the payment)
+  const back = moved.filter((i) => i.owner === s.exporter && !heldBack(st, s, i)).map((i) => i.key);
+  if (back.length) askOwner(st, s, s.exporter, back, s.importer);
+  (s.turnedDown ??= []).push({ org: a.org, as, at: t, by: a.person, reason: why });
+  const what = as === "forwarder" ? b("the booking", "الحجز") : as === "line" ? b(`the ${billOn(s).en}`, billOn(s).ar) : b("the delivery order", "إذن التسليم");
+  const next = as === "forwarder" ? b("Name another forwarder.", "سمّوا وكيل شحن آخر.") : as === "line" ? b("Name the line that carries the goods.", "سمّوا الخط الذي ينقل البضاعة.")
+    : b(`Ask the ${lowerAgent(s.mode).en} that acts for the carrier.`, `اطلبوه من ${lowerAgent(s.mode).ar} الذي يمثّل الناقل.`);
+  const title = b(`${who.en} declined ${what.en} · ${s.id}`, `اعتذرت ${who.ar} عن ${what.ar} · ${s.id}`);
+  addEvent(s, t, b(`${who.en} declined ${what.en}: ${why}`, `اعتذرت ${who.ar} عن ${what.ar}: ${why}`), nameOf(st, a));
+  for (const o of [...new Set([namer, s.importer, s.broker])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
+    notify(st, wsOf(st, o), o, title, o === namer || (as === "agent" && o === s.broker) ? b(`${why}. ${next.en}`, `${why}. ${next.ar}`)
+      : b(`${why}. ${orgName(st, namer).en} names another.`, `${why}. تسمّي ${orgName(st, namer).ar} غيرها.`), fileHref(wsOf(st, o), s.id), { mail: "correction" });
+  audit(st, a, wsOf(st, a.org), b(`Declined ${what.en} on ${s.id}`, `اعتذر عن ${what.ar} في ${s.id}`));
 }
 
 /** Cancelling a file (opened by mistake, the order fell through): its links stop working and everyone is told. */
@@ -5436,7 +5480,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, deleteShipment, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

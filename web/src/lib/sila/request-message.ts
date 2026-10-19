@@ -2,7 +2,7 @@ import { fmtDate } from "../format";
 import { langOfCountry } from "./countries";
 import { DOC_GROUPS } from "./catalog";
 import { isOpen } from "./engine";
-import { blPreference, sheetOn } from "./guide";
+import { blPreference, sheetTo } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
 
 /**
@@ -20,7 +20,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const sender = Object.values(st.people).find((p) => p.org === r.from && !p.left && p.admin && !p.unnamed);
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const lines = items.map((it, n) => {
-    const g = sheetOn(st, s, it.type), rule = st.rules.find((x) => x.id === it.rule);
+    const g = sheetTo(st, s, it.type, r.to), rule = st.rules.find((x) => x.id === it.rule);
     const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : CARRIAGE.includes(it.type) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : it.dueAt ? tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`) : tx("before the goods ship", "قبل شحن البضاعة");
     const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx("; ", "؛ "))}.` : rule ? `${rule.note[lang]}.` : "";
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");

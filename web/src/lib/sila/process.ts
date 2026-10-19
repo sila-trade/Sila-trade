@@ -89,9 +89,12 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 0 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
     : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
-/** Under a credit, the permits the goods need before they ship: the importer gets them before it asks its bank for the credit. */
+/**
+ * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
+ * seller's proforma, before it asks its bank for the credit or sends the money.
+ */
 export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
-  s.payment === "lc" ? s.checklist.filter((i) => APPROVALS.includes(i.type) && i.due === "before_shipping") : [];
+  s.payment === "lc" || s.payment === "advance" ? s.checklist.filter((i) => APPROVALS.includes(i.type) && i.due === "before_shipping") : [];
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
@@ -175,7 +178,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   advance: {
     title: b("Payment in advance", "الدفع المقدّم"),
-    detail: b("The supplier's proforma invoice comes first, with the product's own papers. The importer pays against it through its bank and uploads the transfer confirmation; once the money reaches the supplier, it confirms here, then makes and ships the goods.", "تأتي الفاتورة المبدئية من المورد أولاً، مع أوراق المنتج. يدفع المستورد بموجبها عبر بنكه ويرفع تأكيد التحويل، وبعد وصول المبلغ إلى المورد يؤكّد ذلك هنا، ثم يجهّز البضاعة ويشحنها."),
+    detail: b("The supplier's proforma invoice comes first, with the product's own papers, and the import permit the goods need is applied for with it. The importer then pays against it through its bank and uploads the transfer confirmation; once the money reaches the supplier, it confirms here, then makes and ships the goods.", "تأتي الفاتورة المبدئية من المورد أولاً، مع أوراق المنتج، ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة. ثم يدفع المستورد بموجبها عبر بنكه ويرفع تأكيد التحويل، وبعد وصول المبلغ إلى المورد يؤكّد ذلك هنا، ثم يجهّز البضاعة ويشحنها."),
   },
   supplier: {
     title: b("The supplier's documents", "مستندات المورد"),

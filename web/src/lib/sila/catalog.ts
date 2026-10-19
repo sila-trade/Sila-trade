@@ -299,7 +299,7 @@ export const RULES: Rule[] = [
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
-    note: b("Letter of representation for this shipment, signed in Sila by the importer (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يوقّعه المستورد في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
+    note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
     note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
@@ -315,7 +315,7 @@ export const RULES: Rule[] = [
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
-    note: b("Issued by the carrier's agent after arrival; the declaration is made against it", "يصدره وكيل الناقل بعد الوصول؛ يُقدَّم البيان مقابله") },
+    note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
   // and F terms the buyer pays the freight: its forwarder's freight invoice. Where the buyer insures there's no insurance
@@ -327,7 +327,7 @@ export const RULES: Rule[] = [
   // covering them from shipment (UCP 600 Art. 28): the seller's certificate, whatever the payment
   { id: "T-INSCERT", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: INCOTERMS.filter((r) => INCOTERM_RULES[r].insures === "seller") }, active: true,
     source: b("Incoterms 2020, CIF and CIP, article A5: the seller insures and provides the buyer with the insurance document", "قواعد إنكوترمز 2020، CIF وCIP، البند A5: يؤمّن البائع ويقدّم إلى المشتري مستند التأمين"),
-    note: b("The cover the seller takes out under the terms, from shipment to the destination", "التغطية التي يبرمها البائع بموجب شروط التسليم، من الشحن حتى الوجهة") },
+    note: b("Cover taken out under the terms of sale, from shipment to the destination", "تغطية تُبرم بموجب شرط التسليم، من الشحن حتى الوجهة") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
   // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma; paid
   // in advance, the importer pays against it
@@ -343,7 +343,7 @@ export const RULES: Rule[] = [
   // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the
   // collecting bank to take them (URC 522, Art. 7)
   { id: "P-BOE", layer: "payment", type: "BOE", owner: "exporter", due: "before_arrival", when: { payments: ["cad"], collections: ["da"] }, active: true, source: b("ICC Uniform Rules for Collections (URC 522), Art. 2 and 7", "القواعد الموحدة للتحصيل (URC 522) الصادرة عن غرفة التجارة الدولية، المادتان 2 و7"),
-    note: b("The seller's draft on the importer, sent with the documents for collection: the bank releases them once the importer accepts it", "كمبيالة البائع على المستورد، تُرسل مع المستندات للتحصيل: يسلّمها البنك بعد قبول المستورد لها") },
+    note: b("A draft drawn on the importer, sent with the documents for collection: the bank releases them once the importer accepts it", "كمبيالة مسحوبة على المستورد، تُرسل مع المستندات للتحصيل: يسلّمها البنك بعد قبول المستورد لها") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },

@@ -677,6 +677,11 @@ export type Shipment = {
    */
   order?: { org: string; answer: "accepted" | "declined"; at: string; by: string; reason?: string; sent?: true };
   /**
+   * A forwarder, shipping line or agent at arrival that turned down what it was asked for on the file, with its reason:
+   * what it was to send went back to whoever arranges it, who names another.
+   */
+  turnedDown?: { org: string; as: "forwarder" | "line" | "agent"; at: string; by: string; reason: string }[];
+  /**
    * The collecting bank's answer to the collection the importer named it for (URC 522, Art. 1(c)): it takes it on, under
    * its reference, or declines it with its reason (the importer then names another bank). Documents go to it once it
    * has taken the collection on.

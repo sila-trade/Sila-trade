@@ -10,6 +10,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
+import { permitsFirst } from "./process";
 import { owns } from "../i18n";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -95,9 +96,16 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
     if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(docOn(s, x.type).en)}`).join(", ")}: not in yet`,
       `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => docOn(s, x.type).ar).join("، ")}: لم تصل بعد`));
   }
+  // paid in advance, the money goes before the permits the goods need are in: the importer's call, said
+  if (it.type === "SETTLE" && it.owner === a.org) {
+    const out2 = permitsFirst(s).filter(isOpen);
+    if (out2.length) out.push(flag("no_permit", `${out2.map((x) => `The ${lower(docOn(s, x.type).en)}`).join(" and ")} isn't in yet: without it the goods may not be let in`,
+      `لم يرد ${out2.map((x) => docOn(s, x.type).ar).join(" و")} بعد: من دونه قد لا يُسمح بدخول البضاعة`));
+  }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)
   if (pre) out.push(it.type === "SETTLE" ? flag("made_from", `You pay against the ${lower(pre.label.en)}, which isn't in yet`, `تدفع بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
+    : it.type === "PAAF" || it.type === "CHEM" ? flag("made_from", `The ${lower(it.label.en)} is applied for with the ${lower(pre.label.en)}, which isn't in yet`, `يُطلب ${it.label.ar} بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   // the delivery order is the shipping agent's to give, against its charges and the bill as it decides; Sila holds it
   // back for nothing but a bank the goods are consigned to

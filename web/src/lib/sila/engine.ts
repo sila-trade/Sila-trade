@@ -279,10 +279,12 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
 }
 /**
  * Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection
- * report, PAFN's food release with the exporting country's health certificate.
+ * report, PAFN's food release with the exporting country's health certificate, the chemicals approval with the
+ * safety data sheets.
  */
-// (the importer applies for its credit, or pays in advance, against the seller's proforma)
-const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA" };
+// (the importer applies for its credit, or pays in advance, against the seller's proforma; where the deal has one, PAAF's
+// import permit is applied for with it too)
+const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];

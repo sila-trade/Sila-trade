@@ -144,6 +144,18 @@ export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === 
 export const canDeclineOrder = (s: Shipment, a: Actor) =>
   isLive(s) && a.org === s.exporter && orderOf(s)?.answer !== "declined" && !s.checklist.some((i) => i.owner === s.exporter && !!i.doc);
 
+/**
+ * What the forwarder, the shipping line or the agent at arrival was asked for on a file, as it may turn it down: while
+ * it has sent nothing on it (an eBL it started is under way too).
+ */
+export const declinableAs = (s: Shipment, org: string): "forwarder" | "line" | "agent" | undefined => {
+  if (!isLive(s) || org === s.importer || org === s.exporter || org === s.broker) return undefined;
+  if (s.checklist.some((i) => i.owner === org && !!i.doc) || s.bl?.issuer === org) return undefined;
+  if (!s.checklist.some((i) => i.owner === org && isOpen(i))) return undefined;
+  return org === s.forwarder ? "forwarder" : org === s.line ? "line" : org === s.agent ? "agent" : undefined;
+};
+export const canDeclineRequest = (s: Shipment, a: Actor) => !!declinableAs(s, a.org);
+
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until it is declared. */

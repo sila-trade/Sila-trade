@@ -9,7 +9,7 @@ import { askForOrder, passOn, trackApproval } from "@/lib/sila/store";
 import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
-import { sheetOn } from "@/lib/sila/guide";
+import { sheetTo } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -42,9 +42,10 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const [agent, setAgent] = useState<string | NewParty | undefined>(s.line ?? s.agent);
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
-  const g = sheetOn(me.st, s, it.type);
-  const rule = me.st.rules.find((r) => r.id === it.rule);
   const mine = it.owner === me.org.id;
+  // (who issues it, said to its sender in the second person)
+  const g = sheetTo(me.st, s, it.type, mine ? me.org.id : undefined);
+  const rule = me.st.rules.find((r) => r.id === it.rule);
   const owner = me.st.orgs[it.owner];
   const ownerName = mine ? tx("You", "أنت") : L(owner?.short ?? { en: "", ar: "" });
   const later = notYet(me.st, s, it, now);

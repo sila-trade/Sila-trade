@@ -56,7 +56,8 @@ const FANAR = {
 const RICE = {
   goods: "Basmati rice", importer: SANABEL,
   supplier: { name: "Shree Annapurna Agro Exports Pvt. Ltd.", email: "export@annapurnaagro.example", country: "IN", contact: "Rajesh Malhotra", role: "Director, exports", color: "#b5651d",
-    addr: ["Plot 18, Sector 3, HSIIDC Industrial Estate", "Karnal, Haryana 132001, India"], reg: "U01403HR2009PTC039412" },
+    addr: ["Plot 18, Sector 3, HSIIDC Industrial Estate", "Karnal, Haryana 132001, India"], reg: "U01403HR2009PTC039412",
+    bank: { name: "Haryana Merchants Bank Ltd., Karnal branch", bic: "HRMBINBB", account: "5021 0000 4471 23" } },
   forwarder: { name: "Westcoast Freight Forwarders Pvt. Ltd.", email: "ops@westcoastfreight.example", country: "IN", contact: "Anil Deshpande", role: "Operations manager", color: "#0f5f7a",
     addr: ["Office 402, Seawoods Grand Central", "Navi Mumbai 400706, India"], reg: "U63090MH2011PTC215880" },
   pol: "Nhava Sheva (JNPT)", pod: "Shuwaikh Port", place: "Nhava Sheva", incoterm: "CFR Shuwaikh", currency: "USD",
@@ -68,7 +69,8 @@ const RICE = {
 const DESKS = {
   goods: "Office desks and chairs", importer: RAWABI,
   supplier: { name: "Foshan Jiaxin Office Furniture Co., Ltd.", email: "sales@jiaxinfurniture.example", country: "CN", contact: "Chen Jie", role: "Export sales manager", color: "#9c2a2a",
-    addr: ["No. 8 Longjiang Furniture Avenue, Shunde District", "Foshan, Guangdong 528318, China"], reg: "91440606MA4UK7J20X" },
+    addr: ["No. 8 Longjiang Furniture Avenue, Shunde District", "Foshan, Guangdong 528318, China"], reg: "91440606MA4UK7J20X",
+    bank: { name: "Pearl River Commercial Bank, Foshan Shunde branch", bic: "PRCBCNBJ", account: "4409 0166 0100 0123 456" } },
   forwarder: { name: "Pearl Delta Logistics Co., Ltd.", email: "docs@pearldelta.example", country: "CN", contact: "Liang Wei", role: "Documentation", color: "#215c99",
     addr: ["Room 1806, Poly International Plaza", "Haizhu District, Guangzhou 510308, China"] },
   agent: { name: "Shamiya Marine Agencies", email: "do@shamiyamarine.example", contact: "Fahad Al-Shammari" },
@@ -83,7 +85,8 @@ const DESKS = {
 const DAIRY = {
   goods: "UHT milk and processed cheese", importer: SANABEL,
   supplier: { name: "Al Rawdah Dairy Industries LLC", email: "export@alrawdahdairy.example", country: "AE", contact: "Omar Al Nuaimi", role: "Export manager", color: "#196a8a",
-    addr: ["Industrial Area 2, Plot 77", "Al Ain, Abu Dhabi, United Arab Emirates"], reg: "CN-1188420" },
+    addr: ["Industrial Area 2, Plot 77", "Al Ain, Abu Dhabi, United Arab Emirates"], reg: "CN-1188420",
+    bank: { name: "Al Ain Trade Bank PJSC", bic: "ATBKAEAA", account: "AE56 0260 0010 1521 2345 601" } },
   forwarder: { name: "Emirates Overland Transport LLC", email: "ops@emiratesoverland.example", country: "AE", contact: "Saeed Al Mazrouei", role: "Dispatch",
     addr: ["Warehouse 12, Al Quoz Industrial 4", "Dubai, United Arab Emirates"], color: "#5b3a8a" },
   pol: "Al Ain", pod: "Nuwaiseeb border", place: "Al Ain", incoterm: "DAP Nuwaiseeb", currency: "AED",
@@ -96,7 +99,8 @@ const DAIRY = {
 const BREAKERS = {
   goods: "Circuit breakers and LED floodlights", importer: FANAR,
   supplier: { name: "Rheinwerk Elektrotechnik GmbH", email: "export@rheinwerk.example", country: "DE", contact: "Katrin Vogel", role: "Head of export", color: "#23395d",
-    addr: ["Industriestrasse 41", "50829 Cologne, Germany"], reg: "HRB 88412 (Amtsgericht Köln)" },
+    addr: ["Industriestrasse 41", "50829 Cologne, Germany"], reg: "HRB 88412 (Amtsgericht Köln)",
+    bank: { name: "Rheinische Handelsbank AG, Cologne", bic: "RHHBDEFF", account: "DE89 3704 0044 0532 0130 00" } },
   forwarder: { name: "Hanseatic Air Freight GmbH", email: "airexport@hanseaticair.example", country: "DE", contact: "Jonas Becker", role: "Air export",
     addr: ["Cargo City Süd, Building 639", "60549 Frankfurt am Main, Germany"], color: "#0e5a6b" },
   pol: "Frankfurt (FRA)", pod: "Kuwait International Airport", place: "Frankfurt", incoterm: "FCA Frankfurt Airport", currency: "EUR",
@@ -139,7 +143,9 @@ function invoice(f, { number, date, payment }) {
     issuer: { name: s.name, lines: [...s.addr, `${s.email} · Reg. ${s.reg ?? "—"}`], color: s.color },
     title: "Commercial invoice", meta: [["Invoice no.", number], ["Date", date], ["Terms", f.incoterm], ["Currency", f.currency]],
     meta2: [["Payment", payment], ["Port of loading", f.pol], ["Destination", f.pod], ["Country of origin", f.lines.map((l) => l.origin).filter((x, i, a) => a.indexOf(x) === i).join(", ")]],
-    parties: [{ label: "Seller / exporter", lines: party(s) }, { label: "Buyer / consignee", lines: party(b) }, { label: "Notify", lines: [b.name, "Kuwait"] }],
+    parties: [{ label: "Seller / exporter", lines: party(s) }, { label: "Buyer / consignee", lines: party(b) }, { label: "Notify", lines: [b.name, "Kuwait"] },
+      // the seller's bank: where the buyer pays, or the credit is advised
+      ...(s.bank ? [{ label: "Bank details", lines: [s.bank.name, `SWIFT ${s.bank.bic}`, `${/^[A-Z]{2}\d{2}/.test(s.bank.account) ? "IBAN" : "Account"} ${s.bank.account}`] }] : [])],
     table: { cols: [["Description", "l"], ["HS code", "l"], ["Quantity", "r"], ["Unit", "l"], [`Unit price (${f.currency})`, "r"], [`Amount (${f.currency})`, "r"]],
       rows: f.lines.map((l) => [l.desc + (l.model ? ` · model ${l.model}` : ""), l.hs, num(l.qty, 0), l.unit, num(l.price), num(l.qty * l.price)]),
       foot: [{ text: `Total ${f.incoterm}`, span: 5 }, num(total(f.lines))] },

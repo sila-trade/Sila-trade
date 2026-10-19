@@ -75,7 +75,9 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
-  rows.push({ k: b("Shipment", "الشحن"), v: b(`${MODE[s.mode].en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}`, `${MODE[s.mode].ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}`) });
+  // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
+  rows.push({ k: b("Shipment", "الشحن"), v: b(`${MODE[s.mode].en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}${s.etd ? `, leaving ${fmtDate(s.etd, "en")}` : ""}`,
+    `${MODE[s.mode].ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}${s.etd ? `، المغادرة ${fmtDate(s.etd, "ar")}` : ""}`) });
   // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
   // the destination under the D rules
   const t = termsOf(term);

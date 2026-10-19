@@ -210,10 +210,10 @@ function move(): boolean {
   if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, true, id)); return true; }
   // and checks the credit once its bank issues it, before the seller ships under it
   if ((signing?.tone === "do" || signing?.tone === "fix") && signing.primary?.kind === "link" && signing.primary.href === "#credit-check") { doing(imp, "checks the credit against its application and takes it", () => COMMANDS.confirmCredit(st, actor(imp), id)); return true; }
-  // a credit: the importer asks its bank for it, with the supplier's proforma
+  // a credit: the importer asks its bank for it, with the supplier's proforma, when its next step says so
   const lc = s.checklist.find((i) => i.type === "LC");
   const proforma = s.checklist.find((i) => i.type === "PROFORMA");
-  if (s.payment === "lc" && lc && isOpen(lc) && lc.owner === imp && proforma?.doc) { doing(imp, "asks its bank for the credit", () => COMMANDS.shareWithBank(st, actor(imp), id, "qibla", [proforma.doc!], [lc.key])); return true; }
+  if (s.payment === "lc" && lc && isOpen(lc) && lc.owner === imp && proforma?.doc && signing?.primary?.kind === "bank") { doing(imp, "asks its bank for the credit", () => COMMANDS.shareWithBank(st, actor(imp), id, "qibla", [proforma.doc!], [lc.key])); return true; }
   // a collection: the importer names its bank, which takes it on
   if (s.payment === "cad" && !s.bank) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
   if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }

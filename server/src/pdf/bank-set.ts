@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { creditCurrency, creditOf, setFooter, setTransport } from "@core/bank";
+import { creditCurrency, creditOf, setFooter, setTransport, tenorText } from "@core/bank";
 import { COUNTRY, docOn, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
@@ -10,6 +10,21 @@ import { finish, type Seal } from "./seal";
 // the terms, the documents with their fingerprints, how to verify), then each document as the company that sent it
 // uploaded it. The browser's print of the same set redraws the documents from their fields; this carries the files
 // themselves, and is kept once with its fingerprint (`recordSetPdf`).
+
+/** The seller's collection instruction, as it gave it on the file (URC 522, Art. 4(b)). */
+function collectionRows(s: Shipment): [string, string][] {
+  const t = s.collectionTerms;
+  if (s.payment !== "cad" || !t) return [];
+  // (as the seller chose it on its link)
+  const unpaid = { hold: "Keep holding the documents", return: "Return the documents", protest: "Have the draft protested and return it" }[t.onUnpaid];
+  return [
+    ["Release of documents", s.collection === "da" ? `Against acceptance (D/A) of a draft at ${t.tenor ? tenorText(t.tenor).en : "the tenor stated"}` : "Against payment (D/P)"],
+    ["Charges", t.charges === "drawee" ? "For the drawee's account" : "For the drawer's account"],
+    ["Protest", t.protest ? `Protest for non-${s.collection === "da" ? "acceptance or non-payment" : "payment"}` : "No protest"],
+    ["If unpaid", unpaid],
+    ["Proceeds to", `${t.remitting ? `${t.remitting}, ` : ""}account ${t.account}`],
+  ];
+}
 
 /** The schedule's pages, given where each document starts in the whole PDF. */
 function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankSet, docs: Doc[], starts: number[], publicUrl: string) {
@@ -37,6 +52,9 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
     ...(k?.expiry ? [["Expiry", day(k.expiry)]] as [string, string][] : []),
     ["Goods", `${s.goods.en} · ${(COUNTRY[s.origin.country] ?? { en: s.origin.country }).en} to ${POSTS[s.post]?.name.en ?? s.post}`],
     ["Shipment file", s.id],
+    // a collection goes with the seller's instruction (URC 522, Art. 4): how the documents are released, the charges,
+    // protest, what to do if unpaid, and where the proceeds go
+    ...collectionRows(s),
     ["Made by", `${st.people[set.by]?.name.en ?? "-"}, ${short(set.org)} · ${day(set.at)}`],
   ];
   for (const [label, value] of facts) w.row([{ t: label, x: M, w: 130, color: MUTED }, { t: value, x: M + 140, w: A4.w - 2 * M - 140 }], 9.5);
