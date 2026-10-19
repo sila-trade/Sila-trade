@@ -1,76 +1,61 @@
 # What each shipment is asked for, against Kuwait's sources
 
-19 October 2026. Every document rule on Sila's checklist (`web/src/lib/sila/catalog.ts` RULES), checked against the
-sources we hold: the GCC unified guide for first points of entry, the GCC Common Customs Law, KGAC's import workflow
-(research/24), the US ITA Kuwait guide (Apr 2026, note 13 §6.3), PAFN Resolution 6/2023 and PAFN's arrival list,
-KUCAS, Law 19/2009 (GCC Agricultural Quarantine Law), CITRA's Type Approval Regulation, EPA Law 42/2014, the GSO
-customs guidance, and Kuwait's tariff (each line's agency codes). Rules fire on a line's agency codes in the tariff
-(`tariffMatch`), so the line counts below are the goods each rule actually reaches.
+19 October 2026. Every document Sila asks of a shipment because of its goods now comes from one registry,
+`web/src/lib/sila/regulation/` (its README says how it works): each body's requirements, with what brings them in, who
+gives them and when, and the articles they rest on. The checklist's goods rules are built from it; nothing on the goods
+layer is written by hand. `docs/build/REQUIREMENTS-TABLE.md` is the result across all 13,412 tariff lines, rebuilt and
+checked by `server/test/regulation.test.ts`.
 
-Nothing here has been changed yet. Each finding has the fix it needs.
+The shipment's other choices bring in the rest from `catalog.ts`: the invoice, packing list and broker's appointment on
+every file; the certificate of origin by origin; the transport document and delivery order by mode; the freight invoice
+and the insurance certificate by Incoterm; the proforma, credit, transfer confirmation and bill of exchange by payment.
 
-## Matches the sources
+## The rule
 
-| Document | Asked of | When | Source |
+The tariff names, on every line, the agencies whose approval it needs. Each agency's own law says what it asks and of
+which goods. A requirement fires on the lines the tariff names its body on, within the goods its law covers, and on the
+file's origin and mode where the law sets them. Where a condition sits on a list the agency keeps and Sila doesn't hold,
+the requirement is shown on the agency's view and the law page, and not asked.
+
+## Sources added
+
+- The GCC Veterinary Quarantine Law as issued in Kuwait (Law 2/2013) and its regulation (Decree 151/2015), from FAOLEX:
+  `web/public/law/gcc-vet-quarantine.json`, `kw-decree-151-2015.json`. Before, the veterinary rules rested on a citation only.
+
+## What changed
+
+| # | Was | Now | Source |
 |---|---|---|---|
-| Commercial invoice | Supplier | Before shipping | CCL Art. 27; GCC guide; ITA |
-| Packing list | Supplier | Before shipping | GCC guide; ITA; PAFN Art. 15, 18 for food |
-| Certificate of origin (GCC or Arab form for duty-free) | Supplier | Before shipping | CCL Art. 25; GCC guide; ITA; UEA; GAFTA |
-| Bill of lading / air waybill / CMR | Forwarder or line | Before arrival | GCC guide; ITA; CCL Arts. 36–39 |
-| Delivery order (sea, air) | Shipping agent | After arrival, before the declaration | KGAC import workflow |
-| Broker appointment | Importer, signed in Sila | Before the declaration | CCL Arts. 110–111; ITA |
-| Health certificate (agency 2) | Supplier | Before shipping | PAFN Arts. 18–20, 54(5) |
-| Halal certificate (meat, animal-origin ingredients) | Supplier | Before shipping | PAFN Arts. 23–26 |
-| Phytosanitary certificate and PAAF import permit (plants) | Supplier; importer | Before shipping | Law 19/2009 Art. 15 |
-| Veterinary certificate and PAAF import permit (agency 24) | Supplier; importer | Before shipping | Tariff; GCC veterinary quarantine law (not yet in the corpus) |
-| Technical inspection report (optional) | Supplier | Before shipping | KUCAS §1–3 |
-| G-mark certificate (GSO List 2) | Supplier | Before shipping | GSO customs guidance |
-| CITRA type approval (agency 28) | Importer | Before the declaration | Tariff; Type Approval Regulation Art. 15 |
-| EPA chemical approval (agencies 30, 32, 81, 88) | Importer | Before the declaration | Tariff; EPA Law Arts. 21, 23 |
+| W1 | Veterinary certificate on every PAAF line, pesticides and fish traps included | On PAAF's animal health lines and its live animals and fish, from outside the GCC; feed whatever its origin; bees | Law 2/2013 Arts. 1, 5, 22; Law 19/2009 Art. 16 |
+| W2 | Phytosanitary certificate and permit on every plant-resources line | On plants, plant products and natural fertilisers; chemical products (fertilisers, pesticides, wood chemicals) keep PAAF's release, pesticides its permit | Law 19/2009 Arts. 2, 15, 20; Law 21/2009 Art. 4 |
+| W3 | EPA approval on the Fire Force's, MOI forensic and CWC committee lines | On EPA's chemical, ozone and waste lines (fridges and air conditioners included); the other bodies release their own | Law 42/2014 Arts. 21, 23, 58, 59, 62 |
+| T1 | PAAF's permit before the supplier's documents only under a credit or advance payment | Before them on every payment term | Law 19/2009 Art. 15(2) |
+| G1 | No permit for fish and shrimp | PAAF's import permit, named for PAAF | PAFN arrival documents, item 15 |
+| G2 | No temperature records | For the food the tariff names chilled or frozen (meat, fish, frozen produce, ice cream): 419 lines, from the carrier's agent on arrival | Res. 6/2023 Arts. 1, 18 |
+| G3 | No Sudan-dye certificate | Certificate of analysis for ground red pepper | PAFN arrival documents, item 16 |
+| G4 | No caviar approval | Caviar export approval (a CITES permit) | PAFN arrival documents, item 17 |
+| G5 | Nothing asked for MOH's medical products | Certificate of analysis, or the batch conformity certificate for devices | MOH Res. 211/2022 Art. 3 |
+| G6 | No master's report for live animals | From the master or captain, by sea or air, from outside the GCC | Law 2/2013 Art. 5(b) |
 
-Order: company papers, the supplier's documents and certificates before shipping, transport documents with loading, a
-credit's or collection's presentation after shipping, the delivery order after arrival, the declaration last. This
-matches KGAC's workflow and PAFN Art. 54(5) (a certificate dated after shipping is a ground to seize).
+Every agency's "Certificates and tests" card now reads the registry: the documents its law asks of the file's goods,
+on file or missing, and the inspections and tests its law sets (PAAF's quarantines, MOH's laboratory analysis before
+circulation, EPA's testing before approval, CITRA's samples, the Fire Force's approval). An agency sees the documents
+its law asks of that file: PAFN sees PAAF's permit on a fish file, not on a file of dates.
 
-## Wrong: a rule fires on goods it doesn't belong to
+## Unchanged, as the owner decided
 
-| # | Rule | What happens | Evidence | Fix |
-|---|---|---|---|---|
-| W1 | Veterinary certificate (G-VET, agencies 1, 24) | Agency 1 is PAAF in general: pesticides (3808.91, 3808.94) and fish traps (7326.20) are asked for a veterinary certificate | Tariff: 20 lines carry agency 1, of them 5 pesticide lines and 1 fish-trap line | Veterinary certificate only for agency 24, and for agency-1 live animals and live fish (chapters 01, 03) |
-| W2 | Phytosanitary certificate and PAAF import permit (agency 26) | 59 fertilizer lines (urea, chapter 31) and 20 pesticide lines (chapter 38) get a phytosanitary certificate and an import permit | Law 19/2009 Art. 15 covers plants and plant products; pesticides need registration and a licence instead (GCC pesticides law Arts. 3–4, already a requirement) | Limit both to plant goods; keep fertilizers and pesticides on their own rules |
-| W3 | Chemical import approval (G-CHEM, agencies 14, 30, 32, 81, 88) | Agency 14 is the Kuwait Fire Force: 50 lines with no chemical agency (fire gloves, helmets, hydrant pillars, lifts) get "the Environment Public Authority's approval" | Tariff agency names; requirements.ts `kff` (Fire Force approval on samples, a release) | Drop 14 from the rule |
+- The insurance certificate under CIF and CIP, and the safety data sheet, stay: they are the workflow.
+- CITRA's type approval and EPA's approval stay due before the declaration.
 
-## Order
+## Shown, not asked: the agency applies them from its own list
 
-| # | Finding | Evidence | Fix |
-|---|---|---|---|
-| T1 | Paid on open account or by collection, the PAAF import permit comes after the supplier's documents; under a credit or advance payment it comes first | Law 19/2009 Art. 15(2): PAAF sets the conditions the exporting country's certificate must meet before the shipment leaves, so the permit precedes the phytosanitary or veterinary certificate | Permit before the supplier's documents on every payment term |
-| T2 | CITRA type approval and EPA chemical approval are due "before the declaration" | CITRA Art. 15 and EPA Law Art. 21: before importing | Due before arrival |
+- A heat-treatment certificate for processed poultry from countries affected by avian influenza (PAFN item 14).
+- A certificate of freedom from radioactive material, from countries suspected of a leak (Law 2/2013 Art. 5(e)).
+- CITES certificates for the animal species the convention lists (Decree 151/2015 Art. 6).
 
-## Required by a source, not asked
+## Still open
 
-| # | Document | Goods | Source |
-|---|---|---|---|
-| G1 | PAAF import permit for fish and shrimp | Fish lines 0302–0306 with agency 2 only (198 lines) | PAFN arrival list, item 15 |
-| G2 | Temperature records for the journey (from the carrier) | Chilled and frozen food (518 lines) | PAFN Art. 18 |
-| G3 | Certificate that ground red pepper is free of Sudan dyes | 0904.22 | PAFN arrival list, item 16 |
-| G4 | Heat-treatment certificate for poultry from avian-influenza countries; export approval for caviar | By origin and goods | PAFN arrival list, items 14 and 17 |
-
-## Not from Kuwait's rules
-
-| # | Document | What it rests on |
-|---|---|---|
-| N1 | Insurance certificate (CIF, CIP) | Incoterms A5, between seller and buyer; customs and the agencies don't ask for it. Needed only where a credit calls for it |
-| N2 | Safety data sheet (chemicals) | A WTO notification; no text in the EPA law or resolution we hold asks for it |
-| N3 | Freight invoice (EXW, FCA, FAS, FOB) | Customs value adds the freight (GCC valuation rules); not on the documents list, but the value needs it |
-| N4 | Proforma, transfer confirmation, letter of credit, bill of exchange | The payment terms (UCP 600, URC 522, the sale); not customs documents |
-
-## To confirm
-
-- Fresh fruit and vegetables (agencies 2 and 26, 259 lines) are asked for both PAFN's health certificate and the
-  phytosanitary certificate; food of animal origin with agency 24 (76 lines) for both the health and the veterinary
-  certificate. Whether PAFN takes the phytosanitary or veterinary certificate as its health certificate isn't in the
-  texts we hold.
-- Ozone-depleting substances (agency 31 alone, 133 lines) get no EPA approval item, while EPA Law Art. 58 requires one.
-- Whether PAAF issues one import permit per shipment or one covering a period: Art. 15 requires every shipment to be
-  covered; the executive rules that say how aren't online.
+- MOH's general department (agency 4: cosmetics, tobacco, devices), its rodent-control and radiation departments, the
+  Fire Force, MOI, the Ministry of Information and the other bodies: their release is recorded; the texts that would
+  list documents per shipment answer only from Kuwait (e.gov.kw) or aren't published.
+- Whether PAAF issues one permit per shipment or one covering a period: Art. 15 requires every shipment to be covered.

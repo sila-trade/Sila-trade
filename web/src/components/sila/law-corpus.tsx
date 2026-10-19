@@ -5,7 +5,8 @@ import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
 import { Card, CardHeader, Tabs } from "@/components/ui";
 import { BODIES, BODY, bodyName, type BodyId, cite, INSTRUMENTS } from "@/lib/sila/law";
-import { REQUIREMENTS, type Requirement, type Trigger } from "@/lib/sila/requirements";
+import { DOC } from "@/lib/sila/catalog";
+import { REQUIREMENTS, type Requirement, triggerText } from "@/lib/sila/regulation";
 import type { Bi } from "@/lib/i18n";
 import { Cites } from "./law";
 
@@ -18,20 +19,6 @@ const STAGE: Record<Requirement["stage"], Bi> = {
   "before-import": b("Before importing", "قبل الاستيراد"), "before-shipment": b("Before shipping", "قبل الشحن"), "with-documents": b("With the documents", "مع المستندات"),
   "on-arrival": b("On arrival", "عند الوصول"), "before-release": b("Before release", "قبل الإفراج"),
 };
-
-/** A requirement's trigger in words: what on a file brings it in. */
-function triggerText(t: Trigger): Bi {
-  if ("always" in t) return b("Every import", "كل استيراد");
-  if ("kgac" in t) return b(`Tariff lines naming agency ${t.kgac.join(", ")}`, `بنود التعرفة التي تذكر الجهة ${t.kgac.join("، ")}`);
-  if ("prohibited" in t) return b("Tariff lines marked prohibited", "بنود التعرفة المحظورة");
-  if ("hs" in t) return b(`Codes ${t.hs.slice(0, 6).join(", ")}${t.hs.length > 6 ? "…" : ""}`, `الرموز ${t.hs.slice(0, 6).join("، ")}${t.hs.length > 6 ? "…" : ""}`);
-  if ("origin" in t) return t.origin === "gcc" ? b("Goods of a GCC State", "بضائع منشؤها دولة خليجية") : b("Goods of an Arab State", "بضائع منشؤها دولة عربية");
-  if ("mode" in t) return b(`By ${t.mode.join(", ")}`, `بالنقل ${t.mode.join("، ")}`);
-  if ("firstImport" in t) return b("First import of the product", "أول استيراد للمنتج");
-  const parts = ("all" in t ? t.all : t.any).map(triggerText);
-  const sep = "all" in t ? b(" and ", " و") : b(" or ", " أو ");
-  return b(parts.map((p) => p.en).join(sep.en), parts.map((p) => p.ar).join(sep.ar));
-}
 
 export function LawCorpus() {
   const { L } = useT();
@@ -56,6 +43,8 @@ export function LawCorpus() {
               <li key={r.id} className="px-5 py-3 text-[12.5px]">
                 <div className="text-fg">{L(r.what)}</div>
                 <div className="mt-0.5 text-muted">{L(triggerText(r.when))} · {L(STAGE[r.stage])}{r.unmet ? <> · {tx("Otherwise", "وإلا")}: {L(r.unmet.what)}</> : null}</div>
+                {r.ask && !r.onList && <div className="text-muted">{tx("On the checklist", "في قائمة المستندات")}: {L(r.ask.label ?? DOC[r.doc!].name)}</div>}
+                {r.onList && <div className="text-muted">{tx("Applies where it is on", "ينطبق حيث يرد في")} {L(r.onList)}</div>}
                 <Cites cs={r.cite} className="block" />
               </li>
             ))}

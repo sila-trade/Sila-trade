@@ -1,0 +1,290 @@
+import { spellOut } from "../spell";
+import type { Bi } from "../../i18n";
+import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
+import type { DocType, Goods, Milestone, RuleOwner } from "../types";
+import { ANIMAL_FEED, BARRED_ANIMALS, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, HIGH_RISK, LIVE_ANIMALS,
+  MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL } from "./lists";
+import type { Trigger } from "./trigger";
+
+// initials of a body spelled out the first time a text uses them (spell.ts)
+const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
+
+// What the law requires of an import, as data (docs/adr/0025, regulation/README.md): the one place Sila's regulatory
+// requirements live. Each requirement says what brings it in (the trigger: the agencies Kuwait's tariff names on a goods
+// line, its code, and what the file says of origin and mode), what it asks for (a document, an approval, an inspection,
+// a sample, a ban), who gives it and when, what follows when it isn't met, and the articles it rests on.
+//
+// The tariff names the bodies whose approval a line needs; each body's own law says what it asks and of which goods. A
+// requirement fires on the lines the tariff names its body on, within the goods its law covers.
+//
+// A requirement a party answers with a document on the file carries `ask`: the checklist rule it puts on every file it
+// fits (regulation/checklist.ts builds the rules from these; several requirements answered by one document share a
+// rule). One whose condition sits on a list the body keeps and Sila doesn't hold (the countries affected by a disease,
+// the species CITES lists) says so in `onList`: the body applies it, Sila shows it. Nothing here decides for an agency:
+// where the decision is the agency's (an approval, a release), the requirement says so and Sila records the decision
+// with the agency's reference.
+//
+// `basis` says how firmly the corpus backs it: "text" (the article is in the corpus), "list" (an official list Sila holds:
+// the tariff's agency and prohibition marks, an agency's published document list), "service" (the agency's own service
+// page, which answers only from Kuwait), "secondary" (a reliable secondary source, named in the instrument), "practice"
+// (the trade's workflow as Sila's research found it, with no Kuwaiti text behind it; its `ask.source` says where from).
+// A screen shows the citation in every case.
+
+export type { Trigger } from "./trigger";
+
+/** The checklist rule a requirement asks: whose document it is and when it is due, how the file names it. */
+export type Ask = {
+  /** the rule's id: stable, the database and the files' items carry it */
+  rule: string;
+  owner: RuleOwner;
+  due: Milestone;
+  note: Bi;
+  /** a more specific name than the document's own, where the requirement gives one */
+  label?: Bi;
+  /** a document no rule requires that helps the goods through: what having it gets the importer */
+  optional?: Bi;
+  /** the types of goods that stand in for the tariff lines until the file's codes are known */
+  goods?: Goods[];
+  /** where the rule comes from, when not from the citations (a practice rule) */
+  source?: Bi;
+  /** the Kuwaiti body that issues the document, for a permit or approval (the item names it, whatever line brought it in) */
+  issuer?: BodyId;
+};
+
+export type Requirement = {
+  id: string;
+  body: BodyId;
+  when: Trigger;
+  kind: "licence" | "registration" | "approval" | "document" | "inspection" | "sampling" | "prohibition" | "hold" | "origin";
+  /** what it asks for, as the law puts it */
+  what: Bi;
+  /** the document on Sila's checklist that answers it, where one does */
+  doc?: DocType;
+  /** who gives it */
+  by?: "exporter" | "importer" | "broker" | "carrier" | "agency" | "customs";
+  /** when it is due */
+  stage: "before-import" | "before-shipment" | "with-documents" | "on-arrival" | "before-release";
+  /** what follows when it isn't met, and where that is written */
+  unmet?: { what: Bi; cite: Cite[] };
+  cite: Cite[];
+  basis: "text" | "list" | "service" | "secondary" | "practice";
+  /** the checklist rule that asks for its document */
+  ask?: Ask;
+  /** it applies where a list the body keeps names the goods or their origin: the body applies it, Sila can't tell */
+  onList?: Bi;
+};
+
+const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
+  ({ id, body, when, kind, what, stage, cite: citeTo, basis, ...x });
+
+const pafn = (...a: string[]) => cite("pafn-res-6-2023", ...a);
+const ccl = (...a: string[]) => cite("gcc-ccl", ...a);
+const agri = (...a: string[]) => cite("gcc-agri-quarantine", ...a);
+const vet = (...a: string[]) => cite("gcc-vet-quarantine", ...a);
+const vetReg = (...a: string[]) => cite("kw-decree-151-2015", ...a);
+const epa = (...a: string[]) => cite("kw-law-42-2014", ...a);
+const tariff = cite("kw-tariff");
+/** an agency's approval before release: KGAC's tariff names it on the line (the single window, Cabinet Resolution 73/2015), and customs releases restricted goods only on it (GCC Common Customs Law, Art. 24) */
+const release = (body: BodyId, codes: number[], what: Bi, extra: Cite[] = [], basis: Requirement["basis"] = "list", x: Partial<Requirement> = {}): Requirement =>
+  R(`${body}-release`, body, { kgac: codes }, "approval", what, "before-release", [...ccl("24"), ...tariff, ...cite("cabinet-73-2015"), ...extra], basis,
+    { by: "agency", unmet: { what: b("Customs doesn't release the goods", "لا تفرج الجمارك عن البضاعة"), cite: ccl("24") }, ...x });
+
+// the goods each body's law covers, on the lines the tariff names the body on
+/** PAAF's veterinary quarantine: every line the tariff names its Animal Health Department on, and the live animals and fish it names PAAF on (Law 2/2013, Art. 1–2) */
+const VET_GOODS: Trigger = { any: [{ kgac: [24] }, { all: [{ kgac: [1] }, { hs: LIVE_ANIMALS }] }] };
+const LIVE: Trigger = { all: [{ kgac: [1, 24] }, { hs: LIVE_ANIMALS }] };
+/** PAAF's agricultural quarantine: plants, plant products and articles that can harbour pests (Law 19/2009, Art. 2), not chemical products, not the bees Art. 16 provides for */
+const PLANT_GOODS: Trigger = { all: [{ kgac: [26] }, { any: [{ not: { hs: CHEMICAL_PRODUCTS } }, { hs: NATURAL_FERTILISERS }] }, { not: { hs: BEES } }] };
+/** pesticides PAAF releases (the GCC Pesticides Law, Art. 2–4) */
+const PAAF_PESTICIDES: Trigger = { all: [{ kgac: [1, 26] }, { hs: PESTICIDES }] };
+
+export const REQUIREMENTS: Requirement[] = [
+  // ---------------------------------------------------------------- customs and the right to import
+  R("import-licence", "moci", { always: true }, "licence", b("The importer holds a valid import licence: a Kuwaiti or a company at least 51% Kuwaiti-owned, in the commercial register and the Chamber of Commerce", "أن يحمل المستورد ترخيص استيراد سارياً: كويتياً أو شركة لا تقل نسبة رأس مال الكويتيين فيها عن 51%، مقيداً في السجل التجاري والغرفة"),
+    "before-import", cite("kw-law-43-1964", "1", "2"), "text", { by: "importer", unmet: { what: b("Customs may not release the goods; the importer re-exports them within a month", "لا يجوز للجمارك الإفراج عن البضاعة، ويعيد المستورد تصديرها خلال شهر"), cite: cite("kw-law-43-1964", "6") } }),
+  R("declaration", "kgac", { always: true }, "document", b("A detailed customs declaration, on the GCC form, filed by the importer or its licensed broker", "بيان جمركي تفصيلي على النموذج الخليجي، يقدمه المستورد أو مخلّصه المرخص"),
+    "before-release", ccl("47", "48"), "text", { by: "broker" }),
+  R("invoice", "kgac", { always: true }, "document", b("The detailed original invoice with the declaration", "الفاتورة الأصلية التفصيلية مع البيان"), "with-documents", ccl("27"), "text", { doc: "INV", by: "exporter" }),
+  R("origin-proof", "kgac", { always: true }, "document", b("Proof of origin under the rules of origin of the agreements in force", "إثبات المنشأ وفق قواعد المنشأ في الاتفاقيات النافذة"), "with-documents", ccl("25"), "text", { doc: "COO", by: "exporter" }),
+  R("restricted", "kgac", { any: [{ kgac: Object.keys(BODY_BY_KGAC).map(Number).filter((n) => n !== 99) }] }, "approval", b("Restricted goods enter only with the approval of the competent authority", "لا تدخل البضائع المقيدة إلا بموافقة الجهة المختصة"),
+    "before-release", [...ccl("24"), ...tariff], "text", { by: "agency" }),
+  R("prohibited", "kgac", { prohibited: true }, "prohibition", b("Goods the tariff marks as prohibited are not admitted", "لا تُقبل البضائع التي يحظرها التعريف الجمركي"), "before-import", [...ccl("24"), ...tariff], "list",
+    { unmet: { what: b("Not admitted", "لا تُقبل"), cite: ccl("24") } }),
+  R("gcc-origin", "kgac", { origin: "gcc" }, "origin", b("Goods of national origin of a GCC State are exempt from duty. A manufactured product counts as national when the value added in the GCC is at least 40% of its final value and GCC citizens own at least 51% of the producing plant, and it comes with a certificate of origin authenticated by the producing State's competent government agency", "تُعفى منتجات دول المجلس الوطنية من الرسوم، ويُعد المنتج المصنع وطنياً إذا لم تقل القيمة المضافة في دول المجلس عن 40% من قيمته النهائية ولم تقل حصة مواطني دول المجلس في ملكية المصنع المنتج عن 51%، وكان مصحوباً بشهادة منشأ مصدقة من الجهة الحكومية المختصة في الدولة المنتجة"),
+    "with-documents", [...cite("gcc-uea-1981", "1", "2", "3"), ...ccl("25")], "text", { doc: "COO", by: "exporter", unmet: { what: b("The goods pay the common external tariff's duty", "تخضع البضاعة للرسوم الجمركية للتعرفة الموحدة"), cite: tariff } }),
+  R("free-zone", "kgac", { origin: "gcc" }, "origin", b("Goods taken out of a free zone are treated as foreign goods, even when made there", "تعامل البضائع الخارجة من المناطق الحرة معاملة البضائع الأجنبية، ولو صنعت فيها"), "with-documents", ccl("85", "88"), "text"),
+
+  // ---------------------------------------------------------------- imported food (PAFN, KGAC agency 2)
+  release("pafn", [2], b("PAFN's final release of the food, after its inspection", "الإفراج النهائي من الهيئة العامة للغذاء والتغذية بعد فحصها"), [...pafn("D1"), ...cite("kw-law-112-2013", "12")], "text"),
+  R("pafn-prior-approval", "pafn", { kgac: [2] }, "approval", b("PAFN's prior approval to import the food, as its Board sets it", "موافقة مسبقة من الهيئة على الاستيراد على النحو الذي يقرره مجلس إدارتها"), "before-import", pafn("7"), "text", { by: "importer" }),
+  R("pafn-registration", "pafn", { kgac: [2] }, "registration", b("The products registered with PAFN, shown by the product registration certificate where PAFN asks for it", "تسجيل المنتجات لدى الهيئة، وإبراز شهادة تسجيلها متى طُلبت"), "before-import", pafn("29"), "text", { by: "importer" }),
+  R("pafn-file-number", "pafn", { kgac: [2] }, "registration", b("The importer's file number (computer number) with PAFN's Imported Food Department", "رقم ملف المستورد (رقم الكمبيوتر) لدى إدارة الأغذية المستوردة"), "before-import", [...pafn("1"), ...cite("pafn-arrival-docs", "5")], "text", { by: "importer" }),
+  R("pafn-health-cert", "pafn", { kgac: [2] }, "document", b("An original health certificate (paper or electronic) from the official authority of the country of origin or export, issued after production, giving the packages, total weight and production batches, verifiable by its reference or QR code", "شهادة صحية أصلية (ورقية أو إلكترونية) من الجهة الرقابية الرسمية في بلد المنشأ أو التصدير، صادرة بعد الإنتاج، تذكر العبوات والوزن الإجمالي ودفعات الإنتاج، ويمكن التحقق منها برقمها أو رمز QR"),
+    "with-documents", pafn("18", "19", "20"), "text", { doc: "HEALTH", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.3") },
+      ask: { rule: "G-HEALTH", owner: "exporter", due: "before_shipping", goods: ["food", "meat"], note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") } }),
+  R("pafn-packing-list", "pafn", { kgac: [2] }, "document", b("A packing list from the exporting food establishment giving, for every item, the packages, their size, net weight, expiry and batch, and the total weight", "قائمة تعبئة صادرة من المنشأة الغذائية المصدرة تذكر لكل صنف عدد العبوات وحجمها والوزن الصافي وتاريخ الصلاحية ورقم التشغيلة، والوزن الإجمالي"),
+    "with-documents", pafn("15", "18"), "text", { doc: "PL", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.1") } }),
+  R("pafn-halal-slaughter", "pafn", { all: [{ kgac: [2] }, { hs: MEAT_HS }] }, "document", b("An original halal slaughter certificate from an Islamic body Kuwait accredits, issued after slaughter, on Kuwait's form, giving the quantities and the slaughter dates (day, month and year for chilled meat; month and year for frozen)", "شهادة ذبح حلال أصلية من جهة إسلامية معتمدة لدى الكويت، صادرة بعد الذبح، على النموذج المعتمد، تذكر الكميات وتواريخ الذبح (باليوم والشهر والسنة للمبرد، وبالشهر والسنة للمجمد)"),
+    "with-documents", [...pafn("18", "23", "24"), ...cite("pafn-arrival-docs", "12")], "text", { doc: "HALAL", by: "exporter", unmet: { what: b("The consignment is seized", "يُحجز على الإرسالية"), cite: pafn("54.7", "54.8") },
+      ask: { rule: "G-HALAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") } }),
+  R("pafn-halal", "pafn", { all: [{ kgac: [2] }, { hs: HALAL_HS.filter((h) => !MEAT_HS.includes(h)) }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits, for food made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت للأغذية التي يدخل في تصنيعها لحوم أو دهون أو مكونات حيوانية"),
+    "with-documents", [...pafn("18", "26"), ...cite("pafn-arrival-docs", "13")], "text", { doc: "HALAL", by: "exporter",
+      ask: { rule: "G-HALAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") } }),
+  R("pafn-temperature", "pafn", { all: [{ kgac: [2] }, { hs: COLD_CHAIN }] }, "document", b("Records of the temperature the chilled or frozen food travelled at, paper or electronic, for the whole journey", "سجلات قراءة درجات الحرارة أثناء النقل للأغذية المبردة والمجمدة، ورقية أو إلكترونية، طيلة فترة النقل"),
+    "with-documents", pafn("1", "18"), "text", { doc: "TEMP", by: "carrier",
+      ask: { rule: "G-TEMP", owner: "agent", due: "before_declaration", goods: ["meat"], note: b("The logger's record of the temperature in the container or hold for the whole journey, from the carrier", "سجل جهاز تسجيل الحرارة في الحاوية أو العنبر طيلة الرحلة، من الناقل") } }),
+  R("pafn-fish-permit", "pafn", { all: [{ kgac: [2] }, { hs: FISH_SHRIMP }] }, "approval", b("PAAF's import permit, for fish and shrimp", "إذن استيراد من الهيئة العامة لشئون الزراعة والثروة السمكية للأسماك والروبيان"), "before-import", cite("pafn-arrival-docs", "15"), "list",
+    { doc: "PAAF", by: "importer", ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the animals, plants, fish or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو الأسماك أو منتجاتها، قبل شحن البضاعة") } }),
+  R("pafn-sudan", "pafn", { all: [{ kgac: [2] }, { hs: GROUND_PEPPER }] }, "document", b("An original certificate from the country of origin that the ground red pepper is free of Sudan I and Para red", "شهادة أصلية من بلد المنشأ بخلو الفلفل الأحمر المطحون من صبغتي السودان والبارا ريد"), "with-documents", cite("pafn-arrival-docs", "16"), "list",
+    { doc: "COA", by: "exporter", ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The laboratory's analysis of the batch: for ground red pepper, that it is free of Sudan I and Para red; for medical products, the finished product's analysis, or for devices the batch's conformity certificate", "تحليل المختبر للتشغيلة: للفلفل الأحمر المطحون خلوه من صبغتي السودان والبارا ريد؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة") } }),
+  R("pafn-caviar", "pafn", { all: [{ kgac: [2] }, { hs: CAVIAR }] }, "document", b("A certificate from the official authority of the country of origin approving the export of the caviar", "شهادة صادرة من الجهة الرسمية ببلد المنشأ تفيد بالموافقة على تصدير الكافيار"), "with-documents", cite("pafn-arrival-docs", "17"), "list",
+    { doc: "CITES", by: "exporter", ask: { rule: "G-CITES", owner: "exporter", due: "before_shipping", label: b("Caviar export approval", "شهادة الموافقة على تصدير الكافيار"), note: b("Issued by the official authority of the country of origin", "تصدرها الجهة الرسمية في بلد المنشأ") } }),
+  R("pafn-heat-treatment", "pafn", { all: [{ kgac: [2] }, { hs: ["160231", "160232", "160239"] }] }, "document", b("A health certificate of heat treatment, for processed poultry meat from countries affected by avian influenza", "شهادة صحية تفيد بالمعالجة الحرارية لإرساليات لحوم الدواجن المصنعة المستوردة من الدول المصابة بأنفلونزا الطيور"),
+    "with-documents", cite("pafn-arrival-docs", "14"), "list", { by: "exporter", onList: b("PAFN's list of the countries affected by avian influenza", "قائمة الهيئة العامة للغذاء والتغذية للدول المصابة بأنفلونزا الطيور") }),
+  R("pafn-warehouse", "pafn", { kgac: [2] }, "document", b("Proof the importer owns or leases a warehouse licensed for food, and the undertaking not to dispose of the goods before PAFN's final release", "ما يثبت ملكية المستورد أو استئجاره مخزناً مرخصاً صحياً، والتعهد بعدم التصرف في البضاعة قبل الإفراج النهائي"),
+    "on-arrival", [...pafn("43", "44"), ...cite("pafn-arrival-docs", "6", "8")], "text", { by: "importer", unmet: { what: b("PAFN doesn't open the transaction", "لا تُفتح المعاملة"), cite: pafn("44") } }),
+  R("pafn-identity", "pafn", { kgac: [2] }, "inspection", b("Product identity, the container or vehicle, and the documents checked against the goods, on every consignment", "التحقق من هوية المنتج والحاوية أو وسيلة النقل ومطابقة الوثائق للبضاعة في كل إرسالية"), "on-arrival", pafn("29", "30"), "text", { by: "agency" }),
+  R("pafn-visual", "pafn", { kgac: [2] }, "inspection", b("A visual and detailed inspection of the food at the border", "فحص ظاهري وتفصيلي للأغذية في المنفذ"), "on-arrival", pafn("31", "33"), "text", { by: "agency",
+    unmet: { what: b("Spoilage or damage in the representative sample: the whole consignment is refused", "فساد أو تلف في العينة الممثلة: تُرفض الإرسالية كلها"), cite: pafn("33") } }),
+  R("pafn-veterinary", "pafn", { all: [{ kgac: [2] }, { hs: CHILLED_MEAT }] }, "inspection", b("A veterinary inspection of chilled carcasses and cuts, and of poultry and birds", "كشف بيطري على ذبائح وقطع اللحوم المبردة ولحوم الدواجن والطيور"), "on-arrival", pafn("31"), "text", { by: "agency" }),
+  R("pafn-sampling", "pafn", { kgac: [2] }, "sampling", b("Once the visual inspection finds the food sound, representative samples to PAFN's laboratories or those it accredits; visual inspection alone only where PAFN's risk programme for the food allows it", "بعد التأكد ظاهرياً من سلامة الغذاء، سحب عينات ممثلة إلى مختبرات الهيئة أو المعتمدة لديها؛ ولا يُكتفى بالفحص الظاهري إلا حيث يسمح بذلك برنامج الهيئة لدرجة خطورة الغذاء"),
+    "on-arrival", pafn("32", "34", "35", "36", "39"), "text", { by: "agency" }),
+  R("pafn-high-risk", "pafn", { all: [{ kgac: [2] }, { any: [{ hs: HIGH_RISK }, { firstImport: true }] }] }, "inspection", b("High-risk food: strict control, closer inspection, further documents and certificates, which may include holding the consignment", "أغذية عالية الخطورة: إجراءات مشددة وتدقيق وتفتيش وطلب وثائق وشهادات إضافية، وقد تشمل الحجز على الإرسالية"),
+    "on-arrival", pafn("1", "6"), "text", { by: "agency" }),
+  R("pafn-hold", "pafn", { kgac: [2] }, "hold", b("The food may not be sold or moved before PAFN finds it fit and conforming; it is held where PAFN decides, under the importer's undertaking", "لا يجوز بيع الغذاء أو التصرف فيه قبل تقرير صلاحيته ومطابقته، ويُتحفظ عليه حيث تحدد الهيئة بتعهد من صاحب الشأن"),
+    "before-release", [...pafn("49", "50"), ...cite("kw-law-112-2013", "12")], "text", { by: "importer", unmet: { what: b("A fine of KD 2,000 to 5,000 for moving held food without PAFN's permission", "غرامة من 2000 إلى 5000 دينار لنقل الأغذية المتحفظ عليها دون إذن الهيئة"), cite: pafn("64") } }),
+
+  // ---------------------------------------------------------------- agriculture, animals and fish (PAAF, KGAC agencies 1, 24, 26)
+  release("paaf", [1], b("PAAF's approval", "موافقة الهيئة العامة لشئون الزراعة والثروة السمكية"), cite("kw-law-94-1983")),
+  // the veterinary quarantine: animals, their products and wastes, feed and biological preparations (Law 2/2013)
+  release("paaf-animal", [24], b("Veterinary quarantine release by PAAF's Animal Health Department, on the import permit and the exporting country's veterinary health certificate", "إفراج الحجر البيطري من إدارة الصحة الحيوانية، على إذن الاستيراد والشهادة الصحية البيطرية من بلد التصدير"), [...vet("2", "3", "5"), ...vetReg("2")], "text"),
+  R("vet-permit", "paaf-animal", VET_GOODS, "licence", b("PAAF's licence to import the animals, their products or wastes, applied for on its form before the goods are imported", "ترخيص الهيئة باستيراد الحيوانات أو منتجاتها أو مخلفاتها، يُطلب على نموذجها قبل الاستيراد"),
+    "before-shipment", [...vet("3"), ...vetReg("2", "3")], "text", { doc: "PAAF", by: "importer",
+      ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the animals, plants, fish or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو الأسماك أو منتجاتها، قبل شحن البضاعة") } }),
+  R("vet-certificate", "paaf-animal", { all: [VET_GOODS, { origin: "non_gcc" }] }, "document", b("A valid official veterinary health certificate from the exporting country: the goods' marks and origin, examined just before shipment and free of the epidemic and infectious diseases PAAF sets, signed, stamped and attested", "شهادة صحية بيطرية رسمية سارية من البلد المصدر توضح العلامات المميزة ومنشأها وأنها فُحصت قبل شحنها مباشرة وخالية من الأمراض الوبائية والمعدية التي تحددها الهيئة، موقعة ومختومة ومعتمدة"),
+    "with-documents", [...vet("5"), ...vetReg("6")], "text", { doc: "VET", by: "exporter",
+      unmet: { what: b("The animals are quarantined until shown free of disease", "تُحجر الحيوانات حتى يثبت خلوها من الأمراض"), cite: vetReg("8") },
+      ask: { rule: "G-VET", owner: "exporter", due: "before_shipping", note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") } }),
+  R("vet-feed", "paaf-animal", { all: [{ kgac: [24] }, { hs: ANIMAL_FEED }] }, "document", b("A veterinary health certificate from the exporting country that the feed is free of every epidemic and infectious disease, of toxins (mycotoxins above all) and of forbidden matter such as shed blood and pork", "شهادة صحية بيطرية من الدولة المصدرة بخلو الأعلاف من جميع الأمراض الوبائية والمعدية ومن السموم خاصة الفطرية ومن المواد المحرمة مثل الدم المسفوح ولحم الخنزير"),
+    "with-documents", vet("22"), "text", { doc: "VET", by: "exporter", ask: { rule: "G-VET", owner: "exporter", due: "before_shipping", note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") } }),
+  R("vet-master", "paaf-animal", { all: [LIVE, { origin: "non_gcc" }, { mode: ["sea", "air"] }] }, "document", b("The ship's master's or the aircraft captain's report on any deaths among the animals on the voyage, that they mixed with no diseased animals and landed in or passed through no infected area, handed to the veterinary quarantine on arrival, before unloading", "تقرير ربان السفينة أو قائد الطائرة بشأن وجود نفوق بين الحيوانات أثناء السفر وأنها لم تخالط حيوانات مصابة ولم تنزل أو تمر بمناطق موبوءة، يُقدَّم إلى مندوب الحجر البيطري فور الوصول وقبل التفريغ"),
+    "on-arrival", vet("5"), "text", { doc: "MASTER", by: "carrier",
+      ask: { rule: "G-MASTER", owner: "agent", due: "before_declaration", note: b("From the ship's master or the aircraft's captain, through the carrier's agent, on arrival before the animals are unloaded", "من ربان السفينة أو قائد الطائرة، عبر وكيل الناقل، عند الوصول وقبل تفريغ الحيوانات") } }),
+  R("vet-origin", "paaf-animal", { all: [VET_GOODS, { origin: "non_gcc" }] }, "document", b("A certificate of origin attested by the embassy", "شهادة منشأ معتمدة من السفارة"), "with-documents", vet("5"), "text", { doc: "COO", by: "exporter",
+    unmet: { what: b("The animals are quarantined until shown free of disease", "تُحجر الحيوانات حتى يثبت خلوها من الأمراض"), cite: vetReg("8") } }),
+  R("vet-radiation", "paaf-animal", { all: [VET_GOODS, { origin: "non_gcc" }] }, "document", b("A valid, attested certificate that the goods are free of radioactive material, from an exporting country suspected of a radiation leak", "شهادة خلو من المواد المشعة سارية ومعتمدة، من البلد المصدر المشتبه بوجود تسرب إشعاعي فيه"),
+    "with-documents", vet("5"), "text", { by: "exporter", onList: b("The countries PAAF suspects of a radiation leak", "الدول التي تشتبه الهيئة بوجود تسرب إشعاعي فيها") }),
+  R("vet-cites", "paaf-animal", LIVE, "document", b("CITES certificates for the species the convention lists", "شهادات سايتس للأنواع المدرجة بالاتفاقية"), "with-documents", vetReg("6"), "text",
+    { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
+  R("vet-quarantine", "paaf-animal", VET_GOODS, "inspection", b("Held in the veterinary quarantine to be observed and given the necessary tests before entering, for the period PAAF sets on the import permit; an animal found diseased on examination is returned at the importer's cost, a suspect one kept for the disease's incubation period", "تُحجز في المحاجر البيطرية لمراقبتها وإجراء الاختبارات اللازمة قبل دخولها للمدة التي تحددها الهيئة على إذن الاستيراد؛ ويُعاد الحيوان المصاب على نفقة المستورد، ويُحتفظ بالمشتبه بإصابته مدة حضانة المرض"),
+    "on-arrival", [...vet("4", "7", "8"), ...vetReg("7", "9")], "text", { by: "agency" }),
+  R("vet-barred", "paaf-animal", { all: [{ kgac: [24] }, { hs: BARRED_ANIMALS }] }, "prohibition", b("Wild primates and dangerous wild carnivores may be imported only by licensed scientific and research bodies, zoos, scientific exhibitions and circuses, with PAAF's approval", "لا يجوز استيراد الرئيسات البرية والحيوانات البرية المفترسة الخطرة إلا للجهات العلمية والبحثية وحدائق الحيوان والمعارض العلمية والسيرك المرخصة، بعد موافقة الهيئة"),
+    "before-import", vetReg("4"), "text", { unmet: { what: b("Not admitted", "لا تُقبل"), cite: vetReg("4") } }),
+  R("paaf-animal-welfare", "paaf-animal", { all: [{ kgac: [24] }, { hs: ["01"] }] }, "inspection", b("Live animals transported under the GCC animal welfare rules", "نقل الحيوانات الحية وفق أحكام نظام الرفق بالحيوان الخليجي"), "on-arrival", cite("gcc-animal-welfare"), "text", { by: "carrier" }),
+  // the agricultural quarantine: plants, plant products and articles that can harbour pests (Law 19/2009)
+  release("paaf-plant", [26], b("Agricultural quarantine release: no consignment of plants or plant products enters without an import permit and the exporting country's phytosanitary certificate", "إفراج الحجر الزراعي: لا تدخل أي شحنة من النباتات أو منتجاتها إلا بموجب ترخيص استيراد وشهادة صحة نباتية من بلد التصدير"), agri("15"), "text"),
+  R("plant-permit", "paaf-plant", PLANT_GOODS, "licence", b("An import permit for the consignment of plants, plant products or articles that can harbour pests, whose conditions the exporting country's phytosanitary certificate must meet before the consignment leaves", "ترخيص استيراد لشحنة النباتات أو منتجاتها أو المواد الخاضعة للوائح، تحدد شروط شهادة الصحة النباتية الواجب استيفاؤها قبل مغادرة الشحنة للبلد المصدر"),
+    "before-shipment", agri("2", "15"), "text", { doc: "PAAF", by: "importer",
+      ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the animals, plants, fish or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو الأسماك أو منتجاتها، قبل شحن البضاعة") } }),
+  R("plant-phyto", "paaf-plant", PLANT_GOODS, "document", b("A phytosanitary certificate from the competent authority of the exporting country, meeting the import permit's conditions", "شهادة صحة نباتية صادرة من السلطة المختصة في البلد المصدر، مستوفية لشروط ترخيص الاستيراد"),
+    "with-documents", agri("2", "15"), "text", { doc: "PHYTO", by: "exporter",
+      ask: { rule: "G-PHYTO", owner: "exporter", due: "before_shipping", goods: ["agri"], note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") } }),
+  R("plant-bees", "paaf-plant", { all: [{ kgac: [24, 26] }, { hs: BEES }] }, "document", b("A health certificate attested by the competent authorities of the bees' original supplier that they are free of every bee pest", "شهادة صحية مصدقة من الجهات المختصة بالمورد الأصلي للإرسالية تثبت خلو نحل العسل من جميع آفات النحل"),
+    "with-documents", agri("16"), "text", { doc: "VET", by: "exporter", ask: { rule: "G-VET", owner: "exporter", due: "before_shipping", note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") } }),
+  R("plant-bees-permit", "paaf-plant", { all: [{ kgac: [26] }, { hs: BEES }] }, "licence", b("PAAF's licence to import the bees", "ترخيص الهيئة باستيراد النحل"), "before-shipment", [...agri("15"), ...vet("3")], "text", { doc: "PAAF", by: "importer",
+    ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the animals, plants, fish or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو الأسماك أو منتجاتها، قبل شحن البضاعة") } }),
+  R("plant-soil", "paaf-plant", { all: [{ kgac: [26] }, { hs: [...SOIL, ...NATURAL_FERTILISERS] }] }, "prohibition", b("Sand, soil and organic fertilisers may not enter untreated and unsterilised", "يحظر دخول الرمل أو التربة أو الأسمدة العضوية غير المعالجة وغير المعقمة"), "before-import", agri("20"), "text",
+    { unmet: { what: b("Not admitted", "لا تُقبل"), cite: agri("20") } }),
+  R("plant-inspection", "paaf-plant", { kgac: [26] }, "inspection", b("Declared and inspected at the point of entry; goods that carry a pest or fall short of the law are treated, returned or destroyed at the importer's cost", "يُفصح عنها وتُفتَّش في نقطة الدخول؛ وما يحمل آفة أو لا يستوفي متطلبات القانون يُعالَج أو يُعاد أو يُعدَم على نفقة المستورد"),
+    "on-arrival", agri("17", "18"), "text", { by: "agency" }),
+  // pesticides PAAF releases (Law 21/2009)
+  R("paaf-pesticides", "paaf-plant", PAAF_PESTICIDES, "licence", b("A pesticide may be imported only once registered and licensed by the competent authority", "لا يجوز استيراد أي مبيد إلا بعد تسجيله والحصول على ترخيص من السلطة المختصة"), "before-shipment", cite("gcc-pesticides", "3", "4"), "text", { doc: "PAAF", by: "importer",
+    unmet: { what: b("Up to three years in prison and a fine of KD 1,000 to 4,000", "الحبس حتى ثلاث سنوات وغرامة من 1000 إلى 4000 دينار"), cite: cite("gcc-pesticides", "D2") },
+    ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the animals, plants, fish or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو الأسماك أو منتجاتها، قبل شحن البضاعة") } }),
+  R("pesticides-inspection", "paaf-plant", PAAF_PESTICIDES, "inspection", b("Imports inspected at the agricultural quarantines and customs points; a damaged, adulterated or expired pesticide may not be imported", "تفتيش الواردات في المحاجر الزراعية ونقاط التفتيش الجمركي؛ ولا يجوز استيراد مبيد تالف أو مغشوش أو منتهي الصلاحية"),
+    "on-arrival", cite("gcc-pesticides", "8", "10"), "text", { by: "agency" }),
+
+  // ---------------------------------------------------------------- health (MOH, KGAC agencies 4, 29, 37, 38)
+  release("moh", [4], b("The Ministry of Health's approval", "موافقة وزارة الصحة"), [], "list"),
+  R("moh-tobacco", "moh", { all: [{ kgac: [4] }, { hs: ["24"] }] }, "approval", b("Cigarettes, tobacco and its products and smoking goods enter only if they meet the conditions the Ministry of Health sets", "لا يجوز إدخال السجائر والتبغ ومشتقاته ولوازم التدخين إلا إذا توافرت فيها الشروط التي تقررها وزارة الصحة"),
+    "before-release", cite("kw-law-15-1995", "2"), "text", { by: "agency", unmet: { what: b("Confiscated", "تُصادر"), cite: cite("kw-law-15-1995", "7") } }),
+  release("moh-drugs", [29], b("Release by MOH's Drug and Medical Products Registration and Control Administration, on the invoice naming the manufacturer and the documents its resolution lists, to a warehouse MOH licenses", "الإفراج من إدارة تسجيل ومراقبة الأدوية الطبية والنباتية على الفاتورة التي تذكر الشركة المصنعة والمستندات المذكورة في القرار، إلى مستودع طبي ترخصه الوزارة"), cite("moh-211-2022", "1", "2", "3", "4"), "text"),
+  R("moh-analysis", "moh-drugs", { kgac: [29] }, "document", b("The certificate of analysis of the product in its finished form for pharmaceuticals, or the batch's quality conformity certificate for medical devices, showing it meets the specifications the Administration approved", "شهادة تحليل المنتج في شكله النهائي للمستحضرات الصيدلانية أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية، تفيد بمطابقته للمواصفات المعتمدة من الإدارة"),
+    "with-documents", cite("moh-211-2022", "3"), "text", { doc: "COA", by: "exporter",
+      ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The laboratory's analysis of the batch: for ground red pepper, that it is free of Sudan I and Para red; for medical products, the finished product's analysis, or for devices the batch's conformity certificate", "تحليل المختبر للتشغيلة: للفلفل الأحمر المطحون خلوه من صبغتي السودان والبارا ريد؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة") } }),
+  R("moh-samples", "moh-drugs", { kgac: [29] }, "sampling", b("Released to the importer's licensed warehouse and held there; the importer brings samples with the reference standards and reagents, which the Administration analyses against the registered specifications before it permits circulation", "يُفرج عنها إلى مستودع المستورد المرخص وتُحفظ فيه؛ ويُحضر المستورد عينات مع المادة القياسية والكواشف اللازمة، فتحللها الإدارة وتطابقها مع المواصفات المسجلة قبل التصريح بالتداول"),
+    "before-release", cite("moh-211-2022", "4"), "text", { by: "agency",
+      unmet: { what: b("Not released or permitted for circulation; re-exported or destroyed", "لا يُفرج عنها ولا يُصرَّح بتداولها، وتُعاد أو تُتلف"), cite: cite("moh-211-2022", "10", "11") } }),
+  release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service"),
+  release("moh-radiation", [38], b("MOH Radiation Protection Department's import licence and approval to release the radiation source or device", "ترخيص إدارة الوقاية من الإشعاع بالاستيراد والموافقة على الإفراج عن المصدر أو الجهاز المشع"), cite("egov-moh-radiation"), "service"),
+  R("tobacco-seeds", "moh", { hs: ["120799", "1209"] }, "prohibition", b("Tobacco seeds and seedlings may be imported only for scientific purposes", "يحظر استيراد بذور التبغ وشجيراته إلا للأغراض العلمية"), "before-import", cite("kw-law-15-1995", "1"), "text"),
+
+  // ---------------------------------------------------------------- industry and conformity (PAI, KGAC agencies 5, 51, 52, 53)
+  release("pai", [5, 51, 52, 53], b("PAI's conformity approval: on a technical inspection report from a PAI-approved body backed by a valid technical evaluation (the exporting-country route), or inspection and testing at the port (the local route)", "موافقة المطابقة من الهيئة العامة للصناعة: على تقرير فحص فني من جهة معتمدة لدى الهيئة يستند إلى تقييم فني ساري (مسار بلد التصدير)، أو الفحص والاختبار في المنفذ (المسار المحلي)"),
+    [...cite("kucas-guidelines"), ...cite("pai-conformity-list"), ...cite("kw-law-56-1996", "29")], "list"),
+  R("pai-report", "pai-ksm", { any: [{ kgac: [5, 51, 52, 53] }, { decree: true }] }, "document", b("A technical inspection report on the consignment from a PAI-approved body, before it ships: with it, PAI clears the goods on the report instead of inspecting them at the port", "تقرير فحص فني للإرسالية من جهة معتمدة لدى الهيئة قبل شحنها: بوجوده تفرج الهيئة عن البضاعة بناءً على التقرير بدلاً من فحصها في المنفذ"),
+    "before-shipment", cite("kucas-guidelines", "1", "3"), "text", { doc: "KTIR", by: "exporter",
+      ask: { rule: "G-KTIR", owner: "exporter", due: "before_shipping", goods: ["regulated"], source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
+        note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة"),
+        // KUCAS lets the goods in either way: on the report, or through the authority's own inspection at the port
+        optional: b("With it, the Public Authority for Industry can clear the goods on the report instead of inspecting them at the port.", "بوجوده تستطيع الهيئة العامة للصناعة الإفراج عن البضاعة بناءً على التقرير بدلاً من فحصها في المنفذ.") } }),
+  R("gmark", "pai-ksm", { hs: GMARK_LIST2 }, "document", b("For low-voltage appliances on the Gulf List (2): a GSO notified body's type-examination certificate and the G-mark", "للأجهزة ذات الجهد المنخفض في القائمة الخليجية (2): شهادة فحص النوع من جهة مُخطَرة لدى الهيئة الخليجية وعلامة G"),
+    "before-shipment", cite("gso-lvd"), "secondary", { doc: "GTEC", by: "exporter",
+      ask: { rule: "G-GTEC", owner: "exporter", due: "before_shipping", source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
+        note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") } }),
+
+  // ---------------------------------------------------------------- environment (EPA, KGAC agencies 30, 31, 32)
+  release("epa-chem", [30], b("EPA's approval to import the chemical, after its testing and compliance checks", "موافقة الهيئة العامة للبيئة على استيراد المادة الكيميائية بعد استكمال إجراءات الفحص والمطابقة"), epa("21", "22", "23"), "text"),
+  release("epa-ozone", [31], b("EPA's approval to import substances under the ozone agreement, their mixtures or recycled alternatives, and the devices that contain or work with them", "موافقة الهيئة على استيراد المواد الخاضعة للاتفاقية الدولية للمواد المستنفدة للأوزون ومخاليطها وبدائلها المعاد تدويرها، والأجهزة المحتوية عليها أو العاملة بها"), epa("58", "59", "62"), "text"),
+  release("epa-waste", [32], b("EPA's approval; hazardous waste may not be imported at all, nor nuclear waste", "موافقة الهيئة؛ ويحظر استيراد النفايات الخطرة والنفايات النووية حظراً تاماً"), epa("25", "27"), "text"),
+  R("epa-approval", "epa", { kgac: [30, 31, 32] }, "approval", b("The Environment Public Authority's approval before the goods are imported: chemicals, ozone-depleting substances and the devices that contain them, and wastes", "موافقة الهيئة العامة للبيئة قبل الاستيراد: للمواد الكيميائية، والمواد المستنفدة للأوزون والأجهزة المحتوية عليها، والنفايات"),
+    "before-import", epa("21", "23", "27", "58", "59", "62"), "text", { doc: "CHEM", by: "importer",
+      ask: { rule: "G-CHEM", owner: "importer", due: "before_declaration", goods: ["chemicals"], issuer: "epa", note: b("The Environment Public Authority's approval for the chemicals, ozone-depleting substances or the devices that contain them, or the wastes", "موافقة الهيئة العامة للبيئة على المواد الكيميائية أو المواد المستنفدة للأوزون أو الأجهزة المحتوية عليها أو النفايات") } }),
+  R("epa-testing", "epa", { kgac: [30] }, "sampling", b("The approval follows testing, compliance and audit procedures by EPA or companies qualified for it", "تشترط الموافقة استكمال إجراءات الفحص والمطابقة والتدقيق من الهيئة أو من الشركات المؤهلة لذلك"), "before-import", epa("23"), "text", { by: "agency" }),
+  // the safety data sheet: the trade's own document for chemicals, which the importer and EPA's chemical safety desk work from
+  R("sds", "epa-chem", { kgac: [30, 32, 81, 88] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
+    ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
+      note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") } }),
+
+  // ---------------------------------------------------------------- telecommunications (CITRA, KGAC agency 28)
+  release("citra", [28], b("CITRA's type approval: no telecommunications equipment may be imported unless it meets the regulation's technical conditions; CITRA accepts the EU's rules and CE conformity, and tests the rest", "اعتماد النوع من الهيئة العامة للاتصالات: لا يجوز استيراد أي جهاز اتصالات إلا إذا استوفى الشروط الفنية للائحة؛ وتقبل الهيئة قواعد الاتحاد الأوروبي وعلامة المطابقة الأوروبية وتختبر ما عداها"),
+    cite("citra-153-2021", "D1", "2", "4", "6", "7", "8"), "text"),
+  R("citra-type", "citra", { kgac: [28] }, "approval", b("A type approval certificate for the equipment, obtained before it is imported; valid three years for every unit of the approved type", "شهادة اعتماد نوع للأجهزة قبل استيرادها، سارية ثلاث سنوات لجميع أجهزة النوع المعتمد"),
+    "before-import", cite("citra-153-2021", "4", "11", "15"), "text", { doc: "TYPE", by: "importer",
+      ask: { rule: "G-TYPE", owner: "importer", due: "before_declaration", goods: ["radio"], issuer: "citra", note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") } }),
+  R("citra-testing", "citra", { kgac: [28] }, "sampling", b("Equipment without the CE mark is tested by a laboratory accredited to ISO/IEC 17025; CITRA may ask for samples to test", "تُختبر الأجهزة التي لا تحمل علامة المطابقة الأوروبية في مختبر معتمد وفق ISO/IEC 17025؛ وللهيئة طلب عينات لاختبارها"),
+    "before-import", cite("citra-153-2021", "6", "7"), "text", { by: "agency" }),
+  R("citra-records", "citra", { kgac: [28] }, "document", b("The importer keeps, and gives CITRA on request, the equipment's name, type and model, its technical features, the shipment's transport document and the serial numbers", "يحتفظ المستورد بالاسم والنوع ورقم الطراز والخصائص الفنية وتفاصيل الشحن والأرقام المتسلسلة، ويقدمها للهيئة عند طلبها"),
+    "on-arrival", cite("citra-153-2021", "15"), "text", { by: "importer" }),
+
+  // ---------------------------------------------------------------- fire safety (KFF, KGAC agency 14)
+  release("kff", [14], b("The Kuwait Fire Force's approval of the fire-safety equipment, on samples approved by it", "موافقة قوة الإطفاء العام على معدات السلامة، على عينات تعتمدها"), [...cite("kw-law-13-2020", "5", "7"), ...cite("egov-kff-release")], "service"),
+  R("kff-approved", "kff", { kgac: [14] }, "approval", b("Fire equipment and engineering services not approved by the Kuwait Fire Force may not be imported; its agent supplies samples and test devices when applying for the approval", "لا يجوز استيراد معدات إطفاء أو خدمات هندسية غير معتمدة من قوة الإطفاء؛ ويزوّد الوكيل قوة الإطفاء بعينات وأجهزة فحص عند طلب الاعتماد"),
+    "before-import", cite("kw-law-13-2020", "R90", "R91"), "text", { by: "importer", unmet: { what: b("Up to a year in prison and a fine of KD 5,000 to 50,000", "الحبس حتى سنة وغرامة من 5000 إلى 50000 دينار"), cite: cite("kw-law-13-2020", "21") } }),
+
+  // ---------------------------------------------------------------- the other agencies the tariff names
+  release("moinfo", [7], b("The Ministry of Information's approval", "موافقة وزارة الإعلام"), cite("kw-dl-102-2026"), "secondary"),
+  release("moinfo-works", [71], b("Approval of the artistic works (films, recordings) by the Ministry of Information", "إجازة المصنفات الفنية (الأفلام والتسجيلات) من وزارة الإعلام"), cite("kw-dl-102-2026"), "secondary"),
+  release("moinfo-eng", [72], b("The Ministry of Information's approval of broadcasting equipment", "موافقة وزارة الإعلام على أجهزة البث"), [], "list"),
+  release("moi", [8], b("The Ministry of Interior's approval", "موافقة وزارة الداخلية"), [], "list"),
+  release("moi-forensic", [81], b("The approval of MOI's Forensic Laboratories", "موافقة إدارة المختبرات الجنائية"), [], "list"),
+  release("moi-counterfeit", [82], b("The approval of MOI's Counterfeiting and Forgery Department", "موافقة إدارة مكافحة التزييف والتزوير"), [], "list"),
+  release("moi-security", [83], b("The approval of MOI's General Department of Security Systems", "موافقة الإدارة العامة للأنظمة الأمنية"), [], "list"),
+  release("moi-weapons", [85], b("A weapons and ammunition licence from MOI", "ترخيص الأسلحة والذخائر من وزارة الداخلية"), cite("kw-law-13-1991"), "secondary"),
+  release("moi-traffic", [86], b("Technical inspection of the vehicle by the General Traffic Department", "الفحص الفني للمركبة من الإدارة العامة للمرور"), [], "list"),
+  release("cbk", [10], b("The Central Bank of Kuwait's approval", "موافقة بنك الكويت المركزي"), [], "list"),
+  release("moc", [11], b("The Ministry of Communications' approval", "موافقة وزارة المواصلات"), [], "list"),
+  release("mod", [12], b("The Ministry of Defence's approval", "موافقة وزارة الدفاع"), [], "list"),
+  release("mod-cwc", [88], b("The approval of the national committee for the Chemical Weapons Convention", "موافقة اللجنة الوطنية لاتفاقية حظر الأسلحة الكيميائية"), [], "list"),
+  release("dgca", [13], b("The Directorate General of Civil Aviation's approval", "موافقة الإدارة العامة للطيران المدني"), [], "list"),
+  release("kpc", [15], b("Kuwait Petroleum Corporation's approval", "موافقة مؤسسة البترول الكويتية"), [], "list"),
+  release("nccal", [19], b("The National Council for Culture, Arts and Letters' approval", "موافقة المجلس الوطني للثقافة والفنون والآداب"), cite("kw-amiri-11-1960"), "list"),
+  R("nccal-notice", "nccal", { kgac: [19] }, "document", b("Whoever imports an antiquity reports it to the National Council for Culture, Arts and Letters within three days of its arrival", "على كل من يستورد أثراً أن يبلغ عنه المجلس الوطني للثقافة والفنون والآداب خلال ثلاثة أيام من وصوله"),
+    "on-arrival", cite("kw-amiri-11-1960", "22"), "text", { by: "importer" }),
+  release("moci-metals", [27], b("Inspection and hallmarking by MOCI's Precious Metals Department", "الفحص والدمغ من إدارة المعادن الثمينة بوزارة التجارة والصناعة"), [], "list"),
+  release("other", [99], b("Another government agency's approval, as the tariff marks it", "موافقة جهة حكومية أخرى كما يحددها التعريف الجمركي"), [], "list"),
+  R("exhausts", "moci", { hs: ["870892"] }, "prohibition", b("Modified sports exhaust systems may not be imported", "يحظر استيراد أنظمة العوادم الرياضية المعدلة"), "before-import", cite("moci-76-2022", "1"), "text"),
+];
+
+/** A requirement by its id. */
+export const REQUIREMENT: Record<string, Requirement> = Object.fromEntries(REQUIREMENTS.map((r) => [r.id, r]));

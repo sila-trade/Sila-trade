@@ -5,6 +5,7 @@ import { type Bi, arN, enDays } from "../i18n";
 import { docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
 import { agencyOwn } from "./gov";
+import { docsOf } from "./regulation";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
 import { dotted, lineOf } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
@@ -84,12 +85,17 @@ const OWN: Regime = {
 /** An agency's scheme: by the authority it is, whatever its record's id; OWN for any agency without one written here. */
 export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined => (o?.agencies?.length ? REGIMES[authority(o)] ?? OWN : undefined);
 
+/** Another body's permits and approvals an agency's rules may name (PAAF's permit for fish PAFN releases): read on the file it is asked on (gov.ts lawAsks), not the agency's own certificates. */
+const PERMITS: DocType[] = ["PAAF", "TYPE", "CHEM", "MOH", "COC", "FOOD", "AGENCY"];
 /** What each agency approves and looks at in a file, and how it checks the goods at the port. */
 const approves = (o: Pick<Org, "id" | "agencies">) => (Object.keys(RELEASED_BY) as DocType[]).filter((t) => RELEASED_BY[t] === bodyOf(o));
 export const agencyScope = (o: Pick<Org, "id" | "agencies">) => {
   const r = regimeOf(o);
   // a body without its own scheme here reads its own permits and certificates (gov.ts)
-  return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : r.certificates, paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
+  // with every document its requirements ask of a file (regulation/requirements.ts): PAFN reads the temperature records,
+  // PAAF's permit for fish, the Sudan-dye certificate and the caviar export approval as well as its health certificate
+  const law = docsOf(authority(o)).filter((t) => t !== "INV" && t !== "PL" && !PERMITS.includes(t));
+  return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : [...new Set([...r.certificates, ...law])], paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
 };
 
 /** The plan for the goods on arrival, in the agency's own terms. */

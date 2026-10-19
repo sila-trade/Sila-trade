@@ -1,3 +1,4 @@
+import type { Trigger } from "./regulation/trigger";
 import type { Bi } from "../i18n";
 import type { MailKind } from "./mail";
 
@@ -180,13 +181,13 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
 export const DOC_TYPES = [
   // transport and title
   "BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM", "MANIFEST", "ARRIVAL", "DO", "WR",
-  "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY",
+  "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY", "TEMP", "MASTER",
   // commercial
   "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT",
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV",
   // company papers
@@ -847,11 +848,17 @@ export type Rule = {
   owner: RuleOwner;
   due: Milestone;
   /**
-   * When the rule applies. The goods conditions read Kuwait's tariff once every goods line is a line of it: `agencies`
-   * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
-   * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
+   * When the rule applies. The goods conditions read Kuwait's tariff once every goods line is a line of it: `trigger`
+   * (the requirement's own condition, regulation/trigger.ts: the goods rules built from the requirements carry it), or
+   * for a rule Sila's staff added, `agencies` (KGAC's numbers for the agencies whose release a line needs), `hs` (codes
+   * the lines fall under) and `conformity` (a line on PAI's conformity list). Until then, `goods` (the type of goods the
+   * importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
+  when: { modes?: Mode[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[] };
+  /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
+  law?: string[];
+  /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */
+  issuer?: string;
   source: Bi;
   note: Bi;
   /**

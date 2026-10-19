@@ -467,10 +467,36 @@
    {
     "kind": "pdf-sections",
     "url": "https://verigates.bureauveritas.com/sites/verigates/files/2019-06/Kuwait%20-%20KUCAS%20Guidelines.pdf",
-    "heading": "^(?:(?P<id>[0-9]{1,2}(?:\\.[0-9])?)\\.?\\s+|(?P<part>[B-D])\\s*[-\u2013]\\s*)[A-Z][A-Za-z ,/&()\\-]{3,80}$",
+    "heading": "^(?:(?P<id>[0-9]{1,2}(?:\\.[0-9])?)\\.?\\s+|(?P<part>[B-D])\\s*[-–]\\s*)[A-Z][A-Za-z ,/&()\\-]{3,80}$",
     "lang": "en",
     "official": false,
     "note": "PAI's KUCAS guidelines, as published by Bureau Veritas (a PAI-approved body)"
+   }
+  ]
+ },
+ {
+  "id": "gcc-vet-quarantine",
+  "expect": 12,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://faolex.fao.org/docs/pdf/kuw148495.pdf",
+    "lang": "ar",
+    "official": false,
+    "note": "Law 2/2013 issuing the GCC Veterinary Quarantine Law, as FAOLEX holds it; the Arabic is the authentic text"
+   }
+  ]
+ },
+ {
+  "id": "kw-decree-151-2015",
+  "expect": 11,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://faolex.fao.org/docs/pdf/kuw183948.pdf",
+    "lang": "ar",
+    "official": false,
+    "note": "Decree 151/2015, the executive regulation of Law 2/2013, as FAOLEX holds it; the Arabic is the authentic text"
    }
   ]
  }

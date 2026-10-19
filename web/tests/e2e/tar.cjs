@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/free of duty/.test(body2), "dates are free of duty");
   ok(!(await p.getByRole("button", { name: "Continue" }).isDisabled()), "continue enabled with a 12-digit line");
   const side = await p.locator("aside, .xl\\:sticky").first().innerText().catch(() => "");
-  ok(/Phytosanitary/.test(body2 + side) && /Agriculture permit/.test(body2 + side), "the checklist adds PAAF and the phytosanitary certificate");
+  ok(/Phytosanitary/.test(body2 + side) && /Import permit \(PAAF\)/.test(body2 + side), "the checklist adds PAAF and the phytosanitary certificate");
   await p.fill("#goods-search", "swine"); await p.waitForTimeout(400);
   await p.screenshot({ path: `${OUT}/goods-search.png`, fullPage: true });
   const res = await p.locator("main").innerText();

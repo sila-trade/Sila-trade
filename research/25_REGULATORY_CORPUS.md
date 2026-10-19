@@ -74,11 +74,19 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
 - Agencies are named in full with their initials ("Public Authority for Food and Nutrition (PAFN)").
 - Every citation opens the article as the corpus holds it.
 
-## 4. Gaps
+## 4. The requirements registry (19 October 2026)
+
+The requirement graph became the one place Sila's goods requirements live: `web/src/lib/sila/regulation/`. The
+checklist's goods rules are built from it, every agency's certificates-and-tests view reads it, and a test checks the
+whole tariff against it (`docs/build/REQUIREMENTS-TABLE.md`). The GCC Veterinary Quarantine Law as issued in Kuwait
+(Law 2/2013) and its regulation (Decree 151/2015) were added from FAOLEX. What changed is in
+`docs/build/REGULATORY-ALIGNMENT.md`.
+
+## 5. Gaps
 
 - **Answers only from Kuwait:** e.gov.kw's agency service pages (MOH radiation and pesticides, KFF release), KGAC's
   circulars. Read once Sila runs in Kuwait (or through a mirror).
-- **Not obtained yet:** the GCC Economic Agreement 2001's text, the GCC veterinary quarantine law, the boycott law
+- **Not obtained yet:** the GCC Economic Agreement 2001's text, the boycott law
   (21/1964), the weapons law, the new media law (102/2026), the consumer protection law, and the GCC Common Customs Law's
   Rules of Implementation as articles (held as one text).
 - **Translations:** the English PAFN translation numbers articles differently from the Arabic; it isn't merged, so the

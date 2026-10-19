@@ -185,9 +185,9 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("When CITRA or another authority asks for it.", "عندما تطلبه هيئة الاتصالات أو جهة أخرى."),
   },
   CHEM: {
-    what: b("The approval to import a chemical Kuwait's tariff lists under the Environment Public Authority. Precursors and chemicals scheduled under the Chemical Weapons Convention also need the Interior or Defence committee.", "موافقة استيراد مادة كيميائية تدرجها التعرفة الكويتية تحت الهيئة العامة للبيئة. وتحتاج السلائف والمواد المجدولة في اتفاقية الأسلحة الكيميائية أيضاً إلى لجنة الداخلية أو الدفاع."),
-    who: b("The importer applies to the agencies the tariff names, with the safety data sheets.", "يتقدّم المستورد إلى الجهات التي تذكرها التعرفة، مع صحائف بيانات السلامة."),
-    you: b("You apply to the agencies the tariff names, with the safety data sheets.", "تتقدّم إلى الجهات التي تذكرها التعرفة، مع صحائف بيانات السلامة."),
+    what: b("The Environment Public Authority's approval to import the goods Kuwait's tariff lists under it: chemicals, ozone-depleting substances and the devices that contain them, and wastes (Environment Protection Law 42/2014, Arts. 21, 23, 58, 59).", "موافقة الهيئة العامة للبيئة على استيراد البضائع التي تدرجها التعرفة الكويتية تحتها: المواد الكيميائية، والمواد المستنفدة للأوزون والأجهزة المحتوية عليها، والنفايات (قانون حماية البيئة 42/2014، المواد 21 و23 و58 و59)."),
+    who: b("The importer applies to the Environment Public Authority, with the safety data sheets.", "يتقدّم المستورد إلى الهيئة العامة للبيئة، مع صحائف بيانات السلامة."),
+    you: b("You apply to the Environment Public Authority, with the safety data sheets.", "تتقدّم إلى الهيئة العامة للبيئة، مع صحائف بيانات السلامة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   SDS: {
@@ -215,9 +215,33 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   VET: {
-    what: b("The exporting country's certificate that live animals or animal products meet health rules. PAAF's animal health department releases them against it.", "شهادة بلد التصدير بمطابقة الحيوانات الحية أو المنتجات الحيوانية للاشتراطات الصحية، وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
+    what: b("The exporting country's official veterinary health certificate: the animals or animal products, their marks and origin, examined just before shipment and free of the diseases PAAF sets (GCC Veterinary Quarantine Law, Art. 5); for animal feed, free of disease, toxins and forbidden matter (Art. 22). PAAF's animal health department releases them against it.", "الشهادة الصحية البيطرية الرسمية من بلد التصدير: الحيوانات أو المنتجات الحيوانية وعلاماتها ومنشؤها، فُحصت قبل الشحن مباشرة وخالية من الأمراض التي تحددها الهيئة (قانون الحجر البيطري الخليجي، المادة 5)؛ وللأعلاف خلوها من الأمراض والسموم والمواد المحرمة (المادة 22). وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
     who: b("The veterinary authority in the exporting country, through the exporter.", "الجهة البيطرية في بلد التصدير، عبر المصدّر."),
     you: b("You obtain it from the veterinary authority in your country.", "تستخرجها من الجهة البيطرية في بلدك."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  TEMP: {
+    what: b("The record of the temperature chilled or frozen food travelled at, for the whole journey, from the container's or the hold's logger (PAFN Resolution 6/2023, Art. 1, 18).", "سجل درجات الحرارة التي نُقلت بها الأغذية المبردة أو المجمدة طيلة الرحلة، من جهاز التسجيل في الحاوية أو العنبر (قرار الهيئة العامة للغذاء والتغذية 6/2023، المادتان 1 و18)."),
+    who: b("The carrier, through its agent in Kuwait.", "الناقل، عبر وكيله في الكويت."),
+    you: b("You give the logger's record for the journey.", "تقدّم سجل جهاز التسجيل للرحلة."),
+    when: b("When the goods arrive.", "عند وصول البضاعة."),
+  },
+  MASTER: {
+    what: b("The ship's master's or the aircraft captain's report on any deaths among live animals on the voyage, and that they met no diseased animals and called at no infected area (GCC Veterinary Quarantine Law, Art. 5).", "تقرير ربان السفينة أو قائد الطائرة عن أي نفوق بين الحيوانات الحية أثناء الرحلة، وأنها لم تخالط حيوانات مصابة ولم تمر بمناطق موبوءة (قانون الحجر البيطري الخليجي، المادة 5)."),
+    who: b("The master or captain, through the carrier's agent in Kuwait.", "الربان أو قائد الطائرة، عبر وكيل الناقل في الكويت."),
+    you: b("You give the master's or captain's report.", "تقدّم تقرير الربان أو قائد الطائرة."),
+    when: b("On arrival, before the animals are unloaded.", "عند الوصول، قبل تفريغ الحيوانات."),
+  },
+  CITES: {
+    what: b("The exporting country's permit under the Convention on International Trade in Endangered Species (CITES). For caviar, PAFN asks for the country of origin's approval of its export (PAFN arrival documents, item 17).", "تصريح بلد التصدير بموجب اتفاقية الاتجار الدولي بالأنواع المهددة بالانقراض (سايتس). وللكافيار تطلب الهيئة العامة للغذاء والتغذية موافقة بلد المنشأ على تصديره (مستندات الوصول، البند 17)."),
+    who: b("The CITES authority of the exporting country, through the exporter.", "سلطة سايتس في بلد التصدير، عبر المصدّر."),
+    you: b("You obtain it from your country's CITES authority.", "تستخرجه من سلطة سايتس في بلدك."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  COA: {
+    what: b("A laboratory's analysis of the batch. For ground red pepper, that it is free of Sudan I and Para red (PAFN arrival documents, item 16); for medical products, the finished product's analysis, or for medical devices the batch's quality conformity certificate (MOH Resolution 211/2022, Art. 3).", "تحليل مختبري للتشغيلة. للفلفل الأحمر المطحون خلوه من صبغتي السودان والبارا ريد (مستندات الوصول، البند 16)؛ وللمنتجات الطبية تحليل المنتج في شكله النهائي، أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية (قرار وزارة الصحة 211/2022، المادة 3)."),
+    who: b("The manufacturer or its laboratory, through the exporter.", "الشركة المصنعة أو مختبرها، عبر المصدّر."),
+    you: b("You give the laboratory's analysis for the batch.", "تقدّم تحليل المختبر للتشغيلة."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   AGENCY: {
@@ -233,7 +257,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
-    what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: plants and produce from its plant resources sector, animals and animal products from its animal health department. No shipment enters without an import permit covering it and the exporting country's certificate (GCC Agricultural Quarantine Law, Art. 15).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها. ولا تدخل شحنة إلا بإذن استيراد يشملها وبشهادة بلد التصدير (قانون الحجر الزراعي الخليجي، المادة 15)."),
+    what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: plants and produce from its plant resources sector, animals and animal products from its animal health department, pesticides once registered, and fish and shrimp PAFN releases. No shipment enters without an import permit covering it and the exporting country's certificate (GCC Agricultural Quarantine Law, Art. 15; GCC Veterinary Quarantine Law, Art. 3; GCC Pesticides Law, Art. 4).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها، وللمبيدات بعد تسجيلها، وللأسماك والروبيان التي تفرج عنها الهيئة العامة للغذاء والتغذية. ولا تدخل شحنة إلا بإذن استيراد يشملها وبشهادة بلد التصدير (قانون الحجر الزراعي الخليجي، المادة 15؛ قانون الحجر البيطري الخليجي، المادة 3؛ قانون المبيدات الخليجي، المادة 4)."),
     shows: [
       b("The goods, their quantity and the country they come from", "البضاعة وكميتها وبلد مصدرها"),
       b("The conditions the exporting country's phytosanitary or veterinary certificate must meet", "الشروط التي يجب أن تستوفيها الشهادة الصحية النباتية أو البيطرية من بلد التصدير"),

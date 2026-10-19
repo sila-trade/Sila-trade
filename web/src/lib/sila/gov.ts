@@ -1,7 +1,9 @@
 import { authority } from "./law";
+import { docsAsked } from "./regulation";
+import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
-import { CARRIAGE_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, originGroup } from "./catalog";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -55,8 +57,21 @@ const AGENCY_USES: Record<string, DocType[]> = {
 /** A government party on a file: customs, or an agency. */
 export const isGov = (st: Pick<State, "orgs">, org: string) => org === CUSTOMS || st.orgs[org]?.kind === "agency";
 
-/** An agency's own documents: its authority's, or (a body not listed) the release it gives. */
+/** An agency's own documents: its authority's, with every document its requirements ask of a file (regulation/), or (a body not listed) the release it gives. */
 export const agencyOwn = (o: Pick<Org, "id" | "agencies">): DocType[] => AGENCY_USES[authority(o)] ?? ["AGENCY"];
+
+/**
+ * The documents an agency's requirements ask of this file's goods (regulation/): PAFN takes the temperature records of
+ * chilled and frozen food, and PAAF's permit for fish and shrimp, not the one for plants on the same file.
+ */
+export function lawAsks(st: Pick<State, "orgs">, s: Shipment, org: string): DocType[] {
+  const o = st.orgs[org];
+  if (o?.kind !== "agency") return [];
+  const lines = s.lines.flatMap((l) => { const k = lineOf(l.hs); return k ? [k] : []; });
+  return docsAsked(authority(o), lines, { mode: s.mode, ...(s.origin?.country ? { originGroup: originGroup(s.origin.country) } : {}) });
+}
+/** A kind of document this government party works with, on this file. */
+const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type);
 
 /** The kinds of document a government party uses. */
 export function govUses(st: Pick<State, "orgs">, org: string): DocType[] {
@@ -74,7 +89,7 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   if (!isGov(st, org)) return true;
   const d = st.docs[id];
   if (!d) return false;
-  if (govUses(st, org).includes(d.type) && valuationUses(st, s, d.type)) return true;
+  if (usesHere(st, s, org, d.type) && valuationUses(st, s, d.type)) return true;
   return answersFor(s, org, id);
 }
 
@@ -85,6 +100,6 @@ export const answersFor = (s: Shipment, org: string, id: string) =>
 
 /** A checklist item of a kind this government party has no use for, or another party's question: not shown to it at all. */
 export function govSkips(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string, type: DocType, question?: string): boolean {
-  if (!isGov(st, org) || (govUses(st, org).includes(type) && valuationUses(st, s, type))) return false;
+  if (!isGov(st, org) || (usesHere(st, s, org, type) && valuationUses(st, s, type))) return false;
   return !question || (s.customs.questions.find((q) => q.id === question)?.org ?? CUSTOMS) !== org;
 }

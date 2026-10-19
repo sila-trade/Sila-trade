@@ -18,7 +18,7 @@ types() {
   (cd web && npx tsc --noEmit -p . > "$log/web-tsc" 2>&1) & a=$!
   (cd server && npx tsc --noEmit -p . > "$log/server-tsc" 2>&1) & b=$!
   # lint only the web files changed since the last commit (the whole tree when nothing is committed yet)
-  local changed; changed=$( (git diff --name-only HEAD -- web/src; git ls-files --others --exclude-standard web/src) | grep -E '\.(ts|tsx)$' | sed 's#^web/##' | sort -u)
+  local changed; changed=$( (git diff --name-only --diff-filter=d HEAD -- web/src; git ls-files --others --exclude-standard web/src) | grep -E '\.(ts|tsx)$' | sed 's#^web/##' | sort -u)
   (cd web && { [ -z "$changed" ] || npx eslint --max-warnings=-1 $changed; } > "$log/eslint" 2>&1) & c=$!
   local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1
   cat "$log/web-tsc" "$log/server-tsc"; grep -E "error|✖" "$log/eslint"; return $r

@@ -100,6 +100,12 @@ export const LIBRARY: LibraryEntry[] = [
     b("A record of damage or loss found on discharge or delivery.", "سجل بالتلف أو الفقد عند التفريغ أو التسليم.")),
   E("SURVEY", "transport", "signed", b("Survey report", "تقرير المعاينة"), b("Survey report", "تقرير المعاينة"),
     b("An independent surveyor's report on cargo condition or quantity.", "تقرير مسّاح مستقل عن حالة البضاعة أو كميتها.")),
+  E("TEMP", "transport", "signed", b("Temperature records", "سجلات درجات الحرارة"), b("Temperature records", "سجلات الحرارة"),
+    b("The record of the temperature the goods travelled at, from the container's or the hold's logger, for the whole journey.", "سجل درجات الحرارة التي نُقلت بها البضاعة، من جهاز التسجيل في الحاوية أو العنبر، طيلة الرحلة."),
+    b("Chilled and frozen food (PAFN Resolution 6/2023, Art. 1, 18).", "الأغذية المبردة والمجمدة (قرار الهيئة العامة للغذاء والتغذية 6/2023، المادتان 1 و18).")),
+  E("MASTER", "transport", "signed", b("Master's report on live animals", "تقرير الربان عن الحيوانات الحية"), b("Master's report", "تقرير الربان"),
+    b("The ship's master's or the aircraft captain's report on deaths among the animals on the voyage, and that they met no diseased animals and called at no infected area.", "تقرير ربان السفينة أو قائد الطائرة عن النفوق بين الحيوانات أثناء الرحلة، وأنها لم تخالط حيوانات مصابة ولم تمر بمناطق موبوءة."),
+    b("Live animals by sea or air from outside the GCC (GCC Veterinary Quarantine Law, Art. 5).", "الحيوانات الحية بحراً أو جواً من خارج دول المجلس (قانون الحجر البيطري الخليجي، المادة 5).")),
 
   // commercial
   E("INV", "commercial", "checked", b("Commercial invoice", "الفاتورة التجارية"), b("Invoice", "الفاتورة"),
@@ -166,9 +172,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("DOCONF", "certificates", "signed", b("Declaration of conformity and test reports", "إعلان المطابقة وتقارير الفحص"), b("Declaration of conformity", "إعلان المطابقة"),
     b("The manufacturer's declaration that the equipment meets its standards (ISO/IEC 17050-1), with the proof behind it: the EU declaration for CE-marked equipment, an accredited laboratory's test reports, or a recognised certification body's certificate.", "إقرار المصنّع بمطابقة الجهاز لمعاييره (ISO/IEC 17050-1)، مع ما يثبته: إعلان الاتحاد الأوروبي للأجهزة التي تحمل علامة CE، أو تقارير فحص من مختبر معتمد، أو شهادة من جهة اعتماد معترف بها."),
     b("Radio and telecom equipment, for CITRA's type approval.", "الأجهزة اللاسلكية وأجهزة الاتصالات، لاعتماد النوع من هيئة الاتصالات.")),
-  E("CHEM", "certificates", "signed", b("Chemical import approval", "موافقة استيراد مواد كيميائية"), b("Chemical approval", "موافقة الكيماويات"),
-    b("The Environment Public Authority's approval to import a regulated chemical; some also need the Interior or Defence committee.", "موافقة الهيئة العامة للبيئة على استيراد مادة كيميائية خاضعة للرقابة، وبعضها يحتاج أيضاً إلى لجنة الداخلية أو الدفاع."),
-    b("Chemicals, fuels and minerals Kuwait's tariff lists under the Environment Public Authority.", "المواد الكيميائية والوقود والمعادن المدرجة في التعرفة الكويتية تحت الهيئة العامة للبيئة.")),
+  E("CHEM", "certificates", "signed", b("Import approval (EPA)", "موافقة استيراد (الهيئة العامة للبيئة)"), b("EPA approval", "موافقة البيئة"),
+    b("The Environment Public Authority's approval to import chemicals, ozone-depleting substances and the devices that contain them, or wastes.", "موافقة الهيئة العامة للبيئة على استيراد المواد الكيميائية، أو المواد المستنفدة للأوزون والأجهزة المحتوية عليها، أو النفايات."),
+    b("Goods Kuwait's tariff lists under the Environment Public Authority (Environment Protection Law 42/2014, Arts. 21, 23, 58, 59).", "البضائع المدرجة في التعرفة الكويتية تحت الهيئة العامة للبيئة (قانون حماية البيئة 42/2014، المواد 21 و23 و58 و59).")),
   E("AGENCY", "certificates", "signed", b("Release from another agency", "إفراج جهة حكومية أخرى"), b("Agency release", "إفراج جهة"),
     b("The release Kuwait's tariff requires from another agency, such as Kuwait Petroleum Corporation or the Ministry of Information.", "الإفراج الذي تشترطه التعرفة الكويتية من جهة أخرى، مثل مؤسسة البترول الكويتية أو وزارة الإعلام."),
     b("Whatever agency the tariff names for the goods.", "أي جهة تذكرها التعرفة للبضاعة.")),
@@ -188,6 +194,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("FREESALE", "certificates", "signed", b("Certificate of free sale", "شهادة البيع الحر"), b("Free sale", "البيع الحر"),
     b("The product is sold freely in the country of origin.", "يُباع المنتج بحرية في بلد المنشأ."),
     b("Food, cosmetics and medical devices.", "الأغذية ومستحضرات التجميل والأجهزة الطبية.")),
+  E("CITES", "certificates", "signed", b("CITES permit", "تصريح سايتس"), b("CITES permit", "تصريح سايتس"),
+    b("The exporting country's permit under the Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES).", "تصريح بلد التصدير بموجب اتفاقية الاتجار الدولي بأنواع الحيوانات والنباتات البرية المهددة بالانقراض (سايتس)."),
+    b("Caviar (PAFN), and the animal species the convention lists (Veterinary Quarantine Regulation, Art. 6).", "الكافيار (الهيئة العامة للغذاء والتغذية)، وأنواع الحيوانات المدرجة في الاتفاقية (اللائحة التنفيذية للحجر البيطري، المادة 6).")),
 
   // finance and insurance
   E("LC", "finance", "signed", b("Letter of credit", "الاعتماد المستندي"), b("Letter of credit", "الاعتماد"),
@@ -320,12 +329,13 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
 /** Documents that belong to one kind of transport. */
 const FOR_MODES: Partial<Record<DocType, Mode[]>> = {
   BL: ["sea"], EBL: ["sea"], HBL: ["sea"], BIMCO: ["sea"], SWB: ["sea"], TELEX: ["sea"], MATE: ["sea"], VGM: ["sea"], LOI: ["sea"],
-  ARRIVAL: ["sea"], GATE: ["sea"], AWB: ["air"], HAWB: ["air"], CMR: ["land"], PRE: ["land"], TIR: ["land"], CIM: [],
+  ARRIVAL: ["sea"], GATE: ["sea"], AWB: ["air"], HAWB: ["air"], CMR: ["land"], PRE: ["land"], TIR: ["land"], CIM: [], MASTER: ["sea", "air"],
 };
 
 /** Documents that belong to some goods only. */
 const FOR_GOODS: Partial<Record<DocType, Goods[]>> = {
   SDS: ["chemicals"], DGD: ["chemicals"], FUMIGATION: ["agri", "food"], COA: ["food", "chemicals", "medical"], FREESALE: ["food", "medical"],
+  TEMP: ["food", "meat"], MASTER: ["agri"], CITES: ["agri", "food"],
   DUALUSE: ["chemicals", "radio", "regulated"],
 };
 

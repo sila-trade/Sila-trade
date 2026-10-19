@@ -79,6 +79,21 @@ const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spe
 const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional(),
   signatories: z.array(text(120)).max(30).optional() }).strict().optional();
 
+/** A requirement's trigger (regulation/trigger.ts), as a goods rule built from the requirements carries it: bounded, as every rule is weighed on every file. */
+const trigger: z.ZodType<unknown> = z.lazy(() => z.union([
+  z.object({ always: z.literal(true) }).strict(),
+  z.object({ kgac: z.array(z.number().int().min(0).max(999)).min(1).max(50) }).strict(),
+  z.object({ hs: z.array(z.string().regex(/^\d{2,12}$/)).min(1).max(500) }).strict(),
+  z.object({ prohibited: z.literal(true) }).strict(),
+  z.object({ decree: z.literal(true) }).strict(),
+  z.object({ origin: z.enum(["gcc", "non_gcc", "arab", "other"]) }).strict(),
+  z.object({ mode: z.array(z.enum(MODES)).min(1).max(MODES.length) }).strict(),
+  z.object({ firstImport: z.literal(true) }).strict(),
+  z.object({ all: z.array(trigger).min(1).max(20) }).strict(),
+  z.object({ any: z.array(trigger).min(1).max(20) }).strict(),
+  z.object({ not: trigger }).strict(),
+]));
+
 export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
@@ -345,8 +360,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // the enums are the core's own lists, so a rule Sila's catalog holds is always one the command takes
     layer: z.enum(LAYERS), type: docType, label: bi.optional(), owner: z.enum(RULE_OWNERS), due: z.enum(MILESTONES),
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
-    when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional() }).strict(),
+    when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
+      trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
+    // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
+    law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),
   }).strict()), () => ({}), { ws: ["admin"] }),
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start

@@ -6,7 +6,7 @@ import { GROUPS } from "@core/conformity";
 import { originClaim } from "@core/engine";
 import { EBL_TERMS_BASIS, PAPER_BASIS, PARTY, titleNext } from "@core/parties";
 import { BODY, BODY_BY_KGAC, citeText, INSTRUMENT, INSTRUMENTS, type Cite } from "@core/law";
-import { REQUIREMENTS } from "@core/requirements";
+import { REQUIREMENTS } from "@core/regulation";
 import { seed } from "@core/seed";
 
 // The regulatory corpus holds together (docs/adr/0025): every citation a rule makes names an instrument Sila lists, and
@@ -90,9 +90,9 @@ describe("the corpus", () => {
     expect(missing).toEqual([]);
   });
 
-  it("every requirement cites the corpus, says who decides, and reads in both languages", () => {
+  it("every requirement cites the corpus (a practice rule says where it comes from), says who decides, and reads in both languages", () => {
     for (const r of REQUIREMENTS) {
-      expect(r.cite.length, r.id).toBeGreaterThan(0);
+      expect(r.cite.length > 0 || (r.basis === "practice" && !!r.ask?.source), r.id).toBe(true);
       expect(BODY[r.body], r.id).toBeDefined();
       expect(r.what.en && r.what.ar, r.id).toBeTruthy();
     }

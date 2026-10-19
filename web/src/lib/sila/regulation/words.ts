@@ -1,0 +1,27 @@
+import type { Bi } from "../../i18n";
+import { BODY_BY_KGAC, bodyShort } from "../law";
+import type { Trigger } from "./trigger";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const join = (xs: Bi[], en: string, ar: string): Bi => b(xs.map((x) => x.en).join(en), xs.map((x) => x.ar).join(ar));
+const MODE: Record<string, Bi> = { sea: b("sea", "البحر"), air: b("air", "الجو"), land: b("land", "البر") };
+
+/** The agencies a list of KGAC numbers names, by their short names. */
+const agencies = (ns: number[]): Bi => join([...new Map(ns.map((n) => { const id = BODY_BY_KGAC[n]; return [id ?? `${n}`, id ? bodyShort(id) : b(`agency ${n}`, `الجهة ${n}`)] as const; })).values()], ", ", "، ");
+const codes = (hs: readonly string[]): Bi => b(`codes ${hs.slice(0, 6).join(", ")}${hs.length > 6 ? "…" : ""}`, `الرموز ${hs.slice(0, 6).join("، ")}${hs.length > 6 ? "…" : ""}`);
+
+/** A trigger in words: what on a file brings the requirement in. */
+export function triggerText(t: Trigger): Bi {
+  if ("always" in t) return b("Every import", "كل استيراد");
+  if ("kgac" in t) return b(`Lines the tariff names ${agencies(t.kgac).en} on`, `بنود تذكر التعرفة عليها ${agencies(t.kgac).ar}`);
+  if ("prohibited" in t) return b("Lines the tariff marks prohibited", "بنود التعرفة المحظورة");
+  if ("decree" in t) return b("Lines on PAI's conformity list", "بنود في قائمة المطابقة لدى هيئة الصناعة");
+  if ("hs" in t) return codes(t.hs);
+  if ("origin" in t) return t.origin === "gcc" ? b("goods of a GCC State", "بضائع منشؤها دولة خليجية") : t.origin === "non_gcc" ? b("goods from outside the GCC", "بضائع من خارج دول المجلس")
+    : t.origin === "arab" ? b("goods of an Arab State", "بضائع منشؤها دولة عربية") : b("goods of neither a GCC nor an Arab State", "بضائع من غير دول المجلس والدول العربية");
+  if ("mode" in t) return b(`by ${t.mode.map((m) => MODE[m].en).join(" or ")}`, `عن طريق ${t.mode.map((m) => MODE[m].ar).join(" أو ")}`);
+  if ("firstImport" in t) return b("the product's first import", "أول استيراد للمنتج");
+  if ("not" in t) return b(`not ${triggerText(t.not).en}`, `عدا ${triggerText(t.not).ar}`);
+  const parts = ("all" in t ? t.all : t.any).map(triggerText);
+  return "all" in t ? join(parts, ", ", "، ") : join(parts.map((p) => b(`(${p.en})`, `(${p.ar})`)), " or ", " أو ");
+}

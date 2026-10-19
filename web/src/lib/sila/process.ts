@@ -1,4 +1,5 @@
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
+import { triggerText } from "./regulation/words";
 import { kwDay } from "../format";
 import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
@@ -59,11 +60,13 @@ export function whenOf(r: Rule): Bi {
     w.agencies?.length ? `released by ${list(w.agencies.map((a) => agencyName(a).en), "or")}` : "",
     w.hs?.length ? `under ${w.hs.join(", ")}` : "",
     w.conformity ? "on PAI's conformity list" : "",
+    w.trigger ? lowerFirst(triggerText(w.trigger).en) : "",
   ].filter(Boolean);
   const goodsAr = [
     w.agencies?.length ? `تُفرج عنها ${list(w.agencies.map((a) => agencyName(a).ar), "أو")}` : "",
     w.hs?.length ? `ضمن ${w.hs.join("، ")}` : "",
     w.conformity ? "في قائمة المطابقة لدى الهيئة العامة للصناعة" : "",
+    w.trigger ? triggerText(w.trigger).ar : "",
   ].filter(Boolean);
   const before = w.goods?.length ? { en: w.goods.map((g) => GOODS[g].name.en).join(" / "), ar: w.goods.map((g) => GOODS[g].name.ar).join(" / ") } : undefined;
   const en = [
@@ -80,7 +83,8 @@ export function whenOf(r: Rule): Bi {
   ].filter(Boolean).join(" · ");
   return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
 }
-const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
+/** what the carrier's agent gives on arrival: the delivery order, the journey's temperature records, the master's report on live animals */
+const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];
 /**
  * Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. The
  * supplier's proforma comes first, then the permits the goods need before they ship (PAAF's import permit is applied
@@ -134,9 +138,11 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i) || bankAsk(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
-  // under a credit, the permits the goods need before they ship come before it: the bank opens the credit against them
+  // the permits the goods need before they ship come before the supplier's documents, whatever the payment: the
+  // exporting country's certificate has to meet the permit's conditions before the goods leave (GCC Agricultural
+  // Quarantine Law, Art. 15(2)); under a credit they come before it too, as the bank opens the credit against them
   const approvalsStep: Step = { key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) };
-  const permitsBefore = approvals.length > 0 && permitsFirst(s).length > 0;
+  const permitsBefore = approvals.some((i) => i.due === "before_shipping");
   // the proforma the permits are applied for with comes before them, in a step of its own
   const proforma = permitsBefore ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
   const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
@@ -180,7 +186,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   proforma: {
     title: b("The proforma invoice", "الفاتورة المبدئية"),
-    detail: b("The supplier's proforma invoice comes first: the goods, the price, the terms and the supplier's bank. The import permit the goods need is applied for with it, then the letter of credit or the payment.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر والشروط وبنك المورد. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الاعتماد المستندي أو الدفع."),
+    detail: b("The supplier's proforma invoice comes first: the goods, the price, the terms and the supplier's bank. The import permit the goods need is applied for with it, then the letter of credit.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر والشروط وبنك المورد. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الاعتماد المستندي."),
   },
   credit: {
     title: b("The letter of credit", "الاعتماد المستندي"),
@@ -233,6 +239,8 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
 };
 
+/** Paid in advance, the proforma is what the importer pays against: no credit, and the bank is the importer's own business. */
+const PROFORMA_ADVANCE = b("The supplier's proforma invoice comes first: the goods, the price, the terms and where to pay. The import permit the goods need is applied for with it, then the payment.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر والشروط وجهة الدفع. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الدفع.");
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 const COLLECTION = {
   title: b("Payment through the banks", "السداد عبر البنوك"),
@@ -242,4 +250,4 @@ const COLLECTION = {
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
 /** What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is surrendered in Sila) and how it is paid for. */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

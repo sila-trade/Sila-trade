@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { BODY, INSTRUMENT } from "@core/law";
-import { REQUIREMENTS } from "@core/requirements";
+import { REQUIREMENTS } from "@core/regulation";
 
 // The government sources Sila's document rules rest on, that the regulation watcher reads (ADR 0016). Each says who
 // publishes it, where, which rules cite it, and where on the page its content runs: the watcher compares that part,

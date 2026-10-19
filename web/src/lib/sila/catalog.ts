@@ -4,6 +4,7 @@ import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
+import { goodsRules } from "./regulation/checklist";
 import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -39,7 +40,7 @@ export const ORIGINAL_CERTS: DocType[] = ["HEALTH", "HALAL", "PHYTO"];
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
  */
-export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "DOCONF", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
+export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "DOCONF", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "CITES"];
 /**
  * The papers a company gives to be verified, as its role asks them (parties.ts partyPapers): an importer its commercial
  * registration, import licence (MOCI), authenticated signatory and chamber membership (KCCI); a brokerage its
@@ -257,35 +258,10 @@ const S = {
   trade: b("US International Trade Administration, Kuwait country guide, Apr 2026", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026"),
   kgac: b("KGAC declaration process", "إجراءات البيان لدى الجمارك"),
   reg: b("KGAC eServices registration", "التسجيل في الخدمات الإلكترونية للجمارك"),
-  oga: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
-  tariff: b("Kuwait's customs tariff: the agencies whose release each 12-digit line needs", "التعرفة الجمركية الكويتية: الجهات التي يحتاج كل بند من 12 رقماً إلى إفراجها"),
 };
 
-/** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
-export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
-/**
- * The goods PAFN asks a halal certificate for: meat (MEAT_HS), and food made with meat, animal fats or other ingredients
- * of animal origin (Art. 26): offal, animal fats, gelatin, soups and broths, stuffed pasta. One list for the checklist,
- * PAFN's checks and the law page.
- */
-export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "3503", "2104", "190220"];
-/** The goods on a list of codes: a line's code starts with one of them. */
-export const onList = (list: string[], hs: string) => { const code = hs.replace(/\D/g, ""); return list.some((p) => code.startsWith(p)); };
-
-/**
- * The goods on List (2) of the Gulf low-voltage regulation (GSO BD-142004-01, TC143307-01), by the codes they have in
- * Kuwait's tariff: a Gulf type-examination certificate from a GSO notified body, and the G-mark on the product, before
- * they are placed on the market. Domestic fans only (not those for vehicles or machinery).
- */
-export const GMARK_LIST2 = [
-  "841451", "8414591", // domestic electrical fans
-  "84181000", "84182100", "84182900", "84183000", "84184000", // refrigerators and freezers
-  "84211200", "84501100", "84501200", "84501900", // clothes dryers and washing machines
-  "85094000", "85167200", "85163100", "85163200", "85163300", "85162910", // kitchen and hair appliances, toasters, heaters
-  "85165000", "85166000", "85161010", "85164000", // microwaves, ovens and cookers, water heaters, irons
-  "85444221", "85444229", "85366910", "85366920", "85369091", "85044013", // plugs, sockets, adaptors, cord sets, chargers
-  "84151010", "84151020", // air conditioners
-];
+// the code lists the requirements read, in one place (regulation/lists.ts)
+export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./regulation/lists";
 
 /**
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
@@ -344,32 +320,9 @@ export const RULES: Rule[] = [
   // collecting bank to take them (URC 522, Art. 7)
   { id: "P-BOE", layer: "payment", type: "BOE", owner: "exporter", due: "before_arrival", when: { payments: ["cad"], collections: ["da"] }, active: true, source: b("ICC Uniform Rules for Collections (URC 522), Art. 2 and 7", "القواعد الموحدة للتحصيل (URC 522) الصادرة عن غرفة التجارة الدولية، المادتان 2 و7"),
     note: b("A draft drawn on the importer, sent with the documents for collection: the bank releases them once the importer accepts it", "كمبيالة مسحوبة على المستورد، تُرسل مع المستندات للتحصيل: يسلّمها البنك بعد قبول المستورد لها") },
-  // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
-  { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
-    note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
-  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: HALAL_HS }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل هيئة الغذاء لاستيراد الأغذية الحلال، أغسطس 2025"),
-    note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") },
-  { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"], agencies: [26] }, active: true, source: S.tariff,
-    note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },
-  { id: "G-VET", layer: "goods", type: "VET", owner: "exporter", due: "before_shipping", when: { agencies: [1, 24] }, active: true, source: S.tariff,
-    note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") },
-  // PAAF's import permit is applied for before the goods ship (the GCC common veterinary and agricultural quarantine
-  // laws); its release of the goods, like PAFN's, the Ministry of Health's and the other agencies' the tariff names, is
-  // decided on the broker's declaration in the agency's own system (docs/adr/0024)
-  { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "importer", due: "before_shipping", when: { goods: ["agri"], agencies: [24, 26] }, active: true, source: S.tariff,
-    note: b("PAAF's import permit for the animals, plants or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو منتجاتها، قبل شحن البضاعة") },
-  { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
-    note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة"),
-    // KUCAS lets the goods in either way: on the report, or through the authority's own inspection at the port
-    optional: b("With it, the Public Authority for Industry can clear the goods on the report instead of inspecting them at the port.", "بوجوده تستطيع الهيئة العامة للصناعة الإفراج عن البضاعة بناءً على التقرير بدلاً من فحصها في المنفذ.") },
-  { id: "G-GTEC", layer: "goods", type: "GTEC", owner: "exporter", due: "before_shipping", when: { hs: GMARK_LIST2 }, active: true, source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
-    note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") },
-  { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
-    note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
-  { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 32, 81, 88] }, active: true, source: S.tariff,
-    note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
-  { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 32, 81, 88] }, active: true, source: S.oga,
-    note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") },
+  // goods: built from the requirements (regulation/requirements.ts): the agencies Kuwait's tariff names on each line and
+  // the goods each agency's law covers; the type of goods until the codes are known
+  ...goodsRules(),
 ];
 
 export const HS_NAME: Record<string, Bi> = {
@@ -399,7 +352,7 @@ export const DOC_GROUPS = {
   sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
   air: ["AWB", "HAWB"],
   road: ["CMR", "TIR"],
-  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE"],
+  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "CITES"],
   /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
   charges: ["FREIGHT", "INSCERT", "INSPOL"],
   paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"],

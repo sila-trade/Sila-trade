@@ -6,7 +6,8 @@ import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineN
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, owns } from "../i18n";
 import { dayStart, kwDay, kwDays } from "../format";
-import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy } from "./law";
+import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { agenciesNamed, type FileFacts, fileMeets, linesMeeting } from "./regulation/trigger";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
 
@@ -61,9 +62,19 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
-const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.agencies || r.when.hs || r.when.conformity);
-/** The tariff lines that bring a goods rule in, with the agencies behind it. */
-function tariffMatch(r: Rule, kw: KwLine[]) {
+const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
+/** What a requirement's trigger reads of the file itself: where the goods come from, how they travel. */
+export const factsOf = (s: Pick<Shipment, "mode" | "origin">): FileFacts => ({ mode: s.mode, ...(s.origin?.country ? { originGroup: originGroup(s.origin.country) } : {}) });
+/**
+ * The tariff lines that bring a goods rule in, with the agencies behind it: the rule's trigger (the requirements it is
+ * built from, regulation/), or for a rule Sila's staff added, the agencies, codes and conformity list it names.
+ */
+function tariffMatch(r: Rule, kw: KwLine[], s: Pick<Shipment, "mode" | "origin">) {
+  if (r.when.trigger) {
+    const named = agenciesNamed(r.when.trigger);
+    const lines = linesMeeting(r.when.trigger, kw, factsOf(s));
+    return { hit: fileMeets(r.when.trigger, kw, factsOf(s)) === true, agencies: [...new Set(lines.flatMap((l) => l.agencies.filter((a) => named.includes(a))))].sort((x, y) => x - y) };
+  }
   const agencies = [...new Set(kw.flatMap((l) => l.agencies.filter((a) => r.when.agencies?.includes(a))))].sort((x, y) => x - y);
   const hit = agencies.length > 0 || kw.some((l) => r.when.hs?.some((p) => l.code.startsWith(p))) || (!!r.when.conformity && kw.some((l) => l.decree !== undefined));
   return { hit, agencies };
@@ -82,8 +93,11 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
   if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
-  if (aboutGoods(r)) return kw ? tariffMatch(r, kw).hit : !!r.when.goods?.includes(s.category);
-  return true;
+  if (!aboutGoods(r)) return true;
+  if (kw) return tariffMatch(r, kw, s).hit;
+  // until the codes are known, the type of goods stands in for the lines; what the trigger reads of the file still counts
+  if (r.when.trigger && fileMeets(r.when.trigger, undefined, factsOf(s)) === false) return false;
+  return !!r.when.goods?.includes(s.category);
 }
 
 export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) {
@@ -140,12 +154,15 @@ export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[
  * certificate is PAFN's, a permit PAAF's, a conformity report PAI's): customs has no authority over those.
  */
 export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !== "baseline" && r.layer !== "payment" && !(r.layer === "terms" && r.type === "INSCERT")
-  && !(r.when.agencies ?? []).some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
+  && ![...(r.when.agencies ?? []), ...(r.when.trigger ? agenciesNamed(r.when.trigger) : [])].some((n) => { const body = BODY_BY_KGAC[n]; return !!body && body !== "kgac" && body !== "other"; });
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   const kw = tariffLines(s.lines);
-  return rules.filter((r) => ruleApplies(r, s, kw) && wanted(r, s)).map((r) => itemFor(r, s, kw));
+  // one item per document: the first rule that asks it names it (two requirements answered by one certificate of analysis, say)
+  const out: ChecklistItem[] = [];
+  for (const r of rules) if (ruleApplies(r, s, kw) && wanted(r, s) && !out.some((i) => i.type === r.type)) out.push(itemFor(r, s, kw));
+  return out;
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
@@ -159,7 +176,8 @@ export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule
 
 /** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
 export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
-  const agencies = kw && r.when.agencies ? tariffMatch(r, kw).agencies : [];
+  // a permit or approval names the body that issues it, whatever line brought it in (PAAF's permit for fish PAFN releases)
+  const agencies = (kw && (r.when.agencies || r.when.trigger) ? tariffMatch(r, kw, s).agencies : []).filter((n) => !r.issuer || numbersOf(r.issuer).includes(n));
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed
