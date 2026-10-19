@@ -759,10 +759,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a document a bank refused, one only the credit calls for, the credit's amendments (UCP 600, Art. 4, 10, 16)
   if (it.question || (isClosed(s) && (isOpen(it) || (it.type === "LC" && onBanksSide(s, a.org))))) need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   else stillOpen(s);
-  // the delivery order is the line's or its agent's once the goods have arrived
-  need(fabricating() || it.type !== "DO" || (!!s.eta && kwDay(now()) >= kwDay(s.eta)), "do_before_arrival",
-    s.eta ? `The delivery order is issued once the goods have arrived (${fmtDate(s.eta, "en")})` : "The delivery order is issued once the goods have arrived: their arrival date comes first",
-    s.eta ? `يصدر إذن التسليم بعد وصول البضاعة (${fmtDate(s.eta, "ar")})` : "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً");
   const open = needNone(submitBlockers(st, s, a, it));
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");

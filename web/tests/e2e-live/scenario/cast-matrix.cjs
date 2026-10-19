@@ -44,7 +44,7 @@ const FISH = {
 /** M2 (planted defects): laptops and split air conditioners from China by sea, documents against acceptance, the
  * importer's forwarder issuing its house eBL in Sila (FOB) */
 const TECH = {
-  key: "tech", goods: "Laptops and split air conditioners", importer: C.RAWABI, payment: /Documents against acceptance/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "FOB Shenzhen", currency: "USD", post: "shuwaikh",
+  key: "tech", goods: "Laptops and split air conditioners", importer: C.RAWABI, payment: /^Cash against documents/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "FOB Shenzhen", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Shenzhen Huaxin Digital Technology Co., Ltd.", email: "export@huaxindigital.example", country: "CN", contact: "Zhang Wei", addr: ["Building 6, Bao'an Tech Park", "Shenzhen, Guangdong 518101, China"], reg: "91440300MA5EQ2K81R",
     bank: { name: "South China Merchants Bank, Shenzhen branch", bic: "SCMBCNSZ", account: "7559 1234 5678 0012" } }),
   forwarder: { name: "Gulf Crescent Freight W.L.L.", email: "ops@gulfcrescent.example", country: "KW", contact: "Yousef Al-Banna", role: "Operations manager", color: "#24526e", addr: ["Shuwaikh Port Road, Building 31", "Kuwait"], reg: "CR 455901" },
@@ -53,7 +53,7 @@ const TECH = {
     { desc: "Laptop computer, 14 inch, Core i5, 16 GB, 512 GB SSD", hs: "847130000002", qty: 500, unit: "pcs", price: 389, origin: "CN", model: "HX-BOOK-14I5", packages: 100, net: 900, gross: 1150 },
     { desc: "Split air conditioner, 18,000 BTU, R32, inverter", hs: "841510109999", qty: 200, unit: "set", price: 61, origin: "CN", model: "HX-AC-18R32", packages: 400, net: 7600, gross: 8800 },
   ],
-  collection: { bank: C.BANKS.sharq, tenorDays: 90 },
+  collection: { bank: C.BANKS.sharq, tenorDays: 90, da: true },
   certs: { gmark: "GSO-GTC-26-118042", citra: "CITRA-TA-26-04411", epa: "EPA-ODS-26-1182" },
   // what the documents get wrong, as printed and typed: the laptops' line amount (500 × 389 is 194,500, the invoice
   // says 184,500), the packing list's package count against the bill (520 against 500), the G-mark certificate
@@ -98,7 +98,7 @@ const MEDICINE = {
 
 /** M6 (planted defects): dates and tomatoes from Saudi Arabia by road, documents against payment, DAP Nuwaiseeb */
 const PRODUCE = {
-  key: "produce", goods: "Dates and fresh tomatoes", importer: C.SANABEL, payment: /Documents against payment/, mode: /^(Land|Road)/, incoterm: "DAP Nuwaiseeb", currency: "SAR", post: "nuwaiseeb", etdDays: -2,
+  key: "produce", goods: "Dates and fresh tomatoes", importer: C.SANABEL, payment: /^Cash against documents/, mode: /^(Land|Road)/, incoterm: "DAP Nuwaiseeb", currency: "SAR", post: "nuwaiseeb", etdDays: -2,
   supplier: supplier({ name: "Al-Qassim Farms Trading Co.", email: "export@qassimfarms.example", country: "SA", contact: "Abdulrahman Al-Harbi", addr: ["King Abdulaziz Road, Industrial Area 2", "Buraydah, Al-Qassim, Saudi Arabia"], reg: "CR 1131052877",
     bank: { name: "Qassim National Bank, Buraydah", bic: "QNBKSARI", account: "SA44 2000 0001 2345 6789 1234" } }),
   forwarder: { name: "Najd Overland Transport Co.", email: "dispatch@najdoverland.example", country: "SA", contact: "Saud Al-Dossary", role: "Dispatch", color: "#4a5d23", addr: ["Truck Terminal, Exit 18", "Riyadh, Saudi Arabia"], reg: "CR 1010455821" },
@@ -116,7 +116,7 @@ const PRODUCE = {
 
 /** M7: frozen chicken from Brazil by sea, documents against payment, paper bill (CFR) */
 const CHICKEN = {
-  key: "chicken", goods: "Frozen chicken breasts", importer: C.SANABEL, payment: /Documents against payment/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "CFR Shuwaikh", currency: "USD", post: "shuwaikh",
+  key: "chicken", goods: "Frozen chicken breasts", importer: C.SANABEL, payment: /^Cash against documents/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "CFR Shuwaikh", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Avícola Serra Gaúcha Ltda.", email: "export@avicolaserra.example", country: "BR", contact: "Fernanda Souza", addr: ["Rodovia BR-116, km 142", "Caxias do Sul, RS 95010-000, Brazil"], reg: "CNPJ 08.415.229/0001-77",
     bank: { name: "Banco Gaúcho de Comércio, Caxias do Sul", bic: "BGCOBRRS", account: "BR15 0000 0000 0000 1093 2840 814P2" } }),
   forwarder: { name: "Itajaí Reefer Logistics Ltda.", email: "docs@itajaireefer.example", country: "BR", contact: "Paulo Mendes", role: "Documentation", color: "#1d5f3b", addr: ["Rua Blumenau 880", "Itajaí, SC 88305-101, Brazil"], reg: "CNPJ 12.553.880/0001-40" },
@@ -143,7 +143,7 @@ const FRIDGES = {
   key: "fridges", goods: "Household refrigerators", importer: C.FANAR, payment: /Letter of credit/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "CIF Shuwaikh", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Ege Beyaz Eşya Sanayi A.Ş.", email: "export@egebeyaz.example", country: "TR", contact: "Mehmet Yılmaz", addr: ["Atatürk Organize Sanayi Bölgesi, 10007 Sk. No: 8", "35620 Çiğli, İzmir, Turkey"], reg: "Izmir Trade Registry 188204",
     bank: { name: "Ege Ticaret Bankası A.Ş., İzmir", bic: "ETBKTRIS", account: "TR33 0006 1005 1978 6457 8413 26" } }),
-  pol: "Izmir (Alsancak)", place: "Izmir", vessel: "ARKAS IZMIR", voyage: "26E14", container: "ARKU4471108", seal: "TR5520871",
+  pol: "Izmir (Alsancak)", place: "Izmir", vessel: "ASCL AEGEAN", voyage: "26E14", container: "ASCU4471108", seal: "TR5520871",
   lines: [{ desc: "Refrigerator, two doors, 450 L, R600a, A++", hs: "841821000000", qty: 220, unit: "pcs", price: 268, origin: "TR", model: "EBE-NF450", packages: 220, net: 14300, gross: 15620 }],
   lc: { ref: "DB-ILC-26-007455", bank: C.BANKS.dasman, latestDays: 14, expiryDays: 45 },
   certs: { gmark: "GSO-GTC-26-220418", epa: "EPA-ODS-26-1240", ins: "ANA-MC-26-55120" },

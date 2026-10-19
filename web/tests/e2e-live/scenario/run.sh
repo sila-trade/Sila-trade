@@ -25,7 +25,7 @@ mkdir -p "$OUT"
 failed=0
 for st in $STAGES; do
   echo "== $st, $(date -u +%H:%M) UTC"
-  TRACE=1 timeout 2400 node "tests/e2e-live/scenario/$st.cjs" > "$OUT/$st.log" 2> "$OUT/$st.err"
+  TRACE=1 timeout "${STAGE_TIMEOUT:-2400}" node "tests/e2e-live/scenario/$st.cjs" > "$OUT/$st.log" 2> "$OUT/$st.err"
   code=$?
   passed=$(grep -c '^PASS' "$OUT/$st.log"); fails=$(grep -c '^FAIL\|^ERROR' "$OUT/$st.log")
   echo "$st: $passed passed, $fails failed$([ "$code" != 0 ] && echo ", exit $code")"

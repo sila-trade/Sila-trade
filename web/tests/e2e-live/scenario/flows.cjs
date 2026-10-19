@@ -32,6 +32,8 @@ function flows(k) {
     await p.getByRole("button", { name: opts.mode }).click();
     await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click();
     await p.getByRole("button", { name: opts.payment }).click();
+    // a collection is against payment unless the parties agreed acceptance of a draft
+    if (opts.collect === "da") await p.getByRole("button", { name: /^Against acceptance/ }).click();
     // by sea, the bill of lading the buyer and seller agreed on
     if (opts.bill) await p.getByRole("button", { name: opts.bill }).click();
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
@@ -67,8 +69,9 @@ function flows(k) {
     let st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder && ownFwd && !underCredit ? 2 : 1));
     // a link is its holder's and its sender's: the forwarder the supplier names has its link from the supplier, not the importer
     let theirs;
-    if (f.forwarder && !ownFwd) {
-      // under C and D terms the supplier books the transport: it names its forwarder from its own link
+    if (f.forwarder && !ownFwd && !underCredit) {
+      // under C and D terms the supplier books the transport: it names its forwarder from its own link (under a credit,
+      // once the credit is in and its transport document is asked)
       const supTok = st.requests.find((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.supplier.name)?.token;
       const sp = await k.page(f.supplier.email); sp.link = supTok;
       await viaLink(sp, supTok, f.supplier.email);

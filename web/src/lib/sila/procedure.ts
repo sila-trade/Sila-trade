@@ -8,6 +8,7 @@ import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { kwDay } from "../format";
+import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import { permitsFirst } from "./process";
@@ -107,8 +108,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (pre) out.push(it.type === "SETTLE" ? flag("made_from", `You pay against the ${lower(pre.label.en)}, which isn't in yet`, `تدفع بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : it.type === "PAAF" || it.type === "CHEM" ? flag("made_from", `The ${lower(it.label.en)} is applied for with the ${lower(pre.label.en)}, which isn't in yet`, `يُطلب ${it.label.ar} بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
-  // the delivery order is the shipping agent's to give, against its charges and the bill as it decides; Sila holds it
-  // back for nothing but a bank the goods are consigned to
+  // the delivery order is the shipping agent's to give once the goods have arrived, against its charges and the bill as
+  // it decides; Sila holds it back for nothing else but a bank the goods are consigned to
+  if (it.type === "DO" && !fabricating() && !(s.eta && hasArrived(s))) out.push(s.eta
+    ? blocker("do_before_arrival", `The delivery order is issued once the goods have arrived (${day(s.eta).en})`, `يصدر إذن التسليم بعد وصول البضاعة (${day(s.eta).ar})`)
+    : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived: their arrival date comes first", "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
   if (it.type === "DO") out.push(...bankHolds(st, s), ...eblHeld(st, s));
   return out;
 }
