@@ -120,6 +120,39 @@ describe("a model's type approval given as the file opens", () => {
   });
 });
 
+describe("a model's documents the importer has from before Sila", () => {
+  it("holding the type approval: the supplier isn't asked for the declaration of conformity, now or when its invoice comes", () => {
+    const id = take(COMMANDS.createShipment(st, imp, {
+      mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport",
+      codes: ["851713000000"], share: true, broker: "mirqab", payment: "open", ownCopy: ["TYPE"],
+    }) as string);
+    expect(item(id, "DOCONF")).toBeUndefined();
+    expect(item(id, "TYPE")!.owner).toBe("gulf");
+    expect(asked(id, "ningbo")).not.toContain("DOCONF");
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
+      { number: "INV-78", currency: "USD", lines: [{ desc: { en: "Smartphones NX-5", ar: "" }, hs: "851713000000", qty: 100, unit: "pcs", unitPrice: 120, value: 12000, netKg: 30, grossKg: 40, packages: 10, origin: "CN" }] });
+    expect(item(id, "DOCONF")).toBeUndefined();
+    // the importer submits the approval it holds: nothing is awaited for it
+    COMMANDS.submitDocument(st, imp, id, item(id, "TYPE")!.key, pdf("ta"), "member", undefined, { number: "CITRA-TA-2024-0077", validUntil: "2027-05-01T06:00:00.000Z", covers: { models: ["NX-5"] } });
+    expect(item(id, "TYPE")!.state).toBe("checked");
+    expect(file(id).wentAhead ?? []).toEqual([]);
+  });
+
+  it("its own copy of the G-mark certificate is its to upload; the supplier isn't asked for it", () => {
+    const id = take(COMMANDS.createShipment(st, imp, {
+      mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["841821000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ownCopy: ["GTEC"],
+    }) as string);
+    expect(item(id, "GTEC")!.owner).toBe("gulf");
+    expect(asked(id, "ningbo")).not.toContain("GTEC");
+    COMMANDS.submitDocument(st, imp, id, item(id, "GTEC")!.key, pdf("gtec"), "member", undefined, { number: "GSO-TEC-23-1002", validUntil: "2027-01-31T06:00:00.000Z", covers: { models: ["RF-320"] } });
+    expect(st.docs[item(id, "GTEC")!.doc!]).toMatchObject({ submittedBy: "gulf", number: "GSO-TEC-23-1002" });
+    expect(st.docs[item(id, "GTEC")!.doc!].addedFor).toBeUndefined();
+    // and it is held from then on: the next shipment of the model offers it
+    expect(heldModelDocs(st, "gulf", "GTEC", "2026-10-01").map((d) => d.number)).toEqual(["GSO-TEC-23-1002"]);
+  });
+});
+
 describe("a model's documents from the supplier", () => {
   // household refrigerators: List (2) of the Gulf low-voltage regulation, a Gulf type-examination certificate (G-mark)
   const fridges = () => take(COMMANDS.createShipment(st, imp, {

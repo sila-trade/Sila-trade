@@ -145,8 +145,15 @@ export const postRule = (r: Pick<Rule, "layer" | "when" | "type">) => r.layer !=
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   const kw = tariffLines(s.lines);
-  return rules.filter((r) => ruleApplies(r, s, kw) && wanted(r, s)).map((r) => itemFor(r, s, kw));
+  return rules.filter((r) => ruleApplies(r, s, kw) && wanted(r, s) && !restsOnApproval(r, s)).map((r) => itemFor(r, s, kw));
 }
+
+/**
+ * The manufacturer's declaration of conformity is what CITRA's type approval is applied for with: none is asked once the
+ * approval is in, or the importer says it holds one for the model.
+ */
+export const restsOnApproval = (r: Pick<Rule, "type">, s: Pick<Shipment, "checklist" | "ownCopy">) =>
+  r.type === "DOCONF" && (s.checklist.some((i) => i.type === "TYPE" && !!i.doc) || !!s.ownCopy?.includes("TYPE"));
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
 export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist">) => !r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id);
@@ -169,7 +176,8 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
     key: r.type,
     type: r.type,
     label: name,
-    owner: ownerOf(r.owner, s),
+    // a model's document the importer gives from its own copy is its own to give
+    owner: s.ownCopy?.includes(r.type) ? s.importer : ownerOf(r.owner, s),
     due: r.due,
     dueAt: dueAt(r.due, s),
     state: "to_submit" as ItemState,
@@ -229,9 +237,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   if (!kw) return out;
   nameGoods(st, s);
   s.category = goodsOf(kw);
-  // (the manufacturer's declaration is what CITRA's type approval is applied for with: none is asked once it is in)
-  const approved = (r: Rule) => r.type === "DOCONF" && s.checklist.some((i) => i.type === "TYPE" && !!i.doc);
-  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s) && !approved(r));
+  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s) && !restsOnApproval(r, s));
   for (const r of want) {
     const it = s.checklist.find((i) => i.rule === r.id) ?? s.checklist.find((i) => i.type === r.type);
     if (it) {

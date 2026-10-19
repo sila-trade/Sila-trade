@@ -80,6 +80,8 @@ type Form = {
   asked?: string[];
   /** a model's documents the importer holds from its other files, given as the file opens (one of each kind) */
   held?: string[];
+  /** a model's documents the importer gives from its own copy, held from before: nobody else is asked for them */
+  ownCopy?: DocType[];
   // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later
   broker: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
   /** what comes in is sent on automatically, each document to the parties that use it */
@@ -203,6 +205,7 @@ function Wizard() {
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id, asked: f.asked ?? [],
+    ...(!forBroker && f.ownCopy?.length ? { ownCopy: f.ownCopy } : {}),
   };
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
@@ -272,6 +275,8 @@ function Wizard() {
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
+      // (its own copies of the model's documents this shipment needs, but for one given from its records)
+      ...(!forBroker && (f.ownCopy ?? []).some((t) => checklist.some((i) => i.type === t) && !given.has(t)) ? { ownCopy: (f.ownCopy ?? []).filter((t) => checklist.some((i) => i.type === t) && !given.has(t)) } : {}),
       // (only those this shipment still needs, as its goods now stand)
       ...((f.held ?? []).some((x) => checklist.some((i) => i.type === st.docs[x]?.type)) ? { held: (f.held ?? []).filter((x) => checklist.some((i) => i.type === st.docs[x]?.type)) } : {}),
     });
@@ -662,7 +667,19 @@ function Wizard() {
                       )).flatMap((row, n) => {
                         const i = items[n];
                         const mine = MODEL_DOCS.includes(i.type) ? holds(i.type) : [];
-                        return [row, ...mine.map((d) => (
+                        // or its own copy, held from before Sila: it uploads it, nobody else is asked (the type approval
+                        // it holds takes the declaration of conformity off the supplier's list)
+                        const own = !forBroker && MODEL_DOCS.includes(i.type) && !given.has(i.type) && (
+                          <li key={`own-${i.type}`}>
+                            <label className="flex cursor-pointer items-start gap-3 px-5 py-2.5 text-[12.5px]">
+                              <input type="checkbox" checked={(f.ownCopy ?? []).includes(i.type)} onChange={(e) => set({ ownCopy: [...(f.ownCopy ?? []).filter((t) => t !== i.type), ...(e.target.checked ? [i.type] : [])] })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
+                              <span className="min-w-0">{i.type === "TYPE"
+                                ? <><span className="block font-medium">{tx("We already hold the approval for this model", "لدينا اعتماد النوع لهذا الطراز")}</span><span className="block text-[12px] text-muted">{tx("You upload it once the file is open; the supplier isn't asked for its declaration of conformity.", "ترفعونه بعد فتح الملف؛ ولا يُطلب من المورد إعلان المطابقة.")}</span></>
+                                : <><span className="block font-medium">{tx("We have it: we upload it ourselves", "لدينا نسخة: نرفعها بأنفسنا")}</span><span className="block text-[12px] text-muted">{tx("The supplier isn't asked for it.", "لا يُطلب من المورد.")}</span></>}</span>
+                            </label>
+                          </li>
+                        );
+                        return [row, ...(own ? [own] : []), ...mine.map((d) => (
                           <li key={d.id}>
                             <label className="flex cursor-pointer items-start gap-3 px-5 py-2.5 text-[12.5px]">
                               <input type="checkbox" checked={(f.held ?? []).includes(d.id)} onChange={(e) => set({ held: [...(f.held ?? []).filter((x) => st.docs[x]?.type !== d.type), ...(e.target.checked ? [d.id] : [])] })} className="mt-0.5 size-4 accent-[#0e2a4f]" />

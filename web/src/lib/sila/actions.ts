@@ -440,6 +440,8 @@ export type NewShipment = {
   /** a model's documents the importer holds from its other files (MODEL_DOCS), given as it opens the file: nobody is
    * asked for them */
   held?: string[];
+  /** a model's documents the importer gives from its own copy, held from before Sila (Shipment.ownCopy) */
+  ownCopy?: DocType[];
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -557,6 +559,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
+    ...(d.ownCopy?.some((t) => MODEL_DOCS.includes(t)) ? { ownCopy: [...new Set(d.ownCopy)].filter((t) => MODEL_DOCS.includes(t)) } : {}),
   };
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names

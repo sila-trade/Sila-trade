@@ -97,6 +97,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(), held: z.array(id).max(20).optional(),
+    ownCopy: z.array(z.enum(["TYPE", "GTEC", "DOCONF", "SDS"])).max(4).optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string; held?: string[] };
     const importer = d.importer ?? actor.org;
