@@ -48,7 +48,7 @@ const AGENCY_USES: Record<string, DocType[]> = {
   paaf: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
   pai: ["KTIR", "GTEC", "COC", "INSPECTION"],
   moh: ["COO", "MOH", "COA", "FREESALE"],
-  citra: ["TYPE"],
+  citra: ["TYPE", "DOCONF"],
   epa: ["CHEM", "SDS", "DGD"],
 };
 

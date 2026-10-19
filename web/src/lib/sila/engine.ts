@@ -201,6 +201,19 @@ export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
   delete s.openedGoods;
 }
 
+/**
+ * Each rule's document on a file named as Sila names it now, so a name changed to the one practice uses reaches files
+ * opened before the change (an agency's release keeps the agencies it names; a sea waybill its own name).
+ */
+export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
+  const rules = rulesAt(st, s.post);
+  for (const it of s.checklist) {
+    if (it.addedBy !== "rules" || it.type === "AGENCY" || it.type === "BL") continue;
+    const r = rules.find((x) => x.id === it.rule);
+    if (r && r.type === it.type) it.label = r.label ?? DOC[r.type].name;
+  }
+}
+
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
@@ -216,7 +229,9 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   if (!kw) return out;
   nameGoods(st, s);
   s.category = goodsOf(kw);
-  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s));
+  // (the manufacturer's declaration is what CITRA's type approval is applied for with: none is asked once it is in)
+  const approved = (r: Rule) => r.type === "DOCONF" && s.checklist.some((i) => i.type === "TYPE" && !!i.doc);
+  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s) && !approved(r));
   for (const r of want) {
     const it = s.checklist.find((i) => i.rule === r.id) ?? s.checklist.find((i) => i.type === r.type);
     if (it) {
@@ -280,11 +295,11 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
 /**
  * Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection
  * report, PAFN's food release with the exporting country's health certificate, the chemicals approval with the
- * safety data sheets.
+ * safety data sheets, CITRA's type approval with the manufacturer's declaration of conformity.
  */
 // (the importer applies for its credit, or pays in advance, against the seller's proforma; where the deal has one, PAAF's
 // import permit is applied for with it too)
-const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS" };
+const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS", TYPE: "DOCONF" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];

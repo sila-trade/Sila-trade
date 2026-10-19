@@ -167,10 +167,23 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
-    what: b("CITRA's approval for telecom and radio equipment to be used in Kuwait: phones, routers, transmitters and the other lines Kuwait's tariff lists under CITRA.", "اعتماد هيئة الاتصالات وتقنية المعلومات للأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت: الهواتف وأجهزة التوجيه والمرسلات وغيرها مما تدرجه التعرفة الكويتية تحت الهيئة."),
-    who: b("The importer applies to CITRA with the manufacturer's test reports.", "يتقدّم المستورد إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع."),
-    you: b("You apply to CITRA with the manufacturer's test reports: ask your supplier for them.", "تتقدّم إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع: اطلبها من مورّدك."),
-    when: b("Before the declaration.", "قبل البيان."),
+    what: b("CITRA's type approval certificate for telecom and radio equipment to be used in Kuwait: phones, routers, transmitters and the other lines Kuwait's tariff lists under CITRA. It is for a model, not a shipment: valid three years, it covers every unit of that model (Decision 153/2021, Art. 11).", "شهادة اعتماد النوع من هيئة الاتصالات وتقنية المعلومات للأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت: الهواتف وأجهزة التوجيه والمرسلات وغيرها مما تدرجه التعرفة الكويتية تحت الهيئة. وهي للطراز لا للشحنة: سارية ثلاث سنوات وتشمل كل وحدات الطراز (القرار 153/2021، المادة 11)."),
+    who: b("The importer applies to CITRA with the supplier's declaration of conformity; for a model CITRA has already approved, it submits that certificate.", "يتقدّم المستورد إلى هيئة الاتصالات وتقنية المعلومات بإعلان المطابقة من المورد؛ وللطراز الذي اعتمدته الهيئة من قبل يقدّم تلك الشهادة."),
+    you: b("For a model CITRA has already approved, submit that certificate here while it is valid: nothing is asked of your supplier. Otherwise apply to CITRA with your supplier's declaration of conformity.", "للطراز الذي اعتمدته الهيئة من قبل قدّم تلك الشهادة هنا ما دامت سارية، ولا يُطلب شيء من مورّدك. وإلا فتقدّم إلى هيئة الاتصالات وتقنية المعلومات بإعلان المطابقة من مورّدك."),
+    when: b("Before the goods are imported (Art. 15).", "قبل استيراد البضاعة (المادة 15)."),
+    tip: b("CITRA takes the EU declaration for CE-marked equipment (Art. 6), and test reports from ISO/IEC 17025 laboratories in ILAC or certificates from ISO/IEC 17065 bodies under a mutual recognition agreement (Art. 7): the equipment isn't tested again in Kuwait.", "تقبل الهيئة إعلان الاتحاد الأوروبي للأجهزة التي تحمل علامة CE (المادة 6)، وتقارير الفحص من مختبرات ISO/IEC 17025 الأعضاء في ILAC أو الشهادات من جهات ISO/IEC 17065 بموجب اتفاقية اعتراف متبادل (المادة 7): فلا يُعاد فحص الجهاز في الكويت."),
+  },
+  DOCONF: {
+    what: b("The manufacturer's declaration that the equipment meets its standards (ISO/IEC 17050-1), with the proof CITRA recognises, so it isn't tested again in Kuwait.", "إقرار المصنّع بمطابقة الجهاز لمعاييره (ISO/IEC 17050-1)، مع الإثبات الذي تعترف به هيئة الاتصالات، فلا يُعاد فحصه في الكويت."),
+    shows: [
+      b("CE-marked equipment: the EU declaration of conformity (Art. 6)", "الأجهزة التي تحمل علامة CE: إعلان المطابقة الأوروبي (المادة 6)"),
+      b("Or test reports from an ISO/IEC 17025 laboratory that is an ILAC member (Art. 7.2)", "أو تقارير فحص من مختبر ISO/IEC 17025 عضو في ILAC (المادة 7.2)"),
+      b("Or a certificate from an ISO/IEC 17065 body under a mutual recognition agreement (Art. 7.3)", "أو شهادة من جهة ISO/IEC 17065 بموجب اتفاقية اعتراف متبادل (المادة 7.3)"),
+      b("The models, the manufacturer's signature and the declaration's reference number (Art. 7.4, 8.12)", "الطرازات وتوقيع المصنّع والرقم المرجعي للإعلان (المادتان 7.4 و8.12)"),
+    ],
+    who: b("The exporter, from the manufacturer.", "المصدّر، من المصنّع."),
+    you: b("You, from the manufacturer: the declaration it signed, with the CE declaration, the test reports or the certificate behind it.", "أنت، من المصنّع: الإعلان الذي وقّعه، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها."),
+    when: b("Before the goods ship. Not needed when the importer already holds CITRA's type approval for the model.", "قبل شحن البضاعة. ولا يلزم إن كان لدى المستورد اعتماد نوع ساري للطراز من الهيئة."),
   },
   CHEM: {
     what: b("The approval to import a chemical Kuwait's tariff lists under the Environment Public Authority. Precursors and chemicals scheduled under the Chemical Weapons Convention also need the Interior or Defence committee.", "موافقة استيراد مادة كيميائية تدرجها التعرفة الكويتية تحت الهيئة العامة للبيئة. وتحتاج السلائف والمواد المجدولة في اتفاقية الأسلحة الكيميائية أيضاً إلى لجنة الداخلية أو الدفاع."),
@@ -221,10 +234,14 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
-    what: b("The release from the Public Authority for Agriculture Affairs and Fish Resources: its plant resources sector for plants and produce, its animal health department for animals and animal products.", "إفراج الهيئة العامة لشؤون الزراعة والثروة السمكية: قطاع الثروة النباتية للنباتات والمنتجات الزراعية، وإدارة الصحة الحيوانية للحيوانات ومنتجاتها."),
-    who: b("Applied for by the importer or its broker at the Public Authority for Agriculture Affairs and Fish Resources.", "يتقدم بطلبه المستورد أو مخلّصه لدى الهيئة العامة لشؤون الزراعة والثروة السمكية."),
-    you: b("You or your broker apply at the Public Authority for Agriculture Affairs and Fish Resources.", "تتقدّم أنت أو مخلّصك بطلبه لدى الهيئة العامة لشؤون الزراعة والثروة السمكية."),
-    when: b("Before the goods arrive.", "قبل وصول البضاعة."),
+    what: b("The Public Authority for Agriculture Affairs and Fish Resources' permit to import this consignment: plants and produce from its plant resources sector, animals and animal products from its animal health department. No consignment enters without it (GCC Agricultural Quarantine Law, Art. 15).", "إذن الهيئة العامة لشؤون الزراعة والثروة السمكية باستيراد هذه الإرسالية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها. ولا تدخل إرسالية دونه (قانون الحجر الزراعي الخليجي، المادة 15)."),
+    shows: [
+      b("The goods, their quantity and the country they come from: a consignment that differs from it is turned back", "البضاعة وكميتها وبلد مصدرها: وتُعاد الإرسالية المخالفة له"),
+      b("The conditions the exporting country's phytosanitary or veterinary certificate must meet", "الشروط التي يجب أن تستوفيها الشهادة الصحية النباتية أو البيطرية من بلد التصدير"),
+    ],
+    who: b("The importer applies to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and sends the permit to the supplier.", "يتقدّم المستورد إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، ويرسل الإذن إلى المورد."),
+    you: b("You apply to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and send the permit to your supplier: its certificate must meet the permit's conditions.", "تتقدّم إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، وترسل الإذن إلى مورّدك: يجب أن تستوفي شهادته شروط الإذن."),
+    when: b("Before the goods ship, for each consignment.", "قبل شحن البضاعة، لكل إرسالية."),
   },
   MOH: {
     what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات الآفات والمصادر المشعة، كما تدرجها التعرفة الكويتية."),

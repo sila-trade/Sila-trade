@@ -8,7 +8,7 @@ import { advancePending, BEFORE_PAYMENT, bankOpen } from "./bank";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "credit" | "advance" | "supplier" | "approvals" | "shipping" | "payment" | "arrival" | "declaration";
+export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" | "approvals" | "shipping" | "payment" | "arrival" | "declaration";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -135,11 +135,15 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // under a credit, the permits the goods need before they ship come before it: the bank opens the credit against them
   const approvalsStep: Step = { key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) };
   const permitsBefore = approvals.length > 0 && permitsFirst(s).length > 0;
+  // the proforma the permits are applied for with comes before them, in a step of its own
+  const proforma = permitsBefore ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
+  const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
+    ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
-    ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit.filter((i) => !bankAsk(i))), when: firstDue(credit) }] : []),
-    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: advance, state: paying ? "now" as const : "done" as const, when: firstDue(advance) ?? s.createdAt }] : []),
+    ...(after(credit).length ? [{ key: "credit" as const, who: owners(after(credit)), items: after(credit), state: docState(after(credit).filter((i) => !bankAsk(i))), when: firstDue(after(credit)) }] : []),
+    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)) ?? s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
@@ -172,6 +176,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     title: b("Broker appointment", "تفويض المخلّص"),
     detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
   },
+  proforma: {
+    title: b("The proforma invoice", "الفاتورة المبدئية"),
+    detail: b("The supplier's proforma invoice comes first: the goods, the price, the terms and the supplier's bank. The import permit the goods need is applied for with it, then the letter of credit or the payment.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر والشروط وبنك المورد. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الاعتماد المستندي أو الدفع."),
+  },
   credit: {
     title: b("The letter of credit", "الاعتماد المستندي"),
     detail: b("The supplier's proforma invoice comes first: the importer applies to its bank for the credit with it, and with the import permit where the goods need one. Once the bank issues the credit, the supplier ships and presents its documents under it, and the banks examine them.", "تأتي الفاتورة المبدئية من المورد أولاً، ويتقدّم المستورد بها إلى بنكه لفتح الاعتماد، ومعها إذن الاستيراد إن احتاجت البضاعة إليه. بعد أن يصدر البنك الاعتماد يشحن المورد ويقدّم مستنداته بموجبه، وتفحصها البنوك."),
@@ -186,7 +194,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
   },
   approvals: {
     title: b("Permits and approvals", "التصاريح والموافقات"),
-    detail: b("What the goods need before they ship or are declared: an import permit (PAAF's, for animals and plants), a type approval or a chemicals approval. The agencies' release of the goods follows the declaration, in their own systems.", "ما تحتاجه البضاعة قبل شحنها أو التصريح عنها: تصريح استيراد (من الهيئة العامة للزراعة للحيوانات والنباتات)، أو اعتماد نوع، أو موافقة على المواد الكيميائية. ويأتي إفراج الجهات عن البضاعة بعد البيان، في أنظمتها."),
+    detail: b("What the goods need before they ship or are declared: an import permit (PAAF's, for animals and plants), a type approval or a chemicals approval. The agencies' release of the goods follows the declaration, in their own systems.", "ما تحتاجه البضاعة قبل شحنها أو التصريح عنها: إذن استيراد (من الهيئة العامة للزراعة للحيوانات والنباتات)، أو اعتماد نوع، أو موافقة على المواد الكيميائية. ويأتي إفراج الجهات عن البضاعة بعد البيان، في أنظمتها."),
   },
   shipping: {
     title: b("Loading", "التحميل"),

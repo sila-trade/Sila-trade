@@ -43,7 +43,7 @@ const enteredFields = {
   issuingBody: text(200).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(500).optional(), consignee: id.optional(),
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), batches: z.array(text(60)).max(500).optional(), models: z.array(text(120)).max(500).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
-  inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
+  inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(), premium: money.optional(), cover: z.number().min(100).max(200).optional(), availableWith: text(120).optional(), rules: text(40).optional(), presentationDays: z.number().int().min(1).max(365).optional(), tolerance: z.number().min(0).max(50).optional(),
   amendment: text(40).optional(),

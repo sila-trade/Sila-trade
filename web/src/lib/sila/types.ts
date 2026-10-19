@@ -186,7 +186,7 @@ export const DOC_TYPES = [
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV",
   // company papers
@@ -331,6 +331,14 @@ export type Doc = {
    * `verifyRef`, the models it lists `covers.models`, its expiry `validUntil` */
   /** tyres or vehicles holding a GCC conformity certificate (no technical evaluation needed under KUCAS) */
   gcc?: string;
+  /**
+   * a manufacturer's declaration of conformity for radio and telecom equipment: what CITRA takes as the proof behind it
+   * (Decision 153/2021): the CE marking with the EU declaration (Art. 6), test reports from an ISO/IEC 17025 laboratory
+   * that is an ILAC member (Art. 7.2 (b)), or a certificate from an ISO/IEC 17065 body under a mutual recognition
+   * agreement (Art. 7.3). The test report or certificate is `ter` (its number and date), the laboratory or body `body`,
+   * the models `covers.models`.
+   */
+  basis?: "ce" | "lab" | "mra";
   /**
    * a certificate of origin: its form (a GCC or Arab certificate, for duty-free entry, or the general one), the country
    * whose chamber issued it, and the company it names as the producer

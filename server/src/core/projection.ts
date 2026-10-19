@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
-import { nameGoods, partiesOf } from "@core/engine";
+import { nameGoods, nameItems, partiesOf } from "@core/engine";
 import { seesDoc, seesGovSide, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
@@ -188,7 +188,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // a document set is its maker's and the importer's side's, and the bank's it was presented to
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
-  for (const s of st.shipments) nameGoods(st, s);
+  for (const s of st.shipments) { nameGoods(st, s); nameItems(st, s); }
   return viewFor(st, v.org);
 }
 

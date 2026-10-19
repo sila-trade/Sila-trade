@@ -62,6 +62,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: [] } });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: [] } });
+  // a declaration of conformity: what it rests on (CITRA Decision 153/2021, Arts. 6–7), the report or certificate behind it
+  if (type === "DOCONF") Object.assign(e, { body: "", ter: { number: "", tested: "" }, covers: { models: [] } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms, its issuing bank among them
   if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
@@ -127,6 +129,10 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
   if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخل تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
+  if (type === "DOCONF" && !e.basis) return tx("Pick what the declaration rests on.", "اختر ما يستند إليه الإعلان.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.body?.trim()) return e.basis === "lab" ? tx("Name the laboratory that tested the equipment.", "اذكر المختبر الذي فحص الجهاز.") : tx("Name the certification body.", "اذكر جهة الاعتماد.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.ter?.number?.trim()) return e.basis === "lab" ? tx("Enter the test report's number.", "أدخل رقم تقرير الفحص.") : tx("Enter the certificate's number.", "أدخل رقم الشهادة.");
+  if (type === "DOCONF" && e.ter?.number?.trim() && !e.ter.tested) return e.basis === "mra" ? tx("Enter the date the certificate was issued.", "أدخل تاريخ إصدار الشهادة.") : tx("Enter the date of the test report.", "أدخل تاريخ تقرير الفحص.");
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
   if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
   if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخل المبلغ المطلوب في الطلب وعملته.");
@@ -163,6 +169,11 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = []): s
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
   if (type === "KTIR" && !e.body?.trim()) out.push("body");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  if (type === "DOCONF") {
+    if (!e.basis) out.push("basis");
+    if (e.basis && e.basis !== "ce") { if (!e.body?.trim()) out.push("body"); if (!e.ter?.number?.trim()) out.push("ter.number"); }
+    if (e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  }
   if (type === "PROFORMA") { if (!e.payBank?.trim()) out.push("payBank"); if (!e.payBic?.trim()) out.push("payBic"); }
   return out;
 }
@@ -353,7 +364,22 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           ? <div><label htmlFor="e-body" className={label}>{tx("Inspection body", "جهة الفحص")}<span className="text-bad"> *</span></label>
               <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={cx(field, d("body"))} /><Check k="body" />
               <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
-          : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "سارية حتى"))}</>}
+          : type === "DOCONF" ? text("issuingBody", tx("Signed by (the manufacturer)", "وقّعه (المصنّع)"))
+          : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{type !== "DOCONF" && date("validUntil", tx("Valid until", "سارية حتى"))}</>}
+        {type === "DOCONF" && <>
+          <div><label htmlFor="e-basis" className={label}>{tx("What it rests on", "ما يستند إليه")}<span className="text-bad"> *</span></label>
+            <select id="e-basis" value={value.basis ?? ""} onChange={(e) => set({ basis: (e.target.value || undefined) as Entered["basis"] })} className={cx(field, d("basis"))}>
+              <option value="">—</option>
+              <option value="ce">{tx("CE marking: the EU declaration of conformity", "علامة CE: إعلان المطابقة الأوروبي")}</option>
+              <option value="lab">{tx("Test reports from an ISO/IEC 17025 laboratory in ILAC", "تقارير فحص من مختبر ISO/IEC 17025 عضو في ILAC")}</option>
+              <option value="mra">{tx("Certificate from an ISO/IEC 17065 body under a mutual recognition agreement", "شهادة من جهة ISO/IEC 17065 بموجب اتفاقية اعتراف متبادل")}</option>
+            </select><Check k="basis" /></div>
+          {value.basis && value.basis !== "ce" && <div><label htmlFor="e-body" className={label}>{value.basis === "lab" ? tx("Laboratory", "المختبر") : tx("Certification body", "جهة الاعتماد")}<span className="text-bad"> *</span></label>
+            <input id="e-body" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value })} className={cx(field, d("body"))} /><Check k="body" /></div>}
+          {value.basis && <div><label htmlFor="e-ter" className={label}>{value.basis === "mra" ? tx("Certificate number", "رقم الشهادة") : value.basis === "lab" ? tx("Test report number", "رقم تقرير الفحص") : tx("Test report number, if it gives one", "رقم تقرير الفحص، إن ذكره")}{value.basis !== "ce" && <span className="text-bad"> *</span>}</label>
+            <input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr", d("ter.number"))} /><Check k="ter.number" /></div>}
+          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{value.basis === "mra" ? tx("Issued on", "تاريخ الإصدار") : tx("Report date", "تاريخ التقرير")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={cx(field, d("ter.tested"))} /><Check k="ter.tested" /></div>}
+        </>}
         {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم GCTS (أسفل رمز QR)"), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
@@ -410,6 +436,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
               {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{tx("Good to add: the batches let the Public Authority for Food and Nutrition match the certificate to the packing list.", "يُستحسن إضافتها: تتيح التشغيلات للهيئة العامة للغذاء والتغذية مطابقة الشهادة بقائمة التعبئة.")}</p>}</div>
           </div>
         </div>
+      )}
+      {type === "DOCONF" && (
+        <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
       )}
       {type === "GTEC" && (
         <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>

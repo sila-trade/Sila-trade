@@ -18,6 +18,7 @@ import { InvitationLink } from "./share-link";
 import { SignDrawer } from "../sign-drawer";
 import type { BlKind, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
 import { autoRoute, CUSTOMS } from "@/lib/sila/view";
+import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
 
@@ -581,9 +582,16 @@ function Wizard() {
                     : !pick ? tx("Choose which of your brokers clears it.", "اختر أيّ مخلّصيك يخلّصها.")
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختر مخلّصك من الملف قبل وصول البضاعة.")}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
-                  {f.payment === "lc" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
-                    ? tx(`With the supplier's proforma invoice, ${clientName} asks its bank for the letter of credit from the file; the bank uploads it through its own link.`, `بفاتورة المورد المبدئية يطلب ${clientName} من بنكه الاعتماد المستندي من الملف، فيرفعه البنك عبر رابطه الخاص.`)
-                    : tx("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلب من بنكك الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.")}</li>}
+                  {f.payment === "lc" && (() => {
+                    // the permits the goods need before they ship are applied for with the proforma, before the credit
+                    const permits = permitsFirst({ payment: f.payment, checklist }).map((i) => i.label);
+                    const en = permits.map((x) => lowerFirst(x.en)).join(" and "), ar = permits.map((x) => x.ar).join(" و");
+                    return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
+                      ? permits.length ? tx(`With the supplier's proforma invoice, ${clientName} applies for the ${en}, then asks its bank for the letter of credit from the file; the bank uploads it through its own link.`, `بفاتورة المورد المبدئية يطلب ${clientName} ${ar}، ثم يطلب من بنكه الاعتماد المستندي من الملف، فيرفعه البنك عبر رابطه الخاص.`)
+                        : tx(`With the supplier's proforma invoice, ${clientName} asks its bank for the letter of credit from the file; the bank uploads it through its own link.`, `بفاتورة المورد المبدئية يطلب ${clientName} من بنكه الاعتماد المستندي من الملف، فيرفعه البنك عبر رابطه الخاص.`)
+                      : permits.length ? tx(`With the supplier's proforma invoice, apply for the ${en}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلب ${ar}، ثم اطلب من بنكك الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
+                        : tx("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلب من بنكك الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.")}</li>;
+                  })()}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from departure start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
                 </ul>
               </div>

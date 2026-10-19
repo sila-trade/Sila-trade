@@ -165,7 +165,10 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   const sender = id ? st.docs[id]?.submittedBy : s.checklist.find((i) => i.type === type)?.owner;
   // a letter of indemnity is the carrier's: its agent at the arrival port delivers against it
   const carrier = type === "LOI" && s.agent ? [s.agent] : [];
-  return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
+  // PAAF's import permit, to the supplier: the exporting country's phytosanitary or veterinary certificate is issued to
+  // the conditions it sets (GCC Agricultural Quarantine Law, Art. 15(2))
+  const seller = type === "PAAF" ? [s.exporter] : [];
+  return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
     .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
 

@@ -650,7 +650,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "premium" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -838,6 +838,16 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     applyTariff(st, s);
     // an agency the file reached whose goods this invoice no longer lists hears so
     agenciesLeft(st, s);
+  }
+  // CITRA's type approval is for the model, three years (Decision 153/2021, Art. 11): an importer that holds one needs
+  // nothing more from the supplier for it, so the declaration of conformity still unsent comes off the supplier's list
+  if (type === "TYPE") {
+    const decl = s.checklist.find((x) => x.type === "DOCONF" && x.addedBy === "rules" && isOpen(x) && !x.doc);
+    if (decl) {
+      s.checklist = s.checklist.filter((x) => x !== decl);
+      for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== decl.key);
+      addEvent(s, now(), b(`No longer needed: ${decl.label.en}; CITRA's type approval ${doc.number} is in`, `لم يعد مطلوباً: ${decl.label.ar}؛ ورد اعتماد النوع ${doc.number} من الهيئة`), b("Sila", "صلة"));
+    }
   }
   if (type === "DO") s.refs.do ??= doc.number;
   // the carrier's free time the delivery order states: the declaration's documents are due by its last day

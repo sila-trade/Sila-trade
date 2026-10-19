@@ -7,7 +7,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { permitsFirst, stepRank, stepsOf } from "@core/process";
-import { govShare, seesDoc, toRelease, viewFor } from "@core/view";
+import { govShare, seesDoc, toRelease, usersOf, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The importer asks its bank for a credit with what the file already holds: the supplier's pro-forma, its own import
@@ -53,8 +53,20 @@ describe("goods that need an import permit before they ship, under a credit", ()
     expect(permit.map((i) => i.type)).toEqual(["PAAF"]);
     expect(stepRank(item(id, "PROFORMA")!)).toBeLessThan(stepRank(permit[0]));
     expect(stepRank(permit[0])).toBeLessThan(stepRank(item(id, "LC")!));
-    const keys = stepsOf(file(id), Date.parse(AT)).map((x) => x.key);
+    const steps = stepsOf(file(id), Date.parse(AT)), keys = steps.map((x) => x.key);
+    // the proforma in a step of its own, before the permit; the credit after it
+    expect(keys.indexOf("proforma")).toBeLessThan(keys.indexOf("approvals"));
     expect(keys.indexOf("approvals")).toBeLessThan(keys.indexOf("credit"));
+    expect(steps.find((x) => x.key === "proforma")!.items.map((i) => i.type)).toEqual(["PROFORMA"]);
+    expect(steps.find((x) => x.key === "credit")!.items.map((i) => i.type)).not.toContain("PROFORMA");
+  });
+
+  it("the permit goes to the supplier: its country's certificate is issued to the permit's conditions", () => {
+    const id = turkeys();
+    expect(usersOf(st, file(id), "PAAF")).toContain("ningbo");
+    COMMANDS.submitDocument(st, imp, id, item(id, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-2" });
+    const permit = item(id, "PAAF")!.doc!;
+    expect(seesDoc(st, file(id), "ningbo", permit) || toRelease(st, file(id)).some((r) => r.doc === permit && r.to.includes("ningbo"))).toBe(true);
   });
 
   it("asked before the permit is in, the file says so; once it is in, it goes to the bank with the request", () => {
@@ -130,7 +142,9 @@ describe("the bank asks the importer for documents", () => {
     COMMANDS.submitDocument(st, desk, id, lc.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
     const steps = stepsOf(file(id), Date.parse(AT));
     const of = (k: string) => steps.find((x) => x.key === k)!.items.map((i) => i.type);
-    expect(of("credit")).toEqual(expect.arrayContaining(["PROFORMA", "LC", "CONTRACT", "PO"]));
+    // (rice needs PAAF's import permit: the proforma it is applied for with has a step of its own, before it)
+    expect(of("proforma")).toEqual(["PROFORMA"]);
+    expect(of("credit")).toEqual(expect.arrayContaining(["LC", "CONTRACT", "PO"]));
     expect(of("supplier")).not.toContain("CONTRACT");
     expect(of("supplier")).not.toContain("PO");
     // the credit is in: the supplier's step is under way, whatever the bank still waits for from the importer

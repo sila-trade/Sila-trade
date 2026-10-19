@@ -39,7 +39,7 @@ export const ORIGINAL_CERTS: DocType[] = ["HEALTH", "HALAL", "PHYTO"];
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
  */
-export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
+export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "DOCONF", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
 /**
  * The papers a company gives to be verified, as its role asks them (parties.ts partyPapers): an importer its commercial
  * registration, import licence (MOCI), authenticated signatory and chamber membership (KCCI); a brokerage its
@@ -357,7 +357,7 @@ export const RULES: Rule[] = [
   // laws); its release of the goods, like PAFN's, the Ministry of Health's and the other agencies' the tariff names, is
   // decided on the broker's declaration in the agency's own system (docs/adr/0024)
   { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "importer", due: "before_shipping", when: { goods: ["agri"], agencies: [24, 26] }, active: true, source: S.tariff,
-    note: b("PAAF's import permit for the animals, plants or their products, before the goods ship", "تصريح استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو منتجاتها، قبل شحن البضاعة") },
+    note: b("PAAF's import permit for the animals, plants or their products, before the goods ship", "إذن استيراد من الهيئة العامة للزراعة للحيوانات أو النباتات أو منتجاتها، قبل شحن البضاعة") },
   { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
     note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة"),
     // KUCAS lets the goods in either way: on the report, or through the authority's own inspection at the port
@@ -365,7 +365,12 @@ export const RULES: Rule[] = [
   { id: "G-GTEC", layer: "goods", type: "GTEC", owner: "exporter", due: "before_shipping", when: { hs: GMARK_LIST2 }, active: true, source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
     note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") },
   { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
-    note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
+    note: b("For radio and telecom equipment; one type approval covers every unit of the model for three years", "للأجهزة اللاسلكية والاتصالات؛ ويشمل اعتماد النوع كل وحدات الطراز لثلاث سنوات") },
+  // what the importer applies to CITRA with: the manufacturer's declaration of conformity and the proof CITRA recognises
+  // behind it, so the equipment isn't tested again in Kuwait (CITRA Decision 153/2021, Arts. 6–8)
+  { id: "G-DOCONF", layer: "goods", type: "DOCONF", owner: "exporter", due: "before_shipping", when: { goods: ["radio"], agencies: [28] }, active: true,
+    source: b("CITRA Decision 153/2021, the type approval regulation: Arts. 6, 7 and 8", "قرار هيئة الاتصالات 153/2021، لائحة اعتماد النوع: المواد 6 و7 و8"),
+    note: b("The manufacturer's declaration of conformity, with the EU declaration for CE-marked equipment, an accredited laboratory's test reports or a recognised certification body's certificate", "إعلان المطابقة من المصنّع، مع إعلان الاتحاد الأوروبي للأجهزة التي تحمل علامة CE، أو تقارير فحص من مختبر معتمد، أو شهادة من جهة اعتماد معترف بها") },
   { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 32, 81, 88] }, active: true, source: S.tariff,
     note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
   { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 32, 81, 88] }, active: true, source: S.oga,
@@ -399,7 +404,7 @@ export const DOC_GROUPS = {
   sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
   air: ["AWB", "HAWB"],
   road: ["CMR", "TIR"],
-  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE"],
+  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE"],
   /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
   charges: ["FREIGHT", "INSCERT", "INSPOL"],
   paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"],
