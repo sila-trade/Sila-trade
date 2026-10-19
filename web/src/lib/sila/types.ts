@@ -465,7 +465,6 @@ export type ChecklistItem = {
   /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
   held?: true;
   fromPapers?: boolean;
-  progress?: { appliedAt: string; ref?: string; inspectionOn?: string }; // an approval from another agency, while it is processed
   agencies?: number[]; // the agencies Kuwait's tariff names for the goods, by KGAC's numbers, when they decided the item
   /** when Sila last reminded its owner of it (the daily round) */
   remindedAt?: string;

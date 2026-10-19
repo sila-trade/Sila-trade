@@ -156,7 +156,7 @@ function invariants(id: string, where: string) {
     const p = planOf(org, id);
     if (!p || !p.title.trim() || !p.body.trim()) { problems.push(`${org} has no next step`); continue; }
     const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldBack(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
-      && gateOf(i) !== "release" && !fromFiling(i) && !i.progress);
+      && gateOf(i) !== "release" && !fromFiling(i));
     if (owes && p.tone !== "do" && p.tone !== "fix") problems.push(`${org} owes a document but its step says "${p.title}"`);
     if (/request e-mailed|request went to them/i.test(p.body) && /^Waiting on /.test(p.title)) {
       const on = p.title.replace(/^Waiting on /, "");

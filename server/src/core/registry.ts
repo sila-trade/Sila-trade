@@ -119,7 +119,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   closeBankSpace: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   updateDates: spec(t(id, iso.optional(), iso.optional()), onFile, { link: true }),
-  trackApproval: spec(t(id, id, z.union([z.object({ ref: text(80).optional() }).strict(), z.object({ inspectionOn: iso }).strict()])), onFile, { ws: ["trade", "broker"] }),
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   passOn: spec(t(id, z.array(id).min(1).max(30)), onFile, { ws: ["trade", "broker"] }),
   askOptional: spec(t(id, id), onFile, { ws: ["trade", "broker"] }),

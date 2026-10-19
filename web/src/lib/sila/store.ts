@@ -252,7 +252,6 @@ export const transferEbl = (a: Actor, ...args: Args<"transferEbl">) => { command
 export const nameSellerBank = (a: Actor, ...args: Args<"nameSellerBank">) => { command("nameSellerBank", a, ...args); };
 export const askAmendment = (a: Actor, ...args: Args<"askAmendment">) => { command("askAmendment", a, ...args); };
 export const addDocument = (a: Actor, ...args: Args<"addDocument">) => { command("addDocument", a, ...args); };
-export const trackApproval = (a: Actor, ...args: Args<"trackApproval">) => { command("trackApproval", a, ...args); };
 export const confirmCodes = (a: Actor, ...args: Args<"confirmCodes">) => { command("confirmCodes", a, ...args); };
 export const requestItems = (a: Actor, ...args: Args<"requestItems">) => { command("requestItems", a, ...args); };
 export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command("updateDates", a, ...args); };

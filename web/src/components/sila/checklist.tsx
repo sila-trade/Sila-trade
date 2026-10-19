@@ -268,7 +268,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
           })()}
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
-          {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}
           {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}

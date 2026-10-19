@@ -242,7 +242,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
     s.checklist.push(add);
     out.added.push(add);
   }
-  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "goods" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "goods" && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
   return out;
@@ -263,7 +263,7 @@ function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   if (isClosed(s)) return out;
   const want = rules.filter((r) => r.layer === layer && ruleApplies(r, s));
   for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
-  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === layer && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === layer && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
   return out;

@@ -1,10 +1,10 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
-import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { AGENT_NAME, CARRIAGE_TYPES, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { collectingOf, DAY, deliveredAgainst, gateOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
-import { agencyOf, isApproval, permitsFirst, stepRank } from "./process";
+import { collectingOf, DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, waitsFor } from "./engine";
+import { permitsFirst, stepRank } from "./process";
 import { approveBlockers, correctionsOpen, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
@@ -124,7 +124,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // reason) is the importer's and its broker's to follow, never a forwarder's, an agent's or a bank's
   const ownFix = open.find((i) => i.state === "needs_correction" && i.owner === me.org.id);
   const fix = ownFix ?? (isImporter || isBroker ? open.find((i) => i.state === "needs_correction") : undefined);
-  // an approval already applied for waits on its agency, not on this viewer
   // a broker invited for this file is chosen: nothing of the importer's until they register (then their appointment, below)
   // under a credit the supplier's documents follow the credit: until it counts, only its proforma (the importer applies
   // for the credit with it)
@@ -135,7 +134,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const paymentWait = advancePending(s) && s.checklist.some((i) => heldForAdvance(s, i));
   // under a credit, the permits the goods need before they ship: the importer asks its bank for the credit once they are in
   const permits = permitsFirst(s), permitsOut = permits.filter(isOpen);
-  const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now) && !i.progress
+  const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)
     && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker) && !underCredit(i) && !((i.type === "LC" || i.type === "SETTLE") && isImporter && permitsOut.length > 0)).sort(byDue);
   // what the supplier ships under a credit isn't asked of it until the credit is in: no one waits on it for that yet
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now) && !underCredit(i)).sort(byDue);
@@ -941,8 +940,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     // who issues it, said to this viewer: theirs to issue, obtain or apply for
     const g0 = sheetAs(s, i.type), how = g0 && whoTo(g0, i.type, me.org);
-    // an approval: apply to the agency and note it, or submit the certificate if it's already granted
-    const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
     // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
@@ -1007,7 +1004,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // the delivery order is issued when the consignee (or its broker) collects it, against the bill and the charges: no
     // date to keep, the goods having arrived
     const isDO = i.type === "DO";
-    return { tone: "do", title: approval ? tx(`Your turn: apply for ${doc(i)}`, `دورك: قدّم طلب ${doc(i)}`) : i.question ? tx(`Your turn: send ${doc(i)}`, `دورك: أرسل ${doc(i)}`)  : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدر إذن التسليم لـ${name(s.importer)}`) : tx(`Your turn: submit ${doc(i)}`, `دورك: قدّم ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx(`Submit the ${DOC[i.type].short.en.replace(/^./, (c: string) => c.toLowerCase())}`, `قدّم ${DOC[i.type].short.ar}`) }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${isDO ? "" : due(i.dueAt, true)}${isDO ? "" : "."}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    return { tone: "do", title: i.question ? tx(`Your turn: send ${doc(i)}`, `دورك: أرسل ${doc(i)}`)  : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدر إذن التسليم لـ${name(s.importer)}`) : tx(`Your turn: submit ${doc(i)}`, `دورك: قدّم ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${isDO ? "" : due(i.dueAt, true)}${isDO ? "" : "."}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // ---- an eBL is never uploaded: the line or the forwarder drafts it in Sila from the file, the shipper checks the
   // draft, it is issued once the goods are on board, and the shipping agent issues the delivery order on its surrender.
@@ -1116,14 +1113,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBankPlan();
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: s.brokerAskedAt ? tx("The shipment is in their requests. You're told when they answer.", "الشحنة في طلباتهم، ويصلك ردّهم حين يجيبون.") : tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };
-  // an approval this viewer applied for: waiting on the agency, then the certificate
-  // (an agency's release that follows the declaration doesn't hold the declaration up: it waits further on)
-  const applied = open.filter((i) => i.owner === me.org.id && i.progress && gateOf(i) === "declaration").sort(byDue)[0];
-  if (applied && d.state === "not_ready") {
-    const p = applied.progress!;
-    const agency = agencyOf(applied) ? L(agencyOf(applied)!) : tx("the agency", "الجهة");
-    return { tone: "wait", title: tx(`Waiting for ${agency}`, `بانتظار ${agency}`), body: tx(`You applied for ${doc(applied)} on ${day(p.appliedAt, "en")}${p.ref ? `${refIn(p.ref)}` : ""}.${p.inspectionOn ? ` Inspection or sample on ${day(p.inspectionOn, "en")}.` : ""} When it's issued, submit it here. ${due(applied.dueAt, true)}.`, `قدّمت طلب ${doc(applied)} في ${day(p.appliedAt, "ar")}${p.ref ? `${refIn(p.ref)}` : ""}.${p.inspectionOn ? ` المعاينة أو العينة في ${day(p.inspectionOn, "ar")}.` : ""} عند صدوره قدّمه هنا. ${due(applied.dueAt, true)}.`), primary: { kind: "submit", key: applied.key, label: tx(`Submit the ${DOC[applied.type].short.en.replace(/^./, (c: string) => c.toLowerCase())}`, `قدّم ${DOC[applied.type].short.ar}`) }, secondary: { kind: "sheet", key: applied.key, label: tx("Details", "التفاصيل") } };
-  }
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
   // Sila's pre-check found something, which is the seller's to decide (correct the document, or present as they are)
   // a collection: the seller's instruction goes with its documents (URC 522 Art. 4); they wait for it

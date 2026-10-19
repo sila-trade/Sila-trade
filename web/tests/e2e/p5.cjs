@@ -1,6 +1,6 @@
-// An approval from another agency, applied for before the declaration: apply and note the reference, the inspection
-// date, then the certificate. And the KUCAS goods: the exporter's inspection report is all Sila asks; PAI's certificate
-// follows in its own system after the declaration.
+// An approval from another agency, uploaded once the importer holds it: no application step in Sila. And the KUCAS
+// goods: the exporter's inspection report is all Sila asks; PAI's certificate follows in its own system after the
+// declaration.
 const { pickGoods } = require("./goods.cjs");
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "p5"; fs.mkdirSync(OUT, { recursive: true });
@@ -27,23 +27,13 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     c = await card(); console.log("1:", c);
     // nothing is asked of the supplier for it
     ok(!(await item("DOCONF")), "no declaration of conformity asked of the supplier");
-    // the importer applies from the document's own sheet
+    // the sheet asks for the approval itself: no application to record
     await p.getByRole("tab", { name: /Documents/ }).click(); await p.waitForTimeout(300);
     await p.locator("li").getByRole("button", { name: "Type approval (CITRA)", exact: true }).first().click(); await p.waitForTimeout(400);
-    await p.getByRole("dialog").getByLabel("Application reference").fill("CITRA-TA-26-4410");
-    await p.screenshot({ path: `${OUT}/sheet-apply.png` });
-    await p.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);
-    ok((await item("TYPE")).progress?.ref === "CITRA-TA-26-4410", "applied with its reference");
-    await p.getByRole("dialog").locator("input[type=date]").fill(new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10));
-    await p.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(400);
-    ok(!!(await item("TYPE")).progress?.inspectionOn, "inspection date saved");
-    ok(/When it.s issued, submit it here|Submit it here once it.s issued/.test(await p.getByRole("dialog").innerText()), "the sheet says the certificate comes once approved");
-    await p.screenshot({ path: `${OUT}/sheet-applied.png` });
+    const sheet = p.getByRole("dialog");
+    ok(await sheet.getByRole("button", { name: "Submit" }).count() > 0 && !/Mark applied|Application reference|The application/.test(await sheet.innerText()), "the sheet: submit the approval, no application step");
+    await p.screenshot({ path: `${OUT}/sheet.png` });
     await p.keyboard.press("Escape");
-    // applied: the importer waits for the agency, then submits the certificate it grants
-    await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(300);
-    c = await card(); console.log("2:", c);
-    ok(/Waiting for/.test(c) && /CITRA-TA-26-4410/.test(c) && await next("Submit the type approval").count() > 0, "waiting for the agency, with the type approval to submit once granted");
     await p.screenshot({ path: `${OUT}/file-waiting.png`, fullPage: true });
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);

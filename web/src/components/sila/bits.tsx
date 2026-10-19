@@ -196,7 +196,6 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
   if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{tx("In", "ورد")}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
-  if (it.state === "to_submit" && it.progress) return <Badge tone="neutral">{tx("Applied", "قُدّم الطلب")}</Badge>;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 

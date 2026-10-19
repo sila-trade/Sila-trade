@@ -282,7 +282,7 @@ export function releasePlan(st: St, s: Shipment): { docs: string[]; to: string[]
 
 /** An item whose document `org` can't see: it is in, with the importer, or back with its sender for correction. */
 const heldItem = (i: ChecklistItem): ChecklistItem => ({
-  ...i, doc: undefined, held: true, state: i.state === "needs_correction" ? "needs_correction" : "checked", returnedBy: undefined, progress: undefined,
+  ...i, doc: undefined, held: true, state: i.state === "needs_correction" ? "needs_correction" : "checked", returnedBy: undefined,
   reason: i.addedBy === "customs" ? i.reason : undefined,
 });
 

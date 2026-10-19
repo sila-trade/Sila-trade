@@ -97,7 +97,7 @@ function check(where: string) {
     const p = planOf(org);
     if (!p?.title.trim() || !p.body.trim()) { fail(where, `${org} has no next step`); continue; }
     // (not what Sila refuses from it yet: the delivery order before the eBL is surrendered to its issuer)
-    const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !i.progress && !refusals(submitBlockers(st, s, actor(org), i)).length) && !(org === s.exporter && s.payment === "lc" && !credit);
+    const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !refusals(submitBlockers(st, s, actor(org), i)).length) && !(org === s.exporter && s.payment === "lc" && !credit);
     if (owes && p.tone !== "do" && p.tone !== "fix") fail(where, `${org} owes a document but its step is "${p.title}"`);
     const decide = org === s.bank && live().some((x) => x.to === org && !x.acts?.length && nextActs(s, x, st.bankSets).length);
     if ((decide || ebl()?.ebl?.holder === org && ebl()!.ebl!.state === "active" && org !== s.importer && st.orgs[org]?.kind !== "bank") && p.tone !== "do") fail(where, `${org} has a step to take but its plan is "${p.title}"`);

@@ -40,7 +40,7 @@ describe("CITRA's type approval", () => {
   it("a file opened while the declaration was asked loses it, unless it was sent", () => {
     const id = phones(), s = file(id);
     st.rules.push({ ...st.rules.find((r) => r.id === "G-SDS")!, id: "G-DOCONF", type: "DOCONF", active: true });
-    s.checklist.push({ ...item(id, "INV")!, key: "k-doconf", rule: "G-DOCONF", type: "DOCONF", owner: "ningbo", addedBy: "rules", state: "to_submit", doc: undefined, progress: undefined });
+    s.checklist.push({ ...item(id, "INV")!, key: "k-doconf", rule: "G-DOCONF", type: "DOCONF", owner: "ningbo", addedBy: "rules", state: "to_submit", doc: undefined });
     const out = COMMANDS.publishRules(st, { org: OPERATOR, person: "" }) as { retired: string[] };
     expect(out.retired).toEqual(["G-DOCONF"]);
     expect(item(id, "DOCONF")).toBeUndefined();

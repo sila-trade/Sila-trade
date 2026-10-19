@@ -1746,32 +1746,6 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   audit(st, a, wsOf(st, a.org), b(`Added ${docOn(s, type).en} to ${s.id}`, `أضاف ${docOn(s, type).ar} إلى ${s.id}`));
 }
 
-/**
- * An approval from another agency while it is processed: applied for (with the agency's reference), then an inspection
- * or sample date if there is one. The agency decides in its own system; the certificate then comes into the file.
- */
-export function trackApproval(st: State, a: Actor, shipId: string, key: string, step: { ref?: string } | { inspectionOn: string }) {
-  const s = ship(st, shipId);
-  const it = s.checklist.find((i) => i.key === key);
-  need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
-  need(onImporterSide(s, a.org), "not_importer_side", "Only the importer or its broker follows an approval", "لا يتابع الموافقة إلا المستورد أو مخلّصه");
-  need(isOpen(it), "already_in", "The approval is already in", "الموافقة مقدّمة بالفعل");
-  const t = now();
-  const name = it.label;
-  if ("inspectionOn" in step) {
-    need(it.progress, "not_applied", "Record the application first", "سجّل تقديم الطلب أولاً");
-    it.progress.inspectionOn = step.inspectionOn;
-    const day = kwDay(step.inspectionOn);
-    addEvent(s, t, b(`Inspection or sample for the ${lowerFirst(name.en)} booked for ${day}`, `حُدد موعد المعاينة أو العينة ${arFor(name.ar)} في ${day}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Inspection booked · ${s.id}`, `موعد معاينة · ${s.id}`), b(`${name.en}: ${day}`, `${name.ar}: ${day}`), "update", true);
-  } else {
-    it.progress = { appliedAt: t, ref: step.ref || undefined };
-    addEvent(s, t, b(`Applied for the ${lowerFirst(name.en)}${step.ref ? ` (${step.ref})` : ""}`, `قُدّم طلب ${name.ar}${step.ref ? ` (${step.ref})` : ""}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Applied · ${s.id}`, `قُدّم الطلب · ${s.id}`), b(name.en, name.ar), "update", true);
-  }
-  audit(st, a, wsOf(st, a.org), b(`Updated the ${lowerFirst(name.en)} on ${s.id}`, `حدّث ${name.ar} في ${s.id}`));
-}
-
 /** The broker confirms the HS codes on the invoice against the tariff; the importer sees who confirmed them and when. */
 export function confirmCodes(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
@@ -3359,7 +3333,7 @@ function giveToBroker(st: State, s: Shipment, broker: string) {
   // with no agent known) the importer held meanwhile, unless it has applied already; it is the broker's now
   if (!s.broker) for (const it of s.checklist) {
     const by = st.rules.find((r) => r.id === it.rule)?.owner;
-    if (isOpen(it) && it.owner === s.importer && !it.progress && (by === "broker" || (by === "agent" && !s.agent))) it.owner = broker;
+    if (isOpen(it) && it.owner === s.importer && (by === "broker" || (by === "agent" && !s.agent))) it.owner = broker;
   }
   s.broker = broker;
   delete s.awaitingBroker;
@@ -5332,7 +5306,7 @@ export function publishRules(st: State, a: Actor) {
   // a retired rule asks nothing more: its documents not sent yet leave the files still open
   if (retired.length) for (const s of st.shipments) {
     if (isClosed(s)) continue;
-    s.checklist = s.checklist.filter((i) => !(i.rule && retired.includes(i.rule) && i.addedBy === "rules" && i.state === "to_submit" && !i.doc && !i.progress));
+    s.checklist = s.checklist.filter((i) => !(i.rule && retired.includes(i.rule) && i.addedBy === "rules" && i.state === "to_submit" && !i.doc));
   }
   // a new rule waits at a post whose head signed before it: the head hears they have rules to sign (a post with no head
   // named yet has it on its desk)
@@ -5479,7 +5453,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
-  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
+  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
