@@ -1,10 +1,19 @@
 "use client";
 
-// A page opened before a deploy keeps the old screens until it loads again (a phone keeps a tab for days). The server
-// names the web build it serves (/api/health); once that changes, the page loads again as soon as nothing is open on
-// it (no form, no dialog), and a link opens as a full load, so no one works on screens Sila no longer serves.
+// A page opened before a deploy keeps the old screens until it loads again (a phone keeps a tab for days, and may bring
+// it back from its own cache after a deploy). The server names the web build it serves (/api/health); the page knows
+// its own from the build id in its HTML. Once they differ, the page loads again as soon as nothing is open on it (no
+// form, no dialog), and a link opens as a full load, so no one works on screens Sila no longer serves.
 
 const EVERY = 2 * 60_000;
+/** the build id this page came with: Next.js writes it ("b") in the data scripts of the page's HTML, which stay in it */
+function ownBuild(): string | undefined {
+  for (const x of Array.from(document.scripts)) {
+    const m = x.src ? null : x.textContent?.match(/\\"b\\":\\"([\w-]+)\\"/);
+    if (m) return m[1];
+  }
+  return undefined;
+}
 let mine: string | undefined;
 let newer = false;
 let started = false;
@@ -33,6 +42,7 @@ async function check() {
 export function reloadOnNewBuild() {
   if (started || typeof window === "undefined") return;
   started = true;
+  mine = ownBuild();
   void check();
   setInterval(() => void check(), EVERY);
   document.addEventListener("visibilitychange", () => void check());

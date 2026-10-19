@@ -43,12 +43,15 @@ let downloads = 0;
 /** state reads under way, by viewer and what they ask */
 const reading = new Map<string, ReturnType<typeof projection>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
-  // the web build served, by its page's fingerprint (every build names its scripts there), read once
+  // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored
+  // from a phone's cache after a deploy knows it is old); a build without one, by its page's fingerprint
   let web: string | null | undefined;
   const webBuild = () => {
     if (web === undefined) {
-      try { web = config.WEB_ROOT ? createHash("sha256").update(fs.readFileSync(path.join(path.resolve(config.WEB_ROOT), "index.html"))).digest("hex").slice(0, 16) : null; }
-      catch { web = null; }
+      try {
+        const html = config.WEB_ROOT ? fs.readFileSync(path.join(path.resolve(config.WEB_ROOT), "index.html"), "utf8") : null;
+        web = html === null ? null : (html.match(/\\"b\\":\\"([\w-]+)\\"/)?.[1] ?? createHash("sha256").update(html).digest("hex").slice(0, 16));
+      } catch { web = null; }
     }
     return web;
   };
