@@ -70,6 +70,10 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
     s = await st();
     ok(!s.shipments.find((x) => x.id === file).checklist.some((i) => PAPER_TYPES.includes(i.type)), "the new shipment lists no company papers");
     ok(!/Import licence|Commercial registration|Signature authentication/.test(await p.locator("main").innerText()), "and doesn't ask for them");
+    // the papers from the account menu, as from the side menu
+    await p.getByRole("button", { name: "Account", exact: true }).click(); await p.waitForTimeout(300);
+    await p.locator("div.rise").getByRole("link", { name: "Company papers" }).click(); await p.waitForURL(/\/trade\/papers/); await p.waitForTimeout(500);
+    ok(/Commercial registration/.test(await p.locator("main").innerText()), "the account menu opens the company's papers");
 
     // a brokerage: its own four
     await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));

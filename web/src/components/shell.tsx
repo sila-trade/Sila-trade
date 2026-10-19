@@ -261,6 +261,9 @@ function Account({ me }: { me: Me }) {
           )}
           <div className="py-1">
             {LIVE && <Link href="/account/" className={row}><UserCog className="size-4 text-faint" />{tx("Account and security", "الحساب والأمان")}</Link>}
+            {/* the company's own papers and details, from the account menu as from the side menu */}
+            {(me.ws === "trade" || me.ws === "broker") && <Link href={`/${me.ws}/papers/`} onClick={() => setOpen(false)} className={row}><FolderOpen className="size-4 text-faint" />{me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}</Link>}
+            {(me.ws === "trade" || me.ws === "broker") && <Link href={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} onClick={() => setOpen(false)} className={row}><Building2 className="size-4 text-faint" />{me.ws === "broker" ? tx("Team", "الفريق") : tx("Company and team", "الشركة والفريق")}</Link>}
             {!session?.scope && (!LIVE || seats > 1) && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{LIVE ? tx("Switch company", "تبديل الشركة") : tx("Switch workspace", "تبديل المساحة")}</Link>}
             <button onClick={() => void logout().then(() => router.replace("/login/"))} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>

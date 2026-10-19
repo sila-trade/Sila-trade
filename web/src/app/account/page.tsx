@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Copy, Fingerprint, KeyRound, KeySquare, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Fingerprint, FolderOpen, KeyRound, KeySquare, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
@@ -59,6 +59,25 @@ export default function Account() {
         <Problem text={problem} />
 
         <EmailCard current={me.user.email} />
+
+        {/* the company this seat works for: its papers and details are the company's, kept on its account */}
+        {seat && (seat.ws === "trade" || seat.ws === "broker") && (
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="flex min-w-0 items-start gap-2">
+              <FolderOpen className="mt-0.5 size-4 shrink-0 text-sea-600" />
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold">{seat.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}</h2>
+                <p className="mt-1 text-[13px] text-muted">{seat.ws === "broker"
+                  ? tx(`${L(seat.orgName)}'s registration, broker licence and signatories, as Sila holds them.`, `سجل ${L(seat.orgName)} ورخصة التخليص والمفوّضون بالتوقيع، كما تحفظها صلة.`)
+                  : tx(`${L(seat.orgName)}'s registration, import licence, signatories and chamber membership, as Sila holds them.`, `سجل ${L(seat.orgName)} ورخصة الاستيراد والمفوّضون بالتوقيع وعضوية الغرفة، كما تحفظها صلة.`)}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/${seat.ws}/papers/`} className={btn.secondary}>{tx("Open", "افتح")}</Link>
+              <Link href={seat.ws === "broker" ? "/broker/team/" : "/trade/settings/"} className={btn.secondary}>{seat.ws === "broker" ? tx("Team", "الفريق") : tx("Company and team", "الشركة والفريق")}</Link>
+            </div>
+          </Card>
+        )}
 
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-2">
