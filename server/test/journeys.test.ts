@@ -500,7 +500,7 @@ describe("the paths that go wrong", () => {
     expect(titleOf("qibla")).toBe("Send Gulf Horizon Trading your request for payment");
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-BILL", currency: "USD", total: 1000 });
     expect(titleOf("gulf")).toBe("Settle USD 1,000 with Qibla Bank");
-    expect(bodyOf("gulf")).toMatch(/Then mark it settled here\.$/);
+    expect(bodyOf("gulf")).toMatch(/Then mark it settled on the request\.$/);
   });
 
   it("paid through the banks, the original certificates go with the documents to the importer's bank, never straight to the importer", () => {

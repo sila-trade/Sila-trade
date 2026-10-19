@@ -39,7 +39,7 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue } from "@/lib/sila/bank";
+import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue, nextActs, actName, adviceTotal } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -126,6 +126,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // that go through it, or its part on the file
   const due = bank ? (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org.id && bankOpen(s, x, st.bankSets)) : undefined;
   const dueBy = due && s.payment === "lc" ? examineBy(due) : undefined;
+  // under a credit, once the bank has decided: what it recorded, and what follows (the importer's settlement, then the
+  // documents released to it)
+  const decided = due && s.payment === "lc" && !nextActs(s, due, st.bankSets).some((k) => k === "complying" || k === "discrepant") ? due.acts?.at(-1) : undefined;
   const ref = bank ? creditOf(st, s)?.ref : undefined;
   const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   // the importer's own bank on a credit: the credit asked of it (to issue), or issued; and what it asked the importer for
@@ -137,7 +140,14 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const issued = credit?.doc ? st.docs[credit.doc] : undefined;
   // the collecting bank's page is its step list, which says where the collection stands
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
-  const bankLead = !bank || collecting ? "" : due
+  const bankLead = !bank || collecting ? "" : due && decided
+    ? `${tx(`${owns(seller)} ${due.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, decided.kind).en)}.`, `مستندات ${seller} (${arDocs(due.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, decided.kind).ar}.`)} ${decided.kind === "discrepant"
+      ? tx(`${buyer} answers whether it waives the discrepancies; the decision on the documents stays yours.`, `تجيب ${buyer} إن كانت تتنازل عن أوجه عدم المطابقة، ويبقى القرار في المستندات لكم.`)
+      : due.drawee?.pay
+      ? tx(`${buyer} marked your request settled on ${fmtDate(due.drawee.on ?? due.drawee.at, "en")}: release the documents to it.`, `علّمت ${buyer} طلبكم مسوّى في ${fmtDate(due.drawee.on ?? due.drawee.at, "ar")}: أفرجوا عن المستندات إليها.`)
+      : due.advice ? tx(`${buyer} settles your request for ${adviceTotal(due.advice)}${due.advice.payBy ? ` by ${fmtDate(due.advice.payBy, "en")}` : ""}.`, `تسوّي ${buyer} طلبكم بمبلغ ${adviceTotal(due.advice)}${due.advice.payBy ? ` بحلول ${fmtDate(due.advice.payBy, "ar")}` : ""}.`)
+      : tx(`Send ${buyer} your request for payment.`, `أرسلوا إلى ${buyer} طلبكم للسداد.`)}`
+    : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
     : org.id === s.sellerBank && org.id !== s.bank
     ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)

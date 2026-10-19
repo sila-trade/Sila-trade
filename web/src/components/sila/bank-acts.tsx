@@ -611,7 +611,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
 
 /** On the bank's link: the sets presented to it, the one thing it does here; or, the seller's bank, those that went through it. */
 export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: string }) {
-  const { lang } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
   if (!sets.length) return null;
@@ -622,6 +622,8 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
       <ul className="divide-y divide-line">
         {sets.map((x) => {
           const todo = x.to === me.org.id && bankOpen(s, x, me.st.bankSets);
+          // the examination's deadline while the decision is to make; after it, the act that comes next
+          const next = todo ? nextActs(s, x, me.st.bankSets) : [], deciding = next.includes("complying") || next.includes("discrepant");
           return (
             <li key={x.id}>
               <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
@@ -630,7 +632,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                   <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {setStanding(me, s, x, lang)}</span>
                 </span>
-                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{s.payment === "lc" && examineBy(x) ? tx(`Decide by ${fmtDate(examineBy(x), "en")}`, `قرّروا بحلول ${fmtDate(examineBy(x), "ar")}`) : tx("Record your decision", "سجّلوا قراركم")}</span>}
+                {todo && <span className="shrink-0 text-[12.5px] font-medium text-accent-text">{s.payment === "lc" && deciding && examineBy(x) ? tx(`Decide by ${fmtDate(examineBy(x), "en")}`, `قرّروا بحلول ${fmtDate(examineBy(x), "ar")}`) : !deciding && next.length ? L(actName(s, next[0])) : tx("Record your decision", "سجّلوا قراركم")}</span>}
               </Link>
             </li>
           );

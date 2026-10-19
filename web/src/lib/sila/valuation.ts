@@ -53,17 +53,22 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
  * invoice's price, which adds the freight and insurance an FOB or EXW price leaves out). The duty at stake is what the
  * gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
  */
+/** A line's net weight: as the document states it, else its quantity where that is a weight (goods sold by the kilo or the tonne). */
+export const lineKg = (l: Pick<Line, "netKg" | "qty" | "unit">): number =>
+  l.netKg || (/^(kg|kgs|kilos?|kilograms?)$/i.test(l.unit ?? "") ? l.qty : /^(t|mt|tonnes?|tons?|metric tons?)$/i.test(l.unit ?? "") ? l.qty * 1000 : 0) || 0;
+
 export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: number }, table?: Benchmarks) {
   // the real product compares only with what the server fetched; the demo with its own table. Where Kuwait's imports
   // of the product from the line's country give no price, its imports from every country do (`world`)
   const t = table ?? (fabricating() ? BENCHMARK : {}), hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
   const own = t[`${hs6}-${l.origin}`], bm = own ?? t[`${hs6}-WLD`];
   const world = !own;
-  if (!bm || !l.netKg || !l.value || !hasRate(s.currency)) return undefined;
+  const kg = lineKg(l);
+  if (!bm || !kg || !l.value || !hasRate(s.currency)) return undefined;
   const kwd = (usd: number) => toKwd(usd, "USD");
   const cif = toKwd(l.value, s.currency) * (s.uplift ?? 1);
   const measures: { per: "kg" | "item" | "m2"; declared: number; benchmark: number; qty: number }[] = [
-    { per: "kg", declared: cif / l.netKg, benchmark: kwd(bm.usdKg), qty: l.netKg },
+    { per: "kg", declared: cif / kg, benchmark: kwd(bm.usdKg), qty: kg },
   ];
   if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: cif / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
   const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));

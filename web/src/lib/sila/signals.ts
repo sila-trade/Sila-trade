@@ -8,7 +8,7 @@ import { hasRate } from "./tariff";
 import type { Line, Shipment, State } from "./types";
 import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
-import { LOOK_CLOSELY, valuationOf, valuationText, valueLevel } from "./valuation";
+import { LOOK_CLOSELY, lineKg, valuationOf, valuationText, valueLevel } from "./valuation";
 import { customsValue, valueUplift } from "./value";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -62,7 +62,7 @@ export function valueReview(st: State, s: Shipment) {
     let bench: ValueFinding;
     if (uplift === undefined) bench = { state: "none", text: b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF") };
     else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
-    else if (!l.netKg) bench = { state: "none", text: b("No net weight on the invoice line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة لمقارنة السعر للكيلو") };
+    else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة لمقارنة السعر للكيلو") };
     else {
       const v = valuationOf(l, { currency, uplift }, st.benchmarks);
       if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`) };

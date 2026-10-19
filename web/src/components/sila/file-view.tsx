@@ -173,10 +173,13 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
       <div className="min-w-0">
         <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
         <div className="text-muted">{s.customs.shared && !atCustoms(s)
-          ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          // (documents the importer sends itself reach them when it sends them, not as they come in)
+          ? s.autoRelease ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : tx(`${who} see it once you send them the documents they use. Turn off to stop.`, `${who} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
           : s.customs.shared
           ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
-          : pending ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : pending ? s.autoRelease ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
           : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in MicroClear, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصك في مايكروكلير، لا من هذا الملف.")}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />

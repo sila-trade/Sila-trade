@@ -285,7 +285,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const said = atBank.drawee;
       if (said?.pay) return { tone: "wait", title: tx(`${bankName} releases the documents to you`, `يفرج ${bankName} عن المستندات إليك`), body: tx(`${paid(said)}. The bank releases the documents${goodsToo} to you and records it here.`, `${paid(said)}. ويفرج البنك عن المستندات${goodsToo} إليك ويسجّل ذلك هنا.`), primary: openDocs, secondary: message(s.bank) };
       if (!adv) return noAdvice;
-      return { tone: "do", title: tx(`Settle ${adviceTotal(adv)} with ${bankName}`, `سوِّ ${adviceTotal(adv)} مع ${bankName}`), body: `${tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${L(adviceLine(adv, bankBi))} ${tx("Then mark it settled here.", "ثم علّمه مسوّى هنا.")}`, primary: { ...openDocs, label: tx("Open the request", "افتح الطلب") }, secondary: message(s.bank) };
+      return { tone: "do", title: tx(`Settle ${adviceTotal(adv)} with ${bankName}`, `سوِّ ${adviceTotal(adv)} مع ${bankName}`), body: `${tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${L(adviceLine(adv, bankBi))} ${tx("Then mark it settled on the request.", "ثم علّمه مسوّى في الطلب.")}`, primary: { ...openDocs, label: tx("Open the request", "افتح الطلب") }, secondary: message(s.bank) };
     }
     // against acceptance: the accepted draft falls due; the importer pays it at the bank then (a week ahead, it is its step)
     if (owesDraft) {
