@@ -246,7 +246,7 @@ function matrix(k) {
         if (await send.isEnabled()) { await send.click(); await p.waitForTimeout(1200); await signIfAsked(p, who); R.log(who, `sends the documents that came in on (${label})`); return true; }
         await dlg.getByRole("button", { name: /^Cancel$/ }).click().catch(() => {}); return false;
       }
-      if (await dlg.locator("#nb-email").count()) return await nameBank(R, who, dlg);
+      if (await dlg.locator("#nb-email, #nb-which").count()) return await nameBank(R, who, dlg);
       R.gap(`${who.name}: "${step.title}" opens a dialog the matrix doesn't know: ${dt.split("\n").slice(0, 6).join(" / ")}`);
       await p.keyboard.press("Escape").catch(() => {});
       return false;
@@ -267,7 +267,7 @@ function matrix(k) {
     await signIfAsked(p, who);
     // its link, from the e-mail Sila sends the bank
     let url; for (let i = 0; i < 20 && !url; i++) { url = await k.mailTo(bank.email); if (!url) await p.waitForTimeout(500); }
-    if (url) { R.bankLink = new URL(k.local(url)).searchParams.get("t"); R.parties.bank = R.parties.bank ?? R.linkParty("bank", bank.name, bank.officer, bank.email); R.parties.bank.token = R.bankLink; }
+    if (url) { R.bankLink = new URL(k.local(url)).searchParams.get("t"); R.parties.bank = R.parties.bank ?? R.linkParty("bank", bank.name, bank.officer, bank.email); R.parties.bank.token = R.bankLink; R.parties.bank.page ??= await k.page(bank.email); }
     R.log(who, `names ${bank.name} for the ${R.f.lc ? "letter of credit" : "collection"}${url ? "; Sila e-mails the bank its link" : ", but no link reached the bank"}`);
     return true;
   }
@@ -477,6 +477,9 @@ function matrix(k) {
   /** the vessel berths (or the flight lands, or the truck reaches the border): the transport document's sender updates the arrival on its screen */
   async function arrive(R) {
     if (R.arrived) return false;
+    // goods arrive once they have shipped: the transport document is in
+    const tr = F.fileOf(await k.state(R.parties.importer.page), R.id)?.checklist.find((i) => ["BL", "EBL", "SWB", "AWB", "CMR"].includes(i.type));
+    if (tr && !tr.doc) return false;
     for (const who of Object.values(R.parties)) {
       if (!who.token || !who.page) continue;
       const p = who.page; p.link = who.token;

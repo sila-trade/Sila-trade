@@ -302,10 +302,12 @@ export const postNotice = (st: Pick<State, "posts">, post: string) => { const c 
  * submitDocument). Everything else can be sent from the day the file opens: a carrier issues its transport document when
  * it has the goods, on a day of its own, and that document's date moves the file's departure (UCP 600 Art. 20(a)(ii)).
  */
+/** What the carrier gives with the goods: the delivery order, the temperature records, the master's report. */
+export const ON_ARRIVAL: DocType[] = ["DO", "TEMP", "MASTER"];
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   // from the start of that day, so nothing is due on a day it can't yet be sent
   const day = dayStart;
-  if (it.type === "DO") return s.eta ? day(s.eta) : undefined;
+  if (ON_ARRIVAL.includes(it.type)) return s.eta ? day(s.eta) : undefined;
   return undefined;
 }
 /**
@@ -328,10 +330,10 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
-  // the delivery order comes with the goods: not before their arrival is known
-  if (it.type === "DO" && !s.eta) return false;
-  // and it's issued once they've arrived, and on the bank's release where they are consigned to a bank
-  if (it.type === "DO" && s.eta && kwDay(now) < kwDay(s.eta)) return false;
+  // what the carrier gives with the goods comes once they've arrived: not before their arrival is known
+  if (ON_ARRIVAL.includes(it.type) && (!s.eta || kwDay(now) < kwDay(s.eta))) return false;
+  // and the delivery order against the transport document, and on the bank's release where they are consigned to a bank
+  if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) return false;
   if (it.type === "DO" && s.bankHold && !s.bankHold.released) return false;
   // the freight invoice follows the booking: once the transport document is issued
   if (it.type === "FREIGHT" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i))) return false;

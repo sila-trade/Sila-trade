@@ -706,7 +706,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (withBank && (isImporter || (isBroker && !toPrepare && !mineNow.some((i) => i.type !== "DO")))) {
     { const p = isImporter ? bankPlan() : undefined; if (p) return p; }
     const bankId = s.bankHold?.bank ?? titleBank ?? s.bank;
-    const bank = bankId ? name(bankId) : tx("the importer's bank", "بنك المستورد");
+    const bank = bankId ? name(bankId) : isImporter ? tx("your bank", "بنكك") : tx(`${owns(name(s.importer))} bank`, `بنك ${name(s.importer)}`);
     const how = s.payment === "lc" ? tx("pay it under the credit (or sign its terms under a usance credit)", "سدّد له بموجب الاعتماد (أو وقّع شروطه في الاعتماد الآجل)")
       : s.collection === "da" ? tx("accept the bill of exchange there", "اقبل الكمبيالة لديه") : tx("pay it against the documents", "ادفع له مقابل المستندات");
     return isImporter

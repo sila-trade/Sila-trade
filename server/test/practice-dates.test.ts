@@ -45,7 +45,9 @@ describe("days no rule sets", () => {
     const declaring = file(id).checklist.filter((i) => i.due === "before_declaration");
     expect(declaring.length).toBeGreaterThan(0);
     expect(declaring.every((i) => !i.dueAt)).toBe(true);
-    // the goods arrive; the delivery order states the carrier's free time, to the 26th day
+    // the goods ship on the bill of lading; they arrive, and the delivery order states the carrier's free time, to the 26th day
+    const bill = file(id).checklist.find((i) => ["BL", "EBL", "SWB"].includes(i.type))!, carrier = { org: bill.owner, person: Object.values(st.people).find((p) => p.org === bill.owner)!.id };
+    COMMANDS.submitDocument(st, carrier, id, bill.key, pdf("swb"), "member", undefined, { number: "SWB-1" });
     now += 21 * DAY;
     const dOrder = item(id, "DO"), by = { org: dOrder.owner, person: Object.values(st.people).find((p) => p.org === dOrder.owner)!.id };
     COMMANDS.submitDocument(st, by, id, dOrder.key, pdf("do"), "member", undefined, { number: "DO-1", freeUntil: new Date(Date.parse(AT) + 26 * DAY).toISOString() });

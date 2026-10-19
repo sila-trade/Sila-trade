@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
 import { heldForAdvance, heldForCredit } from "./bank";
-import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
@@ -108,11 +108,17 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (pre) out.push(it.type === "SETTLE" ? flag("made_from", `You pay against the ${lower(pre.label.en)}, which isn't in yet`, `تدفع بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : it.type === "PAAF" || it.type === "CHEM" ? flag("made_from", `The ${lower(it.label.en)} is applied for with the ${lower(pre.label.en)}, which isn't in yet`, `يُطلب ${it.label.ar} بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
-  // the delivery order is the shipping agent's to give once the goods have arrived, against its charges and the bill as
-  // it decides; Sila holds it back for nothing else but a bank the goods are consigned to
-  if (it.type === "DO" && !fabricating() && !(s.eta && hasArrived(s))) out.push(s.eta
-    ? blocker("do_before_arrival", `The delivery order is issued once the goods have arrived (${day(s.eta).en})`, `يصدر إذن التسليم بعد وصول البضاعة (${day(s.eta).ar})`)
-    : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived: their arrival date comes first", "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
+  // what the carrier gives with the goods comes once they have arrived: the delivery order (the shipping agent's to give,
+  // against its charges and the bill as it decides), the temperature records of the journey, the master's report
+  if (ON_ARRIVAL.includes(it.type) && !fabricating() && !(s.eta && hasArrived(s))) out.push(it.type === "DO"
+    ? (s.eta ? blocker("do_before_arrival", `The delivery order is issued once the goods have arrived (${day(s.eta).en})`, `يصدر إذن التسليم بعد وصول البضاعة (${day(s.eta).ar})`)
+      : blocker("do_before_arrival", "The delivery order is issued once the goods have arrived: their arrival date comes first", "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"))
+    : s.eta ? blocker("before_arrival", `The carrier gives this once the goods have arrived (${day(s.eta).en})`, `يقدّمه الناقل بعد وصول البضاعة (${day(s.eta).ar})`)
+      : blocker("before_arrival", "The carrier gives this once the goods have arrived: their arrival date comes first", "يقدّمه الناقل بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
+  // the delivery order is issued against the transport document; Sila holds it back for nothing else but a bank the
+  // goods are consigned to, and an eBL not surrendered
+  const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc) : undefined;
+  if (bill) out.push(blocker("no_transport_doc", `The delivery order is issued against the ${lower(docOn(s, bill.type).en)}, which isn't in yet`, `يصدر إذن التسليم مقابل ${docOn(s, bill.type).ar}، ولم تُقدَّم بعد`));
   if (it.type === "DO") out.push(...bankHolds(st, s), ...eblHeld(st, s));
   return out;
 }

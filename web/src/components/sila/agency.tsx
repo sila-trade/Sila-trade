@@ -219,7 +219,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
     : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
-    : s.eta && hasArrived(s, now) ? tx(`Arrived on ${fmtDate(s.eta, "en")}${side?.booked ? ` · expected ${fmtDate(side.booked.on, "en")}` : ""}`, `وصلت في ${fmtDate(s.eta, "ar")}${side?.booked ? ` · المتوقع ${fmtDate(side.booked.on, "ar")}` : ""}`)
+    : s.eta && hasArrived(s, now) ? tx(`Arrived on ${fmtDate(s.eta, "en")}${side?.booked ? ` · ${BOOKING[side.booked.kind].en} on ${fmtDate(side.booked.on, "en")}` : ""}`, `وصلت في ${fmtDate(s.eta, "ar")}${side?.booked ? ` · ${BOOKING[side.booked.kind].ar} في ${fmtDate(side.booked.on, "ar")}` : ""}`)
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
   const ahead = before && !hasArrived(s, now);
@@ -243,7 +243,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done" as const,
       meta: <>
         <span className="block font-medium text-fg">{L(pathName(me.org, side.plan.path))}</span>
-        <span className="block">{side.booked && <>{tx("expected", "المتوقع")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
+        <span className="block">{side.booked && <>{L(BOOKING[side.booked.kind])} {tx("on", "في")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
         {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّر الخطة")}</button>}
       </>,
     } : before && (side?.checked || editingPlan || !ahead) ? {
@@ -585,7 +585,7 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
               {ms.map((m) => <p key={m.id} className={cx("flex items-start gap-1.5", m.action === "ban" ? "font-medium text-bad" : "text-fg")}><ShieldBan className="mt-0.5 size-3.5 shrink-0" /><span>{L(measureText(me.st, m))} <span className="ltr font-mono text-[12px] text-muted">{m.ref}</span></span></p>)}
               {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
-              {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
+              {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {L(BOOKING[side.booked.kind])} {tx("on", "في")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
               {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
               {!side.outcome && <p className="text-muted">{side.checked ? tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`) : tx(`${o.short.en} hasn't checked the documents yet`, `لم تراجع ${o.short.ar} المستندات بعد`)}</p>}
             </li>
