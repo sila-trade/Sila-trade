@@ -24,7 +24,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -32,7 +32,7 @@ import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
+import { originalsOwed, originalsWhat, paperCerts } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
@@ -219,7 +219,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
   // the file's eBL passes through this party: it registers before it issues, holds or passes the eBL (policy:
   // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
-  const register = seat ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
+  // (a collecting bank registers for the eBL once it has taken the collection on: until then it may still decline it)
+  const register = seat || (s.payment === "cad" && org.id === s.bank && collectingOf(s)?.answer !== "accepted") ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
 
   return frame(
     <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
@@ -250,10 +251,13 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply for the ${permitsEn}, then to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لطلب ${permitsAr}، ثم لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
               : tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`))
             : items.length > 0 && !left ? (presentFirst && presented
-              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}`
+              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, mySet.docs).length ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank: they count as received once the eBL reaches it.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك: وتُعدّ مستلمة حين تصله البوليصة الإلكترونية.`)
+                : !mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}`
               // (what the bank recorded shows once, on the presentation's card below)
               : presentFirst && heldAtBank
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
+              : presentFirst && s.payment === "cad" && s.bank && !s.collectionTerms && collectingOf(s)?.answer === "accepted"
+              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Give ${L(st.orgs[s.bank]?.short ?? { en: "the bank", ar: "البنك" })} your collection instruction: your documents go for collection with it.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. أعطِ ${L(st.orgs[s.bank]?.short ?? { en: "the bank", ar: "البنك" })} تعليمات التحصيل: تُرسل مستنداتك للتحصيل معها.`)
               : presentFirst
               ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.${s.bank ? " The documents for the bank are below." : ` They go to ${owns(L(st.orgs[s.importer].short))} bank once it names it.`}`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.${s.bank ? " مستندات البنك أدناه." : ` وتُرسل إلى بنك ${L(st.orgs[s.importer].short)} بعد أن يسمّيه.`}`)
               : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
@@ -312,7 +316,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -779,9 +783,17 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const [change, setChange] = useState(false);
   const [note, setNote] = useState("");
   const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
+  // the draft's packages and gross weight against what the shipper's own packing list and invoice state, where they differ
+  const bill = { packages: s.bl!.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: s.bl!.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
+  const own = (["PL", "INV"] as const).map((t) => docOf(me.st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === me.org.id);
+  const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
+  const differs = own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
+    .map((k) => tx(`Your ${docOn(s, d.type, "short").en.toLowerCase()} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}; the draft states ${bill[k].toLocaleString("en-GB")}.`,
+      `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${bill[k].toLocaleString("en-GB")}.`)));
   return (
     <Card className="mt-6 border-sea-300">
       <CardHeader title={tx(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`)} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
+      {differs.length > 0 && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{differs.map((x) => <li key={x}>{x}</li>)}</ul>}
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>

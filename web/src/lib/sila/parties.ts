@@ -185,8 +185,12 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
   let first = true;
   for (const p of steps.slice(at + 1)) {
     if (held && holder !== held && p.org === s.importer) continue;
+    // the shipper passing it straight to the buyer when the payment runs through banks: title before payment or
+    // acceptance, its own risk, never the step put forward (the banks it goes through come first, once named)
+    const ahead = (credit || collection) && !isBank && p.org === s.importer;
     // a bank passes title on under its own decision: its reference goes with it
-    add({ to: p.org!, kind: "endorse", why: p.why, cite: p.cite, ref: isBank, ...(first ? { expected: true as const } : {}) });
+    add({ to: p.org!, kind: "endorse", why: ahead ? b("The buyer directly, ahead of the banks: it takes title before it pays or accepts", "المشتري مباشرة قبل البنوك: يتسلّم الملكية قبل أن يدفع أو يقبل") : p.why,
+      cite: p.cite, ref: isBank, ...(first && !ahead ? { expected: true as const } : {}) });
     first = false;
   }
   // a bank that refuses the documents returns the bill to whoever presented them to it (endorsed it to the bank)

@@ -422,7 +422,7 @@ export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org:
  */
 export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: string): "ebl" | undefined {
   const o = st.orgs[org];
-  if (!o?.member || (o.kind !== "carrier" && o.kind !== "bank") || o.verified === "verified") return undefined;
+  if (!o?.member || (o.kind !== "carrier" && o.kind !== "bank" && o.profile !== "forwarder") || o.verified === "verified") return undefined;
   const live = st.shipments.filter((s) => !s.cancelled);
   if (live.some((s) => eblFile(st, s) && eblParties(s).includes(org))) return "ebl";
   return undefined;

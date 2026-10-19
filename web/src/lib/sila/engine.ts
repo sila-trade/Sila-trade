@@ -1,11 +1,11 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, owns } from "../i18n";
-import { dayStart, kwDay, kwDays } from "../format";
+import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting } from "./regulation/trigger";
 import { eblReady } from "./kyb";
@@ -547,7 +547,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const sum = lines.reduce((a, l) => a + l.value, 0);
     const ok = !lineBad.length && Math.abs(sum - (inv.total ?? 0)) <= 0.5;
     checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: ok ? "pass" : "fail",
-      detail: ok ? b(`Lines total ${inv.currency} ${fmt(sum)}`, `مجموع البنود ${inv.currency} ${fmt(sum)}`) : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(inv.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
+      // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
+      detail: ok ? b(`Lines total ${inv.currency} ${fmt(sum)}`, `مجموع البنود ${inv.currency} ${fmt(sum)}`)
+        : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
+          lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
+        : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(inv.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {
@@ -583,6 +587,24 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 5. no paper issued for one consignment is on another file
   checks.push(reuseCheck(st, s));
+  // 5b. every certificate on the file in force when the goods arrive (through its last day), or today while the arrival
+  //     isn't known: one that has run out is no certificate for these goods
+  {
+    const certs = s.checklist.filter((i) => i.doc && entryKind(i.type) === "certificate").map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d?.validUntil);
+    if (certs.length) {
+      const by = kwDay(s.eta ?? clock());
+      const out = certs.filter((d) => kwDay(d.validUntil!) < by);
+      const name = (d: Doc) => docOn(s, d.type, "short");
+      const ran = (d: Doc) => kwDay(d.validUntil!) < kwDay(clock());
+      checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : "pass",
+        detail: out.length
+          ? b(out.map((d) => `${name(d).en} ${d.number} ${ran(d) ? "ran out" : "runs out"} on ${fmtDate(d.validUntil!, "en")}${ran(d) ? "" : ", before the goods arrive"}`).join("; "),
+            out.map((d) => `${name(d).ar} ${d.number} ${ran(d) ? "انتهت" : "تنتهي"} في ${fmtDate(d.validUntil!, "ar")}${ran(d) ? "" : "، قبل وصول البضاعة"}`).join("؛ "))
+          : b(certs.length === 1 ? `${name(certs[0]).en} ${certs[0].number} valid to ${fmtDate(certs[0].validUntil!, "en")}` : `${certs.length} certificates, all in force${s.eta ? " on arrival" : ""}`,
+            certs.length === 1 ? `${name(certs[0]).ar} ${certs[0].number} سارية حتى ${fmtDate(certs[0].validUntil!, "ar")}` : `${arDocs(certs.length)}، كلها سارية${s.eta ? " عند الوصول" : ""}`),
+        docs: (out.length ? out : certs).map((d) => d.id) });
+    }
+  }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
   //    gave estimates when opening the file)
@@ -1037,6 +1059,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // each paper used on another file, back to whoever sent it: by the row it is on (a sea waybill on the transport row)
   if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
+  // a certificate that has run out, or runs out before arrival: a valid one in its place
+  if (c.key === "validity") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at
@@ -1062,12 +1086,13 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
 
 /**
  * A failed check that is a plain error, not a difference to weigh: the invoice doesn't add up, the consignee isn't the
- * import licence's holder (or the licence lapses before arrival), a document was used on another file, a code isn't a
+ * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a document was
+ * used on another file, a code isn't a
  * line of Kuwait's tariff or its goods are prohibited, or the origin is barred (the boycott check, which names no
  * document). The declaration isn't approved on one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "duplicate", "hs"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "duplicate", "hs", "validity"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

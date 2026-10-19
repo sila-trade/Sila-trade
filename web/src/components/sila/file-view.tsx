@@ -161,7 +161,8 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   const pending = !s.customs.shared && !!s.customs.shareOnAccept;
   const post = L(POSTS[s.post].name);
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(govName(o)));
-  const who = agencies.length ? tx(`Customs at ${post} and ${agencies.join(" and ")}`, `جمارك ${post} و${agencies.join(" و")}`) : tx(`Customs at ${post}`, `جمارك ${post}`);
+  const all = [`Customs at ${post}`, ...agencies];
+  const who = tx(all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0], [`جمارك ${post}`, ...agencies].join(" و"));
   const turnOn = () => {
     const share = govShare(me.st, s, me.org.id);
     if (!share.docs.length) { setShared(me.actor, s.id, true); return; }

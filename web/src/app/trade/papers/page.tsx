@@ -35,8 +35,8 @@ export default function Papers() {
   // a paper registered by its number only, waiting for the paper itself
   const fileless = (p: { doc: string }) => !st.docs[p.doc]?.file;
   const missing = papersFor(me.org).filter((t) => !papers.some((p) => p.type === t));
-  // a carrier, a ship agent or a bank: its papers verify it for the eBLs it issues, holds or delivers against
-  const titles = me.org.kind === "carrier" || me.org.kind === "bank";
+  // a carrier, a ship agent, a forwarder or a bank: its papers verify it for the eBLs it issues, holds or delivers against
+  const titles = me.org.kind === "carrier" || me.org.kind === "bank" || me.org.profile === "forwarder";
   const why = papersWhy(st, me.org.id);
   const used = (org: string) => st.shipments.filter((s) => s.importer === org && !s.cancelled).length;
   return (

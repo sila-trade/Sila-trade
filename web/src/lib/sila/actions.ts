@@ -5133,6 +5133,11 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   need(!approve || !high || note.trim(), "no_reason", "Say why you verify it with what weighs high", "اذكر سبب التوثيق مع وجود ما يرجّح عالياً");
   v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
   if (approve) { delete v.auto; delete v.reasons; }
+  // a sanctions match shown on the application is decided with it: verified with the reason given, it no longer holds
+  // the company (decideAlert decides one that comes up later)
+  const org = st.orgs[v.org];
+  if (approve && !v.person && org) for (const al of [...(org.kyb?.alerts ?? []), ...(org.alerts ?? [])])
+    if (al.state === "open" && al.kind === "sanctions") Object.assign(al, { state: "cleared", decided: { by: a.person, at: now(), note: note.trim() } });
   if (v.person) {
     const p = st.people[v.person];
     need(p, "no_person", "The person this licence check is for is no longer on Sila", "لم يعد صاحب هذه الرخصة في صلة");

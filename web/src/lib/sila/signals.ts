@@ -38,6 +38,23 @@ export function cifUplift(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
   return v.complete && v.rated ? valueUplift(v) : undefined;
 }
 
+/**
+ * The invoice's lines as the value checks weigh them: a line that gives no net weight of its own takes it from the
+ * packing list's line for the same goods (the same tariff line, else the same description), as the signed packing list
+ * states it. A line the packing list can't place stays without one.
+ */
+export function weighedLines(st: Pick<State, "docs">, s: Shipment): Line[] {
+  const inv = docOf(st, s, "INV")?.lines ?? [], pl = docOf(st, s, "PL")?.lines ?? [];
+  const hs6 = (x: Line) => x.hs.replace(/\D/g, "").slice(0, 6);
+  const key = (x: Line) => x.desc.en.trim().toLowerCase();
+  return inv.map((l) => {
+    if (lineKg(l)) return l;
+    const same = pl.filter((p) => p.netKg && hs6(p) && hs6(p) === hs6(l));
+    const match = same.length === 1 ? same[0] : pl.find((p) => p.netKg && key(p) === key(l));
+    return match ? { ...l, netKg: match.netKg } : l;
+  });
+}
+
 /** One comparison of a declared value: what it found (in line, or under the level worth a close look), or why there was none. */
 export type ValueFinding = { state: "ok" | "warn" | "bad" | "none"; text: Bi; stake?: number };
 
@@ -56,13 +73,13 @@ export function valueReview(st: State, s: Shipment) {
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const level = valueLevel(st, s.post);
-  const lines = inv.lines.map((l: Line) => {
+  const lines = weighedLines(st, s).map((l: Line) => {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
     let bench: ValueFinding;
     if (uplift === undefined) bench = { state: "none", text: b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF") };
     else if (!hasRate(currency)) bench = { state: "none", text: b(`No exchange rate for ${currency}`, `لا سعر صرف لعملة ${currency}`) };
-    else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة لمقارنة السعر للكيلو") };
+    else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
       const v = valuationOf(l, { currency, uplift }, st.benchmarks);
       if (!v) bench = { state: "none", text: b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`) };
@@ -136,7 +153,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const uplift = cifUplift(st, s), level = valueLevel(st, s.post), pct = Math.round(level * 100);
   const whose = level === LOOK_CLOSELY && !st.posts?.[s.post]?.belowBy ? b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي") : b("the level the post's head set", "وهو المستوى الذي حدّده رئيس المركز");
-  for (const l of uplift === undefined ? [] : docOf(st, s, "INV")?.lines ?? []) {
+  for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, { currency: invoiceCurrency(st, s), uplift }, st.benchmarks);
     if (!v || v.ratio >= level || v.stake <= 0) continue;

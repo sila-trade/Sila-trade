@@ -1,7 +1,7 @@
 import { fmtDate, kwDay } from "../format";
 import { isHome } from "./home";
 import { type Bi, lowerFirst, owns } from "../i18n";
-import { DOC } from "./catalog";
+import { DOC, papersFor } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
@@ -92,7 +92,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
       `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة لديها`), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
-  if (o.kind === "trading") papered("IL", o.ids.importLicence, "il");
+  // an import licence from a company that imports, not from a forwarder or an exporter on Sila (its role's papers)
+  if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", o.ids.importLicence, "il");
   if (o.kind === "broker") papered("CBL", o.ids.brokerLicence, "cbl");
   papered("SIG", undefined, "sig");
   papered("KCCI", undefined, "kcci");

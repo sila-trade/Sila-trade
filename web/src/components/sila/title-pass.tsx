@@ -12,6 +12,7 @@ import { titleNext, type TitleStep } from "@/lib/sila/parties";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
+import { fmtDate } from "@/lib/format";
 
 /**
  * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
@@ -19,7 +20,7 @@ import type { Doc, Shipment } from "@/lib/sila/types";
  * reference: honouring, releasing or refusing is its decision, in its own system. Signed, like every act on title.
  */
 export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const e = doc.ebl!;
   // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
@@ -56,7 +57,9 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {/* the seller may present through its own bank: named here, it is the next one to endorse to */}
       {!pick && !s.sellerBank && <SellerBankLine s={s} me={me} />}
       {set && !decided && !pick && <p className="text-[12.5px] text-muted">{coll
-        ? tx(`Present the documents (${set.id}) to the buyer first and record it: paid, you endorse the eBL to the buyer; unpaid, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن دفع ظهّرتم البوليصة إليه، وإن لم يدفع أعدتموها.`)
+        ? s.collection === "da"
+          ? tx(`Present the documents (${set.id}) to the buyer first and record it: accepted, you endorse the eBL to the buyer; not accepted, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن قبل الكمبيالة ظهّرتم البوليصة إليه، وإن لم يقبلها أعدتموها.`)
+          : tx(`Present the documents (${set.id}) to the buyer first and record it: paid, you endorse the eBL to the buyer; unpaid, you return it.`, `قدّموا المستندات (${set.id}) إلى المشتري أولاً وسجّلوا ذلك: إن دفع ظهّرتم البوليصة إليه، وإن لم يدفع أعدتموها.`)
         : tx(`Record your decision on the documents presented (${set.id}) first: honoured, you endorse the eBL on; refused, you return it.`, `سجّلوا قراركم على المستندات المقدّمة (${set.id}) أولاً: إن قبلتموها ظهّرتم البوليصة، وإن رفضتموها أعدتموها.`)}</p>}
       {coll && decided === "presented" && !pick && <p className="text-[12.5px] text-muted">{s.collection === "da"
         ? tx("Once the buyer accepts the draft, endorse the eBL to it with the draft's maturity: that releases the documents and the goods, under your reference.", "عند قبول المشتري الكمبيالة ظهّروا البوليصة إليه مع تاريخ استحقاقها: بذلك تُفرج المستندات والبضاعة، بمرجعكم.")
@@ -91,7 +94,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : straight ? tx(`Transfer eBL ${doc.number} to ${name(pick.to)}`, `نقل البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
             { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : straight ? tx("Transfer to", "النقل إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
-            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: maturity, mono: true }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: fmtDate(maturity, lang) }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
           confirmLabel={pick.kind === "return" ? tx("Return", "أعد") : straight ? tx("Transfer", "انقل") : tx("Endorse", "ظهّر")}
           onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), terms, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}

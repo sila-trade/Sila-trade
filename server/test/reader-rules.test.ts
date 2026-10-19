@@ -117,6 +117,51 @@ describe("a document's fields and goods, read where they are printed", () => {
     await expect(readWithRules("INV", Buffer.from([0xff, 0xd8, 0xff]))).rejects.toThrow(/no text to read/);
   });
 
+  it("a line's model, at the end of its description or in its own column, read apart from the description", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Shenzhen Huaxin Digital Technology Co., Ltd.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"], [320, "Currency"]]),
+      ...row(114, [[48, "HX-INV-26-0418"], [200, "18 October 2026"], [320, "USD"]]),
+      ...row(160, [[48, "Description"], [310, "HS code"], [370, "Quantity"], [430, "Unit price"], [500, "Amount"]]),
+      ...row(178, [[48, "Split air conditioner 18,000 BTU · model HX-AC-18R32"], [310, "8415.10"], [370, "200 set"], [430, "61.00"], [500, "12,200.00"]]),
+      ...row(200, [[48, "Total"], [500, "12,200.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Split air conditioner 18,000 BTU" }, model: { value: "HX-AC-18R32" } });
+  });
+
+  it("a certificate of origin's attestation under its goods table ends the table, and a certificate's models are read", async () => {
+    const coo = await pdf([
+      { x: 48, y: 50, s: "China Council for the Promotion of International Trade", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "CCPIT-SZ-26-C118204"], [250, "18 October 2026"]]),
+      ...row(160, [[48, "Marks"], [150, "Description of goods"], [400, "HS code"], [480, "Origin"]]),
+      ...row(178, [[48, "RAWABI"], [150, "Split air conditioner"], [400, "8415.10"], [480, "China"]]),
+      ...row(200, [[40, "The undersigned authority certifies that the goods described above originate in China."]]),
+    ]);
+    const { reading: c } = await readWithRules("COO", coo);
+    expect(c.lines?.[0]?.desc?.value).toBe("Split air conditioner");
+    const gmark = await pdf([
+      { x: 48, y: 50, s: "Gulf Conformity Assessment Centre", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "GSO-GTC-26-118042"], [250, "20 September 2026"]]),
+      ...row(140, [[48, "Models: HX-AC-18R32, HX-AC-24R32"]]),
+    ]);
+    const { reading: g } = await readWithRules("GTEC", gmark);
+    expect(g.covers?.models?.value).toBe("HX-AC-18R32, HX-AC-24R32");
+  });
+
+  it("a bank advice in prose: the first amount with its currency, to confirm", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Sila Test Bank K.S.C.P.", size: 14 },
+      ...row(100, [[48, "Reference"], [250, "Date"]]),
+      ...row(114, [[48, "STB-IC-26-00418"], [250, "20 October 2026"]]),
+      ...row(150, [[48, "We hold bill of exchange HX-BOE-26-0418 for USD 206,700.00 at 90 days after sight."]]),
+    ]);
+    const { reading: r } = await readWithRules("BANKADV", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-IC-26-00418" }, currency: { value: "USD" }, total: { value: 206700, confidence: 0.6 } });
+  });
+
   it("labels run together on one line: each read with its own value", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Mediterranean Shipping Company", size: 14 },

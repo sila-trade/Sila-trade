@@ -4,9 +4,10 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actName, adviceTotal, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
+import { actName, adviceTotal, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, tenorText, unpaidAdvice, unpaidInstruction } from "@/lib/sila/bank";
 import { docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
+import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
 import { unpaidEnded, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
@@ -32,7 +33,9 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
   const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
   const last = set.acts?.[set.acts.length - 1];
   // before the bank holds the originals: where they are
-  const orig = set.received ? "" : set.originalsSent ? (lang === "en" ? `; originals sent by ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "en")}` : `؛ أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
+  // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
+  const onReg = s.docs.some((id) => !!me.st.docs[id]?.ebl) && !paperCerts(me.st, set.docs).length;
+  const orig = set.received ? "" : onReg ? (lang === "en" ? "; received once the eBL reaches it" : "؛ وتُعدّ مستلمة حين تصله البوليصة الإلكترونية") : set.originalsSent ? (lang === "en" ? `; originals sent by ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "en")}` : `؛ أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
     : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
     : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
@@ -83,7 +86,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
           {set.received && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? tx("eBL received", "استُلمت البوليصة الإلكترونية") : tx("Originals received", "استُلمت الأصول")}{set.received.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
             </div>
           </li>}
@@ -238,13 +241,13 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
   const title = presenting ? again ? tx(`Present the documents to ${buyer} again`, `قدّموا المستندات إلى ${buyer} مجدداً`) : tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`)
     : set.advice ? tx("Send a new request", "أرسلوا طلباً جديداً") : tx(`Send ${buyer} your ${requestName(s).en}`, `أرسلوا ${requestName(s).ar} إلى ${buyer}`);
   const sub = presenting ? tx(`Upload your ${requestName(s).en} as your system issues it: it goes to ${buyer} with the documents.`, `ارفعوا ${requestName(s).ar} كما يصدره نظامكم: يصل إلى ${buyer} مع المستندات.`)
-    : set.advice ? tx(`It takes the place of request ${set.advice.ref ?? ""} while ${buyer} hasn't answered it.`, `يحلّ محل الطلب ${set.advice.ref ?? ""} ما دامت ${buyer} لم تجب عليه.`)
+    : set.advice ? tx(`A new request takes the place of ${set.advice.ref ?? "yours"} while ${buyer} hasn't answered it.`, `يحلّ الطلب الجديد محل ${set.advice.ref ?? "طلبكم"} ما دامت ${buyer} لم تجب عليه.`)
     : tx(`Upload it as your system issues it: ${buyer} ${lc ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it in Sila.`, `ارفعوه كما يصدره نظامكم: ${lc ? "تسوّي" : da ? "تقبل الكمبيالة" : "تسدّد"} ${buyer} بناءً عليه عبركم، وتعلّمه في صلة.`);
   return (
     <div id={bare ? undefined : "advice"} className={bare ? "mt-2" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{title}</h3>}
       {(!bare || (set.advice && !presenting)) && <p className="mt-0.5 text-[12.5px] text-muted">{sub}</p>}
-      <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{tx("Upload the request", "ارفعوا الطلب")}</button>
+      <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{set.advice && !presenting ? tx("Upload a new request", "ارفعوا طلباً جديداً") : tx("Upload the request", "ارفعوا الطلب")}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
         type: "BANKADV", act: "sendAdvice", title: tx(`${upperFirst(requestName(s).en)} to ${buyer}`, `${requestName(s).ar} إلى ${buyer}`),
         fields: [{ label: tx("Set", "المجموعة"), value: set.id, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("To", "إلى"), value: buyer },
@@ -410,7 +413,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const [charges, setCharges] = useState<"drawee" | "drawer">(k?.charges ?? "drawer");
   const [protest, setProtest] = useState(k?.protest ?? false);
   const [onUnpaid, setOnUnpaid] = useState<CollectionInstruction>(k?.onUnpaid ?? "hold");
-  const [days, setDays] = useState(String(k?.tenor?.days ?? 60));
+  const [days, setDays] = useState(k?.tenor ? String(k.tenor.days) : "");
   const [from, setFrom] = useState<"sight" | "bl">(k?.tenor?.from ?? "sight");
   const [signing, setSigning] = useState(false);
   if (me.org.id !== s.exporter || s.payment !== "cad") return null;
@@ -426,7 +429,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
       {can ? (
         <div className="space-y-4 px-5 py-4 text-[13px]">
           <div className="flex flex-wrap gap-3">
-            <div className="w-64"><label htmlFor="ct-account" className={label}>{tx("Account for the proceeds (IBAN)", "حساب الحصيلة (IBAN)")}</label><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
+            <div className="w-64"><label htmlFor="ct-account" className={label}>{tx("Account for the proceeds (IBAN or account number)", "حساب الحصيلة (IBAN أو رقم الحساب)")}</label><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{tx("Your bank (optional)", "بنككم (اختياري)")}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
           </div>
           <div><div className={label}>{tx("Collection charges", "رسوم التحصيل")}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), tx("Ours", "علينا"))}{opt(charges === "drawee", () => setCharges("drawee"), tx("The importer's", "على المستورد"))}</div></div>
@@ -443,7 +446,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
               { label: tx("Proceeds to", "الحصيلة إلى"), value: `${account.trim()}${remitting.trim() ? `, ${remitting.trim()}` : ""}`, mono: true },
               { label: tx("Collection charges", "رسوم التحصيل"), value: charges === "drawer" ? tx("Ours", "علينا") : tx("The importer's", "على المستورد") },
               { label: tx("Protest", "الاحتجاج"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") },
-              { label: tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
+              { label: da ? tx("If not accepted", "عند عدم القبول") : tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
               ...(da ? [{ label: tx("Tenor", "الأجل"), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
             ]}
             confirmLabel={tx("Sign and send", "وقّع وأرسل")}
@@ -836,15 +839,20 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
   // refusal with its reasons; and the seller's instruction once it went unpaid
   const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
   const take = da ? "accepted" as const : "released" as const;
+  // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
+  const viaEbl = eblActive(st, s);
   const theirs = said?.ref ? tx(`, its reference ${said.ref}`, `، مرجعها ${said.ref}`) : "";
-  const answer2 = said && <p className="text-fg">{said.pay ? da ? tx(`${imp} marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. Record the acceptance with its maturity date.`, `علّمت ${imp} الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}. سجّلوا القبول مع تاريخ استحقاقها.`)
+  const answer2 = said && <p className="text-fg">{said.pay && viaEbl ? da ? tx(`${imp} marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. Endorse the eBL to it below with the draft's maturity: that records the acceptance and releases the documents and the goods.`, `علّمت ${imp} الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}. ظهّروا البوليصة الإلكترونية إليها أدناه مع تاريخ استحقاق الكمبيالة: بذلك يُسجَّل القبول وتُفرج المستندات والبضاعة.`)
+      : tx(`${imp} marked your request as paid on ${fmtDate(said.on ?? said.at, "en")}${theirs}. Once the funds are with you, endorse the eBL to it below: that releases the documents and the goods.`, `علّمت ${imp} طلبكم مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}${theirs}. بعد وصول المبلغ إليكم ظهّروا البوليصة الإلكترونية إليها أدناه: بذلك تُفرج المستندات والبضاعة.`)
+    : said.pay ? da ? tx(`${imp} marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. Record the acceptance with its maturity date.`, `علّمت ${imp} الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}. سجّلوا القبول مع تاريخ استحقاقها.`)
       : tx(`${imp} marked your request as paid on ${fmtDate(said.on ?? said.at, "en")}${theirs}. Once the funds are with you, record the payment.`, `علّمت ${imp} طلبكم مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}${theirs}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
     : tx(`${imp} refuses ${da ? "to accept the draft" : "the documents"}: ${said.reason ?? ""}`, `ترفض ${imp} ${da ? "قبول الكمبيالة" : "المستندات"}: ${said.reason ?? ""}`)}</p>;
   const instructed = ins && <p className="text-fg">{tx(`${owns(sel)} instruction, ${fmtDate(ins.at, "en")}: ${L(instructionWhat(st, s, set!, ins))}${ins.note ? `. ${ins.note}` : ""}.`, `تعليمات ${sel}، ${fmtDate(ins.at, "ar")}: ${L(instructionWhat(st, s, set!, ins))}${ins.note ? `. ${ins.note}` : ""}.`)}</p>;
   // the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
   // request was uploaded shows the upload first)
   const answering = !!set && (!!set.advice || !!said || !!act("unpaid"));
-  const pointed = said ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined;
+  const pointed = said && !(said.pay && viaEbl) ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined;
+  const answerActs = next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released")));
   // (a bank already acting on documents presented before banks answered a collection took it on by acting)
   const tookOn = answer?.answer === "accepted" || acts.length > 0;
   const steps: Step[] = [
@@ -852,7 +860,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
       state: tookOn ? "done" : "current", meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
     { name: tx(`${owns(sel)} documents`, `مستندات ${sel}`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
-      state: set ? "done" : tookOn ? "current" : "later",
+      state: set && !awaitingOriginals(set) ? "done" : tookOn ? "current" : "later",
       hint: tx(`They come to you here with the last of them: ${listed.map((i) => lowerFirst(L(i.label))).join(", ")}.`, `تصلكم هنا مع آخرها: ${listed.map((i) => L(i.label)).join("، ")}.`),
       meta: set && <div className="space-y-1.5">
         <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
@@ -861,7 +869,8 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
           <Link href={`/request/bank-set/?t=${token}&set=${set.id}`} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
         {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
       </div>,
-      body: <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul> },
+      body: set ? (canReceiveOriginals(st, s, me.actor, set) ? <ReceiveOriginalsForm s={s} me={me} set={set} /> : undefined)
+        : <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul> },
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
       hint: tx(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp}.`),
@@ -869,11 +878,11 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
     da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
       meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
-      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to accept the draft.`, `بانتظار قبول ${imp} للكمبيالة.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} initial={pointed} answered={!!said || !!act("unpaid")} label={tx(`Record ${owns(imp)} acceptance or refusal`, `سجّلوا قبول ${imp} أو رفضها`)} /></>}</> }
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded not accepted", "سُجّلت غير مقبولة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to accept the draft.`, `بانتظار قبول ${imp} للكمبيالة.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={pointed} answered={!!said || !!act("unpaid")} label={viaEbl ? tx(`Record ${owns(imp)} refusal`, `سجّلوا رفض ${imp}`) : tx(`Record ${owns(imp)} acceptance or refusal`, `سجّلوا قبول ${imp} أو رفضها`)} /></>}</> }
       : { name: tx(`${owns(imp)} payment, and the documents released`, `سداد ${imp} والإفراج عن المستندات`), done: tx(`Paid, documents released to ${imp}`, `سُدّدت وأُفرج عن المستندات إلى ${imp}`),
       state: act("released") ? "done" : tookOn && next.includes("released") ? "current" : ended ? "skipped" : "later",
       meta: line(act("released") ?? ended), hint: tx("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
-      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to pay.`, `بانتظار سداد ${imp}.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={next.filter((k) => k !== "presented")} initial={pointed} answered={!!said || !!act("unpaid")} label={tx(`Record ${owns(imp)} payment or refusal`, `سجّلوا سداد ${imp} أو رفضها`)} /></>}</> },
+      body: set && <>{act("unpaid") && <p className="text-muted">{tx("Recorded unpaid", "سُجّلت غير مسددة")} · {line(act("unpaid"))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{answer2 ?? (!act("unpaid") && <p className="text-muted">{tx(`Waiting for ${imp} to pay.`, `بانتظار سداد ${imp}.`)}</p>)}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={pointed} answered={!!said || !!act("unpaid")} label={viaEbl ? tx(`Record ${owns(imp)} refusal`, `سجّلوا رفض ${imp}`) : tx(`Record ${owns(imp)} payment or refusal`, `سجّلوا سداد ${imp} أو رفضها`)} /></>}</> },
     ...(da ? [{ name: tx("Payment of the draft at maturity", "سداد الكمبيالة في موعد استحقاقها"), done: tx("Draft paid at maturity", "سُدّدت الكمبيالة في موعد استحقاقها"),
       state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
       body: set && <>{set.atMaturity ? <p className="text-fg">{set.atMaturity.pay ? tx(`${imp} marked it paid on ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "en")}${set.atMaturity.ref ? `, its reference ${set.atMaturity.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمتها ${imp} مسدّدة في ${fmtDate(set.atMaturity.on ?? set.atMaturity.at, "ar")}${set.atMaturity.ref ? `، مرجعها ${set.atMaturity.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`) : tx(`${imp} won't pay it: ${set.atMaturity.reason ?? ""}`, `لن تسدّدها ${imp}: ${set.atMaturity.reason ?? ""}`)}</p>
@@ -887,10 +896,16 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
   const status = ended ? tx(`${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`, `${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`)
     : act("remitted") ? tx(`Done: the proceeds went to ${sel} on ${fmtDate(act("remitted")!.at, "en")}`, `اكتمل: حُوّلت الحصيلة إلى ${sel} في ${fmtDate(act("remitted")!.at, "ar")}`)
     : !tookOn ? tx(`${imp} named you as its bank for this collection. Take it on, or decline it.`, `سمّتكم ${imp} بنكاً لهذا التحصيل. اقبلوه أو اعتذروا عنه.`)
+    // (all in, they come with the seller's collection instruction, URC 522 Art. 4)
+    : !set && !s.collectionTerms && listed.every((i) => !isOpen(i)) ? tx(`Waiting for ${owns(sel)} collection instruction: its documents come to you with it.`, `بانتظار تعليمات التحصيل من ${sel}: تصلكم مستنداتها معها.`)
+    : set && awaitingOriginals(set) && !paperCerts(st, set.docs).length && s.docs.some((id) => !!st.docs[id]?.ebl) ? tx(`Waiting for the eBL from ${sel}: the documents count as received once it reaches you.`, `بانتظار البوليصة الإلكترونية من ${sel}: وتُعدّ المستندات مستلمة حين تصلكم.`)
+    : set && awaitingOriginals(set) ? tx(`Waiting for ${owns(sel)} originals: record them received once they reach you.`, `بانتظار أصول ${sel}: سجّلوا استلامها عند وصولها.`)
     : !set ? tx(`Waiting for ${owns(sel)} documents: ${listed.filter((i) => !isOpen(i)).length} of ${listed.length} in.`, `بانتظار مستندات ${sel}: وصل ${listed.filter((i) => !isOpen(i)).length} من ${listed.length}.`)
     : next.includes("presented") ? tx(`Present the documents to ${imp} ${lowerFirst(toPay)}.`, `قدّموا المستندات إلى ${imp} ${toPay}.`)
     : next.includes("remitted") ? tx(`Remit the proceeds to ${sel}.`, `حوّلوا الحصيلة إلى ${sel}.`)
     : set && act("presented") && !set.advice && !said?.pay ? tx(`Send ${imp} your ${requestName(s).en}.`, `أرسلوا ${requestName(s).ar} إلى ${imp}.`)
+    : said?.pay && viaEbl ? da ? tx(`${imp} marked the draft accepted. Endorse the eBL to it with the draft's maturity: that releases the documents and the goods.`, `علّمت ${imp} الكمبيالة مقبولة. ظهّروا البوليصة الإلكترونية إليها مع تاريخ استحقاق الكمبيالة: بذلك تُفرج المستندات والبضاعة.`)
+      : tx(`${imp} marked your request as paid. Once the funds are with you, endorse the eBL to it: that releases the documents and the goods.`, `علّمت ${imp} طلبكم مسدّداً. بعد وصول المبلغ إليكم ظهّروا البوليصة الإلكترونية إليها: بذلك تُفرج المستندات والبضاعة.`)
     : said?.pay ? da ? tx(`${imp} marked the draft accepted. Record it with the maturity date, and release the documents.`, `علّمت ${imp} الكمبيالة مقبولة. سجّلوها مع تاريخ الاستحقاق وأفرجوا عن المستندات.`)
       : tx(`${imp} marked your request as paid. Once the funds are with you, record the payment and the documents' release.`, `علّمت ${imp} طلبكم مسدّداً. بعد وصول المبلغ إليكم سجّلوا السداد والإفراج عن المستندات.`)
     : ins && act("unpaid") && next.length ? tx(`${owns(sel)} instruction: ${L(instructionWhat(st, s, set!, ins))}.`, `تعليمات ${sel}: ${L(instructionWhat(st, s, set!, ins))}.`)

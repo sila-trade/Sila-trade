@@ -95,7 +95,7 @@ function ToRequest({ token }: { token: string }) {
 function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const { L } = useT();
   const tx = useTx();
-  const kinds = useKinds(s.payment);
+  const kinds = useKinds(s.payment, s.collection);
   const bl = s.bl!;
   const [f, setF] = useState<BlForm>(bl);
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods

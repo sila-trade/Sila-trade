@@ -208,10 +208,11 @@ export const COLLECTIONS: Record<"dp" | "da", { name: Bi; hint: Bi }> = {
   dp: { name: b("Documents against payment (D/P)", "المستندات مقابل الدفع (D/P)"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
   da: { name: b("Documents against acceptance (D/A)", "المستندات مقابل القبول (D/A)"), hint: b("You accept a draft payable later at your bank, which then hands you the shipping documents.", "تقبل لدى بنكك كمبيالة تُدفع لاحقاً فيسلّمك مستندات الشحن.") },
 };
-/** How a file is paid, named as its terms are: a collection by its own (against payment unless the file says acceptance). */
+/** How a file is paid, named as its terms are: a collection by its own, where the party sees them (a broker or the
+ * carrier's side doesn't: the sale's terms with the banks are the sale's, so it reads the general name). */
 export const paymentOf = (s: { payment?: Payment; collection?: "dp" | "da" }) => {
   const p = PAYMENTS.find((x) => x.k === s.payment);
-  return p && s.payment === "cad" ? { ...p, ...COLLECTIONS[s.collection ?? "dp"] } : p;
+  return p && s.payment === "cad" && s.collection ? { ...p, ...COLLECTIONS[s.collection] } : p;
 };
 
 /**

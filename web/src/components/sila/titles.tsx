@@ -21,6 +21,8 @@ import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { HOME } from "@/lib/sila/home";
+import { eblReady } from "@/lib/sila/kyb";
+import { paperCerts } from "@/lib/sila/originals";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -75,6 +77,8 @@ export function BankDesk({ me }: { me: Me }) {
     const by = set && examineBy(set);
     if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
       : set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
+      // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
+      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx(`Add your company's papers: the eBL for ${set.id} reaches you once Sila has verified you`, `أضيفوا أوراق شركتكم: تصلكم البوليصة الإلكترونية لـ${set.id} بعد أن توثّقكم صلة`))
       : !set.received ? tx(`Record the originals of ${set.id} when they reach you`, `سجّلوا استلام أصول ${set.id} عند وصولها`)
       : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
       : tx(`Examine the documents presented in ${set.id}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة في ${set.id}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`);

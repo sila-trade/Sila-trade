@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r13";
+export const RULES_VERSION = "r17";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -303,6 +303,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
+  ["model", /^(model|model no\.?|model number|type|type no\.?|article no\.?|art\.? no\.?|الطراز|الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
   ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
@@ -359,6 +360,9 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     if (body.length && rows[r - 1].y - row.y > 5 * Math.max(row.h, rows[r - 1].h)) break;
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !/^total\b/i.test(row.cells[0].s)) break;
+    // or one starting under a heading left of the description and running across it (a certificate's attestation under
+    // its goods: "The undersigned authority certifies…" from under Marks)
+    if (row.cells.length === 1 && desc && row.cells[0].x0 < desc.x0 - 6 && row.cells[0].x1 > desc.x1 + 6 && !/^total\b/i.test(row.cells[0].s)) break;
     if (/^\(?[A-Z]{3}\)?$/.test(row.cells[0]?.s ?? "") && row.cells.every((c) => /^\(?[A-Z]{3}\)?$|^\(kg\)$/i.test(c.s))) continue;
     if (/^total\b/i.test(row.cells[0]?.s ?? "")) { total = row; break; }
     // a group's subtotal inside the table: neither a line nor part of one
@@ -429,6 +433,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (hsIn && descText) { by.set("hs", hsIn[1]); sure.set("hs", Math.min(sure.get("desc") ?? 1, 0.85)); descText = descText.slice(0, hsIn.index).replace(/[\s,;:–-]+$/, ""); }
     // the row's own number printed before the description ("1.", "2)") isn't part of it
     if (descText) descText = descText.replace(/^\d{1,3}[.)]\s+(?=\S)/, "").replace(/\s+[-–]$/, "");
+    if (by.has("model")) l.model = rvc("model", by.get("model")!.trim(), 0.95);
     if (descText) l.desc = rvc("desc", descText, 0.95);
     const hs = by.get("hs")?.replace(/\D/g, "");
     if (hs && hs.length >= 6 && hs.length <= 12) l.hs = rvc("hs", hs, 0.95);
@@ -474,6 +479,10 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     const r = raw.get(l), c = conf.get(l);
     if (!r || !c) continue;
     if (r.batch) l.batch = rv(r.batch.trim(), c("batch"));
+    // the model the description names ("… · model HX-AC-18R32", "Model No.: KX-200"), its wrapped rows included: its
+    // own field, as conformity certificates list models
+    const d = l.desc && !l.model ? /(?:^|[\s·,;(–-])\s*model(?:\s+no\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9./-]{2,}[A-Z0-9])\)?\s*$/i.exec(String(l.desc.value)) : null;
+    if (d && l.desc && /\d/.test(d[1])) { l.model = rv(d[1], Math.min(0.9, l.desc.confidence)); l.desc.value = String(l.desc.value).slice(0, d.index).replace(/[\s·,;(–-]+$/, ""); }
     for (const k of ["produced", "expires"] as const) { const d = r[k] && dateIn(r[k]!); if (d) l[k] = rv(d.s, Math.min(c(k), d.conf)); }
   }
   return out.filter((l) => Object.keys(l).length >= 2);
@@ -586,6 +595,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
       const on = c && rows[r + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^[A-Z0-9 ]{2,20}$/i.test(x.s.trim()));
       if (on && validIban(`${f.s.trim()} ${on.s.trim()}`)) f = { ...f, s: `${f.s.trim()} ${on.s.trim()}`, conf: Math.min(f.conf, on.c) };
+    }
+    // an account number in groups ("7559 1234 5678") whose last group wrapped under it ("0012"): no check digits to
+    // prove the join, so the sender confirms it
+    else if (f && /^\d[\d ]+\d$/.test(f.s.trim())) {
+      const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
+      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}$/.test(x.s.trim()));
+      if (on) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(0.6, f.conf, on.c) };
     }
     if (f) put("payAccount", f.s.trim(), /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s) ? Math.min(0.5, f.conf) : f.conf);
   }
@@ -834,11 +850,27 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (code && CURRENCIES.has(code)) { delete (r as Record<string, unknown>).currency; put("currency", code, f!.conf); }
     }
   }
+  // a bank's advice or a bill in prose ("... bill of exchange for USD 206,700.00 at 90 days ..."): the first amount with
+  // its currency code, read with low confidence for the sender to confirm
+  if ((kind === "charges" || extra.includes("total")) && asked("total") && !r.total) {
+    const flat = text.replace(/\s+/g, " ");
+    for (const m of flat.matchAll(/\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/g)) {
+      if (!CURRENCIES.has(m[1])) continue;
+      put("total", Number(m[2].replace(/,/g, "")), 0.6);
+      if (!r.currency) put("currency", m[1], 0.6);
+      break;
+    }
+  }
   // a certificate's coverage: the batches, packages and net weight it names
   if (kind === "certificate") {
     const cov: NonNullable<Reading["covers"]> = {};
     const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
     if (b) cov.batches = rv(b.s.trim(), b.conf);
+    // the models it covers: labelled ("Models: HX-AC-18R32"), else its goods table's model column
+    const m = labeled(rows, /^(models?|model no\.?|model numbers?|types?|type no\.?|type numbers?)$/);
+    const tm = tb ? goodsLines(tb, origin).map((l) => l.model?.value).filter(Boolean) as string[] : [];
+    if (m && /\d/.test(m.s)) cov.models = rv(m.s.trim(), Math.min(0.9, m.conf));
+    else if (tm.length) cov.models = rv([...new Set(tm)].join(", "), 0.85);
     // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
     // (a quantity stated as a weight, "27,000 kg" on an import permit, is the weight it covers, not a count of packages:
     // net, most likely, for the sender to confirm)
@@ -872,8 +904,8 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
-  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model"],
+  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };
 

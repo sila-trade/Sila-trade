@@ -123,7 +123,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
         {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
-        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}{sig[0].stake ? tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(sig[0].stake), lang)} at stake`, ` · نحو ${fmtNum(Math.round(sig[0].stake), lang)} ${HOME.currency.ar} معرّضة للخطر`) : ""}</span>}
+        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}{sig[0].stake && !/at stake/.test(sig[0].text.en) ? tx(` · about ${HOME.currency.code} ${fmtNum(Math.round(sig[0].stake), lang)} at stake`, ` · نحو ${fmtNum(Math.round(sig[0].stake), lang)} ${HOME.currency.ar} معرّضة للخطر`) : ""}</span>}
       </div>
       {(notes.length > 0 || s.customs.reviewed) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
         {notes.map((n) => <span key={n}>{n}</span>)}

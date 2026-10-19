@@ -8,8 +8,8 @@ import type { DocType, Line } from "@core/types";
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
-export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires", ReadValue>>;
-export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires" | "model", ReadValue>>;
+export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches" | "models", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
@@ -67,11 +67,11 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"] };
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg"],
-  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires"],
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model"],
+  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };
 const LINE_SPEC: Record<keyof ReadLine, Spec> = {
@@ -80,6 +80,7 @@ const LINE_SPEC: Record<keyof ReadLine, Spec> = {
   netKg: { type: "number", about: "net weight, kg" }, grossKg: { type: "number", about: "gross weight, kg" }, packages: { type: "number", about: "packages" },
   kind: { type: "string", about: "the kind of the line's packages as a UN/ECE Recommendation 21 code (CT cartons, BX boxes, CS cases, PX pallets, BG bags, SA sacks, DR drums, BA barrels, CR crates, BE bundles, RO rolls, TN tins, BO bottles, PK packages), only where the document says what they are" },
   origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
+  model: { type: "string", about: "the model or type number the line names, without the description" },
   produced: { type: "string", format: "date", about: "the date the line's goods were produced (YYYY-MM-DD)" }, expires: { type: "string", format: "date", about: "the line's expiry or best-before date (YYYY-MM-DD)" },
 };
 
@@ -102,7 +103,8 @@ export function toolFor(type: DocType) {
   if (kind === "invoice" || kind === "packing" || kind === "origin") {
     props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries(LINE_FIELDS[kind].map((k) => [k, read(LINE_SPEC[k])])) } };
   }
-  if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }) } };
+  if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }),
+    models: read({ type: "string", about: "the model or type numbers it covers, comma separated" }) } };
   return {
     name: "record_fields",
     description: `Record what this ${readAs(type)} states. Leave out any field the document doesn't show.`,
@@ -206,6 +208,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? "pcs"),
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
+    if (l.model?.value) line.model = String(l.model.value);
     const kind = l.kind?.value ? packageKindOf(String(l.kind.value)) : undefined;
     if (kind) line.kind = kind;
     for (const k of ["produced", "expires"] as const) if (l[k]?.value) line[k] = String(l[k]!.value).slice(0, 10);
@@ -214,7 +217,8 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
   });
   if (r.covers) {
     const c = r.covers;
-    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}) };
+    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}),
+      ...(c.models ? { models: String(c.models.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}) };
     for (const [k, v] of Object.entries(c)) if (v && v.confidence < threshold) doubt.push(`covers.${k}`);
   }
   return { entered: entered as Entered, doubt };

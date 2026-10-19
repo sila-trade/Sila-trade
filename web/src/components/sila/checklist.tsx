@@ -3,7 +3,7 @@ import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { askedAgain, DOC, GOODS, readField } from "@/lib/sila/catalog";
+import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
 import { goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askOptional, correctDetails, passOn, resolveReview } from "@/lib/sila/store";
@@ -14,7 +14,7 @@ import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
-import { lowerFirst, owns } from "@/lib/i18n";
+import { owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
@@ -47,12 +47,6 @@ type Props = {
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
-// a kind of goods named after "الخاصة ب", with its article as the English "for food and drink" reads
-const RULES_FOR_AR: Record<string, string> = {
-  general: "البضائع العامة", food: "الأغذية والمشروبات", meat: "اللحوم والدواجن", agri: "النباتات والبذور والحيوانات الحية",
-  medical: "الأدوية والأجهزة الطبية", regulated: "المنتجات الخاضعة للمطابقة (KUCAS)", radio: "الأجهزة اللاسلكية والاتصالات", chemicals: "المواد الكيميائية",
-};
-
 export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all" }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -101,7 +95,6 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             <p className="mt-0.5 text-[12.5px] text-muted">
               {/* in counts what is with the importer too, as the bar beside it does */}
               {open.length ? tx(`${done.length + held.length} of ${s.checklist.length} in`, `${done.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
-              {" · "}{lang === "en" ? `Kuwait's rules for ${lowerFirst(L(GOODS[s.category].name))}` : `قواعد الكويت الخاصة ب${RULES_FOR_AR[s.category] ?? GOODS[s.category].name.ar}`}
             </p>
           </div>
           <Progress s={s} className="w-40" />

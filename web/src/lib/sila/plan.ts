@@ -97,8 +97,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
+  // with the sailing dates known, what has no day yet counts from arrival: the shipment's free time
   const due = (iso: string | undefined, start = false) => !iso
-    ? tx(`${start ? "Due" : "due"} once the dates are known`, "يُحدَّد الموعد بعد معرفة التواريخ")
+    ? s.eta ? tx(`${start ? "Due" : "due"} within the free time after arrival`, "الموعد خلال المهلة المجانية بعد الوصول")
+    : tx(`${start ? "Due" : "due"} once the dates are known`, "يُحدَّد الموعد بعد معرفة التواريخ")
     : kwDay(iso) < kwDay(now)
     ? tx(`${start ? "Overdue" : "overdue"} since ${fmtDate(iso, "en")}`, `متأخر منذ ${fmtDate(iso, "ar")}`)
     : tx(`${start ? "Due" : "due"} ${fmtDate(iso, "en")} (${relDays(iso, "en", now)})`, `الموعد ${fmtDate(iso, "ar")} (${relDays(iso, "ar", now)})`);
@@ -363,6 +365,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const title = s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
   const passOn = (): Plan => {
     const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
+    // an eBL passes only between verified companies: until the bank is, there is nothing for the holder to do
+    if (bank && !eblReady(st, bank)) return { tone: "wait", title: tx(`Waiting for ${name(bank)} to register for the eBL`, `بانتظار تسجيل ${name(bank)} للبوليصة الإلكترونية`),
+      body: tx(`An eBL passes only between verified companies. You pass it to ${name(bank)} once Sila has verified it.`, `لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة. تنقلونها إلى ${name(bank)} بعد أن توثّقه صلة.`),
+      primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") } };
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"),
       body: s.payment === "lc" || s.payment === "cad"
         ? tx(`Transfer it to ${bank ? name(bank) : "the bank"} with your documents.`, `انقلوها إلى ${bank ? name(bank) : "البنك"} مع مستنداتكم.`)
@@ -930,7 +936,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
   { const p = eblStep(); if (p) return p; }
   if (mineNow.length) {
-    if (bankToName && mineNow[0].type === "LC") return nameBankPlan();
+    // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
+    if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBankPlan();
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
     const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now);
@@ -1044,6 +1051,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const shipper = f?.shipper ?? s.exporter;
       // issued only to a company Sila has verified, by one it has verified
       if (!eblReady(st, shipper) || !eblReady(st, me.org.id)) { const who = !eblReady(st, me.org.id) ? me.org.id : shipper;
+        // its own papers are this party's step: a Kuwait company gives them on its account's papers page (a foreign one
+        // on the file, from the card that asks for them); Sila's reviewer then verifies it
+        const papers = who === me.org.id && !st.orgs[me.org.id]?.kyb && st.orgs[me.org.id]?.member;
+        if (papers) return { tone: "do", title: tx("Complete your verification on Sila", "أكمل توثيقك في صلة"),
+          body: tx(`An eBL is issued only between companies Sila has verified. Give your company's papers; Sila verifies them, then you issue it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. قدّم مستندات شركتك، فتوثّقها صلة ثم تصدرها. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
+          primary: { kind: "link", href: "/trade/papers/", label: tx("Give the papers", "قدّم المستندات") }, secondary: message(s.importer) };
         return { tone: "wait", title: who === me.org.id ? tx("Complete your verification on Sila", "أكمل توثيقك في صلة") : tx(`Waiting for ${name(shipper)}'s verification on Sila`, `بانتظار توثيق ${name(shipper)} في صلة`),
           body: tx(`An eBL is issued only between companies Sila has verified. ${who === me.org.id ? "Give your company's papers" : `${name(shipper)} gives its papers`}; meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. ${who === me.org.id ? "قدّم مستندات شركتك" : `تقدّم ${name(shipper)} مستندات شركتها`}، ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
           primary: message(who === me.org.id ? s.importer : shipper) }; }

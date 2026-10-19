@@ -7,7 +7,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
-import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -193,7 +193,8 @@ function Wizard() {
   const supplier = supplierName || tx("the supplier", "المورد");
 
   const draft: Shipment = {
-    id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), origin: { country }, post,
+    id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
+    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), origin: { country }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
@@ -214,7 +215,8 @@ function Wizard() {
     country
       ? { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنع في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) }
       : { key: "origin", title: tx("Where the goods are made", "بلد المنشأ"), empty: tx("Added when you say where the goods are made.", "تُضاف عند تحديد بلد المنشأ.") },
-    { key: "goods", title: kindKnown ? L(GOODS[category].name) : tx("Approvals for the goods", "موافقات البضاعة"),
+    // one heading for every line's approvals: a shipment's lines can fall to several bodies (laptops and air conditioners)
+    { key: "goods", title: tx("Approvals for the goods", "موافقات البضاعة"),
       empty: kindKnown ? tx("No approval needed for these goods.", "لا تحتاج هذه البضاعة إلى موافقة.") : tx("Added when you pick the goods.", "تُضاف عند اختيار البضاعة.") },
     mode
       ? { key: "mode", title: mode === "sea" ? tx("By sea", "بحراً") : mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") }
