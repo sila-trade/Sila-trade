@@ -20,8 +20,10 @@ types() {
   # lint only the web files changed since the last commit (the whole tree when nothing is committed yet)
   local changed; changed=$( (git diff --name-only --diff-filter=d HEAD -- web/src; git ls-files --others --exclude-standard web/src) | grep -E '\.(ts|tsx)$' | sed 's#^web/##' | sort -u)
   (cd web && { [ -z "$changed" ] || npx eslint --max-warnings=-1 $changed; } > "$log/eslint" 2>&1) & c=$!
-  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1
-  cat "$log/web-tsc" "$log/server-tsc"; grep -E "error|✖" "$log/eslint"; return $r
+  # the rules stay plain TypeScript the server can run (the server's image build refuses otherwise)
+  node server/scripts/check-core-boundary.mjs > "$log/boundary" 2>&1 & d=$!
+  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1
+  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
 build() {
