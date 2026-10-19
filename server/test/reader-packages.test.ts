@@ -90,6 +90,14 @@ describe("the kind of packages", () => {
       expect([label, r.covers?.packages?.value, r.produced?.value]).toEqual([label, n, "2026-08-18"]);
     }
   });
+  it("a permit's quantity in kilograms is the weight it covers, not a count of packages", () => {
+    const r = readRows("certificate", [
+      line(700, 9.1, [["Permit number", 46, 120], ["PAAF-PP-26-77318", 174, 280]]),
+      line(660, 9.1, [["Quantity", 46, 120], ["27,000 kg", 174, 260]]),
+    ]);
+    expect([r.covers?.packages, r.covers?.netKg?.value]).toEqual([undefined, 27000]);
+    expect(r.covers?.netKg?.confidence).toBeLessThan(0.7);
+  });
   it("a scan's figures as an OCR misreads them: an O for a zero, an l for a one", () => {
     expect([amountIn("3,2O0"), amountIn("1O,000 kg"), amountIn("4l,920"), amountIn("10 Oct"), amountIn("2,010")]).toEqual([3200, 10000, 41920, 10, 2010]);
   });

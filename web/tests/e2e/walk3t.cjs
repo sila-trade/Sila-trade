@@ -103,14 +103,14 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
     { const t = await p.locator("main").innerText(); ok(/The customs declaration and pre-clearance/.test(t) && !/Pre-clearance before the border/.test(t) && !/empty container goes back/.test(t) && !/shipping agent issues the delivery order/.test(t), "road journey: the pre-clearance is the declaration filed before the border; collection in road terms"); }
     // the broker waits on the importer's own item: the agriculture permit (PAAF) is the importer's; the pre-clearance is
     // the declaration filed before the border, not a document
-    ok(/^Waiting on Al-Dhow Foodstuff/.test(await card()) && /Agriculture permit \(PAAF\)/.test(await card()), "the broker waits on the importer's agriculture permit");
+    ok(/^Waiting on Al-Dhow Foodstuff/.test(await card()) && /Import permit \(PAAF\)/.test(await card()), "the broker waits on the importer's import permit");
     await as("trade", "dhow", "p-saud"); await go(`/trade/shipment/?id=${A}`); log("IMP PAAF:", await card());
     await next("Submit the certificate").click(); await p.waitForTimeout(400);
     await p.getByRole("button", { name: /Use an example document/ }).click();
     await p.getByRole("button", { name: /Sign and (send|add)/ }).first().click({ timeout: 5000 }); await sign(/^Sign/);
     await go(`/trade/shipment/?id=${A}`); await release();
     s = await file(A); log("AFTER IMPORTER:", items(s));
-    ok(s.checklist.find((i) => i.type === "PAAF")?.state === "checked", "the importer submits its agriculture permit");
+    ok(s.checklist.find((i) => i.type === "PAAF")?.state === "checked", "the importer submits its import permit");
     await as("broker", "mirqab", "p-khalid"); await go(`/broker/file/?id=${A}`); { const c = await card(); log("BRK 2:", c); ok(/^Prepare the declaration/.test(c), "everything in: the broker prepares the declaration"); }
     await as("broker", "mirqab", "p-mona"); await go(`/broker/declaration/?id=${A}`); await shot("A-decl-sheet");
     log("SHEET:", (await p.locator("main").innerText()).slice(0, 700).replace(/\n+/g, " | "));

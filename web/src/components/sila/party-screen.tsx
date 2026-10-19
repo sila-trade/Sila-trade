@@ -17,6 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
+import { permitsFirst } from "@/lib/sila/process";
 import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
@@ -156,6 +157,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
+  // the import permits the buyer applies for with the proforma, before it asks its bank for the credit
+  const permitsEn = permitsFirst(s).map((i) => docOn(s, i.type).en.replace(/^./, (c) => c.toLowerCase())).join(" and "), permitsAr = permitsFirst(s).map((i) => docOn(s, i.type).ar).join(" و");
   // (paid in advance, likewise: until the money reaches the seller, only what comes before the order)
   const payWait = advancePending(s) && s.checklist.some((i) => i.owner === org.id && heldForAdvance(s, i));
   const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i));
@@ -230,8 +233,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
               ? tx(`Your proforma invoice is in. ${L(st.orgs[s.importer].short)} pays against it, through its bank.`, `فاتورتكم المبدئية مقدّمة، وتدفع ${L(st.orgs[s.importer].short)} بموجبها عبر بنكها.`)
               : tx(`${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} makes and ships once ${owns(L(st.orgs[s.importer].short))} payment reaches it. You are then asked here for the transport document.`, `تجهّز ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} البضاعة وتشحنها بعد وصول دفعة ${L(st.orgs[s.importer].short)} إليها، ثم يُطلب منكم هنا مستند النقل.`))
             : payWait && org.id === s.exporter ? tx(`${L(from?.short ?? { en: "", ar: "" })} pays in advance against your proforma invoice. Your shipping documents are asked here once the money reaches your account.`, `تدفع ${L(from?.short ?? { en: "", ar: "" })} مقدّماً بموجب فاتورتكم المبدئية، وتُطلب مستندات الشحن هنا بعد وصول المبلغ إلى حسابكم.`)
-            : creditWait && !left ? tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
-            : creditWait && items.length === 1 ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
+            : creditWait && !left ? (permitsEn
+              ? tx(`${L(st.orgs[s.importer].short)} applies for the ${permitsEn} with your proforma invoice, then to its bank for the letter of credit. Once the credit is in, you are asked here for your documents under it.`, `تطلب ${L(st.orgs[s.importer].short)} ${permitsAr} بفاتورتكم المبدئية، ثم تتقدّم إلى بنكها لفتح الاعتماد المستندي. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
+              : tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`))
+            : creditWait && items.length === 1 ? (permitsEn
+              ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply for the ${permitsEn}, then to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لطلب ${permitsAr}، ثم لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
+              : tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`))
             : items.length > 0 && !left ? (presentFirst && presented
               ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}`
               // (what the bank recorded shows once, on the presentation's card below)

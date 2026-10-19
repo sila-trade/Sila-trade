@@ -25,8 +25,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Save the corrections" }).click(); await p.waitForTimeout(600);
     ok(!!(await item("TYPE")) && (await item("TYPE")).owner === "gulf", "the phones bring CITRA's type approval, the importer's to apply for");
     c = await card(); console.log("1:", c);
-    ok(/Your turn: apply for the type approval/i.test(c) && await next("Apply and track it").count() > 0, "the next step: apply for the type approval and track it");
-    await next("Apply and track it").click(); await p.waitForTimeout(400);
+    // CITRA's type approval is applied for with the manufacturer's declaration of conformity: the supplier is asked for it
+    ok((await item("DOCONF"))?.owner === "ningbo", "the supplier is asked for the declaration of conformity");
+    ok(/Waiting on Ningbo/.test(c) && /declaration of conformity/.test(c) && /Then you apply for the type approval \(CITRA\) with their declaration of conformity/.test(c), "the next step: the supplier's declaration, then the importer applies with it");
+    // an importer may apply (or hold the approval already) before it comes: from the document's own sheet
+    await p.getByRole("tab", { name: /Documents/ }).click(); await p.waitForTimeout(300);
+    await p.locator("li").getByRole("button", { name: "Type approval (CITRA)", exact: true }).first().click(); await p.waitForTimeout(400);
+    const tsheet = await p.getByRole("dialog").innerText();
+    ok(/a model it has already approved needs no new application: submit that certificate/.test(tsheet), "the sheet: a model already approved is submitted as it is");
     await p.getByRole("dialog").getByLabel("Application reference").fill("CITRA-TA-26-4410");
     await p.screenshot({ path: `${OUT}/sheet-apply.png` });
     await p.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);
@@ -34,12 +40,13 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("dialog").locator("input[type=date]").fill(new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10));
     await p.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(400);
     ok(!!(await item("TYPE")).progress?.inspectionOn, "inspection date saved");
-    ok(/When it's approved, submit the certificate/.test(await p.getByRole("dialog").innerText()), "the sheet says the certificate comes once approved");
+    ok(/When it.s issued, submit it here|Submit it here once it.s issued/.test(await p.getByRole("dialog").innerText()), "the sheet says the certificate comes once approved");
     await p.screenshot({ path: `${OUT}/sheet-applied.png` });
     await p.keyboard.press("Escape");
     // applied: the importer waits for the agency, then submits the certificate it grants
+    await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(300);
     c = await card(); console.log("2:", c);
-    ok(/Waiting for/.test(c) && /CITRA-TA-26-4410/.test(c) && await next("Submit the certificate").count() > 0, "waiting for the agency, with the certificate to submit once granted");
+    ok(/Waiting for/.test(c) && /CITRA-TA-26-4410/.test(c) && await next("Submit the type approval").count() > 0, "waiting for the agency, with the type approval to submit once granted");
     await p.screenshot({ path: `${OUT}/file-waiting.png`, fullPage: true });
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);

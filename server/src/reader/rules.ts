@@ -825,10 +825,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
     if (b) cov.batches = rv(b.s.trim(), b.conf);
     // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
-    const p = labeled(rows, either(/^(packages|number of packages|quantity|no\.? of packages|number and kind of packages)$/, KIND_LABEL)), pn = p && countIn(p.s);
+    // (a quantity stated as a weight, "27,000 kg" on an import permit, is the weight it covers, not a count of packages:
+    // net, most likely, for the sender to confirm)
+    const p = labeled(rows, either(/^(packages|number of packages|quantity|no\.? of packages|number and kind of packages)$/, KIND_LABEL));
+    const mass = p && /^\s*([\d][\d,.]*)\s*(kg|kgs|kilograms?|tonnes?|t|mt|metric tons?)\b/i.exec(p.s);
+    const pn = p && !mass ? countIn(p.s) : undefined;
     if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
     const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
     if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
+    else if (mass) cov.netKg = rv(Number(mass[1].replace(/,/g, "")) * (/^(kg|kgs|kilogram)/i.test(mass[2]) ? 1 : 1000), 0.6);
     if (Object.keys(cov).length) r.covers = cov;
   }
   // a certificate of origin's legalisation, where it says so

@@ -92,6 +92,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
+    TYPE: v("apply to CITRA with the declaration of conformity (a model it has already approved needs no new application: submit that certificate)", "تقدّم إلى هيئة الاتصالات بإعلان المطابقة (والطراز الذي اعتمدته من قبل لا يحتاج طلباً جديداً: قدّم تلك الشهادة)", "applies to CITRA with the declaration of conformity (a model it has already approved needs no new application: it submits that certificate)", "يتقدّم إلى هيئة الاتصالات بإعلان المطابقة (والطراز الذي اعتمدته من قبل لا يحتاج طلباً جديداً: يقدّم تلك الشهادة)"),
     DOCONF: v("get the manufacturer's declaration of conformity, with the CE declaration, the test reports or the certificate behind it", "احصل على إعلان المطابقة من المصنّع، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها", "gets the manufacturer's declaration of conformity, with the CE declaration, the test reports or the certificate behind it", "يحصل على إعلان المطابقة من المصنّع، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها"),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
@@ -162,7 +163,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // an approval already applied for: with the agency now; its certificate is what's left to send
   const applied = isApproval(it.type) && open && it.progress && it.state !== "needs_correction" ? it.progress : undefined;
   const appliedNow = applied && (mine
-    ? tx(`Applied on ${day(applied.appliedAt)}${applied.ref ? `, reference ${applied.ref}` : ""}. Submit the certificate once it's approved${by.en}.`, `قُدّم في ${day(applied.appliedAt)}${applied.ref ? `، المرجع ${applied.ref}` : ""}. قدّم الشهادة بعد الموافقة${by.ar}.`)
+    ? tx(`Applied on ${day(applied.appliedAt)}${applied.ref ? `, reference ${applied.ref}` : ""}. Submit it here once it's issued${by.en}.`, `قُدّم في ${day(applied.appliedAt)}${applied.ref ? `، المرجع ${applied.ref}` : ""}. قدّمه هنا بعد صدوره${by.ar}.`)
     : tx(`${ownerName} applied on ${day(applied.appliedAt)}. Waiting for the agency's decision. Nothing for you to do.`, `تقدّمت ${ownerName} في ${day(applied.appliedAt)}، وبانتظار قرار الجهة. لا شيء مطلوب منك.`));
   // closed: the badge says it's checked; the line says only when it came (or what's left to confirm)
   const nowText = appoint ? appointNow : applied ? appliedNow : !open
@@ -286,7 +287,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
               <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: homeAt(on, "09:00") })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
             </div>
           )}
-          <p>{mine ? tx("When it's approved, submit the certificate.", "عند الموافقة قدّم الشهادة.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>
+          <p>{mine ? tx("When it's issued, submit it here.", "عند صدوره قدّمه هنا.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>
         </div>
       ) : mine ? (
         <div className="mt-1 space-y-2">
