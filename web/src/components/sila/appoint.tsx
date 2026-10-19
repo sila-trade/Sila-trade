@@ -21,11 +21,14 @@ export const toAppoint = (me: Me) => me.org.profile !== "importer" ? [] : me.st.
  * signed for (the real product hands them over as `asked`, since the files aren't the broker's yet).
  */
 export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {
-  const asked: Asked[] = st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && !s.broker && !s.cancelled)
-    .map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta }));
+  const asked = askedOf(st, broker).filter((x) => !x.askedAt);
   return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((a, b) => b.from.localeCompare(a.from))
     .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
 }
+const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker))
+  .map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}) }));
+/** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
+export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((a, b) => b.askedAt!.localeCompare(a.askedAt!));
 /**
  * Where a file's broker appointment stands. It is never uploaded: the importer chooses the broker and signs its
  * appointment for this shipment in Sila, and a broker not yet its own accepts or declines it. "invited": the broker
@@ -38,7 +41,7 @@ export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment):
   if (s.broker) return s.checklist.some((i) => i.type === "MANDATE" && isOpen(i)) ? "file" : "in";
   const b = s.awaitingBroker;
   if (!b) return "choose";
-  if (st.mandates.some((m) => m.importer === s.importer && m.broker === b && m.state === "requested")) return "asked";
+  if (s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === b && m.state === "requested")) return "asked";
   return st.orgs[b]?.member ? "sign" : "invited";
 }
 /** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */

@@ -117,11 +117,13 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   } else {
     st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], `order by at desc limit ${RECENT.messages}`);
   }
-  // a broker's requests: what each shipment an appointment it hasn't answered was signed for is, and from whom
+  // a broker's requests: what each shipment an appointment it hasn't answered was signed for is, and from whom, and the
+  // shipments its clients asked it to take on
   if (v.kind === "seat" && v.ws === "broker") {
     const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
-    if (asking.length) st.asked = (await rows<Shipment>(q, "shipments", "importer = any($1) and data->>'awaitingBroker' = $2 and not cancelled", [asking, v.org]))
-      .filter((s) => !s.broker).map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta }));
+    st.asked = (await rows<Shipment>(q, "shipments", "data->>'awaitingBroker' = $1 and (importer = any($2) or data->>'brokerAskedAt' is not null) and not cancelled", [v.org, asking]))
+      .filter((s) => s.broker !== v.org && (s.brokerAskedAt || !s.broker))
+      .map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}) }));
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
   const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);

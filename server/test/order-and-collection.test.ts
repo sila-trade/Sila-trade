@@ -26,10 +26,12 @@ let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
-const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
+const open = (more: Record<string, unknown> = {}) => take(COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ...more,
-}) as string;
+}) as string);
 const eta = new Date(Date.parse(AT) + 20 * 86_400_000).toISOString(), etd = new Date(Date.parse(AT) + 2 * 86_400_000).toISOString();
 /** the supplier sends what the collection lists, each with its number (the transport document with its dates) */
 const sendListed = (id: string) => {

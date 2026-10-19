@@ -9,6 +9,7 @@ import { BANK_TYPES } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
+import { validIban } from "@/lib/sila/parties";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import type { Doc, DocType, Line, Mode, Shipment, State } from "@/lib/sila/types";
@@ -91,7 +92,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 }
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
-export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = []): string | null {
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false): string | null {
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخل الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
   if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعه.");
@@ -116,7 +117,11 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختر المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   // a pro-forma states the seller's bank: the credit is advised to the seller, and paid, through it
-  if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return tx("Enter your bank and its SWIFT code, as the pro-forma states them.", "أدخل بنكك ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
+  if (type === "PROFORMA" && (!e.payBank?.trim() || !e.payBic?.trim())) return seller
+    ? tx("Enter your bank and its SWIFT code, as your pro-forma states them.", "أدخلوا بنككم ورمز السويفت كما تذكرهما فاتورتكم المبدئية.")
+    : tx("Enter the seller's bank and its SWIFT code, as the pro-forma states them.", "أدخل بنك البائع ورمز السويفت كما تذكرهما الفاتورة المبدئية.");
+  // an IBAN carries its own check digits: one that fails them has a mistyped character
+  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجع كل حرف ورقم.");
   if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
@@ -214,9 +219,9 @@ function Check({ k }: { k: string }) {
   return doubt.includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
 }
 
-export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[] }) {
+export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
   return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s)), ...lawMissing(value, law)]}>
-    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} />
+    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
 
@@ -233,7 +238,7 @@ export function changedFields(a: Entered, b: Entered): string[] {
   return out;
 }
 
-function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[] }) {
+function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[]; filled: string[]; by?: string }) {
   const tx = useTx();
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -298,9 +303,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled }: { type: DocType
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
         {(type === "PROFORMA" || (type === "INV" && !!(value.payBank || value.payBic || value.payAccount))) && <>
-          <div className="sm:col-span-2">{text("payBank", tx("Seller's bank", "بنك البائع"), { required: type === "PROFORMA" })}</div>
+          {/* the seller filling its own pro-forma is asked for its own bank */}
+          <div className="sm:col-span-2">{text("payBank", by && by === s?.exporter ? tx("Your bank", "بنككم") : tx("Seller's bank", "بنك البائع"), { required: type === "PROFORMA" })}</div>
           {text("payBic", tx("SWIFT code (BIC)", "رمز السويفت (BIC)"), { ltr: true, required: type === "PROFORMA", placeholder: "HDFCINBBDEL" })}
-          {text("payAccount", tx("Account or IBAN", "رقم الحساب أو الآيبان"), { ltr: true })}
+          {text("payAccount", by && by === s?.exporter ? tx("Your account number or IBAN", "رقم حسابكم أو الآيبان") : tx("Account number or IBAN", "رقم الحساب أو الآيبان"), { ltr: true })}
         </>}
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>

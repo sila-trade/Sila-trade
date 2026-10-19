@@ -1,4 +1,5 @@
 import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from "@core/catalog";
+import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { Unreadable } from "./claude";
 import { EXTRA, type ReadLine, type ReadValue, type Reading } from "./fields";
@@ -131,6 +132,8 @@ function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c:
     if (labelish(c.s)) return undefined;
     let s = c.s, sure = c.c;
     if (more) for (let n = r + 1; n < Math.min(rows.length, r + 3) && rows[n].page === rows[r].page && !heading(rows[n]); n++) {
+      // (it runs on right below: a line after a gap is the next block's)
+      if (Math.abs(rows[n].y - rows[n - 1].y) > 1.8 * rows[n - 1].h) break;
       // a line that runs on: its cells all sit under the value row's cells, and one under this heading
       const next = rows[n].cells.find((x) => overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 4);
       // (another field's label under it ends it: "Place of delivery" under the place of taking over)
@@ -567,13 +570,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (f) put(k, f.s.trim().toUpperCase(), f.conf);
   }
   // the seller's bank its bank details name, and the account there: an IBAN, or an account number of digits
+  // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
   if (asked("payBank")) {
-    const f = labeled(rows, LABEL.payBank!, false, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim()));
+    const f = labeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim()));
     if (f) put("payBank", f.s.trim(), Math.min(0.85, f.conf));
   }
   if (asked("payAccount")) {
-    const f = labeled(rows, LABEL.payAccount!, false, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
-    if (f) put("payAccount", f.s.trim(), f.conf);
+    const f = labeled(rows, LABEL.payAccount!, true, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
+    // an IBAN carries its own check digits (ISO 13616): one that fails them was misread, and the sender confirms it
+    if (f) put("payAccount", f.s.trim(), /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s) ? Math.min(0.5, f.conf) : f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
     const f = labeled(rows, LABEL[k]!);

@@ -6,7 +6,7 @@ import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc,
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
-import { agencyOf } from "./process";
+import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -503,7 +503,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // registering is finished once the company's papers are on its account: the importer's, and a broker's opening it
   needPapers(st, importer);
   if (importer !== a.org) needPapers(st, a.org);
-  // a file goes to a broker the importer appointed (or to the broker opening it)
+  // a file goes to a broker the importer appointed (or to the broker opening it); one the importer gives it waits for
+  // the broker's answer, as each shipment is the broker's to accept or decline
+  const asking = !!d.broker && d.broker !== a.org && importer === a.org && engaged(st, importer, d.broker);
   need(!d.broker || inForce(st, importer, d.broker), "broker_not_appointed",
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
@@ -544,7 +546,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
+    importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
@@ -562,10 +564,11 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment for this shipment is signed on it by the importer (appointBroker with the file): until
   // then the file's appointment item waits for that signature
-  if (d.share && d.broker) shareOpened(st, s, a);
+  if (d.share && s.broker) shareOpened(st, s, a);
   // the broker hasn't accepted yet: the file goes to customs with it, as the importer consented now
-  else if (d.share && d.awaitingBroker) s.customs.shareOnAccept = true;
+  else if (d.share && (d.awaitingBroker || asking)) s.customs.shareOnAccept = true;
   st.shipments.unshift(s);
+  if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
@@ -2060,7 +2063,11 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     }
   }
   const was = s.broker;
-  if (c.broker && c.broker !== s.broker && inForce(st, s.importer, c.broker)) {
+  // the importer's choice of its broker is put to the broker, as each shipment is the broker's to accept or decline: the
+  // file stays with the one it has until then (askBroker tells the broker and records it)
+  const putTo = !!c.broker && c.broker !== s.broker && via !== "appointed" && a.org !== c.broker && engaged(st, s.importer, c.broker);
+  if (putTo && !(s.awaitingBroker === c.broker && s.brokerAskedAt)) askBroker(st, a, s, c.broker!);
+  if (!putTo && c.broker && c.broker !== s.broker && inForce(st, s.importer, c.broker)) {
     giveToBroker(st, s, c.broker);
     // the broker hears of the shipment once: with its appointment, when it was signed for it
     if (via === "appointed") notify(st, "broker", c.broker, b(`${orgName(st, s.importer).en} appointed you for shipment ${s.id}`, `فوّضتكم ${orgName(st, s.importer).ar} للشحنة ${s.id}`),
@@ -2070,6 +2077,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   }
   if (c.awaiting && c.awaiting !== s.awaitingBroker) {
     s.awaitingBroker = c.awaiting;
+    delete s.brokerAskedAt;
     changed.push(b("broker", "المخلّص"));
   }
   if (!changed.length) return;
@@ -2298,6 +2306,10 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   // only company paper a credit request carries; the bank keeps the rest on its own file)
   const licence = lcAsk ? paperOf(st, s.importer, "IL") : undefined;
   if (licence && !ids.includes(licence.id)) { ids.push(licence.id); if (!s.docs.includes(licence.id)) s.docs.push(licence.id); }
+  // and with the permits the goods need before they ship (PAAF's import permit for animals and plants): the bank opens
+  // the credit for goods that may come in; asked before they are in, the file says so (the bank decides)
+  const permits = lcAsk ? permitsFirst(s) : [];
+  for (const it of permits) if (it.doc && !isOpen(it) && !ids.includes(it.doc)) ids.push(it.doc);
   const id = named(st, bank, "bank");
   if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
@@ -2317,6 +2329,8 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   addEvent(s, now(), b([ids.length && `Sent ${lower(shared).en} to ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
     [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
+  const missing = permits.filter(isOpen);
+  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${missing.map((i) => `the ${lowerFirst(docOn(s, i.type).en)}`).join(", ")} was in`, `طُلب الاعتماد قبل ورود ${missing.map((i) => docOn(s, i.type).ar).join("، ")}`)], "applicant");
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${items.map((i) => `the ${lowerFirst(i!.label.en)}`).join(", ")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : b(`${orgName(st, a.org).en} sent you documents`, `أرسلت إليكم ${orgName(st, a.org).ar} مستندات`),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
@@ -3135,15 +3149,17 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   // signed for a file that is the broker's already (the broker opened it, or it was given before): its appointment is
   // on it now, and it goes to customs where this signature consents
   if (inForce && s0?.broker === broker) { if (shareWithCustoms && !s0.customs.shared) shareOpened(st, s0, a); return "active"; }
-  // appointed from a file with no broker yet, and the open files that were waiting for this brokerage: they go to it
-  // in the same signed step, or wait for its answer. The broker hears it once
+  // appointed from a file, and the open files that were waiting for this brokerage: each shipment is the broker's to
+  // accept or decline, under an appointment in force as under a new one, so each waits for its answer
   const files = [...new Set([file, ...st.shipments.filter((x) => x.importer === a.org && x.awaitingBroker === broker && !x.broker && !x.cancelled).map((x) => x.id)].filter((x): x is string => !!x))];
   if (inForce) {
     for (const f of files) {
-      correctDetails(st, a, f, { broker }, "appointed");
-      // to customs as the file was opened to go once it had its broker, or as signed from it, where the appointment consents
       const s = ship(st, f);
-      if (s.customs.shareOnAccept || (f === file && shareWithCustoms)) { if (shareWithCustoms && !s.customs.shared) shareOpened(st, s, a); else delete s.customs.shareOnAccept; }
+      needAmend(st, s, a);
+      // to customs as the file was opened to go once it had its broker, or as signed from it, where this signature consents
+      if ((s.customs.shareOnAccept || (f === file && shareWithCustoms)) && shareWithCustoms && !s.customs.shared) s.customs.shareOnAccept = true;
+      else delete s.customs.shareOnAccept;
+      if (!(s.awaitingBroker === broker && s.brokerAskedAt)) askBroker(st, a, s, broker);
     }
     if (!files.length) notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers sent", "تفويض موقّع؛ أُرسلت أوراق الشركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
     return "active";
@@ -3154,8 +3170,9 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     need(!s.broker, "has_broker", "This shipment has its broker", "لهذه الشحنة مخلّصها");
     // signed from this file, consenting: it goes to customs once the broker accepts
     if (s.id === file && shareWithCustoms && !s.customs.shared) s.customs.shareOnAccept = true;
-    if (s.awaitingBroker === broker) continue;
+    if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
     s.awaitingBroker = broker;
+    delete s.brokerAskedAt;
     addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
   }
   notify(st, "broker", broker, b(`${orgName(st, a.org).en} asks you to be its customs broker`, `تطلب ${orgName(st, a.org).ar} أن تكونوا مخلّصها الجمركي`),
@@ -3210,6 +3227,7 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
   const why = reason?.trim();
   for (const s of files) {
     delete s.awaitingBroker;
+    delete s.brokerAskedAt;
     addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذرت ${orgName(st, a.org).ar} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
   }
   audit(st, a, "broker", b(`Declined ${owns(orgName(st, importer).en)} appointment`, `اعتذر عن تفويض ${orgName(st, importer).ar}`));
@@ -3217,6 +3235,53 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} declined your appointment`, `اعتذرت ${orgName(st, a.org).ar} عن تفويضكم`),
     files.length ? b(`Choose another broker for ${files.length === 1 ? "shipment" : "shipments"} ${ids}.`, `اختر مخلّصاً آخر ${files.length === 1 ? "للشحنة" : "للشحنات"} ${ids}.`) : b("Choose another broker when you need one.", "اختر مخلّصاً آخر حين تحتاج."),
     files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
+}
+
+/** The brokerage is the importer's broker: it accepted its appointment (one it invited the importer under is signed only). */
+const engaged = (st: State, importer: string, broker: string) => st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
+
+/** The importer asks its broker to take this shipment on: the file waits for the broker's answer (acceptShipment, declineShipment). */
+function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
+  s.awaitingBroker = broker;
+  s.brokerAskedAt = now();
+  addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
+  const from = s.exporter ? b(` from ${orgName(st, s.exporter).en}`, ` من ${orgName(st, s.exporter).ar}`) : b("", "");
+  notify(st, "broker", broker, b(`${orgName(st, s.importer).en} asks you to clear shipment ${s.id}`, `تطلب ${orgName(st, s.importer).ar} أن تخلّصوا الشحنة ${s.id}`),
+    b("Accept or decline it in Sila. The file goes to you once you accept.", "اقبلوها أو اعتذروا عنها في صلة، ويصلكم الملف عند قبولكم."),
+    "/broker/requests/", { mail: "appointment_asked", lines: [b(`Shipment ${s.id}: ${s.goods.en}${from.en}`, `الشحنة ${s.id}: ${s.goods.ar}${from.ar}`)] });
+}
+
+/** The broker accepts a shipment its client asked it to clear: the file is the broker's, with its appointment for it. */
+export function acceptShipment(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(canAnswerShipment(st, a, s), "not_asked", "This shipment doesn't wait for your answer", "لا تنتظر هذه الشحنة ردّكم");
+  needPapers(st, a.org);
+  const was = s.broker;
+  giveToBroker(st, s, a.org);
+  addEvent(s, now(), b(`${orgName(st, a.org).en} accepted the shipment`, `قبلت ${orgName(st, a.org).ar} الشحنة`), nameOf(st, a));
+  if (s.customs.shareOnAccept) { if (!s.customs.shared) shareOpened(st, s, a); else delete s.customs.shareOnAccept; }
+  recheck(st, s);
+  audit(st, a, "broker", b(`Accepted shipment ${s.id} from ${orgName(st, s.importer).en}`, `قبل الشحنة ${s.id} من ${orgName(st, s.importer).ar}`));
+  notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} accepted shipment ${s.id}`, `قبلت ${orgName(st, a.org).ar} الشحنة ${s.id}`),
+    b("The file is with them now.", "الملف لديهم الآن."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered" });
+  // the broker it was taken from reads that it went to another
+  if (was) notify(st, "broker", was, b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`),
+    b(`${orgName(st, s.importer).en} gave the shipment to another broker.`, `سلّمت ${orgName(st, s.importer).ar} الشحنة إلى مخلّص آخر.`), "/broker/", { mail: "update" });
+}
+
+/** The broker declines a shipment its client asked it to clear: the client chooses another broker for it. */
+export function declineShipment(st: State, a: Actor, shipId: string, reason?: string) {
+  const s = ship(st, shipId);
+  need(canAnswerShipment(st, a, s), "not_asked", "This shipment doesn't wait for your answer", "لا تنتظر هذه الشحنة ردّكم");
+  const why = reason?.trim().slice(0, 500);
+  delete s.awaitingBroker;
+  delete s.brokerAskedAt;
+  delete s.customs.shareOnAccept;
+  addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذرت ${orgName(st, a.org).ar} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
+  recheck(st, s);
+  audit(st, a, "broker", b(`Declined shipment ${s.id} from ${orgName(st, s.importer).en}`, `اعتذر عن الشحنة ${s.id} من ${orgName(st, s.importer).ar}`));
+  notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} declined shipment ${s.id}`, `اعتذرت ${orgName(st, a.org).ar} عن الشحنة ${s.id}`),
+    b("Choose another broker for it.", "اختر مخلّصاً آخر لها."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
 }
 
 /**
@@ -3254,6 +3319,7 @@ function giveToBroker(st: State, s: Shipment, broker: string) {
   }
   s.broker = broker;
   delete s.awaitingBroker;
+  delete s.brokerAskedAt;
   attachAppointment(st, s, broker);
 }
 
@@ -3479,7 +3545,8 @@ export function endMandate(st: State, a: Actor, id: string) {
   need(m, "no_appointment", "There is no such appointment", "لا يوجد هذا التفويض");
   need(m.importer === a.org || m.broker === a.org, "not_party", "Only the importer or the broker ends an appointment", "لا ينهي التفويض إلا المستورد أو المخلّص");
   if (m.state === "ended") return;
-  if (m.state === "requested") for (const s of askedFiles(st, m.importer, m.broker)) delete s.awaitingBroker;
+  // the shipments waiting for this broker's answer wait for another broker
+  for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker && (m.state === "requested" || s.brokerAskedAt)) { delete s.awaitingBroker; delete s.brokerAskedAt; }
   m.state = "ended";
   brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
@@ -3559,6 +3626,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     audit(st, a, "trade", b(`Added ${known.name.en}, on Sila, as customs broker to appoint`, `أضاف ${known.name.ar}، المسجّل في صلة، مخلّصاً جمركياً للتفويض`));
     if (s) {
       s.awaitingBroker = known.id;
+      delete s.brokerAskedAt;
       addEvent(s, now(), b(`Waiting for the appointment of ${known.short.en} to be signed`, `بانتظار توقيع تفويض ${known.short.ar}`), nameOf(st, a));
     }
     return known.id;
@@ -3572,6 +3640,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
   audit(st, a, "trade", b(`Invited ${n.en} (${email.trim()}) as customs broker`, `دعا ${n.ar} (${email.trim()}) مخلّصاً جمركياً`));
   if (s) {
     s.awaitingBroker = id;
+    delete s.brokerAskedAt;
     addEvent(s, now(), b(`Waiting for ${n.en}, invited as customs broker`, `بانتظار ${n.ar}، المدعو مخلّصاً جمركياً`), nameOf(st, a));
   }
   return id;
@@ -3712,7 +3781,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
     for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `سجّلت ${r.name.trim()} في صلة`), b("They can now sign your appointment as their broker.", "يمكنهم الآن توقيع تفويضكم مخلّصاً لهم."), "/broker/clients/", { mail: "registered" });
     // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
-    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign their appointment as your customs broker: the files waiting for them go to them as you sign.", "وقّعوا تفويضهم مخلّصاً جمركياً لكم، فتصلهم الملفات التي تنتظرهم عند التوقيع."), "/trade/partners/", { mail: "registered" });
+    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign their appointment as your customs broker: the files waiting for them go to them once they accept.", "وقّعوا تفويضهم مخلّصاً جمركياً لكم، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
     st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };
@@ -5141,13 +5210,13 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   o.suspended = { at, reason: why };
   for (const p of Object.values(st.people)) if (p.org === id && !p.left) { p.left = at; dropCheck(st, p); }
   for (const m of st.mandates) if ((m.importer === id || m.broker === id) && m.state !== "ended") {
-    if (m.state === "requested") for (const s of askedFiles(st, m.importer, m.broker)) delete s.awaitingBroker;
+    for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker && (m.state === "requested" || s.brokerAskedAt)) { delete s.awaitingBroker; delete s.brokerAskedAt; }
     m.state = "ended";
   }
   for (const r of st.requests) if ((r.to === id || r.from === id) && r.state !== "done") r.state = "done";
   for (const s of st.shipments) {
     if (s.cancelled || !(partiesOf(s).includes(id) || s.line === id || s.awaitingBroker === id)) continue;
-    if (s.awaitingBroker === id) delete s.awaitingBroker;
+    if (s.awaitingBroker === id) { delete s.awaitingBroker; delete s.brokerAskedAt; }
     if (s.importer === id) {
       s.cancelled = { at, by: a.person, reason: note };
       for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
@@ -5368,7 +5437,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,

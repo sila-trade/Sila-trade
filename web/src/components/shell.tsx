@@ -31,7 +31,7 @@ import { isOpenForAgency, releaseOf } from "./sila/agency";
 import { agencyFiles, agencyScope, regimeOf, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
-import { requestsOf, toAppointAlone } from "./sila/appoint";
+import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, awaitsVerification, papersMissing, registersPapers } from "@/lib/sila/policy";
 import { PARTY, roleOf } from "@/lib/sila/parties";
@@ -70,7 +70,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
       { href: "/broker/files", label: b("All files", "كل الملفات"), icon: Files },
-      { href: "/broker/requests", label: b("Requests", "الطلبات"), icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length },
+      { href: "/broker/requests", label: b("Requests", "الطلبات"), icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/broker/questions", label: b("Government questions", "أسئلة الجهات الحكومية"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },

@@ -18,6 +18,8 @@ const BANK = { name: "Qibla Bank K.S.C.", email: "tf@qibla.example", country: "K
 // milled rice from India, paid by a letter of credit: food (PAFN) and plants (PAAF)
 const RICE = { mode: "sea" as const, country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB India", codes: ["100630000000"], payment: "lc" as const };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const supplier = { org: "ningbo", person: "p-chen" };
 
@@ -25,7 +27,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
 function opened() {
-  const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string;
+  const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string);
   const lc = file(id).checklist.find((i) => i.type === "LC")!;
   COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
   const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;

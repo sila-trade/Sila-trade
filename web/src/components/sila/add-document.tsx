@@ -64,7 +64,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
-  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s)) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : null) : null;
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املأ الحقول المعلّمة بالأحمر.") : null) : null) : null;
 
   return (
     <>
@@ -137,7 +137,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (
-              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+              <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(docOn(s, entry.type)))}`, `${L(docOn(s, entry.type))} (مثال)`)}</span>

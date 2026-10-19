@@ -138,6 +138,12 @@ const out = [];
   await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
   await imp.getByRole("button", { name: /^Open the file/ }).click(); await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
   const fileId = new URL(imp.url()).searchParams.get("id");
+  // the broker takes the shipment on from its requests: each shipment is its to accept or decline
+  { const asked = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId));
+    ok((asked?.asked ?? []).some((x) => x.id === fileId && x.askedAt), "the broker is asked to take the shipment on");
+    await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
+    await brk.locator("li").filter({ hasText: fileId }).getByRole("button", { name: /^Accept$/ }).click(); await brk.waitForTimeout(1200);
+    ok(!!(await until(brk, (st) => st.shipments.some((x) => x.id === fileId && x.broker)))?.shipments.some((x) => x.id === fileId && x.broker), "the broker accepts it: the file is theirs"); }
   // it ships and arrives today, so the whole file can be walked through in one run
   await setDates(imp, day(0), day(0));
   ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? ""), `the file is opened under the server's number (${fileId})`);

@@ -6,7 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
-import { stepsOf } from "@core/process";
+import { permitsFirst, stepRank, stepsOf } from "@core/process";
 import { govShare, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -20,10 +20,12 @@ let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.charCodeAt(0).toString(16).padStart(2, "0").repeat(32) });
-const open = (incoterm = "CFR Shuwaikh") => COMMANDS.createShipment(st, imp, {
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
+const open = (incoterm = "CFR Shuwaikh") => take(COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm,
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper",
-}) as string;
+}) as string);
 // the supplier's pro-forma in, then the importer names its bank and asks for the credit with it
 const asked = (incoterm?: string) => {
   const id = open(incoterm);
@@ -37,6 +39,41 @@ const asked = (incoterm?: string) => {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true }); st = seed(AT); });
+
+describe("goods that need an import permit before they ship, under a credit", () => {
+  // live turkeys: PAAF's import permit, applied for with the proforma; the bank opens the credit against it
+  const turkeys = () => take(COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "SA", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Dammam",
+    codes: ["010512000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb",
+  }) as string);
+
+  it("the permit comes after the proforma and before the credit, in the importer's order and in the steps", () => {
+    const id = turkeys();
+    const permit = permitsFirst(file(id));
+    expect(permit.map((i) => i.type)).toEqual(["PAAF"]);
+    expect(stepRank(item(id, "PROFORMA")!)).toBeLessThan(stepRank(permit[0]));
+    expect(stepRank(permit[0])).toBeLessThan(stepRank(item(id, "LC")!));
+    const keys = stepsOf(file(id), Date.parse(AT)).map((x) => x.key);
+    expect(keys.indexOf("approvals")).toBeLessThan(keys.indexOf("credit"));
+  });
+
+  it("asked before the permit is in, the file says so; once it is in, it goes to the bank with the request", () => {
+    const id = turkeys();
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
+    const pf = item(id, "PROFORMA")!.doc!;
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [pf], [item(id, "LC")!.key]);
+    expect(file(id).wentAhead?.some((w) => w.step === "bank:permit" && w.open.some((o) => o.code === "no_permit"))).toBe(true);
+    // another file: the permit first, then the credit
+    const id2 = turkeys();
+    COMMANDS.submitDocument(st, supplier, id2, item(id2, "PROFORMA")!.key, pdf("pf2"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000 });
+    COMMANDS.submitDocument(st, imp, id2, item(id2, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-1" });
+    const permitDoc = item(id2, "PAAF")!.doc!;
+    expect(permitDoc).toBeTruthy();
+    COMMANDS.shareWithBank(st, imp, id2, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id2, "PROFORMA")!.doc!], [item(id2, "LC")!.key]);
+    expect(file(id2).wentAhead?.some((w) => w.step === "bank:permit")).toBeFalsy();
+    expect(seesDoc(st, file(id2), file(id2).bank!, permitDoc)).toBe(true);
+  });
+});
 
 describe("the request for a credit", () => {
   it("carries the pro-forma and the importer's import licence, and the licence goes nowhere else", () => {

@@ -129,6 +129,14 @@ export function validLei(x: string): boolean {
 }
 /** A bank's business identifier code: bank, country, location, and an optional branch (ISO 9362). */
 export const validBic = (x: string) => /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim().toUpperCase());
+/** An IBAN whose check digits hold (ISO 13616, mod 97): the country and check digits moved to the end, letters as numbers. */
+export function validIban(x: string): boolean {
+  const s = x.replace(/\s+/g, "").toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+  let r = 0;
+  for (const ch of s.slice(4) + s.slice(0, 4)) for (const d of /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55)) r = (r * 10 + Number(d)) % 97;
+  return r === 1;
+}
 /** A carrier's code: a line's SMDG code (2–4 letters), or an NVOCC's SCAC from NMFTA (2–4 letters). */
 export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUpperCase());
 

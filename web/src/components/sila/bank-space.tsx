@@ -1,5 +1,5 @@
 "use client";
-import { arFor } from "@/lib/i18n";
+import { arFor, lowerFirst, upperFirst } from "@/lib/i18n";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
 import { HOME } from "@/lib/sila/home";
 import { PERIODS, periodText } from "@/lib/sila/periods";
+import { permitsFirst } from "@/lib/sila/process";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -192,6 +193,9 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc).map((i) => i.doc!);
+  // the permits the goods need before they ship go with the request; one not in yet is said here (the bank decides)
+  const permits = credit ? permitsFirst(s) : [], permitsIn = permits.filter((i) => !isOpen(i)), permitsOut = permits.filter(isOpen);
+  const named = (xs: typeof permits, en: boolean) => xs.map((i) => (en ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(en ? ", " : "، ");
   const name_ = () => {
     const target = bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank;
     nameBank(me.actor, s.id, target);
@@ -205,9 +209,10 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمِّه واطلب الاعتماد") : tx("Name the bank", "سمِّ البنك")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx(`The bank that issues your letter of credit. Sila sends it ${sale.length ? "the supplier's proforma invoice and " : ""}your import licence with your request; it asks you here for anything else it needs.`, `البنك الذي يصدر اعتمادك المستندي. ترسل صلة إليه ${sale.length ? "فاتورة المورد المبدئية و" : ""}رخصة استيرادك مع طلبك، ويطلب منك هنا أي مستند آخر يحتاجه.`)
+        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx(`The bank that issues your letter of credit. Sila sends it ${sale.length ? "the supplier's proforma invoice, " : ""}your import licence${permitsIn.length ? ` and ${named(permitsIn, true)}` : ""} with your request; it asks you here for anything else it needs.`, `البنك الذي يصدر اعتمادك المستندي. ترسل صلة إليه ${sale.length ? "فاتورة المورد المبدئية و" : ""}رخصة استيرادك${permitsIn.length ? ` و${named(permitsIn, false)}` : ""} مع طلبك، ويطلب منك هنا أي مستند آخر يحتاجه.`)
           : s.collection === "da" ? tx("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند قبولك الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
           : tx("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند السداد، ويسجّل هنا كل خطوة بمرجعها.")}</p>
+        {permitsOut.length > 0 && <p className="text-[13px] text-muted">{tx(`${upperFirst(named(permitsOut, true))} isn't in yet. The bank checks the goods may be imported before it opens the credit: get it first.`, `لم يرد ${named(permitsOut, false)} بعد. يتحقق البنك من جواز استيراد البضاعة قبل فتح الاعتماد، فاحصل عليه أولاً.`)}</p>}
         {known.length > 0 && (
           <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>
             <select id="nb-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>

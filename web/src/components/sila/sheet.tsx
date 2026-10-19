@@ -112,20 +112,19 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
 
   // the broker's appointment is never uploaded: the importer chooses the broker and signs it in Sila, and the broker
-  // accepts it (one that invited the importer asked for it already, so it takes effect as signed)
+  // accepts the shipment
   const appoint = it.type === "MANDATE" ? appointStage(me.st, s) : undefined;
   const isImporter = me.org.id === s.importer;
   const named = s.broker ?? s.awaitingBroker;
   const bName = L(me.st.orgs[named ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" });
   const impName = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   const mandate = named ? me.st.mandates.find((m) => m.importer === s.importer && m.broker === named) : undefined;
-  const signedOn = doc?.at ?? (appoint === "asked" ? mandate?.from : undefined);
-  const theyAsked = appoint === "sign" && mandate?.state === "pending" && mandate.invitedBy === named;
+  const signedOn = doc?.at ?? (appoint === "asked" ? s.brokerAskedAt ?? mandate?.from : undefined);
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
   const appointSteps: { text: string; when?: string; state: StepState }[] = [
     { text: isImporter ? tx("You choose your broker and sign their appointment for this shipment in Sila", "تختار مخلّصك وتوقّع تفويضه لهذه الشحنة في صلة") : tx(`${impName} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
-    // a brokerage already the importer's broker has the file as it is signed; another accepts it first
+    // the broker accepts each shipment (one it opened itself is its own)
     ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? tx(`${bName} accepts it`, `يقبله ${bName}`) : tx("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
     { text: named ? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${bName} declares with it in MicroClear`, `يقدّم ${bName} البيان بموجبه في مايكروكلير`)) : tx("The broker declares with it in MicroClear", "يقدّم المخلّص البيان بموجبه في مايكروكلير"), state: isDeclared(s) ? "done" : "next" },
   ];
@@ -133,7 +132,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     : appoint === "file" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment for this shipment.`, `خطوتك: وقّع تفويض ${bName} لهذه الشحنة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment for this shipment.`, `بانتظار توقيع ${impName} لتفويض ${bName} لهذه الشحنة.`)
     : appoint === "asked" ? tx(`Signed ${day(signedOn)}. Waiting for ${bName} to accept it${isImporter ? "; you're told when they answer" : ""}.`, `وُقّع ${day(signedOn)}، وبانتظار قبول ${bName}${isImporter ? "، ويصلك ردّهم" : ""}.`)
-    : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. ${theyAsked ? "It takes effect as you sign, as they invited you." : "They accept or decline it in Sila."}`, `خطوتك: وقّع تفويض ${bName}. ${theyAsked ? "يسري عند توقيعك، فهم من دعاك." : "يقبلونه أو يعتذرون عنه في صلة."}`)
+    : appoint === "sign" ? isImporter ? tx(`Your step: sign ${owns(bName)} appointment. They accept or decline this shipment in Sila.`, `خطوتك: وقّع تفويض ${bName}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
       : tx(`Waiting for ${impName} to sign ${owns(bName)} appointment.`, `بانتظار توقيع ${impName} لتفويض ${bName}.`)
     : appoint === "invited" ? tx(`Waiting for ${bName} to register on Sila.${isImporter ? " You sign their appointment once they have." : ""}`, `بانتظار تسجيل ${bName} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
     : isImporter ? tx("Your step: choose your broker. You sign their appointment in Sila as you do; there is nothing to upload.", "خطوتك: اختر مخلّصك، وتوقّع تفويضه في صلة عند اختياره، دون رفع أي مستند.")

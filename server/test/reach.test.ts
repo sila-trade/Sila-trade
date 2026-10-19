@@ -17,6 +17,8 @@ const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
 const SALMON = { mode: "sea" as const, country: "ES", from: "SA", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh Port", codes: ["030311000000"], payment: "open" as const, billKind: "swb" as const };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const seat = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org)!.id });
 const line = { desc: { en: "Sockeye salmon (red salmon), frozen", ar: "سلمون أحمر مجمد" }, hs: "030311000000", qty: 2000, unit: "kg", unitPrice: 10, value: 20000, origin: "ES", packages: 200, netKg: 2000, grossKg: 2160 };
@@ -31,7 +33,7 @@ beforeEach(() => { resetEnv(); st = seed(AT); });
 describe("when a file reaches customs and the agencies", () => {
   it("consent at opening tells nobody: no desk lists the file, no officer or agency is notified", () => {
     const notices = st.notices.length, mails = st.mails.length;
-    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     expect(file(id).customs.shared).toBe(true);
     expect(atCustoms(file(id))).toBe(false);
     expect(customsSees(st, seat("kgac"), file(id))).toBe(false);
@@ -42,7 +44,7 @@ describe("when a file reaches customs and the agencies", () => {
   });
 
   it("before the supplier's invoice, nothing goes to customs or the agencies, by hand or automatically", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", lines: [{ ...line, hs: "030311" }] });
     expect(invoiceIn(file(id))).toBe(false);
     expect(releaseTargets(st, imp, file(id))).not.toContain("kgac");
@@ -53,7 +55,7 @@ describe("when a file reaches customs and the agencies", () => {
   });
 
   it("the invoice sent on reaches the post and the food agency, with one notice each; later documents add none", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
     expect(invoiceIn(file(id))).toBe(true);
     const plan = toRelease(st, file(id));
@@ -73,7 +75,7 @@ describe("when a file reaches customs and the agencies", () => {
   });
 
   it("customs and the agencies are never e-mailed about a file: it is on their desk; only the officer who asked hears the answer", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab", eta: new Date(Date.parse(nowIso()) + 2 * 864e5).toISOString().slice(0, 10) }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab", eta: new Date(Date.parse(nowIso()) + 2 * 864e5).toISOString().slice(0, 10) }) as string);
     for (const p of ["p-noura", "p-enezi", "p-fahad", "p-dana", "p-ahmad"]) COMMANDS.setDigest(st, { org: st.people[p].org, person: p }, true);
     COMMANDS.setPostConfig(st, { org: "kgac", person: "p-fahad" }, "shuwaikh", { notice: 5 });
     const mails = st.mails.length;
@@ -97,7 +99,7 @@ describe("when a file reaches customs and the agencies", () => {
   });
 
   it("re-exported goods from a GCC state are not a GCC origin claim", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab" }) as string);
     expect(file(id).checklist.some((i) => i.rule === "O-COO-GCC")).toBe(false);
     send(id, "INV", { currency: "USD", incoterm: "CIF Shuwaikh Port", total: 20000, lines: [line] });
     send(id, "COO", { issuedIn: "SA", issuingBody: "Asharqia Chamber", form: "general", legalised: true, lines: [{ ...line, hs: "030311" }] });

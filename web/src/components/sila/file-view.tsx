@@ -15,7 +15,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -342,7 +342,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const [party, setParty] = useState<string | null>(null);
   // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
   const awaited = s.awaitingBroker ? me.st.orgs[s.awaitingBroker] : undefined;
-  const askedNow = !!awaited && me.st.mandates.some((m) => m.importer === s.importer && m.broker === awaited.id && m.state === "requested");
+  const askedNow = brokerAsked(me.st, s);
+  // another of its brokers asked to take the file on from the one it has: it stays with that one until they accept
+  const moving = !!s.broker && !!s.brokerAskedAt && !!awaited;
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(me.st, s, me.actor);
@@ -389,7 +391,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}
         {s.broker && me.org.id === s.importer && canAmend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
           && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
-          <div className="flex justify-end border-t border-line px-5 py-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
+            {moving && <span className="me-auto text-[12.5px] text-muted">{tx(`${awaited!.short.en}, asked: the file goes to them once they accept`, `${awaited!.short.ar}، طُلب: يصله الملف عند قبوله`)}</span>}
             <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّر المخلّص")}</button>
           </div>
         )}
@@ -524,12 +527,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign their appointment for this shipment and it goes to them", "مخلّصك: وقّع تفويضه لهذه الشحنة وتُسلَّم إليه") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: tx("Your broker: sign their appointment for this shipment; it goes to them once they accept", "مخلّصك: وقّع تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to them once they accept", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? tx("They invited you: sign their appointment and this shipment goes to them", "دعاك: وقّع تفويضه وتُسلَّم إليه هذه الشحنة")
+            ? tx("They invited you: sign their appointment; this shipment goes to them once they accept", "دعاك: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
             ? tx("Registered on Sila: sign their appointment; this shipment goes to them once they accept", "سجّل في صلة: وقّع تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Your broker before: sign a new appointment; this shipment goes to them once they accept", "مخلّصك سابقاً: وقّع تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),

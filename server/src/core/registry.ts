@@ -239,6 +239,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   inviteBroker: spec(t(text(200), email, id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], partyEmails: [{ email: a[1] as string, kind: "broker" as const }] }), { ws: ["trade"] }),
   acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
+  // a shipment a client asked its broker to take on, answered by the broker
+  acceptShipment: spec(t(id), (a, actor) => ({ files: [a[0] as string], papersOf: [actor.org] }), { ws: ["broker"] }),
+  declineShipment: spec(t(id, text(500).optional()), onFile, { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setCustomsCode: spec(t(text(40)), () => ({}), { ws: ["trade"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),

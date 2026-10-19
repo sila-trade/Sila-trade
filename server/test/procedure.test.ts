@@ -60,6 +60,8 @@ describe("a food import by land, step by step", () => {
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 3.2, value: 76800, netKg: 24720, grossKg: 26400, packages: 2000, origin: "SA" }] }])).result as string;
     // the importer signs its broker's appointment for this shipment
     await run(IMP, "appointBroker", ["mirqab", true, FILE]);
+    // and the broker takes the shipment on
+    await run(LICENSED, "acceptShipment", [FILE]);
     const s = await file();
     expect(s.checklist.map((i) => i.type)).not.toContain("FOOD");
     expect(s.checklist.map((i) => i.type)).not.toContain("PRE");
@@ -162,6 +164,7 @@ describe("going ahead past what is still open", () => {
       etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: true,
       lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200899900000", qty: 8000, unit: "kg", unitPrice: 4, value: 32000, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA" }] }])).result as string;
     await run(IMP, "appointBroker", ["mirqab", true, AHEAD]);
+    await run(LICENSED, "acceptShipment", [AHEAD]);
     const before = open(prepareBlockers(await dbState(pool), await ahead(), CLERK.actor));
     expect(before).toContain("missing");
     await run(CLERK, "prepareDeclaration", [AHEAD]);

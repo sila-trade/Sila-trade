@@ -18,6 +18,8 @@ const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, supplier = { org: "ningbo", person: "p-chen" };
 const RICE = { mode: "sea" as const, country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", codes: ["100630000000"], payment: "open" as const, billKind: "paper" as const };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const pafn = () => ({ org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id });
 const ASKS = [
@@ -30,7 +32,7 @@ beforeEach(() => { resetEnv(); st = seed(AT); });
 
 // the supplier's invoice, packing list and health certificate in, sent on as they come: the file reaches PAFN with them
 function sentIn() {
-  const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string;
+  const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string);
   for (const t of ["INV", "PL", "HEALTH"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link", undefined, { number: `${t}-1` });
@@ -120,7 +122,7 @@ describe("documents an agency asks for again", () => {
 
 describe("what the law asks a document to state", () => {
   it("food on the file: each food line of the packing list needs its batch and expiry, the health certificate its reference", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string);
     const lines = [{ desc: { en: "Rice", ar: "أرز" }, hs: "100630000000", qty: 1, unit: "kg", unitPrice: 1, value: 1, netKg: 1, grossKg: 1, packages: 1, origin: "IN" }];
     const pl = lawRequires(st, file(id), "PL", { lines });
     expect(pl.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
@@ -134,7 +136,7 @@ describe("what the law asks a document to state", () => {
   });
 
   it("goods that aren't food: nothing of the food rules", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, codes: ["940542000000"], share: true, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, codes: ["940542000000"], share: true, broker: "mirqab" }) as string);
     expect(lawRequires(st, file(id), "PL", { lines: [] })).toEqual([]);
   });
 });
@@ -143,14 +145,14 @@ describe("a document good to add, not required", () => {
   const LAMPS = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", codes: ["940542000000"], share: true, broker: "mirqab", payment: "open" as const, billKind: "paper" as const };
 
   it("the inspection report stays off the file unless the importer asks for it", () => {
-    const id = COMMANDS.createShipment(st, imp, LAMPS) as string;
+    const id = take(COMMANDS.createShipment(st, imp, LAMPS) as string);
     expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(false);
     expect(goodToAdd(st, file(id)).map((r) => r.id)).toEqual(["G-KTIR"]);
     expect(goodToAdd(st, file(id))[0].optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
   });
 
   it("asked for later, it goes on the file and to the supplier", () => {
-    const id = COMMANDS.createShipment(st, imp, LAMPS) as string;
+    const id = take(COMMANDS.createShipment(st, imp, LAMPS) as string);
     expect(() => COMMANDS.askOptional(st, supplier, id, "G-KTIR")).toThrow();
     const mails = st.mails.length;
     COMMANDS.askOptional(st, imp, id, "G-KTIR");
@@ -163,7 +165,7 @@ describe("a document good to add, not required", () => {
   });
 
   it("asked for as the file opens, it's on the checklist from the start; a required document can't be 'asked' away", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...LAMPS, asked: ["G-KTIR", "B-INV"] }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...LAMPS, asked: ["G-KTIR", "B-INV"] }) as string);
     expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(true);
     expect(file(id).asked).toEqual(["G-KTIR"]);
   });

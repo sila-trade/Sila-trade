@@ -106,6 +106,20 @@ export function canAnswerAppointment(st: Pick<State, "orgs" | "people" | "mandat
   return o?.kind === "broker" && !!p && p.org === a.org && !p.left && st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "requested");
 }
 
+/**
+ * A shipment a client asked its broker to take on is answered by that brokerage: any of its people. Each shipment is the
+ * broker's to accept or decline, under an appointment in force as under a new one.
+ */
+export function canAnswerShipment(st: Pick<State, "orgs" | "people" | "mandates">, a: Actor, s: Shipment) {
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return o?.kind === "broker" && !!p && p.org === a.org && !p.left && s.awaitingBroker === a.org && !!s.brokerAskedAt && s.broker !== a.org && !s.cancelled
+    && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active");
+}
+
+/** The file waits for its broker's answer: asked to take this shipment on, or named in an appointment it hasn't answered. */
+export const brokerAsked = (st: Pick<State, "mandates">, s: Shipment) => !!s.awaitingBroker && !s.broker && !s.cancelled
+  && (!!s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested"));
+
 /** A person's own e-mail: theirs alone, set from their account once the new address is confirmed. */
 export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
   const p = st.people[a.person];

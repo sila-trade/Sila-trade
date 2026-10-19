@@ -267,6 +267,8 @@ export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { c
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
 export const acceptAppointment = (a: Actor, ...args: Args<"acceptAppointment">) => command("acceptAppointment", a, ...args);
 export const declineAppointment = (a: Actor, ...args: Args<"declineAppointment">) => command("declineAppointment", a, ...args);
+export const acceptShipment = (a: Actor, ...args: Args<"acceptShipment">) => command("acceptShipment", a, ...args);
+export const declineShipment = (a: Actor, ...args: Args<"declineShipment">) => command("declineShipment", a, ...args);
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };
 export const addPaper = (a: Actor, ...args: Args<"addPaper">) => { command("addPaper", a, ...args); };

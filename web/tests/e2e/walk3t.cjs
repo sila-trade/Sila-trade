@@ -69,7 +69,18 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");
     // once booked, the dates go on the file
     if (eta) await setDates(p, 1, eta);
-    return new URL(p.url()).searchParams.get("id");
+    const id = new URL(p.url()).searchParams.get("id");
+    // the broker takes the shipment on from its requests (each shipment is its to accept or decline)
+    const w = await p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+    const f = w.shipments.find((x) => x.id === id);
+    if (f?.awaitingBroker && f.brokerAskedAt) {
+      await as("broker", f.awaitingBroker, Object.values(w.people).find((x) => x.org === f.awaitingBroker && !x.left).id); await go("/broker/requests/");
+      await p.locator("li").filter({ hasText: id }).first().getByRole("button", { name: "Accept" }).click(); await p.waitForTimeout(500);
+      const took = (await p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")))).shipments.find((x) => x.id === id);
+      ok(took?.broker === f.awaitingBroker, `the broker accepts shipment ${id} from its requests`);
+      await as("trade", ...importer); await go(`/trade/shipment/?id=${id}`);
+    } else ok(!!f?.broker, `shipment ${id} is its broker's (${JSON.stringify({ broker: f?.broker, awaiting: f?.awaitingBroker, asked: f?.brokerAskedAt })})`);
+    return id;
   };
   try {
     // ---------------- A. by road from Riyadh, GCC origin, food

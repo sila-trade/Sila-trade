@@ -202,6 +202,8 @@ function eblMove(): boolean {
 /** the next step anyone can take, in the order the file runs; false when nothing is left */
 function move(): boolean {
   const s = file(), imp = s.importer;
+  // the broker answers the shipment its client asked it to take on, from its requests
+  if (s.awaitingBroker && s.brokerAskedAt && !s.broker) { const b = s.awaitingBroker; doing(b, "accepts the shipment", () => COMMANDS.acceptShipment(st, actor(b), id)); return true; }
   // the importer signs its broker's appointment for this shipment first, as it does on opening the file, when its next
   // step says so
   const signing = planOf(imp);
@@ -322,8 +324,9 @@ const bodyOf = (org: string) => planOf(org)?.body ?? "";
 function openFile(pay: Pay, form: Form) {
   const { label: _l, ...d } = FORMS[form];
   id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
-  // the broker's appointment for this shipment, signed as the file opens
+  // the broker's appointment for this shipment, signed as the file opens, and the broker takes the shipment on
   COMMANDS.appointBroker(st, actor("gulf"), "mirqab", true, id);
+  COMMANDS.acceptShipment(st, actor("mirqab"), id);
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 

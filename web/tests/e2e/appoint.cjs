@@ -76,7 +76,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/Fahaheel Clearing is on Sila: sign their appointment/.test(mtext) && await mrow.getByRole("button", { name: "Sign the appointment" }).isVisible() && !/Submit/.test(mtext), `the appointment's line: theirs to sign, nothing to upload (${mtext.replace(/\s+/g, " ").slice(0, 120)})`);
     await mrow.getByRole("button", { name: "Broker appointment", exact: true }).click(); await p.waitForTimeout(300);
     const msheet = await p.getByRole("dialog").innerText();
-    ok(/Your step: sign Fahaheel Clearing's appointment/.test(msheet) && /They accept or decline it in Sila/.test(msheet) && !(await p.getByRole("dialog").getByRole("button", { name: "Submit" }).count()), "its sheet: sign it, the broker accepts or declines it; no upload");
+    ok(/Your step: sign Fahaheel Clearing's appointment/.test(msheet) && /They accept or decline this shipment in Sila/.test(msheet) && !(await p.getByRole("dialog").getByRole("button", { name: "Submit" }).count()), "its sheet: sign it, the broker accepts or declines it; no upload");
     await p.screenshot({ path: path.join(OUT, "mandate-sheet.png") });
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     // Sila verifies Fahaheel Clearing: it sees the invitation as a request waiting for the client's signature, not as a client

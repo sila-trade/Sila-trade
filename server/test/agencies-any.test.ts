@@ -18,6 +18,8 @@ const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", per
 const sila = { org: "sila", person: "" };
 const BASE = { mode: "sea" as const, country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", payment: "open" as const, billKind: "paper" as const, share: true, broker: "mirqab" };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -28,7 +30,7 @@ beforeEach(() => {
 });
 
 function sentIn(codes: string[]) {
-  const id = COMMANDS.createShipment(st, imp, { ...BASE, codes }) as string;
+  const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes }) as string);
   for (const t of ["INV", "PL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link", undefined, { number: `${t}-1` });
@@ -79,7 +81,7 @@ describe("an agency on Sila", () => {
 
 describe("a body the tariff names that isn't on Sila", () => {
   it("is named to the importer as deciding on the declaration in its own system", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["300490919999"] }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...BASE, codes: ["300490919999"] }) as string);
     const named = deciders(st, file(id));
     expect(named.map((d) => d.id)).toContain("moh");
     expect(agencyDecides(st, file(id)).en).toMatch(/Ministry of Health .*decides on the declaration in its own system/);

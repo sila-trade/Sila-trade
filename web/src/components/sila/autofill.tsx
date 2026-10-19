@@ -64,8 +64,10 @@ export type Autofill = ReturnType<typeof useAutofill>;
 export const autofillWidth = (a: Autofill) => (a.view && a.showDoc ? "page" as const : true);
 
 /** The form of an uploaded document, with Autofill and the document beside it. */
-export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law }: {
+export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law, by }: {
   a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; parties: { id: string; name: string }[]; title?: string; law?: LawField[];
+  /** the company filling it in: a seller's own pro-forma asks for its own bank */
+  by?: string;
 }) {
   const tx = useTx();
   const n = a.filled.length, m = a.doubt.length;
@@ -99,7 +101,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           </div>
         )}
         <div className="min-w-0">
-          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} />
+          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} by={by} />
         </div>
       </div>
     </div>

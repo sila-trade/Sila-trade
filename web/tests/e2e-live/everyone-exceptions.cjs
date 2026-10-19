@@ -32,6 +32,8 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
+  // the broker takes the shipment on from its requests: each shipment is its to accept or decline
+  await t.takeShipment(brk, fileId);
   await t.setDates(col, day(0), day(16));
   // under a credit the supplier is asked for its proforma first; the rest, and the forwarder, once the credit is in
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
@@ -187,6 +189,7 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const second = new URL(col.url()).searchParams.get("id");
+  await t.takeShipment(brk, second);
   await t.setDates(col, day(3), day(20));
   const opened2 = await until(col, (st) => st.shipments.some((x) => x.id === second) && st.requests.some((r) => r.shipment === second));
   const izmir = orgNamed(opened2, "Izmir Textile");

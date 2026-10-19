@@ -30,6 +30,7 @@ const open = (more: Record<string, unknown> = {}) => {
   }) as string;
   // the broker's appointment for this shipment, signed as the file opens
   COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+  COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
   return id;
 };
 const send = (id: string, t: string, by = seller, extra: Record<string, unknown> = {}) =>

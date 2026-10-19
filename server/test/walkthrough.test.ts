@@ -18,6 +18,8 @@ const BANK = { name: "Qibla Bank K.S.C.", email: "tf@qibla.example", country: "K
 // milled rice from India, paid by a letter of credit: the food authority's and the agriculture authority's approvals
 const RICE = { mode: "sea" as const, country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB India", codes: ["100630000000"], payment: "lc" as const };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -26,7 +28,7 @@ beforeEach(() => { resetEnv(); st = seed(AT); });
 describe("the walkthrough's file", () => {
   it("consent to share with customs, given as the file opens, holds until the broker accepts; PAAF's permit stays the importer's", () => {
     expect(COMMANDS.appointBroker(st, imp, "bahar", true)).toBe("requested");
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, awaitingBroker: "bahar" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, awaitingBroker: "bahar" }) as string);
     const s = file(id);
     expect(s.customs).toMatchObject({ shared: false, shareOnAccept: true });
     // the appointment waits on the broker: the importer has nothing to send for it
@@ -41,7 +43,7 @@ describe("the walkthrough's file", () => {
   });
 
   it("the arrival notice and the delivery order wait for the goods to be loaded while the arrival date isn't known", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab" }) as string);
     const s = file(id);
     expect(s.eta).toBeUndefined();
     for (const t of ["ARRIVAL", "DO"]) {
@@ -51,7 +53,7 @@ describe("the walkthrough's file", () => {
   });
 
   it("the bank is asked only for what a bank issues; under the credit, the eBL may be made out to the bank's order", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra", billKind: "ebl" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra", billKind: "ebl" }) as string);
     const s = file(id);
     const food = s.checklist.find((i) => i.type === "FOOD" || i.type === "PAAF")!;
     const lc = s.checklist.find((i) => i.type === "LC")!;
@@ -79,7 +81,7 @@ describe("the walkthrough's file", () => {
   });
 
   it("each release goes to the parties its documents are for: the credit never to customs; the agencies get the trade documents", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string);
     const lc = file(id).checklist.find((i) => i.type === "LC")!, inv = file(id).checklist.find((i) => i.type === "INV")!;
     COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
@@ -99,7 +101,7 @@ describe("the walkthrough's file", () => {
   });
 
   it("a certificate sent again in answer to an agency's question is the one the checks read", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab", payment: "open" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab", payment: "open" }) as string);
     const hc = file(id).checklist.find((i) => i.type === "HEALTH")!;
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
     COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, hc.key, { name: "hc.pdf", size: 1000 }, "link", undefined, { number: "HC-1" });
@@ -116,7 +118,7 @@ describe("the walkthrough's file", () => {
   });
 
   it("a document dated after today is refused", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", payment: "open" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", payment: "open" }) as string);
     setEnv({ fabricate: false });
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     const ahead = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);

@@ -302,7 +302,7 @@ const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEv
   e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
-const BANK_STEPS = ["telex", "consigned", "bank:lc", "credit:early", "payment:early", "bank:present", "bank:examined"];
+const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:early", "payment:early", "bank:present", "bank:examined"];
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
 const CREDIT_STEPS = ["submit:LC", "submit:PROFORMA", "submit:BOE"];
 /** A document a bank refused in a presented set (marked, or, before the mark, sent back by a bank's person). */
@@ -382,7 +382,7 @@ function releasedTo(st: State, org: string): State {
       : Object.values(st.orgs).some((o) => o.id !== org && (o.kind === "customs" || o.kind === "agency") && o.short.en === x.actor.en) || (x.actor.en === "Customs" && st.orgs[org]?.kind !== "customs");
     // steps taken past a flag that are the sale's and its banks': a telex release under the banks, a credit asked for
     // early, and (to customs, the agencies and the broker) anything sent for the credit or its proforma
-    const bankWent = (w: { step: string; open: { code: string }[] }, o: string) => (BANK_STEPS.includes(w.step) && (outside || (w.step === "bank:lc" && st.orgs[o]?.kind !== "bank")))
+    const bankWent = (w: { step: string; open: { code: string }[] }, o: string) => (BANK_STEPS.includes(w.step) && (outside || ((w.step === "bank:lc" || w.step === "bank:permit") && st.orgs[o]?.kind !== "bank")))
       || ((gov || broker) && (CREDIT_STEPS.includes(w.step) || w.open.some((x) => x.code === "before_credit")));
     return {
       ...s,

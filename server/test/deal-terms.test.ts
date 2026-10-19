@@ -27,10 +27,12 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 // the Central Bank's table, as the server installs it from its feed: the product converts at no other rate
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setRates({ USD: 0.3065, EUR: 0.335 }, { date: "2026-10-04", source: "Central Bank of Kuwait" }); });
 
-const open = (incoterm: string, termsCode?: string, more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
+const open = (incoterm: string, termsCode?: string, more: Record<string, unknown> = {}) => take(COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm, ...(termsCode ? { termsCode } : {}),
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
-}) as string;
+}) as string);
 const invoice = (id: string, incoterm: string, total = 30000) =>
   COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
 const terms = (id: string) => runChecks(st, file(id)).find((c) => c.key === "terms")!;

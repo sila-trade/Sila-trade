@@ -624,8 +624,13 @@ export type Shipment = {
   forwarder?: string;
   agent?: string; // the carrier's agent at the arrival port: issues the delivery order (known once the goods are booked)
   broker?: string;
-  /** a brokerage the importer invited and is waiting for: the file goes to it when the importer signs its appointment */
+  /**
+   * a brokerage the file waits for: one the importer invited goes on to sign its appointment; a broker of its own has
+   * the shipment once it accepts it (each shipment is the broker's to accept or decline)
+   */
   awaitingBroker?: string;
+  /** when the importer, its appointment for this shipment signed, asked its broker to take the shipment on */
+  brokerAskedAt?: string;
   currency: string;
   /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;
@@ -777,7 +782,7 @@ export type Mandate = {
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */
-export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string };
+export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string };
 
 export type Verification = {
   id: string;

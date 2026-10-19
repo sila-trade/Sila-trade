@@ -16,6 +16,8 @@ const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 const OPEN = { mode: "sea" as const, country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], payment: "open" as const };
 let st: State;
+// the broker takes on the shipment its client asked it to clear
+const take = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s.awaitingBroker && !p.left)!.id }, id); return id; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const brokerOf = (id: string) => ({ org: file(id).broker!, person: Object.values(st.people).find((p) => p.org === file(id).broker)!.id });
 
@@ -24,7 +26,7 @@ beforeEach(() => { resetEnv(); st = seed(AT); });
 
 describe("a document added for a party that won't use its link", () => {
   it("is added by the importer as received outside Sila: issued by the supplier, unsigned by it, and the checks say so", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string);
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     expect(inv.owner).toBe("ningbo");
     expect(addsFor(st, file(id), imp, inv)).toBe(true);
@@ -40,7 +42,7 @@ describe("a document added for a party that won't use its link", () => {
   });
 
   it("is the importer's or its broker's to add, never another link party's, and never an eBL or the appointment", () => {
-    const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab", forwarder: "wafra", incoterm: "FOB China" }) as string;
+    const id = take(COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab", forwarder: "wafra", incoterm: "FOB China" }) as string);
     const s = file(id);
     const inv = s.checklist.find((i) => i.type === "INV")!;
     const fwd = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id };

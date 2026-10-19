@@ -12,7 +12,7 @@ import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@
 import { isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
-import { requestsOf } from "@/components/sila/appoint";
+import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
 import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
 import { PERIODS } from "@/lib/sila/periods";
@@ -69,7 +69,15 @@ export default function Desk() {
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
-          ))} />
+          )).concat(shipmentsAskedOf(me.st, me.org.id).map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+              <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} asks you to clear shipment ${x.id}`, `تطلب ${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} أن تخلّصوا الشحنة ${x.id}`)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.goods)}</span>
+              </Link>
+              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+            </li>
+          )))} />
           <div className="xl:hidden">
             <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
               { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },

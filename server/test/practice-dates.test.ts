@@ -65,6 +65,8 @@ describe("days no rule sets", () => {
 
   it("what customs asks for is due by the day the officer gives, or none", () => {
     const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "open", incoterm: "FOB", billKind: "paper" }) as string;
+    // the broker takes the shipment on, and with it the file goes to customs as the importer consented
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
     for (const t of ["INV", "PL"]) COMMANDS.submitDocument(st, supplier, id, item(id, t).key, pdf(t), "link", undefined, { number: `${t}-1` });
     COMMANDS.setDistribution(st, imp, id, true);
     const officer = { org: "kgac", person: Object.values(st.people).find((p) => p.org === "kgac")!.id };

@@ -81,9 +81,17 @@ export function whenOf(r: Rule): Bi {
   return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
 }
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
-/** Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. */
-export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy">>): number =>
-  PAPERS.includes(i.type) ? 0 : CREDIT.includes(i.type) || i.addedBy === "bank" ? 1 : APPROVALS.includes(i.type) ? 3 : TRANSPORT.includes(i.type) ? 4 : ARRIVAL.includes(i.type) ? 5 : 2;
+/**
+ * Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. The
+ * supplier's proforma comes first, then the permits the goods need before they ship (PAAF's import permit is applied
+ * for with the proforma, and a bank opens a credit against it), then the credit.
+ */
+export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
+  PAPERS.includes(i.type) ? 0 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
+    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
+/** Under a credit, the permits the goods need before they ship: the importer gets them before it asks its bank for the credit. */
+export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
+  s.payment === "lc" ? s.checklist.filter((i) => APPROVALS.includes(i.type) && i.due === "before_shipping") : [];
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
@@ -121,15 +129,19 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i) || bankAsk(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
+  // under a credit, the permits the goods need before they ship come before it: the bank opens the credit against them
+  const approvalsStep: Step = { key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) };
+  const permitsBefore = approvals.length > 0 && permitsFirst(s).length > 0;
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
+    ...(permitsBefore ? [approvalsStep] : []),
     ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit.filter((i) => !bankAsk(i))), when: firstDue(credit) }] : []),
     ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: advance, state: paying ? "now" as const : "done" as const, when: firstDue(advance) ?? s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
-  if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
+  if (approvals.length && !permitsBefore) docs.push(approvalsStep);
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
@@ -155,11 +167,11 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Broker appointment", "تفويض المخلّص"),
-    detail: b("Your broker's appointment, signed once and used for every file it covers. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك، يُوقَّع مرة ويُستخدم لكل ملف يشمله. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
+    detail: b("Your broker's appointment for this shipment, signed in Sila; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك لهذه الشحنة، يُوقَّع في صلة، ويقبل المخلّص الشحنة. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
   },
   credit: {
     title: b("The letter of credit", "الاعتماد المستندي"),
-    detail: b("The supplier's proforma invoice comes first: the importer applies to its bank for the credit with it. Once the bank issues the credit, the supplier ships and presents its documents under it, and the banks examine them.", "تأتي الفاتورة المبدئية من المورد أولاً، ويتقدّم المستورد بها إلى بنكه لفتح الاعتماد. بعد أن يصدر البنك الاعتماد يشحن المورد ويقدّم مستنداته بموجبه، وتفحصها البنوك."),
+    detail: b("The supplier's proforma invoice comes first: the importer applies to its bank for the credit with it, and with the import permit where the goods need one. Once the bank issues the credit, the supplier ships and presents its documents under it, and the banks examine them.", "تأتي الفاتورة المبدئية من المورد أولاً، ويتقدّم المستورد بها إلى بنكه لفتح الاعتماد، ومعها إذن الاستيراد إن احتاجت البضاعة إليه. بعد أن يصدر البنك الاعتماد يشحن المورد ويقدّم مستنداته بموجبه، وتفحصها البنوك."),
   },
   advance: {
     title: b("Payment in advance", "الدفع المقدّم"),

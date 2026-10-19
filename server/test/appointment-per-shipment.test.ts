@@ -34,6 +34,10 @@ describe("a broker's appointment, per shipment", () => {
 
   it("a file given to the importer's broker waits for its appointment for that shipment; signed on it, it is the file's own paper", () => {
     const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    // the broker accepts the shipment first: until then the file is the importer's
+    expect(file(a).broker).toBeUndefined();
+    expect(file(a)).toMatchObject({ awaitingBroker: "mirqab" });
+    COMMANDS.acceptShipment(st, broker, a);
     expect(file(a).broker).toBe("mirqab");
     expect(isOpen(appointment(a))).toBe(true);
     expect(() => COMMANDS.submitDocument(st, imp, a, appointment(a).key, { name: "letter.pdf", size: 1000 }, "member")).toThrow();
@@ -44,6 +48,7 @@ describe("a broker's appointment, per shipment", () => {
     expect(doc.validUntil).toBeUndefined();
     // another shipment: its own appointment, signed on it
     const b = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    COMMANDS.acceptShipment(st, broker, b);
     expect(isOpen(appointment(b))).toBe(true);
     COMMANDS.appointBroker(st, imp, "mirqab", false, b);
     expect(appointment(b).doc).not.toBe(appointment(a).doc);
@@ -79,6 +84,7 @@ describe("a broker's appointment, per shipment", () => {
   it("approval waits for every required document and for plain errors to be put right; any other difference flags", () => {
     const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
     COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    COMMANDS.acceptShipment(st, broker, id);
     COMMANDS.prepareDeclaration(st, broker, id);
     const codes = (xs: { code: string }[]) => xs.map((x) => x.code);
     // nothing sent yet: the documents it is made from hold the approval
@@ -103,14 +109,53 @@ describe("a broker's appointment, per shipment", () => {
     expect(st.docs[appointment(id).doc!]).toMatchObject({ shipment: id, holder: "mirqab" });
   });
 
-  it("a file handed to another broker waits for the appointment of that one", () => {
+  it("a file handed to another broker stays with the one it has until that one accepts, then waits for its appointment", () => {
     const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
     COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    COMMANDS.acceptShipment(st, broker, id);
     st.mandates.push({ id: "MDT-GULF-BAHAR", importer: "gulf", broker: "bahar", state: "active", from: AT, shareWithCustoms: true });
     COMMANDS.correctDetails(st, imp, id, { broker: "bahar" });
+    expect(file(id)).toMatchObject({ broker: "mirqab", awaitingBroker: "bahar" });
+    const n = st.notices.length;
+    COMMANDS.acceptShipment(st, { org: "bahar", person: "p-ali" }, id);
     expect(file(id).broker).toBe("bahar");
+    expect(st.notices.slice(0, st.notices.length - n).some((x) => x.org === "mirqab" && /went to another broker/.test(x.title.en))).toBe(true);
     expect(isOpen(appointment(id))).toBe(true);
     COMMANDS.appointBroker(st, imp, "bahar", false, id);
     expect(st.docs[appointment(id).doc!].holder).toBe("bahar");
+  });
+
+  it("each shipment is the broker's to accept or decline, from a client it serves already", () => {
+    // signed from the file, as the screens do: the shipment waits for the broker's answer, in its requests
+    const id = COMMANDS.createShipment(st, imp, FILE) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    expect(file(id).broker).toBeUndefined();
+    expect(file(id)).toMatchObject({ awaitingBroker: "mirqab" });
+    expect(st.notices.some((x) => x.org === "mirqab" && x.title.en.endsWith(`asks you to clear shipment ${id}`))).toBe(true);
+    // only the brokerage asked answers it
+    expect(() => COMMANDS.acceptShipment(st, { org: "bahar", person: "p-ali" }, id)).toThrow(/doesn't wait for your answer/);
+    expect(() => COMMANDS.acceptShipment(st, imp, id)).toThrow(/doesn't wait for your answer/);
+    // declined, with its reason: the client is told and chooses another broker; nothing of the file went to the broker
+    const n = st.notices.length;
+    COMMANDS.declineShipment(st, broker, id, "No capacity at Shuwaikh this month");
+    expect(file(id).broker).toBeUndefined();
+    expect(file(id).awaitingBroker).toBeUndefined();
+    expect(file(id).customs.shared).toBe(false);
+    expect(st.notices.slice(0, st.notices.length - n).some((x) => x.org === "gulf" && /declined shipment/.test(x.title.en))).toBe(true);
+    expect(file(id).events.some((e) => /declined the shipment: No capacity/.test(e.action.en))).toBe(true);
+    expect(() => COMMANDS.acceptShipment(st, broker, id)).toThrow(/doesn't wait for your answer/);
+    // asked again and accepted: the file is the broker's with the appointment signed for it, and goes to customs as consented
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.acceptShipment(st, broker, id);
+    expect(file(id).broker).toBe("mirqab");
+    expect(appointment(id).state).toBe("checked");
+    expect(file(id).customs.shared).toBe(true);
+  });
+
+  it("a shipment the broker opens for its client is its own: nothing to accept", () => {
+    const { exporter: _e, ...rest } = FILE;
+    const id = COMMANDS.createShipment(st, broker, { ...rest, importer: "gulf", broker: "mirqab" }) as string;
+    expect(file(id).broker).toBe("mirqab");
+    expect(file(id).awaitingBroker).toBeUndefined();
   });
 });
