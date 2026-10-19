@@ -122,6 +122,16 @@ describe("commands on a slice match the whole state", () => {
     await both(seat("trade", "gulf", "p-fatima"), "deleteShipment", [id]);
     expect(world.shipments.some((x) => x.id === id)).toBe(false);
   });
+  it("a model's document held from one file is given on the next: the file it is on comes in with it", async () => {
+    const imp = seat("trade", "gulf", "p-fatima");
+    const open = async () => (await both(imp, "createShipment", [{ mode: "air", country: "CN", post: "airport", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait Airport", codes: ["851713000000"], share: true, payment: "open" }])).result as string;
+    const first = await open();
+    await both(imp, "submitDocument", [first, "TYPE", { name: "ta.pdf", size: 1000 }, null, null, { number: "CITRA-TA-2025-0931", validUntil: "2028-03-01T06:00:00.000Z" }]);
+    const held = world.shipments.find((x) => x.id === first)!.checklist.find((i) => i.type === "TYPE")!.doc!;
+    const next = await open();
+    await both(imp, "giveHeld", [next, "TYPE", held]);
+    expect(world.docs[world.shipments.find((x) => x.id === next)!.checklist.find((i) => i.type === "TYPE")!.doc!]).toMatchObject({ heldFrom: held, number: "CITRA-TA-2025-0931" });
+  });
   it("importer releases what the supplier sent to its broker and customs", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
     const docs = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "ningbo").map((i) => i.doc!);

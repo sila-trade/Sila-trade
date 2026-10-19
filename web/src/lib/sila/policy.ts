@@ -43,6 +43,8 @@ export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!pers
 export const isParty = (s: Shipment, org: string) => partiesOf(s).includes(org) || s.line === org;
 /** The buyer's side of the file: the importer and its broker. */
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+/** A model's document the importer holds from its other files, given on this one: the importer, or the broker clearing the file. */
+export const canGiveHeld = (st: St, a: Actor, s: Shipment) => onImporterSide(s, a.org) && !!person(st, a) && !s.cancelled;
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
 

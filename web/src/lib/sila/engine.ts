@@ -433,6 +433,32 @@ export function paperOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>
   return p ? st.docs[p.doc] : undefined;
 }
 
+/**
+ * Documents for a product's model, not for one consignment: CITRA's type approval (one per model, three years: Decision
+ * 153/2021, Arts. 9, 11), the Gulf type-examination certificate behind the G-mark (to the date it states), the
+ * manufacturer's declaration of conformity and the product's safety data sheet. An importer holds each once per model and
+ * gives it again with every shipment of that model.
+ */
+export const MODEL_DOCS: DocType[] = ["TYPE", "GTEC", "DOCONF", "SDS"];
+
+/**
+ * The model documents of a kind an importer holds from its other files: each number once, as its item last stood
+ * checked, and still valid on `day` (a Kuwait day).
+ */
+export function heldModelDocs(st: Pick<State, "docs" | "shipments">, importer: string, type: DocType, day: string, except?: string): Doc[] {
+  const out = new Map<string, Doc>();
+  for (const s of st.shipments) {
+    if (s.importer !== importer || s.id === except || s.cancelled) continue;
+    for (const it of s.checklist) {
+      const d = it.type === type && it.doc && it.state === "checked" ? st.docs[it.doc] : undefined;
+      if (!d?.number || (d.validUntil && kwDay(d.validUntil) < day)) continue;
+      const was = out.get(d.number);
+      if (!was || d.at > was.at) out.set(d.number, d);
+    }
+  }
+  return [...out.values()];
+}
+
 /** The currency the invoice's values are in: its own, or the file's until it comes. */
 export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "INV")?.currency?.trim().toUpperCase() || s.currency;
 

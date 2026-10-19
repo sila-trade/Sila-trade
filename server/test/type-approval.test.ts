@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { waitsFor } from "@core/engine";
+import { heldModelDocs, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -55,5 +55,70 @@ describe("CITRA's type approval", () => {
     COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
       { number: "INV-77", currency: "USD", lines: [{ desc: { en: "Smartphones NX-5", ar: "" }, hs: "851713000000", qty: 100, unit: "pcs", unitPrice: 120, value: 12000, netKg: 30, grossKg: 40, packages: 10, origin: "CN" }] });
     expect(item(id, "DOCONF")).toBeUndefined();
+  });
+
+  it("is held for the model: the next shipment gives the same approval in one step, and no one is asked for it again", () => {
+    const first = phones();
+    COMMANDS.submitDocument(st, imp, first, item(first, "TYPE")!.key, pdf("ta"), "member", undefined,
+      { number: "CITRA-TA-2025-0931", validUntil: "2028-03-01T06:00:00.000Z", covers: { models: ["NX-5"] }, issuingBody: "CITRA" });
+    const held = st.docs[item(first, "TYPE")!.doc!];
+    const next = phones();
+    const day = "2026-10-01";
+    expect(heldModelDocs(st, "gulf", "TYPE", day, next).map((d) => d.number)).toEqual(["CITRA-TA-2025-0931"]);
+    const decl = item(next, "DOCONF")!.key;
+    COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, held.id);
+    const given = st.docs[item(next, "TYPE")!.doc!];
+    expect(given.id).not.toBe(held.id);
+    expect(given).toMatchObject({ number: "CITRA-TA-2025-0931", heldFrom: held.id, shipment: next, issuer: held.issuer, validUntil: held.validUntil });
+    expect(given.covers?.models).toEqual(["NX-5"]);
+    expect(item(next, "TYPE")!.state).toBe("checked");
+    // the supplier isn't asked for the declaration of conformity the approval rests on
+    expect(item(next, "DOCONF")).toBeUndefined();
+    expect(asked(next, "ningbo")).not.toContain(decl);
+    // given once, it's in: not given twice
+    expect(() => COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, held.id)).toThrow();
+  });
+
+  it("gives only a valid document of the importer's own, by the importer's side", () => {
+    const first = phones();
+    COMMANDS.submitDocument(st, imp, first, item(first, "TYPE")!.key, pdf("ta"), "member", undefined, { number: "CITRA-TA-2023-0101", validUntil: "2026-09-30T06:00:00.000Z" });
+    const expired = item(first, "TYPE")!.doc!;
+    const next = phones();
+    // expired the day before: not held
+    expect(heldModelDocs(st, "gulf", "TYPE", "2026-10-01", next)).toEqual([]);
+    expect(() => COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, expired)).toThrow(/valid document/);
+    // a document of another kind on the file isn't one either
+    expect(() => COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, item(first, "DOCONF")?.doc ?? "nothing")).toThrow();
+    // the supplier doesn't give the importer's documents
+    const third = phones();
+    COMMANDS.submitDocument(st, imp, third, item(third, "TYPE")!.key, pdf("tb"), "member", undefined, { number: "CITRA-TA-2026-0202", validUntil: "2029-03-01T06:00:00.000Z" });
+    expect(() => COMMANDS.giveHeld(st, supplier, next, item(next, "TYPE")!.key, item(third, "TYPE")!.doc!)).toThrow();
+    COMMANDS.giveHeld(st, imp, next, item(next, "TYPE")!.key, item(third, "TYPE")!.doc!);
+    expect(st.docs[item(next, "TYPE")!.doc!].number).toBe("CITRA-TA-2026-0202");
+  });
+});
+
+describe("a model's documents from the supplier", () => {
+  // household refrigerators: List (2) of the Gulf low-voltage regulation, a Gulf type-examination certificate (G-mark)
+  const fridges = () => take(COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+    codes: ["841821000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb",
+  }) as string);
+
+  it("the G-mark certificate the supplier gave for the model is given again by the importer, as the supplier's", () => {
+    const first = fridges();
+    expect(item(first, "GTEC")!.owner).toBe("ningbo");
+    COMMANDS.submitDocument(st, supplier, first, item(first, "GTEC")!.key, pdf("gtec"), "link", undefined,
+      { number: "GSO-TEC-24-5521", validUntil: "2027-06-30T06:00:00.000Z", verifyRef: "GCTS-0099812", covers: { models: ["RF-320"] }, issuingBody: "TÜV Rheinland (GSO notified body)" });
+    const held = st.docs[item(first, "GTEC")!.doc!];
+    const next = fridges();
+    COMMANDS.giveHeld(st, imp, next, item(next, "GTEC")!.key, held.id);
+    const given = st.docs[item(next, "GTEC")!.doc!];
+    expect(given).toMatchObject({ number: "GSO-TEC-24-5521", issuer: "ningbo", submittedBy: "gulf", verifyRef: "GCTS-0099812", heldFrom: held.id });
+    expect(given.addedFor).toBeUndefined();
+    expect(item(next, "GTEC")!.state).toBe("checked");
+    // the supplier's request shows it in: nothing left for it to send for this certificate
+    const open = (id: string) => file(id).checklist.filter((i) => i.owner === "ningbo" && (i.state === "to_submit" || i.state === "needs_correction")).map((i) => i.type);
+    expect(open(next)).not.toContain("GTEC");
   });
 });

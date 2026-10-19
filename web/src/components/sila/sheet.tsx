@@ -3,11 +3,11 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
 import { fmtDate, homeAt, kwDay } from "@/lib/format";
 import { AGENT_NAME, originGroup } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, docOf, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, heldModelDocs, isDeclared, MODEL_DOCS, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { agencyOf, isApproval } from "@/lib/sila/process";
-import { askForOrder, passOn, trackApproval } from "@/lib/sila/store";
-import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
+import { askForOrder, giveHeld, passOn, trackApproval } from "@/lib/sila/store";
+import { canAskForOrder, canGiveHeld, canPassOn } from "@/lib/sila/policy";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { sheetTo } from "@/lib/sila/guide";
@@ -225,17 +225,23 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           </ol>
         </div>
 
-        {mine && open && it.type === "TYPE" && (() => {
-          // CITRA's type approval is for the model, three years (Decision 153/2021, Art. 11): the ones this company holds
-          // from its other files, still valid
-          const today = kwDay(new Date(clock()).toISOString());
-          const held = [...new Map(me.st.shipments.filter((x) => x.id !== s.id && x.importer === me.org.id).map((x) => docOf(me.st, x, "TYPE"))
-            .filter((d): d is NonNullable<typeof d> => !!d && (!d.validUntil || kwDay(d.validUntil) >= today)).map((d) => [d.number, d])).values()];
+        {open && canGiveHeld(me.st, me.actor, s) && MODEL_DOCS.includes(it.type) && (() => {
+          // a model's document is held once per model and given with every shipment of it (CITRA's type approval for three
+          // years, Decision 153/2021 Art. 11; a Gulf type-examination certificate to its date): the ones the importer
+          // holds from its other files, still valid, each given here in one step
+          const held = heldModelDocs(me.st, s.importer, it.type, kwDay(new Date(clock()).toISOString()), s.id);
           return held.length > 0 && (
             <div>
-              <h3 className="text-[12.5px] font-semibold text-fg">{tx("Type approvals you hold", "اعتمادات النوع لديك")}</h3>
-              <ul className="mt-1.5 space-y-1 text-[13px] text-muted">{held.map((d) => <li key={d.id}>{[d.number, d.covers?.models?.join(", "), d.validUntil && `${tx("valid to", "سارية حتى")} ${fmtDate(d.validUntil, lang)}`].filter(Boolean).join(" · ")}</li>)}</ul>
-              <p className="mt-1 text-[13px] text-muted">{tx("One that covers these models is submitted here again: no new application.", "ما يشمل منها هذه الطرازات يُقدَّم هنا مرة أخرى، دون طلب جديد.")}</p>
+              <h3 className="text-[12.5px] font-semibold text-fg">{s.importer === me.org.id ? tx("You hold", "لديكم") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "" })} holds`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`)}</h3>
+              <ul className="mt-1.5 divide-y divide-line rounded-lg border border-line">
+                {held.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
+                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium text-fg">{d.number}</span><span className="text-muted">{[d.covers?.models?.join(", "), d.validUntil && `${tx("valid to", "سارية حتى")} ${fmtDate(d.validUntil, lang)}`, d.shipment && tx(`from ${d.shipment}`, `من ${d.shipment}`)].filter(Boolean).map((x) => ` · ${x}`).join("")}</span></span>
+                    <button onClick={() => { giveHeld(me.actor, s.id, it.key, d.id); onClose(); }} className={btn.secondary}><Check className="size-4" />{tx("Give this one", "قدّم هذه")}</button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-[13px] text-muted">{tx("Give the one that covers this shipment's models; no new application.", "قدّم ما يشمل طرازات هذه الشحنة، دون طلب جديد.")}</p>
             </div>
           );
         })()}

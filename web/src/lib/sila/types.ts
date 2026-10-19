@@ -251,6 +251,8 @@ export type Doc = {
   submittedBy: string; // org that submitted it into Sila
   /** the party it is from, when another party on the file added it for that party: received outside Sila, unsigned by it */
   addedFor?: string;
+  /** a model's document the importer held from an earlier file and gave on this one (engine: MODEL_DOCS): that document */
+  heldFrom?: string;
   person: string; // person id who signed and sent
   at: string;
   version: number;

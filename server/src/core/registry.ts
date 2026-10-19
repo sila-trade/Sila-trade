@@ -135,6 +135,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),
+  // a model's document the importer holds from another of its files: that file comes in too, for its document
+  giveHeld: spec(t(id, id, id), (a) => ({ files: [a[0] as string], filesWhere: [{ where: "id = (select shipment from docs where id = $1)", params: [a[2]] }] }), { ws: ["trade", "broker"] }),
   addDocument: spec(t(id, docType, file.optional(), stated, id.optional()), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
