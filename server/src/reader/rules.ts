@@ -94,7 +94,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   freeUntil: /^(free time (ends|ends on|expires|expiry|expiry date|until|till|up to)|free (until|till|up to)|free days (until|till|up to)|last free day|free time last day|demurrage (starts|from)|detention (starts|from))$/,
   eta: /^(eta|expected arrival|expected arrival date|expected date of arrival|estimated arrival|estimated time of arrival|estimated date of arrival|arrival date|date of arrival|due to arrive|الوصول المتوقع|تاريخ الوصول المتوقع)$/,
   bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
-  payBank: /^(bank|bank name|name of bank|beneficiary bank|beneficiary's bank|beneficiary bank name|seller's bank|our bank|banker|bankers|advising bank|بنك المستفيد|اسم البنك|البنك)$/,
+  payBank: /^(bank|bank name|bank details|banking details|bank information|beneficiary bank details|beneficiary's bank details|name of bank|beneficiary bank|beneficiary's bank|beneficiary bank name|seller's bank|our bank|banker|bankers|advising bank|بنك المستفيد|اسم البنك|البنك)$/,
   payAccount: /^(iban|iban no\.?|account|account no\.?|account number|a\/c|a\/c no\.?|beneficiary account|beneficiary account no\.?|bank account|bank account no\.?|رقم الحساب|الآيبان|الحساب)$/,
   premium: /^(premium|insurance premium)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
@@ -161,9 +161,11 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
       for (let n = Math.min(5, words.length - 1); n >= 1; n--) {
         const lab = words.slice(0, n).join(" "), val = words.slice(n).join(" ");
         if (!re.test(key(lab)) || known(val)) continue;
+        const below = under(rows, r, cell, more);
+        // a reference broken at its hyphen runs on under it ("Documentary credit STB-" over "ILC-26-007402")
+        if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab }; break; }
         if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab };
         // the value under it, too ("Vessel voy no. 52W" over the vessel's name)
-        const below = under(rows, r, cell, more);
         if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: lab };
         break;
       }
@@ -573,11 +575,18 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
   if (asked("payBank")) {
     const f = labeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim()));
-    if (f) put("payBank", f.s.trim(), Math.min(0.85, f.conf));
+    // (the box's next lines, its SWIFT code and account, are their own fields)
+    if (f) put("payBank", f.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim(), Math.min(0.85, f.conf));
   }
   if (asked("payAccount")) {
-    const f = labeled(rows, LABEL.payAccount!, true, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
+    let f = labeled(rows, LABEL.payAccount!, true, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
     // an IBAN carries its own check digits (ISO 13616): one that fails them was misread, and the sender confirms it
+    // an IBAN printed in groups that runs on to the line under it: the groups there complete it
+    if (f && /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s)) {
+      const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
+      const on = c && rows[r + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^[A-Z0-9 ]{2,20}$/i.test(x.s.trim()));
+      if (on && validIban(`${f.s.trim()} ${on.s.trim()}`)) f = { ...f, s: `${f.s.trim()} ${on.s.trim()}`, conf: Math.min(f.conf, on.c) };
+    }
     if (f) put("payAccount", f.s.trim(), /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s) ? Math.min(0.5, f.conf) : f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
@@ -595,6 +604,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       else put("vessel", f.s, 0.85);
     } else if (k === "flight") { const m = /\b([A-Z0-9]{2}\s?\d{2,4}[A-Z]?)\b/.exec(f.s); if (m) put("flight", m[1], f.conf); }
     else put(k, f.s, f.conf);
+  }
+  // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
+  if (asked("verifyRef") && !("verifyRef" in r)) {
+    const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(text.replace(/\s+/g, " "));
+    if (m && /\d/.test(m[1])) put("verifyRef", m[1], 0.85);
   }
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
     const f = labeled(rows, LABEL[k]!, true);
@@ -620,7 +634,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("issuingBody") && !r.issuingBody && (kind === "invoice" || kind === "packing")) { const f = blockName(rows, SELLER); if (f) put("issuingBody", f.s, f.conf); }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
-    const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as\s+(?:the\s+)?carrier.*)?$/i.exec(c.s) })).find((x) => x.m && /\p{L}{3}/u.test(x.m[1]));
+    const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as\s+(?:the\s+)?carrier.*)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who)
+      .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor)\b/i.test(x.m[1].trim()));
     if (by) put("issuingBody", by.m![1].trim(), Math.min(0.8, by.c.c));
   }
   // a credit's issuer is the bank whose letterhead it is: never its applicant's or beneficiary's name
@@ -666,7 +681,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("container")) {
     // the document's own number can look like one (a carrier's B/L "MAEU2065353"): not a container
     const own = String(r.number?.value ?? "").replace(/\s/g, "");
-    const found = [...new Set([...text.matchAll(/\b([A-Z]{3}[UJZ])\s?(\d{6})\s?(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`))].filter((x) => x !== own);
+    const found = [...new Set([...text.matchAll(/\b([A-Z]{3}[UJZ])\s?(\d{6})[\s-]?(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`))].filter((x) => x !== own);
     // a number that fails its check digit is read as printed and marked for the sender to check
     if (found.length) put("container", found.join(", "), found.every(containerOk) ? 1 : 0.6);
     else { const f = labeled(rows, /^(container|container no\.?|container number|container nos?\.?|cntr no\.?|ctnr no\.?)$/, false, (x) => /^[A-Z]{4}\s?\d{6,7}$/.test(x.trim())); if (f) put("container", f.s.replace(/\s/g, ""), 0.6); }
@@ -832,7 +847,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const pn = p && !mass ? countIn(p.s) : undefined;
     if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
     const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
+    // (else a table of the goods it covers: the sum of its lines' net weights)
+    const tl = tb ? goodsLines(tb, origin) : [], tn = tl.length && tl.every((l) => l.netKg) ? tl.reduce((t, l) => t + Number(l.netKg!.value), 0) : undefined;
     if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
+    else if (tn) cov.netKg = rv(tn, 0.85);
     else if (mass) cov.netKg = rv(Number(mass[1].replace(/,/g, "")) * (/^(kg|kgs|kilogram)/i.test(mass[2]) ? 1 : 1000), 0.6);
     if (Object.keys(cov).length) r.covers = cov;
   }

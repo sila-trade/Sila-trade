@@ -45,11 +45,15 @@ const reading = new Map<string, ReturnType<typeof projection>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored
   // from a phone's cache after a deploy knows it is old); a build without one, by its page's fingerprint
-  let web: string | null | undefined;
+  // (read again when the page changes under a running server: a web build put in place on its own)
+  let web: string | null | undefined, webAt = 0;
   const webBuild = () => {
-    if (web === undefined) {
+    const file = config.WEB_ROOT ? path.join(path.resolve(config.WEB_ROOT), "index.html") : null;
+    const at = file ? (() => { try { return fs.statSync(file).mtimeMs; } catch { return 0; } })() : 0;
+    if (web === undefined || at !== webAt) {
+      webAt = at;
       try {
-        const html = config.WEB_ROOT ? fs.readFileSync(path.join(path.resolve(config.WEB_ROOT), "index.html"), "utf8") : null;
+        const html = file ? fs.readFileSync(file, "utf8") : null;
         web = html === null ? null : (html.match(/\\"b\\":\\"([\w-]+)\\"/)?.[1] ?? createHash("sha256").update(html).digest("hex").slice(0, 16));
       } catch { web = null; }
     }

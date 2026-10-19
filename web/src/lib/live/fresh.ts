@@ -16,6 +16,8 @@ function ownBuild(): string | undefined {
 }
 let mine: string | undefined;
 let newer = false;
+/** the build the server named when this page found itself old */
+let served: string | undefined;
 let started = false;
 
 const busy = () => {
@@ -30,13 +32,23 @@ async function check() {
       const web = ((await (await fetch("/api/health", { cache: "no-store" })).json()) as { web?: string }).web;
       if (!web) return;
       if (mine === undefined) mine = web;
-      else if (web !== mine) newer = true;
+      else if (web !== mine) { newer = true; served = web; }
     } catch {
       // asleep or offline: the next check asks again
       return;
     }
   }
-  if (newer && !busy()) location.reload();
+  if (!newer || busy()) return;
+  // once for each build the server names: a page still older after loading again (two builds served side by side while a
+  // deploy rolls, or a server that hasn't read its new build yet) doesn't load again and again
+  try {
+    if (sessionStorage.getItem("sila-loaded-for") === served) return;
+    sessionStorage.setItem("sila-loaded-for", served ?? "");
+  } catch {
+    // no storage to remember it by (a private window): the page stays as it is, its links open as full loads
+    return;
+  }
+  location.reload();
 }
 
 export function reloadOnNewBuild() {

@@ -7,7 +7,7 @@ import type { Ws } from "@/lib/sila/types";
 import { Shell } from "./shell";
 import { LIVE } from "@/lib/mode";
 import { ensureState } from "@/lib/live/state";
-import { setLink } from "@/lib/live/api";
+import { ApiError, setLink } from "@/lib/live/api";
 import { Loading, useLiveReady } from "./live";
 
 export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.ReactNode }) {
@@ -20,7 +20,16 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
   useEffect(() => {
     if (!LIVE || !s?.org || s.ws !== ws) return;
     setLink("");
-    void ensureState().catch(() => router.replace("/login/"));
+    // the session ended: sign in again; anything else (a busy or restarting server, the network) is tried again, more
+    // slowly each time, never bounced through the sign-in page and back
+    let gone = false, wait = 5_000, t: ReturnType<typeof setTimeout> | undefined;
+    const load = () => void ensureState().catch((e: unknown) => {
+      if (gone) return;
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) router.replace("/login/");
+      else { t = setTimeout(load, wait); wait = Math.min(60_000, wait * 2); }
+    });
+    load();
+    return () => { gone = true; if (t) clearTimeout(t); };
   }, [s?.org, s?.ws, ws, router]);
   useEffect(() => {
     if (s === undefined) return;

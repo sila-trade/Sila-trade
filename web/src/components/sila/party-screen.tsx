@@ -270,9 +270,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       </Card>
 
       {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
-      {bank && <GoodsAtBank s={s} me={me} />}
       {bank && !collecting && <ComingToBank s={s} me={me} />}
       {collecting ? <CollectionSteps s={s} me={me} token={token} /> : bank && <PresentedToYou s={s} me={me} token={token} />}
+      {/* the goods consigned to the bank: released after the documents, never before them on the page */}
+      {bank && <GoodsAtBank s={s} me={me} />}
       {/* the shipper checks the draft eBL before it is issued */}
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {/* the shipper answered the draft: where it stands until the eBL is issued */}

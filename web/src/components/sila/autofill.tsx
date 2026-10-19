@@ -71,13 +71,15 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
 }) {
   const tx = useTx();
   const n = a.filled.length, m = a.doubt.length;
+  // (and the bank a bill is consigned to the order of, which the form's consignee list names too)
+  const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, { id: s.bank, name: st.orgs[s.bank]?.name.en ?? "" }] : parties;
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
           <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفِ المستند") : tx("Show the document", "اعرض المستند")}</button>}
-        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, parties, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
+        {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, s && TRANSPORT_ITEMS.includes(type) ? s.origin.from ?? s.origin.country : undefined, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter)} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
           {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املأ من المستند")}</button>}
       </div>

@@ -206,6 +206,32 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r).toMatchObject({ payBank: { value: "HDFC Bank Ltd, Connaught Place, New Delhi" }, payBic: { value: "HDFCINBBDEL" }, payAccount: { value: "50200012345678" } });
   });
 
+  it("bank details as a party block, an IBAN that runs on to the next line, and a credit number broken at its hyphen", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Invoice no: ITT-INV-26-0418"], [60, 40, "Date: 20/10/2026"],
+      [80, 40, "Payment"], [80, 160, "Documentary credit STB-"], [92, 160, "ILC-26-007402 of Sila"], [104, 160, "Test Bank, at sight"],
+      [130, 40, "Seller / exporter"], [130, 200, "Buyer / consignee"], [130, 360, "Bank details"],
+      [143, 40, "Ittica Tirrena S.p.A."], [143, 200, "Al-Sanabel Foodstuff Co."], [143, 360, "Banca Ligure di"],
+      [156, 40, "Via del Molo 14"], [156, 200, "Shuwaikh Industrial Area,"], [156, 360, "Commercio, La Spezia"],
+      [169, 40, "19126 La Spezia, Italy"], [169, 200, "Kuwait"], [169, 360, "SWIFT BLCOITM1"],
+      [182, 360, "IBAN IT60 X054 2811 1010"], [195, 360, "0000 0123 456"],
+    ]));
+    expect(r).toMatchObject({ payBank: { value: "Banca Ligure di Commercio, La Spezia" }, payBic: { value: "BLCOITM1" },
+      payAccount: { value: "IT60 X054 2811 1010 0000 0123 456" }, creditRef: { value: "STB-ILC-26-007402" } });
+  });
+
+  it("a health certificate: the code to verify it with, in its text, and the net weight of the goods table's lines", () => {
+    const r = readRows("certificate", ocr([
+      [40, 40, "Certificate no."], [40, 200, "Date"], [52, 40, "IZSPLV-HC-26-0418"], [52, 200, "2026-10-20"],
+      [90, 40, "Product"], [90, 260, "Quantity"], [90, 360, "Batch"], [90, 460, "Net kg"],
+      [102, 40, "Frozen sea bass fillets"], [102, 260, "12,000 kg"], [102, 360, "IT-SB-2609-22"], [102, 460, "12,000"],
+      [114, 40, "Oscietra caviar, 50 g tins"], [114, 260, "40 kg"], [114, 360, "IT-CV-2609-03"], [114, 460, "40"],
+      [150, 40, "The official veterinarian certifies the fishery products described. Verify with code TRACES-IT-26-118204."],
+    ]));
+    expect(r.verifyRef?.value).toBe("TRACES-IT-26-118204");
+    expect(r.covers?.netKg?.value).toBe(12040);
+  });
+
   it("a GCC certificate of origin: the producer its box names, read for the sender to confirm", () => {
     const r = readRows("origin", ocr([
       [30, 60, "Riyadh Chamber of Commerce"], [60, 60, "Certificate no."], [72, 60, "RCC-GCC-26-0098412"],

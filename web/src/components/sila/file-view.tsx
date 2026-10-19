@@ -308,7 +308,8 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
 type TabId = "overview" | "documents" | "customs";
 const TAB_IDS: TabId[] = ["overview", "documents", "customs"];
 /** older links to a file's tabs: the checks are with the documents, the goods and duty with customs */
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs" };
+// (and a card on a tab that a next step links to: the credit to check is on the documents tab)
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs", "credit-check": "documents" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 /** a link to the file's history (#history, or the older #details) opens it */
 const HISTORY = ["history", "details"];
@@ -712,6 +713,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  // a link to a card on a tab (#credit-check) scrolls to it once its tab shows
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (h && OLD_TAB[h] === tab) requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "start" }));
+  }, [tab]);
   const [submitKey, setSubmitKey] = useState<string | null>(null);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);

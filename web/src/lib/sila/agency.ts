@@ -93,7 +93,7 @@ export const agencyScope = (o: Pick<Org, "id" | "agencies">) => {
   const r = regimeOf(o);
   // a body without its own scheme here reads its own permits and certificates (gov.ts)
   // with every document its requirements ask of a file (regulation/requirements.ts): PAFN reads the temperature records,
-  // PAAF's permit for fish, the Sudan-dye certificate and the caviar export approval as well as its health certificate
+  // PAAF's permit for fish, the Sudan-dye certificate and the CITES permit for caviar as well as its health certificate
   const law = docsOf(authority(o)).filter((t) => t !== "INV" && t !== "PL" && !PERMITS.includes(t));
   return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : [...new Set([...r.certificates, ...law])], paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
 };

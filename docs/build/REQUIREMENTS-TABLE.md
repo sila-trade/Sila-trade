@@ -19,7 +19,7 @@ Tariff lines: 13412. Lines are counted for goods from outside the GCC by sea, an
 | G-CHEM | Import approval (EPA) | importer | before_declaration | 3051 | 3051 | epa-approval |
 | G-SDS | Safety data sheet (SDS) | exporter | before_shipping | 2929 | 2929 | sds |
 | G-COA | Certificate of analysis | exporter | before_shipping | 886 | 886 | pafn-sudan, moh-analysis |
-| G-CITES | Caviar export approval | exporter | before_shipping | 1 | 1 | pafn-caviar |
+| G-CITES | CITES permit | exporter | before_shipping | 1 | 1 | pafn-caviar |
 | G-TEMP | Temperature records | agent | before_declaration | 419 | 419 | pafn-temperature |
 | G-MASTER | Master's report on live animals | agent | before_declaration | 159 | 0 | vet-master |
 

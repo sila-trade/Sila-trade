@@ -214,7 +214,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
       else missing.push({ doc: "HALAL", what: b("Halal certificate", "شهادة حلال") });
     }
     // the other documents PAFN's rules ask of these goods (temperature records, PAAF's permit for fish, the Sudan-dye
-    // certificate, the caviar export approval)
+    // certificate, the CITES permit for caviar)
     const more = askedProofs(st, s, auth, lines, ["HEALTH", "HALAL", "PL", "INV", "COO"]);
     missing.push(...more.missing); onFile.push(...more.onFile);
     const coa = docOf(st, s, "COA");
