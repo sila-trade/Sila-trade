@@ -8,7 +8,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
 import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, heldModelDocs, landIn, MODEL_DOCS, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
@@ -16,9 +16,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { appointBroker, createShipment, inviteBroker, inviteClient, inviteOrg } from "@/lib/sila/store";
 import { InvitationLink } from "./share-link";
 import { SignDrawer } from "../sign-drawer";
-import type { BlKind, DocType, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
-import { clock } from "@/lib/sila/env";
-import { fmtDate, kwDay } from "@/lib/format";
+import type { BlKind, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
 import { autoRoute, CUSTOMS } from "@/lib/sila/view";
 import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
@@ -78,10 +76,6 @@ type Form = {
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
   /** the optional documents (their rules' ids) to ask the supplier for too */
   asked?: string[];
-  /** a model's documents the importer holds from its other files, given as the file opens (one of each kind) */
-  held?: string[];
-  /** a model's documents the importer gives from its own copy, held from before: nobody else is asked for them */
-  ownCopy?: DocType[];
   // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), one of its own to sign ("sign:<id>"), one to add by e-mail ("invite"), or later
   broker: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
   /** what comes in is sent on automatically, each document to the parties that use it */
@@ -205,16 +199,11 @@ function Wizard() {
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id, asked: f.asked ?? [],
-    ...(!forBroker && f.ownCopy?.length ? { ownCopy: f.ownCopy } : {}),
   };
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
   const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
-  // a model's documents the importer already holds (its type approval, G-mark certificate, safety data sheet): given as
-  // the file opens, and nobody is asked for them, nor for the declaration of conformity a held type approval rests on
-  const holds = (type: DocType) => (forBroker || !importer ? [] : heldModelDocs(st, importer, type, kwDay(new Date(clock()).toISOString())));
-  const given = new Set((f.held ?? []).map((x) => st.docs[x]?.type).filter(Boolean));
-  const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => (!i.layer || known[i.layer]) && !(i.type === "DOCONF" && given.has("TYPE")));
+  const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => !i.layer || known[i.layer]);
   // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too
   const optional = rulesAt(st, post).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
   const asking = (id: string) => (f.asked ?? []).includes(id);
@@ -234,7 +223,7 @@ function Wizard() {
     { key: "payment", title: f.payment === "lc" ? tx("Paid by letter of credit", "الدفع باعتماد مستندي") : f.payment === "cad" ? tx("Paid through the banks", "الدفع عبر البنوك") : tx("Payment", "الدفع") },
   ];
   // everything the supplier's request asks for, the transport document too when the seller ships it
-  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !given.has(i.type)).length;
+  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
   const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
@@ -275,10 +264,6 @@ function Wizard() {
       importer: forBroker ? importer : undefined,
       ...(!forBroker && f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
-      // (its own copies of the model's documents this shipment needs, but for one given from its records)
-      ...(!forBroker && (f.ownCopy ?? []).some((t) => checklist.some((i) => i.type === t) && !given.has(t)) ? { ownCopy: (f.ownCopy ?? []).filter((t) => checklist.some((i) => i.type === t) && !given.has(t)) } : {}),
-      // (only those this shipment still needs, as its goods now stand)
-      ...((f.held ?? []).some((x) => checklist.some((i) => i.type === st.docs[x]?.type)) ? { held: (f.held ?? []).filter((x) => checklist.some((i) => i.type === st.docs[x]?.type)) } : {}),
     });
     if (!id) return;
     if (appointing) await appointBroker(me.actor, appointing.broker, appointing.share, id);
@@ -662,33 +647,8 @@ function Wizard() {
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل شحنك")) : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
                           {i.type === "MANDATE" && signs && <span className="shrink-0 text-[12px] text-muted">{tx("Signed as the file opens", "يوقَّع عند فتح الملف")}</span>}
-                          {given.has(i.type) && <span className="shrink-0 text-[12px] text-muted">{tx("Given as the file opens", "يُقدَّم عند فتح الملف")}</span>}
                         </li>
-                      )).flatMap((row, n) => {
-                        const i = items[n];
-                        const mine = MODEL_DOCS.includes(i.type) ? holds(i.type) : [];
-                        // or its own copy, held from before Sila: it uploads it, nobody else is asked (the type approval
-                        // it holds takes the declaration of conformity off the supplier's list)
-                        const own = !forBroker && MODEL_DOCS.includes(i.type) && !given.has(i.type) && (
-                          <li key={`own-${i.type}`}>
-                            <label className="flex cursor-pointer items-start gap-3 px-5 py-2.5 text-[12.5px]">
-                              <input type="checkbox" checked={(f.ownCopy ?? []).includes(i.type)} onChange={(e) => set({ ownCopy: [...(f.ownCopy ?? []).filter((t) => t !== i.type), ...(e.target.checked ? [i.type] : [])] })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
-                              <span className="min-w-0">{i.type === "TYPE"
-                                ? <><span className="block font-medium">{tx("We already hold the approval for this model", "لدينا اعتماد النوع لهذا الطراز")}</span><span className="block text-[12px] text-muted">{tx("You upload it once the file is open; the supplier isn't asked for its declaration of conformity.", "ترفعونه بعد فتح الملف؛ ولا يُطلب من المورد إعلان المطابقة.")}</span></>
-                                : <><span className="block font-medium">{tx("We have it: we upload it ourselves", "لدينا نسخة: نرفعها بأنفسنا")}</span><span className="block text-[12px] text-muted">{tx("The supplier isn't asked for it.", "لا يُطلب من المورد.")}</span></>}</span>
-                            </label>
-                          </li>
-                        );
-                        return [row, ...(own ? [own] : []), ...mine.map((d) => (
-                          <li key={d.id}>
-                            <label className="flex cursor-pointer items-start gap-3 px-5 py-2.5 text-[12.5px]">
-                              <input type="checkbox" checked={(f.held ?? []).includes(d.id)} onChange={(e) => set({ held: [...(f.held ?? []).filter((x) => st.docs[x]?.type !== d.type), ...(e.target.checked ? [d.id] : [])] })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
-                              <span className="min-w-0"><span className="block font-medium">{tx(`Give the one you hold: ${d.number}`, `قدّم ما لديكم: ${d.number}`)}</span>
-                                <span className="block text-[12px] text-muted">{[d.covers?.models?.join(", "), d.validUntil && tx(`valid to ${fmtDate(d.validUntil, "en")}`, `سارية حتى ${fmtDate(d.validUntil, "ar")}`), d.shipment && tx(`from ${d.shipment}`, `من ${d.shipment}`)].filter(Boolean).join(" · ")}</span></span>
-                            </label>
-                          </li>
-                        ))];
-                      })}
+                      ))}
                     </ul>
                   ) : <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p>}
                   {extras.map((r) => (

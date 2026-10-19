@@ -96,14 +96,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), importer: id.optional(),
-    awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(), held: z.array(id).max(20).optional(),
-    ownCopy: z.array(z.enum(["TYPE", "GTEC", "DOCONF", "SDS"])).max(4).optional(),
+    awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
   }).strict()), (a, actor) => {
-    const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string; held?: string[] };
+    const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
-    // the files the importer's held documents are on come in with them
-    return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
-      ...(d.held?.length ? { filesWhere: [{ where: "id in (select shipment from docs where id = any($1))", params: [d.held] }] } : {}) };
+    return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])] };
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
@@ -138,8 +135,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),
-  // a model's document the importer holds from another of its files: that file comes in too, for its document
-  giveHeld: spec(t(id, id, id), (a) => ({ files: [a[0] as string], filesWhere: [{ where: "id = (select shipment from docs where id = $1)", params: [a[2]] }] }), { ws: ["trade", "broker"] }),
   addDocument: spec(t(id, docType, file.optional(), stated, id.optional()), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),

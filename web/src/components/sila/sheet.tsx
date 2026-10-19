@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
-import { fmtDate, homeAt, kwDay } from "@/lib/format";
+import { fmtDate, homeAt } from "@/lib/format";
 import { AGENT_NAME, originGroup } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, heldModelDocs, isDeclared, MODEL_DOCS, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
-import { clock } from "@/lib/sila/env";
+import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
-import { askForOrder, giveHeld, passOn, trackApproval } from "@/lib/sila/store";
-import { canAskForOrder, canGiveHeld, canPassOn } from "@/lib/sila/policy";
+import { askForOrder, passOn, trackApproval } from "@/lib/sila/store";
+import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { sheetTo } from "@/lib/sila/guide";
@@ -93,7 +92,6 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     TYPE: v("apply to CITRA with the declaration of conformity (a model it has already approved needs no new application: submit that certificate)", "تقدّم إلى هيئة الاتصالات بإعلان المطابقة (والطراز الذي اعتمدته من قبل لا يحتاج طلباً جديداً: قدّم تلك الشهادة)", "applies to CITRA with the declaration of conformity (a model it has already approved needs no new application: it submits that certificate)", "يتقدّم إلى هيئة الاتصالات بإعلان المطابقة (والطراز الذي اعتمدته من قبل لا يحتاج طلباً جديداً: يقدّم تلك الشهادة)"),
-    DOCONF: v("get the manufacturer's declaration of conformity, with the CE declaration, the test reports or the certificate behind it", "احصل على إعلان المطابقة من المصنّع، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها", "gets the manufacturer's declaration of conformity, with the CE declaration, the test reports or the certificate behind it", "يحصل على إعلان المطابقة من المصنّع، مع إعلان CE أو تقارير الفحص أو الشهادة التي يستند إليها"),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
     LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلب من بنكك إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
@@ -111,8 +109,6 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
-    DOCONF: me.org.id === s.importer ? tx("You apply to CITRA for the type approval with it", "تتقدّم به إلى هيئة الاتصالات بطلب اعتماد النوع")
-      : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to CITRA for the type approval with it`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} إلى هيئة الاتصالات بطلب اعتماد النوع`),
     KTIR: brokerIsMe ? tx("You declare with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS", "تقدّم البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS") : tx(`${brokerName} declares with it in MicroClear; PAI's certificate of conformity is applied for with it in KUCAS`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
@@ -224,27 +220,6 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             ))}
           </ol>
         </div>
-
-        {open && canGiveHeld(me.st, me.actor, s) && MODEL_DOCS.includes(it.type) && (() => {
-          // a model's document is held once per model and given with every shipment of it (CITRA's type approval for three
-          // years, Decision 153/2021 Art. 11; a Gulf type-examination certificate to its date): the ones the importer
-          // holds from its other files, still valid, each given here in one step
-          const held = heldModelDocs(me.st, s.importer, it.type, kwDay(new Date(clock()).toISOString()), s.id);
-          return held.length > 0 && (
-            <div>
-              <h3 className="text-[12.5px] font-semibold text-fg">{s.importer === me.org.id ? tx("You hold", "لديكم") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "" })} holds`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "المستورد" })}`)}</h3>
-              <ul className="mt-1.5 divide-y divide-line rounded-lg border border-line">
-                {held.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium text-fg">{d.number}</span><span className="text-muted">{[d.covers?.models?.join(", "), d.validUntil && `${tx("valid to", "سارية حتى")} ${fmtDate(d.validUntil, lang)}`, d.shipment && tx(`from ${d.shipment}`, `من ${d.shipment}`)].filter(Boolean).map((x) => ` · ${x}`).join("")}</span></span>
-                    <button onClick={() => { giveHeld(me.actor, s.id, it.key, d.id); onClose(); }} className={btn.secondary}><Check className="size-4" />{tx("Give this one", "قدّم هذه")}</button>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1 text-[13px] text-muted">{tx("Give the one that covers this shipment's models; no new application.", "قدّم ما يشمل طرازات هذه الشحنة، دون طلب جديد.")}</p>
-            </div>
-          );
-        })()}
 
         {mine && open && g?.shows && (
           <div>

@@ -25,14 +25,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Save the corrections" }).click(); await p.waitForTimeout(600);
     ok(!!(await item("TYPE")) && (await item("TYPE")).owner === "gulf", "the phones bring CITRA's type approval, the importer's to apply for");
     c = await card(); console.log("1:", c);
-    // CITRA's type approval is applied for with the manufacturer's declaration of conformity: the supplier is asked for it
-    ok((await item("DOCONF"))?.owner === "ningbo", "the supplier is asked for the declaration of conformity");
-    ok(/Waiting on Ningbo/.test(c) && /declaration of conformity/.test(c) && /Then you apply for the type approval \(CITRA\) with their declaration of conformity/.test(c), "the next step: the supplier's declaration, then the importer applies with it");
-    // an importer may apply (or hold the approval already) before it comes: from the document's own sheet
+    // nothing is asked of the supplier for it
+    ok(!(await item("DOCONF")), "no declaration of conformity asked of the supplier");
+    // the importer applies from the document's own sheet
     await p.getByRole("tab", { name: /Documents/ }).click(); await p.waitForTimeout(300);
     await p.locator("li").getByRole("button", { name: "Type approval (CITRA)", exact: true }).first().click(); await p.waitForTimeout(400);
-    const tsheet = await p.getByRole("dialog").innerText();
-    ok(/a model it has already approved needs no new application: submit that certificate/.test(tsheet), "the sheet: a model already approved is submitted as it is");
     await p.getByRole("dialog").getByLabel("Application reference").fill("CITRA-TA-26-4410");
     await p.screenshot({ path: `${OUT}/sheet-apply.png` });
     await p.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);

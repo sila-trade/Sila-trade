@@ -251,8 +251,6 @@ export type Doc = {
   submittedBy: string; // org that submitted it into Sila
   /** the party it is from, when another party on the file added it for that party: received outside Sila, unsigned by it */
   addedFor?: string;
-  /** a model's document the importer held from an earlier file and gave on this one (engine: MODEL_DOCS): that document */
-  heldFrom?: string;
   person: string; // person id who signed and sent
   at: string;
   version: number;
@@ -718,11 +716,6 @@ export type Shipment = {
   autoRelease?: { by: string; at: string };
   /** The optional documents (their rules' ids) the importer asked for on this file. */
   asked?: string[];
-  /**
-   * A model's documents (engine: MODEL_DOCS) the importer gives from its own copy, held from before: they are its to
-   * give, nobody else is asked; holding the type approval, the declaration of conformity it rests on isn't asked either.
-   */
-  ownCopy?: DocType[];
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */

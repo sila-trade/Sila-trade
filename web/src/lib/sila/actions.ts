@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, heldModelDoc, MODEL_DOCS, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -21,7 +21,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canGiveHeld, canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -437,11 +437,6 @@ export type NewShipment = {
   autoRelease?: boolean;
   /** the optional documents (their rules' ids) the importer asks for as it opens the file */
   asked?: string[];
-  /** a model's documents the importer holds from its other files (MODEL_DOCS), given as it opens the file: nobody is
-   * asked for them */
-  held?: string[];
-  /** a model's documents the importer gives from its own copy, held from before Sila (Shipment.ownCopy) */
-  ownCopy?: DocType[];
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -559,7 +554,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(d.asked?.length ? { asked: [...new Set(d.asked)].filter((r) => st.rules.some((x) => x.id === r && x.optional)) } : {}),
-    ...(d.ownCopy?.some((t) => MODEL_DOCS.includes(t)) ? { ownCopy: [...new Set(d.ownCopy)].filter((t) => MODEL_DOCS.includes(t)) } : {}),
   };
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names
@@ -576,13 +570,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   st.shipments.unshift(s);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
-  // the type approval, G-mark certificate or safety data sheet the importer already holds for the model goes in now,
-  // before the supplier's request: it isn't asked for what the approval rests on
-  for (const doc of new Set(d.held ?? [])) {
-    const it = s.checklist.find((i) => i.type === st.docs[doc]?.type && isOpen(i));
-    need(it, "not_held_kind", "That document isn't one this shipment needs", "هذا المستند ليس مما تحتاجه هذه الشحنة");
-    giveHeld(st, a, s.id, it.key, doc);
-  }
   if (s.exporter) askSupplier(st, s, a);
   else addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن تسمّي ${orgName(st, importer).ar} مورّدها`), nameOf(st, a));
   const underCredit = s.payment === "lc" && !fabricating();
@@ -763,11 +750,7 @@ function loadedAt(s: Shipment, pol?: Bi, code?: string) {
   addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
 }
 
-// a model's document given again from the importer's records (giveHeld), while it goes in: set only inside giveHeld
-let giving: Doc | undefined;
 export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed, entered?: Entered) {
-  const held = giving;
-  giving = undefined;
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
@@ -780,8 +763,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(fabricating() || it.type !== "DO" || (!!s.eta && kwDay(now()) >= kwDay(s.eta)), "do_before_arrival",
     s.eta ? `The delivery order is issued once the goods have arrived (${fmtDate(s.eta, "en")})` : "The delivery order is issued once the goods have arrived: their arrival date comes first",
     s.eta ? `يصدر إذن التسليم بعد وصول البضاعة (${fmtDate(s.eta, "ar")})` : "يصدر إذن التسليم بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً");
-  // (a model's approval held from an earlier shipment is not applied for again: nothing it is made from is awaited)
-  const open = needNone(submitBlockers(st, s, a, it)).filter((x) => !held || x.code !== "made_from");
+  const open = needNone(submitBlockers(st, s, a, it));
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
@@ -857,16 +839,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // an agency the file reached whose goods this invoice no longer lists hears so
     agenciesLeft(st, s);
   }
-  // CITRA's type approval is for the model, three years (Decision 153/2021, Art. 11): an importer that holds one needs
-  // nothing more from the supplier for it, so the declaration of conformity still unsent comes off the supplier's list
-  if (type === "TYPE") {
-    const decl = s.checklist.find((x) => x.type === "DOCONF" && x.addedBy === "rules" && isOpen(x) && !x.doc);
-    if (decl) {
-      s.checklist = s.checklist.filter((x) => x !== decl);
-      for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== decl.key);
-      addEvent(s, now(), b(`No longer needed: ${decl.label.en}; CITRA's type approval ${doc.number} is in`, `لم يعد مطلوباً: ${decl.label.ar}؛ ورد اعتماد النوع ${doc.number} من الهيئة`), b("Sila", "صلة"));
-    }
-  }
   if (type === "DO") s.refs.do ??= doc.number;
   // the carrier's free time the delivery order states: the declaration's documents are due by its last day
   if (type === "DO" && doc.freeUntil && doc.freeUntil !== s.freeUntil) {
@@ -899,8 +871,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
-  if (held) addEvent(s, doc.at, b(`${docOn(s, type).en} ${held.number} given from ${held.shipment ?? "the importer's records"}, as held for the model`, `قُدّم ${docOn(s, type).ar} ${held.number} من ${held.shipment ?? "سجلات المستورد"}، كما هو لدى المستورد للطراز`), nameOf(st, a), banks, type);
-  else if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
+  if (forOwner) addEvent(s, doc.at, b(`${docOn(s, type).en} from ${orgName(st, it.owner).en}, received outside Sila, added and signed by ${orgName(st, a.org).en}`, `${docOn(s, type).ar} من ${orgName(st, it.owner).ar}، استُلم خارج صلة، وأضافه ووقّعه ${orgName(st, a.org).ar}`), nameOf(st, a), banks, type);
   else addEvent(s, doc.at, b(`${docOn(s, type).en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? `أُعيد التقديم والتوقيع (الإصدار ${doc.version})` : "قُدّم ووُقّع"}: ${docOn(s, type).ar}`), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
   goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"));
@@ -977,32 +948,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     addEvent(s, now(), b(`${orgName(st, a.org).en} took on the order with its first document`, `قبلت ${orgName(st, a.org).ar} الطلب بأول مستند أرسلته`), nameOf(st, a));
   }
   audit(st, a, wsOf(st, a.org), b(`Submitted ${docOn(s, type).en} to ${s.id}`, `قدّم ${docOn(s, type).ar} إلى ${s.id}`));
-}
-
-/**
- * A model's document the importer holds from an earlier shipment (engine: MODEL_DOCS), given on this one: the same
- * certificate again, as an importer attaches its type approval or G-mark certificate to every shipment of the model,
- * not asked of anyone anew. Its checks run on this file's goods (the models it covers, its validity).
- */
-export function giveHeld(st: State, a: Actor, shipId: string, key: string, docId: string) {
-  const s = ship(st, shipId);
-  const it = s.checklist.find((i) => i.key === key);
-  need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
-  need(canGiveHeld(st, a, s), "not_yours", "Only the importer or its broker gives the documents the importer holds", "لا يقدّم المستندات التي يحتفظ بها المستورد إلا المستورد أو مخلّصه");
-  need(MODEL_DOCS.includes(it.type) && isOpen(it), "not_held_kind", "This document isn't one a model keeps from shipment to shipment, or it's already in", "هذا المستند ليس مما يبقى للطراز من شحنة إلى أخرى، أو أنه قُدّم");
-  const held = heldModelDoc(st, s.importer, it.type, kwDay(now()), docId, s.id);
-  need(held, "not_held", "That isn't a valid document the importer holds from its other shipments", "هذا ليس مستنداً سارياً يحتفظ به المستورد من شحناته الأخرى");
-  const entered: Entered = {
-    number: held.number, date: held.date, validUntil: held.validUntil, issuedIn: held.issuedIn, covers: held.covers, verifyRef: held.verifyRef,
-    body: held.body, ter: held.ter, basis: held.basis, gcc: held.gcc, issuingBody: held.issuingBody?.en,
-  };
-  giving = held;
-  try { submitDocument(st, a, shipId, key, held.file, "member", undefined, entered); } finally { giving = undefined; }
-  const d = st.docs[it.doc!];
-  // the issuer's own document, as it was given before: not one the importer made, nor one received outside Sila
-  d.issuer = held.issuer; d.issuingBody = held.issuingBody; d.heldFrom = held.id; d.fingerprint = held.fingerprint;
-  delete d.addedFor;
-  recheck(st, s);
 }
 
 // ------------------------------------------------------------------ electronic bills of lading (research/08 §2.2)
@@ -5533,7 +5478,7 @@ export const SIGNED = [
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
-  openedLink, createShipment, submitDocument, giveHeld, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, deleteShipment, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,

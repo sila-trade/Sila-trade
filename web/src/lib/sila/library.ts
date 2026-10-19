@@ -146,7 +146,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("The Public Authority for Food and Nutrition's release of a food consignment.", "إفراج الهيئة العامة للغذاء والتغذية عن الإرسالية الغذائية."),
     b("Every food import.", "جميع واردات الأغذية.")),
   E("PAAF", "certificates", "signed", b("Import permit (PAAF)", "إذن استيراد (الهيئة العامة للزراعة)"), b("Import permit", "إذن الاستيراد"),
-    b("The Public Authority for Agriculture Affairs and Fish Resources' permit to import one consignment: the goods, their quantity, the country they come from and the conditions the exporting country's certificate must meet.", "إذن الهيئة العامة لشؤون الزراعة والثروة السمكية باستيراد إرسالية واحدة: البضاعة وكميتها وبلد مصدرها والشروط التي يجب أن تستوفيها شهادة بلد التصدير."),
+    b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: the goods, their quantity, the country they come from and the conditions the exporting country's certificate must meet.", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: البضاعة وكميتها وبلد مصدرها والشروط التي يجب أن تستوفيها شهادة بلد التصدير."),
     b("Animals, plants and their products, before they ship.", "الحيوانات والنباتات ومنتجاتها، قبل شحنها.")),
   E("MOH", "certificates", "signed", b("Medical clearance (Ministry of Health)", "تخليص طبي (وزارة الصحة)"), b("MOH clearance", "تخليص الصحة"),
     b("The Ministry of Health's clearance for medicines and medical devices.", "تخليص وزارة الصحة للأدوية والأجهزة الطبية."),

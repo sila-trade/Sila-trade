@@ -326,4 +326,3 @@ export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => { command("
 export const decideRegChange = (a: Actor, ...args: Args<"decideRegChange">) => { command("decideRegChange", a, ...args); };
 export const sendMessage = (a: Actor, ...args: Args<"sendMessage">) => { command("sendMessage", a, ...args); };
 export const submitDocument = (a: Actor, ...args: Args<"submitDocument">) => { command("submitDocument", a, ...args); };
-export const giveHeld = (a: Actor, ...args: Args<"giveHeld">) => { command("giveHeld", a, ...args); };

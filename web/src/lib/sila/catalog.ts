@@ -365,12 +365,7 @@ export const RULES: Rule[] = [
   { id: "G-GTEC", layer: "goods", type: "GTEC", owner: "exporter", due: "before_shipping", when: { hs: GMARK_LIST2 }, active: true, source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
     note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") },
   { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
-    note: b("For radio and telecom equipment; one type approval covers every unit of the model for three years", "للأجهزة اللاسلكية والاتصالات؛ ويشمل اعتماد النوع كل وحدات الطراز لثلاث سنوات") },
-  // what the importer applies to CITRA with: the manufacturer's declaration of conformity and the proof CITRA recognises
-  // behind it, so the equipment isn't tested again in Kuwait (CITRA Decision 153/2021, Arts. 6–8)
-  { id: "G-DOCONF", layer: "goods", type: "DOCONF", owner: "exporter", due: "before_shipping", when: { goods: ["radio"], agencies: [28] }, active: true,
-    source: b("CITRA Decision 153/2021, the type approval regulation: Arts. 6, 7 and 8", "قرار هيئة الاتصالات 153/2021، لائحة اعتماد النوع: المواد 6 و7 و8"),
-    note: b("The manufacturer's declaration of conformity, with the EU declaration for CE-marked equipment, an accredited laboratory's test reports or a recognised certification body's certificate", "إعلان المطابقة من المصنّع، مع إعلان الاتحاد الأوروبي للأجهزة التي تحمل علامة CE، أو تقارير فحص من مختبر معتمد، أو شهادة من جهة اعتماد معترف بها") },
+    note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
   { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 32, 81, 88] }, active: true, source: S.tariff,
     note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
   { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 32, 81, 88] }, active: true, source: S.oga,
