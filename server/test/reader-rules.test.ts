@@ -457,6 +457,16 @@ describe("a scan, read through Sila's OCR", () => {
       pol: { value: "SINGAPORE" }, grossKg: { value: 1258 }, container: { value: "YMHC111111", confidence: 0.6 }, issuingBody: { value: "EXCELLENT SHIPPING CO." } });
   });
 
+  it("an issuer's name without the mark of its initials printed before it", () => {
+    const fwd = readRows("certificate", ocr([[30, 40, "MA Mishref Air Logistics Co."], [60, 40, "Freight invoice"]]));
+    expect(fwd.issuingBody?.value).toBe("Mishref Air Logistics Co.");
+    const ins = readRows("certificate", ocr([[30, 40, "MM Mutual Marine Assurance"], [60, 40, "Marine insurance certificate"]]));
+    expect(ins.issuingBody?.value).toBe("Mutual Marine Assurance");
+    // initials that aren't the name's own stay: they are part of it
+    const dhl = readRows("certificate", ocr([[30, 40, "DHL Global Forwarding Co."], [60, 40, "Freight invoice"]]));
+    expect(dhl.issuingBody?.value).toBe("DHL Global Forwarding Co.");
+  });
+
   it("a waybill whose narrow vessel box prints the voyage under the vessel's name", () => {
     const r = readRows("transport", ocr([
       [30, 60, "Hapag-Lloyd AG"], [60, 60, "Sea waybill no."], [72, 60, "HLCUHAM260418"],

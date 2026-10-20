@@ -712,17 +712,22 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(at === 0 ? 0.95 : 0.85, c.c));
     }
   }
+  // a company's mark printed before its name, its own initials ("MA Mishref Air Logistics Co."), isn't part of the name
+  const unmark = (x: string) => {
+    const m = /^(\p{Lu}{2,4})\s+(\p{Lu}.*)$/u.exec(x.trim());
+    return m && m[2].split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).join("").startsWith(m[1]) ? m[2] : x;
+  };
   const PARTY = /^(applicant|beneficiary|consignee|buyer|buyer \/ consignee|notify|notify party|sold to|bill to|ship to|importer|for account of)$/;
   const party = (c: Cell) => rows.some((row, i) => row.cells.includes(c) && rows.slice(Math.max(0, i - 2), i).some((up) => up.cells.some((u) => overlap(u, c) > 0 && PARTY.test(key(u.s)))));
   if (asked("issuingBody") && !r.issuingBody) {
     const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber)\b/i;
     // a heading that only says "Company" is a label, not a name
     const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c));
-    if (named) put("issuingBody", named.s, Math.min(0.7, named.c));
+    if (named) put("issuingBody", unmark(named.s), Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
     const head = rows.slice(0, 4).flatMap((x) => x.cells).find((c) => c.s.length >= 6 && /\p{L}{3}/u.test(c.s) && !/@|^(page|www\.)/i.test(c.s) && !/[:：]/.test(c.s) && !known(c.s));
-    if (head) put("issuingBody", head.s, Math.min(0.7, head.c));
+    if (head) put("issuingBody", unmark(head.s), Math.min(0.7, head.c));
   }
   if (asked("container")) {
     // the document's own number can look like one (a carrier's B/L "MAEU2065353"): not a container
