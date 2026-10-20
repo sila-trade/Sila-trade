@@ -827,10 +827,16 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // a corrected invoice's number is the file's from now on
     if (prev || !s.refs.invoice) s.refs.invoice = doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
-    // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice
+    // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice.
+    // The classification stays the file's: a line the invoice codes differently (by its six digits) keeps the file's code
+    // from Kuwait's tariff, and the declared check shows the difference for the parties to settle (keepFileCodes)
     if (doc.lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
+      const was = s.lines;
       s.opened ??= s.lines;
-      s.lines = doc.lines.map(({ estimate: _e, ...l }) => l);
+      s.lines = doc.lines.map(({ estimate: _e, ...l }, i) => {
+        const f = was[i]?.hs;
+        return f && l.hs && l.hs.slice(0, 6) !== f.slice(0, 6) ? { ...l, hs: f } : l;
+      });
     }
     applyTariff(st, s);
     // an agency the file reached whose goods this invoice no longer lists hears so

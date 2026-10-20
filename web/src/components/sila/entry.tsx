@@ -10,7 +10,7 @@ import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PA
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
-import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
+import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import type { Doc, DocType, Line, Mode, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -506,6 +506,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
                   </select><Check k={`lines.${i}.origin`} /></div>}
               </div>
+              {/* a code that differs from the file's: the sender sees what the file declares before signing */}
+              {codes[i] && askCode && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{(() => { const f = lineOf(codes[i]), n = f ? lineName(f) : undefined;
+                return tx(`The file declares ${codes[i]}${n ? `, ${n.en}` : ""}. A different code here is flagged on the file.`, `يصرّح الملف بالرمز ${codes[i]}${n ? `، ${n.ar}` : ""}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.`); })()}</p>}
               {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", tx("Quantity", "الكمية"))}

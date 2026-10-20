@@ -2,7 +2,7 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
-import { docOf, hash, originClaim } from "./engine";
+import { docOf, goodsLines, hash, originClaim } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs } from "./view";
 import type { Doc, Line, Org, Shipment, State } from "./types";
@@ -32,7 +32,7 @@ export const reportIdOf = (s: Shipment) =>
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
-  return dutyEstimate(inv?.lines ?? [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
+  return dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
 }
 
 /**

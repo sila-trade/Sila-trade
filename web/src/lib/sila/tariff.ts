@@ -481,8 +481,9 @@ function agencyShort(id: number): Bi {
 export function approvalsOf(codes: string[]): Bi[] | undefined {
   const kw = tariffLines(codes.map((hs) => ({ hs })));
   if (!kw) return undefined;
-  const names = kw.flatMap((l) => l.agencies.map(agencyShort));
-  return [...new Map(names.map((n) => [n.en, n])).values()];
+  const names = [...new Map(kw.flatMap((l) => l.agencies.map(agencyShort)).map((n) => [n.en, n])).values()];
+  // each body once: an authority isn't named again beside its own department ("…, Plant Resources Sector")
+  return names.filter((n) => !names.some((m) => m.en.startsWith(`${n.en},`)));
 }
 
 /** An agency by KGAC's number, in both languages. */

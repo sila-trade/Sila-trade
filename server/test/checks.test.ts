@@ -54,6 +54,23 @@ describe("the checks on a file's documents", () => {
     expect(pl.grossKg).toBe(6860);
   });
 
+  it("an invoice that codes a line differently keeps the file's code, and the declared check shows the difference", () => {
+    // opened from Kuwait's tariff: a fungicide; the supplier's invoice prints an insecticide's code
+    const id = COMMANDS.createShipment(st, importer, { mode: "sea", country: "DE", post: "shuwaikh", exporter: "ningbo", currency: "EUR", incoterm: "CIF", payment: "open", billKind: "swb", share: true, codes: ["380892900000"] }) as string;
+    const s = () => st.shipments.find((x) => x.id === id)!;
+    const inv = s().checklist.find((i) => i.type === "INV")!;
+    const fungicide = { desc: { en: "Fungicide, azoxystrobin 250 g/L SC", ar: "Fungicide, azoxystrobin 250 g/L SC" }, qty: 8000, unit: "l", unitPrice: 14.2, value: 113600, netKg: 8800, grossKg: 9520, packages: 400, origin: "DE" };
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
+    // the classification stays the file's: the supplier's paper doesn't re-classify the goods or change the approvals
+    expect(s().lines[0].hs).toBe("380892900000");
+    expect(s().lines[0].qty).toBe(8000);
+    expect(s().checklist.some((i) => i.type === "COA")).toBe(false);
+    const c = runChecks(st, s()).find((x) => x.key === "declared")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toContain("380891");
+    expect(c.detail.en).toContain("380892");
+  });
+
   it("sending or correcting one document never changes another", () => {
     send("INV", INV); send("PL", PL); send("COO", COO);
     const before = { inv: copy(docOf("INV")), pl: copy(docOf("PL")), coo: copy(docOf("COO")) };

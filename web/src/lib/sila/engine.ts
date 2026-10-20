@@ -229,13 +229,22 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  */
 
 /**
+ * The goods lines as the file classifies them: once the supplier's invoice is merged into the file, its lines with the
+ * file's codes (a line it codes differently keeps the file's, and the declared check shows it); where the file keeps its
+ * own lines, the invoice's as it states them; before any invoice, the importer's.
+ */
+export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
+  const inv = docOf(st, s, "INV");
+  return s.opened || !inv?.lines?.length ? s.lines : inv.lines;
+}
+
+/**
  * What the file carries, named by the tariff from its goods as they stand: the lines chosen, then the supplier's
  * invoice's lines once it is in (its own words stay on the invoice). Derived, never typed: the server names every file
  * again as it sends it, so a file opened before a change to the naming reads as Sila names it now.
  */
 export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
-  const inv = docOf(st, s, "INV");
-  const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
+  const kw = tariffLines(goodsLines(st, s));
   if (!kw) return;
   s.goods = goodsName(kw);
   delete s.openedGoods;
@@ -265,7 +274,7 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
       s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode;
     }
   }
-  const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
+  const kw = tariffLines(goodsLines(st, s));
   if (!kw) return out;
   nameGoods(st, s);
   s.category = goodsOf(kw);
