@@ -12,7 +12,8 @@
 
 Where the GCC tariff has a line under an HS 2022 subheading Kuwait's copy lacks, the line is added with the GCC
 tariff's duty, unit and text, and the agencies and marks of the Kuwaiti line named in ADDED, until KGAC's own line is
-read; the file lists them under "added". The last four digits are each state's own, so where the two differ under a
+read; the file lists them under "added". Lines of the copy that aren't lines of the tariff are retired, and lines whose
+marks the copy lost when HS 2022 divided a subheading take their neighbours' ("retired", "corrected"). The last four digits are each state's own, so where the two differ under a
 subheading both hold (manuka honey, SKD vehicles), Kuwait's lines stay.
 
 Needs Python 3.10+, PyMuPDF and openpyxl.
@@ -55,6 +56,20 @@ NEW_HEADINGS_AR = {
     "8485": "آلات للتصنيع الإضافي (للطباعة ثلاثية الأبعاد).",
 }
 UNITS = {"Kilograms": "kg", "Pieces/Units": "unit", "Liters": "litre"}
+# Kuwait's units the compile step leaves in Arabic, in English (the GCC tariff's statistical unit on the same lines)
+UNIT_EN = {"المتر المكعب": "m³", "M3(*)": "m³", "وحدتين": "pairs", "1000 قطعة": "1,000 pieces", "وحدة تغليف": "packages"}
+# lines of Kuwait's copy that aren't lines of the tariff: a catch-all beside the lines that divide it, a subheading HS 2022
+# hasn't (the GCC tariff has neither)
+RETIRED = {
+    "292429000000": "2924.29 is divided into 2924.29.10-.90 in the same copy; the undivided line overlaps them",
+    "780423999999": "HS 2022 has no subheading 7804.23 (lead powders and flakes are 7804.20, which the copy also holds)",
+}
+# lines whose marks Kuwait's copy lost when HS 2022 divided a subheading: the marks of the lines beside them
+CORRECTED = {
+    # wine in containers over 2 l but not over 10 l, split out of 2204.29 by HS 2022: barred like every other wine line
+    # (Kuwait's Penal Code, Art. 206, bars importing alcoholic drinks)
+    "220422000000": "220421000000",
+}
 
 
 def fetch(url, path: Path):
@@ -106,16 +121,28 @@ def wco_text(x: str):
 
 def build(d: dict, wco_dir: Path, gcc: dict):
     heads, groups, subs = wco.names(wco_dir)
+    # one unit, one English name: the compile step's Arabic-only units in English, the two cubic metres merged
+    named = [[UNIT_EN.get(en, en), "المتر المكعب" if ar == "M3(*)" else ar] for en, ar in d["units"]]
+    merged, at = [], {}
+    for u in named:
+        if u[0] not in at:
+            at[u[0]] = len(merged)
+            merged.append(u)
+    for l in d["lines"]:
+        l[4] = at[named[l[4]][0]]
+    d["units"] = merged
     units = [u[0] for u in d["units"]]
     # the lines added on an earlier run are added again from their sources
-    d["lines"] = [l for l in d["lines"] if l[0] not in d.get("added", {})]
+    d["lines"] = [l for l in d["lines"] if l[0] not in d.get("added", {}) and l[0] not in RETIRED]
     kw = {l[0]: l for l in d["lines"]}
+    for code, like in CORRECTED.items():
+        kw[code][5], kw[code][6] = list(kw[like][5]), list(kw[like][6])
     for code, like in ADDED.items():
         g, k = gcc[code], kw[like]
         unit = units.index(UNITS[g["unit"]]) if UNITS.get(g["unit"]) in units else k[4]
         d["lines"].append([code, g["en"].rstrip("."), g["ar"].rstrip("."), g["duty"], unit, list(k[5]), list(k[6]), "", k[8]])
     d["lines"].sort(key=lambda l: l[0])
-    d["added"] = dict(ADDED)
+    d["added"], d["retired"], d["corrected"] = dict(ADDED), dict(RETIRED), dict(CORRECTED)
     used4 = {l[0][:4] for l in d["lines"]}
     used5 = {l[0][:5] for l in d["lines"]}
     used6 = {l[0][:6] for l in d["lines"]}
@@ -151,7 +178,8 @@ def main():
     wco_dir, xlsx = sources(a.cache)
     d = build(json.loads(FILE.read_text("utf-8")), wco_dir, gcc_lines(xlsx))
     FILE.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    print(f"{len(d['lines'])} lines, {len(d['added'])} added from the GCC tariff, {len(d['subheadings'])} subheadings, "
+    print(f"{len(d['lines'])} lines, {len(d['added'])} added from the GCC tariff, {len(d['retired'])} retired, "
+          f"{len(d['corrected'])} corrected, {len(d['units'])} units, {len(d['subheadings'])} subheadings, "
           f"{len(d['groups'])} groups, {len(d['names'])} whole descriptions")
 
 

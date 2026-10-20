@@ -172,6 +172,7 @@ const AGENCY_EN: Record<string, string> = {
 const UNITS: Record<string, string> = {
   "الكيلوجرام": "kg", "وحدة": "unit", "لتر": "litre", "متر": "metre", "متر مربع": "m²", "متر مكعب": "m³", "زوج": "pair", "طن": "tonne", "رأس": "head",
   "قيراط": "carat", "دزينة": "dozen", "جرام": "gram", "ألف وحدة": "1,000 units", "عدد": "number", "المتر المربع": "m²", "1000 كيلو وات بالساعة": "1,000 kWh", "M3(*)": "m³",
+  "المتر المكعب": "m³", "وحدتين": "pairs", "1000 قطعة": "1,000 pieces", "وحدة تغليف": "packages",
 };
 
 type Line = [string, string, string, number | null, number, number[], number[], string, number];

@@ -163,13 +163,6 @@ const COUNTED: Record<string, RegExp> = {
   pairs: /^(pairs?|prs?)$/,
   "1,000 kWh": /^mwh$/,
 };
-// the tariff's units that it names in Arabic only
-const NAMED: Record<string, Bi> = {
-  "المتر المكعب": { en: "m³", ar: "المتر المكعب" },
-  "وحدتين": { en: "pairs", ar: "وحدتين" },
-  "1000 قطعة": { en: "1,000 pieces", ar: "1000 قطعة" },
-  "وحدة تغليف": { en: "packages", ar: "وحدة تغليف" },
-};
 
 /**
  * A line's quantity in its tariff code's unit (the declaration's supplementary quantity): the net weight for a code
@@ -179,7 +172,7 @@ const NAMED: Record<string, Bi> = {
 export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | undefined {
   const t = lineOf(l.hs);
   if (!t) return;
-  const unit = NAMED[t.unit.en] ?? t.unit;
+  const unit = t.unit;
   const key = unit.en, u = (l.unit ?? "").trim().toLowerCase().replace(/\.$/, "");
   const net = packed?.netKg || l.netKg;
   if (key === "kg") {

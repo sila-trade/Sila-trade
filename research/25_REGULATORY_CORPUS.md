@@ -85,6 +85,10 @@ whole tariff against it (`docs/build/REQUIREMENTS-TABLE.md`). The GCC Veterinary
 
 ## 5. Gaps
 
+What Kuwait bars or restricts that Sila doesn't hold yet (exports, bans by origin, POPs, asbestos and ivory articles,
+fireworks, gambling goods, vehicle age, e-cigarettes under Ministry of Health Decision 237/2026) and the instruments
+behind them: `docs/build/REGULATORY-GAPS.md` (20 October 2026).
+
 - **Answers only from Kuwait:** e.gov.kw's agency service pages (MOH radiation and pesticides, KFF release), KGAC's
   circulars, among them Instruction 57/2024 with KGAC's own file of the 12-digit tariff (which would confirm the 20 lines
   taken from the GCC copy, `research/15_TARIFF_CHECKS.md`). Read once Sila runs in Kuwait (or through a mirror).
