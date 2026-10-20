@@ -61,7 +61,7 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
               <li key={c} className="flex items-start gap-3 px-4 py-2.5 text-[13px]">
                 <span className="min-w-0 flex-1">
                   <span className="ltr font-mono text-[12.5px] text-fg">{dotted(c)}</span> <span className="font-medium">{l ? L(lineName(l)) : ready ? tx("not in Kuwait's tariff", "غير موجود في التعرفة الكويتية") : ""}</span>
-                  {l && <span className="block text-[12px] text-muted">{facts(l)}</span>}
+                  {l && !banned(l) && <span className="block text-[12px] text-muted">{facts(l)}</span>}
                   {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({l.prohibited.map((a) => L(agencyName(a))).join(tx(", ", "، "))})</span>}
                 </span>
                 <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx(`Remove ${dotted(c)}`, `إزالة ${dotted(c)}`)}><X className="size-4" /></button>
@@ -83,7 +83,7 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
               <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
                 <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
                 <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(foundNames[i])}</span>
-                  <span className="block text-[12px] text-muted">{facts(x)}</span>
+                  {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
                   {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}</span>
               </button>
             </li>
@@ -131,7 +131,7 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
                     <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
                       <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
                       <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(lineNames[i])}</span>
-                        <span className="block text-[12px] text-muted">{facts(x)}</span>
+                        {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
                         {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}
                         {codes.includes(x.code) && <span className="block text-[12px] text-ok">{tx("Added", "أُضيف")}</span>}</span>
                     </button>
@@ -158,7 +158,7 @@ export function TariffNote({ hs }: { hs: string }) {
     : null;
   return (
     <span className="block text-[12px] text-faint">
-      {L(lineName(l))} · {facts(l)}
+      {L(lineName(l))}{l.prohibited.length ? "" : <> · {facts(l)}</>}
       {l.prohibited.length > 0 && <span className="block font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({l.prohibited.map((a) => L(agencyName(a))).join(tx(", ", "، "))})</span>}
     </span>
   );
