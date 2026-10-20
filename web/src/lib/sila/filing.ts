@@ -145,7 +145,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
 
 // what an invoice prints for each of the tariff's units of quantity
 const COUNTED: Record<string, RegExp> = {
-  unit: /^(pcs?|pieces?|items?|units?|nos?|ea|each|sets?|pce|c62|h87)$/,
+  // (live animals are counted by the head)
+  unit: /^(pcs?|pieces?|items?|units?|nos?|ea|each|sets?|pce|c62|h87|heads?|hd)$/,
   litre: /^(l|lt|ltrs?|litres?|liters?)$/,
   "m²": /^(m2|m²|sqm|sq\.? ?m|mtk)$/,
   "m³": /^(m3|m³|cbm|mtq)$/,

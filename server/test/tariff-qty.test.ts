@@ -23,6 +23,8 @@ describe("tariffQty", () => {
   it("a code counted in units takes the invoiced count only when the invoice counts pieces", () => {
     expect(tariffQty(line("010121100001", 12, "pcs"))).toMatchObject({ qty: 12, unit: { en: "unit" } });
     expect(tariffQty(line("010121100001", 12, "ctn"))).toBeUndefined();
+    // live animals by the head
+    expect(tariffQty(line("010410900001", 4200, "head"))).toMatchObject({ qty: 4200, unit: { en: "unit" } });
   });
   it("litres, thousands of pieces and packages", () => {
     expect(tariffQty(line("220110100001", 500, "Ltr."))).toMatchObject({ qty: 500, unit: { en: "litre" } });
