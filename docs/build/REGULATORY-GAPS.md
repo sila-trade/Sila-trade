@@ -21,44 +21,29 @@ The corpus itself is consistent: 77 instruments, 92 requirements and 17 test gro
 
 ## Not held yet
 
-### Bars and restrictions
+Exports are out of scope until Sila covers the export side: Sila checks imports only. KGAC's list of goods barred from
+export (Legal Affairs Office, 18 items, 5 April 2012: subsidised foodstuffs and flour, cement and rebar, shrimp and fish
+in PAAF's closed seasons, female livestock, subsidised fodder, state property, Iraqi cultural property, narcotics,
+radioactive contamination, persistent organic pollutants, date-palm offshoots to Yemen) is kept for then.
 
-1. **Exports.** Sila checks imports only. KGAC's list of goods barred from export (Legal Affairs Office, 18 items,
-   5 April 2012) covers subsidised foodstuffs and flour, cement and rebar (MOCI approval per shipment), shrimp and fish
-   in PAAF's closed seasons, female sheep, goats and camels, subsidised fodder, state property (power cables, manholes),
-   Iraqi cultural property, narcotics and psychotropics, radioactive contamination, persistent organic pollutants, and
-   date-palm offshoots to Yemen. The list is dated; its current version is KGAC's.
-2. **Bans by origin.** KGAC circulars bar goods from named countries for a time (poultry from countries with avian
-   influenza, meat from countries with anthrax; a circular on bird meat of 31 March 2026). Sila holds PAFN's
-   heat-treatment certificate for such poultry, not the bans. They need KGAC's circulars as a feed.
-3. **Persistent organic pollutants and the hazardous pesticides of 3808.5 and 3808.6** (the Stockholm and Rotterdam
-   lists). KGAC's export list cites a ban on importing and exporting them (Customs Instruction 12/2008, on EPA's
-   letter of 2003); the tariff marks the five lines only for PAAF's approval.
-4. **Asbestos.** Raw asbestos (2524) and crocidolite articles are barred; articles of other asbestos fibres
-   (6812.91, 6812.99, seven lines) carry no mark. EPA's rule decides.
-5. **Ivory.** Raw ivory (0507.10) is barred; worked ivory and ivory articles (9601.10 and lines in 66.02, 82.11, 96.06)
-   carry no mark. Kuwait is a party to CITES.
-6. **Fireworks (36.04).** No agency on any of the three lines.
-7. **Gambling equipment** (casino goods in 9504.90, coin-operated games 9504.30). Marked only for PAI's conformity.
-8. **Used vehicles.** The limits on the age of imported cars aren't held; the tariff's model-year lines carry PAI only.
-9. **Marks to confirm with KGAC.** Wheat flour (1101.00.10) and mace (0908.21, 0908.22) are marked barred, under
-   "another government agency"; nutmeg and meslin flour are not. Nothing read so far explains either.
-10. **E-cigarettes and nicotine products.** Ministry of Health Decision 237/2026, in force from 1 January 2027: tobacco
-    and nicotine products (e-cigarettes, their devices and liquids, heated tobacco, nicotine pouches) may be imported only
-    once registered with the Ministry; products of unknown origin, failing the standards or unregistered are barred.
-    Sila's nicotine lines already need the Ministry's approval. KGAC still marks refillable e-cigarette devices
-    (8543.40.10) barred; that mark stays until KGAC changes it.
+| # | Gap | Finding | Recommended |
+|---|---|---|---|
+| 1 | Bans by origin (poultry from countries with avian influenza, meat where anthrax is reported) | KGAC's circulars, from Kuwait only; the watcher has the source (`kgac-circulars`) but needs a runner in Kuwait or `REGULATION_MIRROR`. Triggers know origin groups (GCC, Arab, other), not countries | An origin-country trigger; an admin "check impact" on each watched change or pasted circular (fixed rules: HS codes and country names found in the text, matched to tariff lines, requirements and open files); the admin publishes the ban with the circular's number and dates; files carry it as a flag citing the circular. WOAH's outbreak notices as an early signal to the admin only |
+| 2 | Pesticides of 3808.52 and 3808.59 (the substances of Subheading Note 1 to Chapter 38: the Rotterdam and Stockholm lists) | Kuwait is party to both (Laws 11/2006 and 12/2006); Customs Instruction 12/2008 bars importing and exporting persistent organic pollutants. KGAC routes the same substances as chemicals (29.03, 29.10, 29.14) and as mixtures (38.24.81 to .89) to the Environment Public Authority's chemical safety; these two lines go only to PAAF and the Ministry of Health. 3808.61 to .69 are the WHO-recommended public-health insecticides (deltamethrin, malathion and others) and stay as they are | Add the Environment Public Authority (chemical safety) to 3808.52 and 3808.59, as KGAC does for the same substances elsewhere |
+| 3 | Asbestos articles of 6812.91 and 6812.99 (seven lines) | KGAC bars every other asbestos line (2524, 6811.40, 6812.80, 6813.20). Ministerial Decree 26 of 1995 bars asbestos and every product made with it | Bar the seven lines like 6812.80, citing Decree 26/1995 |
+| 4 | Worked ivory (9601.10, 6602.00.10.0006, 8211.91.20, 9606.10.00.0002) | Raw ivory (0507.10) is barred; Kuwait is a CITES party and PAAF issues its permits. Pre-Convention ivory and unlisted species move lawfully with papers | A CITES requirement on the four lines for the species the appendices list, as `vet-cites` does for animals |
+| 5 | Fireworks (36.04) | No agency on the three lines, while explosives (36.02, 36.03) go to the Ministry of Interior, whose security approval fireworks need to be imported, stored and used | The Ministry of Interior on 3604.10 and 3604.90 |
+| 6 | Used vehicles | The age limit is the Ministry of Commerce and Industry's. Sources differ (five years in older guides, ten in the newest: the US Commercial Service, April 2026, and the ministry's temporary import licence, which refers older vehicles to its committee). The tariff's model-year lines carry PAI only, and the file holds no manufacturing year | A note on the used-vehicle lines: over ten years from manufacture needs the ministry's approval; a check on the manufacturing year once the file holds it |
 
-### Instruments the corpus doesn't hold
+Closed without a change:
+- Gambling equipment (9504.30, 9504.40, 9504.90). Gambling is a crime in Kuwait, but the lines also hold arcade
+  machines, playing cards and board games sold lawfully, and Kuwait marks none of them. A code can't tell a slot machine
+  from an arcade game.
+- Wheat flour (1101.00.10) and mace (0908.21, 0908.22) stay barred as KGAC marks them ("another government agency").
+  The mark is KGAC's and shows as KGAC's; the reason is a question for KGAC.
+- Instruments behind the bars already marked (Penal Code Art. 206 on alcohol, the narcotics, psychotropics and weapons
+  laws). The marks bar the lines; a text is held only where a requirement cites it.
 
-Penal Code Art. 206 (alcohol, the basis of the alcohol bars), the narcotics law (74/1983) and the psychotropics law
-(48/1987), the weapons and ammunition law (13/1991), the boycott law (21/1964, cited only), Ministry of Health Decision
-237/2026, KGAC Instruction 57/2024 (the 12-digit tariff), KGAC's circulars, and the conventions the bars rest on
-(CITES, Basel, Montreal, Stockholm, Rotterdam).
-
-## Decisions for the owner
-
-- Items 3 to 7: bar or restrict the lines as the law reads, once the text is held (EPA's asbestos and POPs rules,
-  CITES, MOI's fireworks licensing, the Penal Code on gambling), or leave them to KGAC's marks.
-- Item 1: whether exports come into scope now.
-- Item 2: KGAC's circulars as a feed once Sila runs in Kuwait.
+E-cigarettes and nicotine products: Ministry of Health Decision 237/2026, in force from 1 January 2027, allows tobacco
+and nicotine products only once registered with the Ministry. Sila's nicotine lines already need the Ministry's
+approval; KGAC's bar on refillable e-cigarette devices (8543.40.10) stays until KGAC changes it.
