@@ -50,6 +50,8 @@ const bankFor = (id: string) => {
   return { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
 };
 const sets = (id: string) => (st.bankSets ?? []).filter((x) => x.shipment === id);
+/** the seller's proforma invoice: the deal, which its shipping documents and its collection instruction follow */
+const proforma = (id: string) => COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
 /** the seller's collection instruction (URC 522 Art. 4), which its documents go for collection with */
 const terms = (id: string) => COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(file(id).collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) });
 
@@ -94,6 +96,7 @@ describe("the supplier's answer to the order", () => {
 describe("the collecting bank", () => {
   it("takes the collection on before the documents go to it; then presents, is paid, releases and remits", () => {
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const desk = bankFor(id);
     // named, it is asked at once on its link to take the collection on
     expect(st.mails.some((m) => m.to === desk.org && m.kind === "collection_asked" && /names you as its bank for the collection/.test(m.subject.en))).toBe(true);
@@ -125,6 +128,7 @@ describe("the collecting bank", () => {
 
   it("against acceptance: accepted, paid at maturity, then remitted", () => {
     const id = open({ payment: "cad", collection: "da" });
+    proforma(id);
     const desk = bankFor(id);
     terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-2");
@@ -146,6 +150,7 @@ describe("the collecting bank", () => {
 
   it("declined with its reason: it is no longer the file's bank, holds nothing presented to it, and the importer names another", () => {
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const desk = bankFor(id);
     expect(() => COMMANDS.answerCollection(st, desk, id, false, "STB-X-1", "")).toThrow(expect.objectContaining({ code: "no_reason" }));
     COMMANDS.answerCollection(st, desk, id, false, "STB-X-1", "We don't handle collections from this country");
@@ -160,6 +165,7 @@ describe("the collecting bank", () => {
 
   it("a set presented to it before banks answered collections: it may still decline, and that set stays with nobody", () => {
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const desk = bankFor(id);
     // as before this change: the set went to the bank with the last document, the bank never asked to answer
     terms(id);
@@ -176,6 +182,7 @@ describe("the collecting bank", () => {
 
   it("presenting reaches the importer: the amount, the documents, and its answer to the bank (URC 522 Art. 26)", () => {
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const desk = bankFor(id);
     sendListed(id);
     terms(id);
@@ -219,6 +226,7 @@ describe("the declaration, paid through the banks", () => {
 
   it("the broker hears the file is ready, and approves it, once the collecting bank has released the documents", () => {
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const desk = bankFor(id);
     sendListed(id);
     terms(id);
@@ -243,15 +251,19 @@ describe("the declaration, paid through the banks", () => {
     expect(approveBlockers(st, file(id), broker).map((b) => b.code)).not.toContain("bank_documents");
   });
 
-  it("which release counts: against acceptance the accepted draft; a declined collection holds nothing; paid otherwise, no bank", () => {
+  it("which release counts: against acceptance the accepted draft; declined, the next bank the importer names; paid otherwise, no bank", () => {
     const da = open({ payment: "cad", collection: "da" });
+    // no bank named yet: the documents still come through one
+    expect(docsWithBank(st, file(da))).toEqual({ ask: "accept" });
     const desk = bankFor(da);
-    expect(docsWithBank(st, file(da))).toMatchObject({ ask: "accept" });
+    expect(docsWithBank(st, file(da))).toMatchObject({ bank: desk.org, ask: "accept" });
+    // a bank that declines the collection holds nothing, but the documents still come through the bank named next
     COMMANDS.answerCollection(st, desk, da, false, "", "Not a client of ours");
-    expect(docsWithBank(st, file(da))).toBeUndefined();
+    expect(docsWithBank(st, file(da))).toEqual({ ask: "accept" });
     expect(docsWithBank(st, file(open()))).toBeUndefined();
     // returned unpaid, the documents never reach the importer: the approval says so
     const id = open({ payment: "cad", collection: "dp" });
+    proforma(id);
     const bank = bankFor(id);
     expect(docsWithBank({ bankSets: [{ shipment: id, to: bank.org, acts: [{ kind: "unpaid", ref: "U", at: AT, by: "p" }, { kind: "returned", ref: "RT", at: AT, by: "p" }] }] }, file(id))).toMatchObject({ ended: "returned" });
   });

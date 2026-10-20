@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, takesMeasures } from "./agency";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
 import { fabricating } from "./env";
@@ -305,9 +305,13 @@ export const eblActive = (st: Pick<State, "docs">, s: Shipment) => s.docs.some((
 /** The credit's bank declines an amendment the applicant asked of it (amending is its decision, UCP 600 Art. 10(a)). */
 export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: string; owner: string; amendAsked?: unknown }) =>
   bankingLive(s) && s.payment === "lc" && it.type === "LC" && !!it.amendAsked && it.owner === a.org && kind(st, a) === "bank" && !!person(st, a);
-/** The seller's collection instruction (URC 522 Art. 4): given, or changed, before its documents go for collection. */
+/**
+ * The seller's collection instruction (URC 522 Art. 4): given with its shipping documents, once the deal stands (its
+ * proforma in) and the importer has named the bank that collects, which the instruction names; changed until its
+ * documents go for collection.
+ */
 export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; org: string; to?: string; declined?: unknown }[] }, s: Shipment, a: Actor) =>
-  bankingLive(s) && s.payment === "cad" && a.org === s.exporter && !!person(st, a)
+  bankingLive(s) && s.payment === "cad" && a.org === s.exporter && !!person(st, a) && !!s.bank && !proformaPending(s)
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === s.exporter && !!x.to && !x.declined);
 /** The seller instructs the collecting bank once the importer didn't pay (or accept), or the accepted draft went unpaid at
  * maturity: once for each (URC 522 Art. 26(c)). */

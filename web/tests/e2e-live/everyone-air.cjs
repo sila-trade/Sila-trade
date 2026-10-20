@@ -28,13 +28,19 @@ let t;
   // the broker takes the shipment on from its requests: each shipment is its to accept or decline
   await t.takeShipment(brk, fileId);
   await t.setDates(col, day(0), day(1)); // the flight leaves today and lands tomorrow (the forwarder brings the landing forward)
-  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
+  let opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
   const s0 = opened.shipments.find((x) => x.id === fileId);
   ok(s0?.mode === "air" && s0?.payment === "cad" && s0?.post === "airport", `the colleague opens the file (${fileId}): by air to the airport, paid cash against documents (${s0?.mode}, ${s0?.payment}, ${s0?.post})`);
   await col.screenshot({ path: `${t.OUT}/air-1-file.png`, fullPage: true });
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Shenzhen Linkwave"), fwd = orgNamed("Pearl River Air");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
+  // the deal first: the supplier is asked for its proforma invoice alone, the forwarder once it is in
+  ok(!!tok(sup) && !tok(fwd), "the supplier gets its link for the proforma invoice; the forwarder waits for the deal");
+  const sp = await page("supplier"); sp.link = tok(sup);
+  await t.proformaOnLink(sp, tok(sup), "Chen Hao", { number: "LW-PI-26-2210", desc: "Wi-Fi 6 routers, model LW-AX3000", hs: "851762200004", qty: 1200, unitPrice: 38.5, origin: "CN", bank: "Bank of China, Shenzhen Branch", bic: "BKCHCNBJ45A" });
+  opened = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && r.to === fwd?.id));
+  ok(!!tok(fwd), "the proforma in, the forwarder is asked for the air waybill");
   // the inspection report isn't required: the file shows it as good to add, and the colleague asks the supplier for it
   ok(!s0.checklist.some((i) => i.type === "KTIR"), "the inspection report isn't on the checklist: KUCAS doesn't require it");
   await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
@@ -46,7 +52,6 @@ let t;
   ok(ktir?.owner === sup?.id && askedFor.requests.some((r) => r.shipment === fileId && r.to === sup?.id && r.keys.includes(ktir.key)), "asked for, it goes on the supplier's list and its link");
 
   // ================================================================ the supplier's documents, from its link
-  const sp = await page("supplier"); sp.link = tok(sup);
   const docOnLink = async (name, fill) => {
     if (!(await openOnLink(sp, tok(sup), name))) return ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
     await fill();

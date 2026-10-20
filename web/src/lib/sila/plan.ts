@@ -1,11 +1,11 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
-import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, nextActs, presentationDue, presentBy } from "./bank";
+import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { collectingOf, DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
-import { approveBlockers, correctionsOpen, flags, refusals, submitBlockers } from "./procedure";
+import { approveBlockers, billAtBank, correctionsOpen, flags, refusals, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
@@ -787,6 +787,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const owed = paper && !viaBank ? originalsOwed(st, s) : undefined, sent = s.originalsSent;
     const where = !owed?.bills ? "" : sent ? tx(` ${name(owed.from)} sent the originals${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} on ${day(sent.at, "en")}.`, ` أرسلت ${name(owed.from)} الأصول${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} في ${day(sent.at, "ar")}.`)
       : tx(` ${name(owed.from)} hasn't recorded sending the originals yet.`, ` لم تسجّل ${name(owed.from)} إرسال الأصول بعد.`);
+    // (the original bills are still with the importer's bank: nothing to hand in yet)
+    const bankBill = paper ? billAtBank(st, s)[0] : undefined;
+    if (mine && bankBill && !isImporter) return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
+      body: `${L(bankBill.reason)}.${prepared}`, primary: sheet ?? message(s.importer), ...(sheet ? { secondary: message(s.importer) } : {}) };
     if (mine) return { tone: "do", offline: true, title: tx(`Collect the delivery order from ${agentName}`, `استلم إذن التسليم من ${agentName}`),
       body: `${paper ? `${tx(`Settle ${owns(agentName)} charges and hand in an original bill of lading endorsed by ${isImporter ? "you" : name(s.importer)}${releasedBy ? ` (${releasedBy} ${gave ? "released" : "releases"} the originals to ${isImporter ? "you" : name(s.importer)})` : viaBank ? ` (${name(s.importer)} gets them from its bank)` : ""}. ${agentName} then issues the delivery order into this file.`, `سدّد رسوم ${agentName} وسلّم أصل بوليصة شحن مظهّراً من ${isImporter ? "قبلك" : name(s.importer)}${releasedBy ? ` (${gave ? "أفرج" : "يفرج"} ${releasedBy} عن الأصول ${isImporter ? "إليك" : `إلى ${name(s.importer)}`})` : viaBank ? ` (تتسلّمها ${name(s.importer)} من بنكها)` : ""}. ثم تصدر ${agentName} إذن التسليم في هذا الملف.`)}${where}`
         : tx(`Settle ${owns(agentName)} charges for the consignee the transport document names: ${agentName} then issues the delivery order into this file.`, `سدّد رسوم ${agentName} عن المرسل إليه المسمّى في مستند النقل، ثم تصدر ${agentName} إذن التسليم في هذا الملف.`)}${prepared}`,
@@ -900,6 +904,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     title: tx(`Waiting for ${owns(name(s.importer))} payment to ${name(s.exporter)}`, `بانتظار دفعة ${name(s.importer)} إلى ${name(s.exporter)}`),
     body: tx(`${name(s.exporter)} makes and ships once the payment reaches it. You are then asked for the transport document.`, `تجهّز ${name(s.exporter)} البضاعة وتشحنها بعد وصول الدفعة إليها، ثم يُطلب منك مستند النقل.`),
     primary: message(s.importer) };
+  // the buyer's forwarder books once the deal stands: the seller's proforma first
+  if (proformaPending(s) && !!s.forwarder && me.org.id === s.forwarder && me.org.id !== s.exporter && s.checklist.some((i) => i.owner === me.org.id && heldForProforma(s, i)) && !fix) return { tone: "wait",
+    title: tx(`Waiting for ${owns(name(s.exporter))} proforma invoice`, `بانتظار الفاتورة المبدئية من ${name(s.exporter)}`),
+    body: tx(`The deal comes first. You are then asked to book the carriage and for the transport document.`, `تأتي الصفقة أولاً، ثم يُطلب منك حجز الشحن ومستند النقل.`),
+    primary: message(s.importer) };
   if (forwarderWait && !fix) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
     body: tx(`${name(s.importer)} applies to its bank for the credit. Once it is in, you are asked for the transport document, made out as the credit says.`, `تتقدّم ${name(s.importer)} إلى بنكها لفتح الاعتماد. بعد وروده يُطلب منكم مستند النقل كما ينص الاعتماد.`),
     primary: message(s.importer) };
@@ -991,6 +1000,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       body: `${permits.length ? tx(`${name(s.importer)} applies for ${permits.map(doc).join(" and ")} with it, then pays against it in advance.`, `تتقدّم ${name(s.importer)} بموجبها بطلب ${permits.map((x) => L(x.label)).join(" و")}، ثم تدفع بموجبها مقدّماً.`)
         : tx(`${name(s.importer)} pays against it in advance.`, `تدفع ${name(s.importer)} بموجبها مقدّماً.`)} ${tx("Give your bank's details on it for the transfer. You are asked for your shipping documents once the money reaches your account.", "اذكر بيانات بنكك فيها للتحويل. وتُطلب منك مستندات الشحن بعد وصول المبلغ إلى حسابك.")}${then}`,
       primary: { kind: "submit", key: i.key, label: tx("Upload the proforma invoice", "ارفع الفاتورة المبدئية") }, secondary: message(s.importer) };
+    // by collection or on open account, the deal first: the seller's proforma states the terms, and its shipping
+    // documents (with, under a collection, its instruction to the importer's bank) are asked once it is in
+    if (i.type === "PROFORMA" && proformaPending(s) && me.org.id === s.exporter) return { tone: "do", title: tx("Your turn: send your proforma invoice", "دورك: أرسل فاتورتك المبدئية"),
+      body: `${s.payment === "cad"
+        ? tx(`The goods, the price, the Incoterm and the payment term: documents ${s.collection === "da" ? "against acceptance" : "against payment"}, through ${s.bank ? name(s.bank) : `${owns(name(s.importer))} bank`}. You are asked for your shipping documents and your collection instruction once it is in.`, `البضاعة والسعر وشرط التسليم وشرط الدفع: المستندات ${s.collection === "da" ? "مقابل القبول" : "مقابل الدفع"} عبر ${s.bank ? name(s.bank) : `بنك ${name(s.importer)}`}. وتُطلب منك مستندات الشحن وتعليمات التحصيل بعد ورودها.`)
+        : tx("The goods, the price, the Incoterm and the payment term. You are asked for your shipping documents once it is in.", "البضاعة والسعر وشرط التسليم وشرط الدفع. وتُطلب منك مستندات الشحن بعد ورودها.")}${then}`,
+      primary: { kind: "submit", key: i.key, label: tx("Upload the proforma invoice", "ارفع الفاتورة المبدئية") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
     // under a credit, the importer applies for its permits and then its credit with the proforma: the credit is advised
     // to the seller through the bank its proforma names
     if (i.type === "PROFORMA" && s.payment === "lc" && me.org.id === s.exporter) {
@@ -1023,6 +1039,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : credit?.latestShipment && !shipped && kwDay(credit.latestShipment) < kwDay(new Date(now).toISOString())
         ? tx(` The credit's latest shipment date (${day(credit.latestShipment, "en")}) has passed: ask ${name(s.importer)} for an amendment before you ship.`, ` مضى آخر موعد للشحن في الاعتماد (${day(credit.latestShipment, "ar")}): اطلب من ${name(s.importer)} تعديله قبل الشحن.`) : "";
     const creditBy = credit && presentLast ? `${tx(` Present under credit ${credit.ref} by ${day(presentLast, "en")}${credit.expiry ? `; it expires ${day(credit.expiry, "en")}` : ""}.`, ` يُقدَّم بموجب الاعتماد ${credit.ref} بحلول ${day(presentLast, "ar")}${credit.expiry ? `؛ وينتهي في ${day(credit.expiry, "ar")}` : ""}.`)}${shipped ? "" : tx(` Check you can meet its terms before you ship; if not, ask ${name(s.importer)} for an amendment.`, ` تأكّد قبل الشحن أنك تستوفي شروطه، وإلا فاطلب من ${name(s.importer)} تعديله.`)}` : "";
+    // a bill to order paid through the banks: the originals reach the importer from its bank once it pays, accepts the
+    // draft or settles, and the delivery order is issued against one handed in (Maritime Commercial Law Art. 185)
+    const atBankBill = i.type === "DO" && me.org.id === s.agent ? billAtBank(st, s)[0] : undefined;
+    if (atBankBill) return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل بوليصة الشحن"),
+      body: tx(`${L(atBankBill.reason)}. ${name(s.broker ?? s.importer)} collects the delivery order from you with it.`, `${L(atBankBill.reason)}. وتستلم ${name(s.broker ?? s.importer)} إذن التسليم منكم مقابله.`),
+      primary: message(s.broker ?? s.importer) };
     // the delivery order is issued when the consignee (or its broker) collects it, against the bill and the charges: no
     // date to keep, the goods having arrived
     const isDO = i.type === "DO";
@@ -1157,7 +1179,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
   // Sila's pre-check found something, which is the seller's to decide (correct the document, or present as they are)
   // a collection: the seller's instruction goes with its documents (URC 522 Art. 4); they wait for it
-  if (me.org.id === s.exporter && s.payment === "cad" && !s.collectionTerms && s.bank && collectingOf(s)?.answer === "accepted" && canSetCollectionTerms(st, s, me.actor)) return {
+  if (me.org.id === s.exporter && s.payment === "cad" && !s.collectionTerms && canSetCollectionTerms(st, s, me.actor)) return {
     tone: "do", title: tx(`Give ${bankName} your collection instruction`, `أعطِ ${bankName} تعليمات التحصيل`),
     body: tx(`Your documents go for collection with it: the account the proceeds are paid to, who bears the charges, whether the draft is protested and what the bank does if ${name(s.importer)} doesn't ${s.collection === "da" ? "accept" : "pay"}${s.collection === "da" ? ", and the draft's tenor" : ""}.`, `تُرسل مستنداتك للتحصيل معها: الحساب الذي تُحوّل إليه الحصيلة، ومن يتحمّل الرسوم، وهل يُحتجّ على الكمبيالة، وما يفعله البنك إن لم ${s.collection === "da" ? "تقبل" : "تسدّد"} ${name(s.importer)}${s.collection === "da" ? "، وأجل الكمبيالة" : ""}.`),
     primary: { kind: "link", href: "#collection", label: tx("Give the instruction", "أعطِ التعليمات") }, secondary: message(s.importer) };
@@ -1231,6 +1253,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     primary: message(s.exporter) };
   if (paymentWait && !isImporter && !othersNow.length) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.importer))} payment`, `بانتظار دفعة ${name(s.importer)}`),
     body: tx(`${name(s.exporter)} is asked for its shipping documents once it confirms ${owns(name(s.importer))} payment reached it. Nothing for you to do yet.`, `تُطلب من ${name(s.exporter)} مستندات الشحن بعد أن تؤكّد وصول دفعة ${name(s.importer)} إليها. لا شيء عليك الآن.`),
+    primary: message(s.importer) };
+  // anyone else on the file (the broker, the forwarder): by collection or on open account, the supplier is asked for its
+  // shipping documents once its proforma is in
+  if (!othersNow.length && !isImporter && proformaPending(s) && open.some((i) => heldForProforma(s, i))) return { tone: "wait", title: tx(`Waiting for ${owns(name(s.exporter))} proforma invoice`, `بانتظار الفاتورة المبدئية من ${name(s.exporter)}`),
+    body: tx(`${name(s.exporter)} is asked for its shipping documents once its proforma invoice is in. Nothing for you to do yet.`, `تُطلب من ${name(s.exporter)} مستندات الشحن بعد ورود فاتورتها المبدئية. لا شيء عليك الآن.`),
     primary: message(s.importer) };
   // anyone else on the file (the broker, the forwarder): the supplier is asked for its documents once the credit is in
   if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),

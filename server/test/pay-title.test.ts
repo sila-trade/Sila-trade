@@ -5,7 +5,7 @@ import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { titleNext } from "@core/parties";
 import { planFor, type Plan } from "@core/plan";
-import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { approveBlockers, billAtBank, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { docsOn, seesDoc, viewFor } from "@core/view";
@@ -96,8 +96,9 @@ function check(where: string) {
   for (const org of [s.importer, s.exporter, s.broker!, s.bank, s.agent, s.line].filter((x): x is string => !!x)) {
     const p = planOf(org);
     if (!p?.title.trim() || !p.body.trim()) { fail(where, `${org} has no next step`); continue; }
-    // (not what Sila refuses from it yet: the delivery order before the eBL is surrendered to its issuer)
-    const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !refusals(submitBlockers(st, s, actor(org), i)).length) && !(org === s.exporter && s.payment === "lc" && !credit);
+    // (not what Sila refuses from it yet: the delivery order before the eBL is surrendered to its issuer; nor the delivery
+    // order against an original bill still with the importer's bank)
+    const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !refusals(submitBlockers(st, s, actor(org), i)).length && !(i.type === "DO" && billAtBank(st, s).length)) && !(org === s.exporter && s.payment === "lc" && !credit);
     if (owes && p.tone !== "do" && p.tone !== "fix") fail(where, `${org} owes a document but its step is "${p.title}"`);
     const decide = org === s.bank && live().some((x) => x.to === org && !x.acts?.length && nextActs(s, x, st.bankSets).length);
     if ((decide || ebl()?.ebl?.holder === org && ebl()!.ebl!.state === "active" && org !== s.importer && st.orgs[org]?.kind !== "bank") && p.tone !== "do") fail(where, `${org} has a step to take but its plan is "${p.title}"`);
@@ -126,6 +127,14 @@ describe("payment and title, every combination", () => {
     COMMANDS.appointBroker(st, actor("gulf"), "mirqab", true, id);
     COMMANDS.acceptShipment(st, actor("mirqab"), id);
     check("opened");
+    // by collection or on open account the deal comes first too: the seller's proforma, then its shipping documents
+    if (pay === "dp" || pay === "da" || pay === "open") {
+      plan("ningbo", "opened", /^Your turn: send your proforma invoice$/, "do");
+      plan("mirqab", "opened", /^Waiting for Ningbo Everbright Lighting's proforma invoice$/, "wait");
+      if (bankFirst) { COMMANDS.nameBank(st, actor("gulf"), id, "qibla"); const r = refused(() => COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold" }), "wait_for_proforma"); if (r) fail("before the proforma", `the collection instruction: ${r}`); }
+      send("PROFORMA");
+      check("proforma in");
+    }
     if (pay === "lc") {
       send("PROFORMA");
       COMMANDS.shareWithBank(st, actor("gulf"), id, "qibla", [item("PROFORMA").doc!], [item("LC").key]);

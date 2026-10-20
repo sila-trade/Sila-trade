@@ -425,9 +425,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const can = canSetCollectionTerms(me.st, s, me.actor), da = s.collection === "da";
   // (a protest is of a bill of exchange: none to protest where the collection has no draft)
   const draft = da || s.checklist.some((i) => i.type === "BOE");
+  // (given with the documents, once the deal stands and the bank that collects is named: canSetCollectionTerms)
   if (!can && !k) return null;
-  // given to the bank that collects: once the importer's bank has taken the collection on
-  if (!k && collectingOf(s)?.answer !== "accepted") return null;
   const bank = s.bank ? L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : tx("the collecting bank", "البنك المحصّل");
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (

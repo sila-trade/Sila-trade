@@ -39,7 +39,7 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, presentationDue, nextActs, actName, adviceTotal } from "@/lib/sila/bank";
+import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, heldForProforma, presentationDue, proformaPending, nextActs, actName, adviceTotal } from "@/lib/sila/bank";
 import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -178,7 +178,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const permitsEn = permitsFirst(s).map((i) => docOn(s, i.type).en.replace(/^./, (c) => c.toLowerCase())).join(" and "), permitsAr = permitsFirst(s).map((i) => docOn(s, i.type).ar).join(" و");
   // (paid in advance, likewise: until the money reaches the seller, only what comes before the order)
   const payWait = advancePending(s) && s.checklist.some((i) => i.owner === org.id && heldForAdvance(s, i));
-  const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i));
+  // (by collection or on open account, the proforma first: the rest once it is in)
+  const dealWait = proformaPending(s) && s.checklist.some((i) => i.owner === org.id && heldForProforma(s, i));
+  const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i));
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
@@ -246,6 +248,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             : issuing ? (!left ? tx(`The delivery order is in the file. ${L(st.orgs[s.importer].short)} and its broker take it from here.`, `إذن التسليم في الملف. وتتابع ${L(st.orgs[s.importer].short)} ومخلّصها من هنا.`)
               : s.eta && hasArrived(s) ? tx(`The goods arrived on ${fmtDate(s.eta, "en")}. Upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `وصلت البضاعة في ${fmtDate(s.eta, "ar")}. ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
               : tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`))
+            // the deal first: the seller's proforma, then the rest
+            : dealWait && org.id !== s.exporter ? tx(`${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })}'s proforma invoice comes first. You are then asked here for the transport document.`, `تأتي الفاتورة المبدئية من ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} أولاً، ثم يُطلب منكم هنا مستند النقل.`)
+            : dealWait ? (s.payment === "cad"
+              ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice first: the goods, the price, the Incoterm and the payment term, documents through its bank. Your shipping documents and your collection instruction are asked here once it is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنكها. وتُطلب هنا مستندات الشحن وتعليمات التحصيل بعد ورودها.`)
+              : tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice first: the goods, the price, the Incoterm and the payment term. Your shipping documents are asked here once it is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع. وتُطلب هنا مستندات الشحن بعد ورودها.`))
             // all in: where things stand, and under the banks what comes next
             : payWait && !left ? (org.id === s.exporter
               // (the payment card below says what to do)

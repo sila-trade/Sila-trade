@@ -171,7 +171,15 @@ const out = [];
     await b.click(); await sp.waitForTimeout(400);
     await signHere(sp, "Wang Lei", /Sign and send/); await sp.waitForTimeout(1500);
   };
-  ok(await open("Commercial invoice"), "the supplier's link asks for the commercial invoice");
+  // the deal first (TRADE-FLOWS S3): its proforma invoice, with the bank it is paid through; the rest follows it
+  ok(await open("Proforma invoice"), "the supplier's link asks for its proforma invoice first");
+  await sp.fill("#e-number", "BW-PI-26-0117"); await sp.fill("#e-date", day(-3)); await sp.selectOption("#e-currency", "USD");
+  await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000");
+  await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
+  if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
+  await sp.fill("#e-payBank", "Bank of Ningbo"); await sp.fill("#e-payBic", "BKNBCN2N");
+  await send("the proforma invoice");
+  ok(await open("Commercial invoice"), "then its link asks for the commercial invoice");
   await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
   if (await sp.locator("#e-incoterm").count()) { await sp.selectOption("#e-incoterm-rule", "CFR"); await sp.fill("#e-incoterm", "Shuwaikh"); }
   await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000");

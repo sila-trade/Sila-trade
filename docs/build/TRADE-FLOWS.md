@@ -4,6 +4,10 @@ Written 13 October 2026. The real-world order of an import into Kuwait, by sea, 
 term. Sila follows it step for step: no step earlier than its precondition, no document to a party that does not
 receive it in practice. Where a rule or practice could not be confirmed it says **unconfirmed**; the full list is in §10.
 
+Sila holds this order as data in `web/src/lib/sila/workflow/` (what must happen before what, by the choices the file
+was opened with), and checks every walk of every configuration against it; the chronology each configuration follows
+is the reviewed table `docs/build/WORKFLOW-TABLE.md`.
+
 Sources are cited in brackets and listed in §9. Articles of the law corpus (`web/public/law/`) are cited by their
 Arabic numbering, which is the authentic text.
 

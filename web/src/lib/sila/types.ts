@@ -754,6 +754,13 @@ export type Shipment = {
   advanceReceived?: { on: string; at: string; by: string };
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
+  /** in the view of a party that doesn't see the proforma: whether the file still waits for it (collection, open account) */
+  proformaPending?: boolean;
+  /**
+   * In the view of a party outside the banking (the broker, the carrier's side): whether the documents are still with the
+   * importer's bank, and what releases them to the importer (false: released, or not paid through the banks)
+   */
+  bankDocs?: { ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | false;
   /** in the view of the delivery order's issuer, which doesn't see the eBL until it is surrendered to it: who holds it */
   eblHeldBy?: string;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */

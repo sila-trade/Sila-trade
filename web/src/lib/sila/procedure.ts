@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
-import { againstTerms, docsWithBank, heldForAdvance, heldForCredit } from "./bank";
+import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -53,6 +53,22 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
     : flag("bank_release", `The goods are consigned to ${bank.en}: the delivery order follows its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يصدر إذن التسليم بعد إفراجه عنها إلى ${imp.ar}`)];
 };
 
+/**
+ * A bill of lading to order, paid through the banks: the original bills reach the importer from its bank once it pays,
+ * accepts the draft or settles (URC 522 Art. 7; UCP 600), and the shipping agent issues the delivery order against one
+ * handed in to it (Maritime Commercial Law Art. 185). A flag: the agent may still deliver against a bank's guarantee.
+ */
+export const billAtBank = (st: St, s: Shipment): Blocker[] => {
+  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || s.bankHold) return [];
+  const w = docsWithBank(st, s);
+  if (!w) return [];
+  const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
+  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(imp.en)} bank`, ar: `بنك ${imp.ar}` };
+  const how = w.ask === "settle" ? { en: "settles under the credit", ar: "تسدّد بموجب الاعتماد" } : w.ask === "accept" ? { en: "accepts the draft", ar: "تقبل الكمبيالة" } : { en: "pays for the documents", ar: "تدفع قيمة المستندات" };
+  return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in`,
+    `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
+};
+
 // ------------------------------------------------------------------ documents
 
 
@@ -95,6 +111,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForAdvance(s, it)) out.push(flag("before_payment", a.org === s.exporter
     ? "You haven't confirmed the payment reached you yet: you're asked for this once you do" : "The seller hasn't confirmed the importer's payment yet: you're asked for this once it does",
     a.org === s.exporter ? "لم تؤكّدوا بعد وصول الدفعة إليكم: يُطلب منكم هذا بعد تأكيدها" : "لم يؤكّد البائع بعد وصول دفعة المستورد: يُطلب منكم هذا بعد تأكيده"));
+  // by collection or on open account, the deal comes first: sending before the proforma is in is the sender's call
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForProforma(s, it)) out.push(flag("before_proforma", a.org === s.exporter
+    ? "Your proforma invoice isn't in yet: you're asked for this once it is" : "The seller's proforma invoice isn't in yet: you're asked for this once it is",
+    a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها"));
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = s.checklist.filter((x) => x.askedBy === a.org && isOpen(x));
@@ -123,7 +143,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // goods are consigned to, and an eBL not surrendered
   const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc) : undefined;
   if (bill) out.push(blocker("no_transport_doc", `The delivery order is issued against the ${lower(docOn(s, bill.type).en)}, which isn't in yet`, `يصدر إذن التسليم مقابل ${docOn(s, bill.type).ar}، ولم تُقدَّم بعد`));
-  if (it.type === "DO") out.push(...bankHolds(st, s), ...eblHeld(st, s));
+  if (it.type === "DO") out.push(...bankHolds(st, s), ...billAtBank(st, s), ...eblHeld(st, s));
   return out;
 }
 
@@ -278,15 +298,16 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 function docsAtBank(st: St, s: Shipment): Blocker[] {
   const w = docsWithBank(st, s);
   if (!w) return [];
-  const bank = short(st, w.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
+  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(short(st, s.importer, { en: "the importer", ar: "المستورد" }).en)} bank`, ar: `بنك ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).ar}` }, imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
   if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid: ${imp.en} hasn't got them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
   if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction: ${imp.en} hasn't got them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
-    ? `The documents are with ${bank.en}, the bank of the credit, until it releases them to ${imp.en}: approve once it has`
-    : `The documents are with ${bank.en} until ${imp.en} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
+    ? `The documents come to ${imp.en} from ${bank.en}, the bank of the credit, once it releases them: approve once it has`
+    : `The documents come to ${imp.en} from ${bank.en} once ${imp.en} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
   w.ask === "settle"
-    ? `المستندات لدى ${bank.ar}، بنك الاعتماد، حتى يُفرج عنها إلى ${imp.ar}: يُعتمد البيان بعد ذلك`
-    : `المستندات لدى ${bank.ar} حتى ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
+    ? `تصل المستندات إلى ${imp.ar} من ${bank.ar}، بنك الاعتماد، بعد أن يُفرج عنها: يُعتمد البيان بعد ذلك`
+    : `تصل المستندات إلى ${imp.ar} من ${bank.ar} بعد أن ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
 }
 
 /**

@@ -5,7 +5,7 @@ import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engi
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
-import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank } from "./bank";
+import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -145,8 +145,10 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // Quarantine Law, Art. 15(2)); under a credit they come before it too, as the bank opens the credit against them
   const approvalsStep: Step = { key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) };
   const permitsBefore = approvals.some((i) => i.due === "before_shipping");
-  // the proforma the permits are applied for with comes before them, in a step of its own
-  const proforma = permitsBefore ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
+  // the proforma the permits are applied for with comes before them, in a step of its own; by collection or on open
+  // account it is the deal's own first step, the rest following it
+  const proforma = permitsBefore || s.payment === "cad" || s.payment === "open" ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
+  const dealFirst = proformaPending(s) && !filed;
   const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
@@ -156,7 +158,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)) ?? s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
-    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
+    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying || dealFirst ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length && !permitsBefore) docs.push(approvalsStep);
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
@@ -248,13 +250,16 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
 
 /** Paid in advance, the proforma is what the importer pays against: no credit, and the bank is the importer's own business. */
 const PROFORMA_ADVANCE = b("The supplier's proforma invoice comes first: the goods, the price, the terms and where to pay. The import permit the goods need is applied for with it, then the payment.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر والشروط وجهة الدفع. ويُطلب بموجبها إذن الاستيراد الذي تحتاجه البضاعة، ثم الدفع.");
+/** By collection or on open account, the proforma is the deal's: no credit, no payment before shipping. */
+const PROFORMA_DEAL = b("The supplier's proforma invoice comes first: the goods, the price, the Incoterm and the payment term. Its shipping documents follow it.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، وتليها مستندات الشحن.");
+const PROFORMA_COLLECTION = b("The supplier's proforma invoice comes first: the goods, the price, the Incoterm and the payment term, documents through the importer's bank. Its shipping documents and its collection instruction follow it.", "تأتي الفاتورة المبدئية من المورد أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنك المستورد، وتليها مستندات الشحن وتعليمات التحصيل.");
 /** Under a collection the banks pass the documents on against payment: no credit, no examination. */
 const COLLECTION = {
-  title: b("Payment through the banks", "السداد عبر البنوك"),
-  detail: b("The importer's bank takes on the collection, and the documents it lists go to it with the last one in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
-    "يقبل بنك المستورد التحصيل، وتُرسل إليه المستندات التي يذكرها مع آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يقبل كمبيالة، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
+  title: b("Payment under the documentary collection", "السداد بموجب التحصيل المستندي"),
+  detail: b("The importer's bank takes on the collection, and the supplier's documents go to it with the supplier's collection instruction once the last one is in. The bank presents them to the importer with the amount due: the importer opens them here and pays, or accepts a bill of exchange, or says why not. The bank then releases the documents and sends the payment to the supplier. What each bank does is recorded here with its reference.",
+    "يقبل بنك المستورد التحصيل، وتُرسل إليه مستندات المورد مع تعليمات التحصيل منه بعد ورود آخرها. ويقدّمها البنك إلى المستورد مع المبلغ المستحق، فيفتحها المستورد هنا ويسدّد، أو يقبل كمبيالة، أو يذكر سبب عدم ذلك. ثم يفرج البنك عن المستندات ويحوّل السداد إلى المورد. ويُسجَّل هنا ما يفعله كل بنك بمرجعه."),
 };
 /** A step's name on a file, by its mode (a sea waybill named as one) and how it is paid for. */
 export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.title) || (s.billKind === "swb" && k === "shipping" && STEP[k].swb) || STEP[k][s.mode] || STEP[k].title;
 /** What happens in a step on a file, by its mode and its bill (a sea waybill has no original to hand over, an eBL is surrendered in Sila) and how it is paid for. */
-export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
+export const stepDetail = (s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment">, k: StepKey) => (k === "payment" && s.payment === "cad" && COLLECTION.detail) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL) || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && STEP[k].paper) || (s.billKind === "ebl" && STEP[k].ebl))) || STEP[k].detailBy?.[s.mode] || STEP[k].detail;

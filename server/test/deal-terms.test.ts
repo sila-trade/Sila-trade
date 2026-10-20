@@ -87,7 +87,10 @@ describe("the freight invoice", () => {
   it("is the importer's forwarder's to send with the bill of lading; without a forwarder, the importer's", () => {
     const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
     expect(item(id, "FREIGHT")!.owner).toBe("wafra");
-    // its freight invoice follows the loading: the day-one request is for the bill of lading
+    // the importer's forwarder books once the deal stands: asked nothing before the seller's proforma
+    expect(st.requests.some((r) => r.shipment === id && r.to === "wafra")).toBe(false);
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, { name: "pi.pdf", size: 1000, sha256: "f".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", incoterm: "FOB Mundra", total: 30000, lines: [RICE] });
+    // its freight invoice follows the loading: the request is for the bill of lading
     const keys = st.requests.find((r) => r.shipment === id && r.to === "wafra")!.keys;
     expect(keys).toEqual(expect.arrayContaining([item(id, "BL")!.key]));
     expect(keys).not.toContain(item(id, "FREIGHT")!.key);

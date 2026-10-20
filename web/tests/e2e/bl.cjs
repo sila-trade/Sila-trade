@@ -30,11 +30,23 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];
   };
+  // the deal first (TRADE-FLOWS S3): the supplier sends its proforma on its link; its shipping documents, and the
+  // importer's forwarder, are asked for once it is in
+  const proforma = async (id) => {
+    const s = await st(); const sup = s.requests.find((r) => r.shipment === id && r.to === "ningbo");
+    await link(`/request/?t=${sup.token}`);
+    ok(/send your proforma invoice/i.test(await p.locator("main").innerText()), "the supplier is asked for its proforma invoice first");
+    await p.locator("li", { hasText: "Proforma invoice" }).getByRole("button", { name: /^(Upload|Submit)$/ }).first().click();
+    await p.getByRole("button", { name: /Use an example document/ }).click();
+    await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 }); await sign();
+  };
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
   try {
 
   // 1. open account, with a forwarder, an eBL agreed: it issues a house bill as an eBL
   const f1 = await newFile(/^Open account/, "Al-Wafra Logistics", /^Electronic bill of lading/);
+  ok(!(await st()).requests.some((r) => r.shipment === f1.id && r.to === "wafra"), "the forwarder isn't asked before the deal stands");
+  await proforma(f1.id);
   let s = await st();
   const fw = s.requests.find((r) => r.shipment === f1.id && r.to === "wafra");
   const sup = s.requests.find((r) => r.shipment === f1.id && r.to === "ningbo");
@@ -113,6 +125,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // 2. on open account, an eBL agreed; without a forwarder the supplier names the line
   // (paid in advance, the supplier is asked for its shipping documents only once the money is in)
   const f2 = await newFile(/^Open account/, undefined, /^Electronic bill of lading/);
+  await proforma(f2.id);
   s = await st();
   const sup2 = s.requests.find((r) => r.shipment === f2.id && r.to === "ningbo");
   await link(`/request/?t=${sup2.token}`);

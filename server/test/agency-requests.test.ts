@@ -151,13 +151,21 @@ describe("a document good to add, not required", () => {
     expect(goodToAdd(st, file(id))[0].optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
   });
 
-  it("asked for later, it goes on the file and to the supplier", () => {
+  it("asked for later, it goes on the file, and to the supplier with its shipping documents once the deal stands", () => {
     const id = take(COMMANDS.createShipment(st, imp, LAMPS) as string);
     expect(() => COMMANDS.askOptional(st, supplier, id, "G-KTIR")).toThrow();
-    const mails = st.mails.length;
+    let mails = st.mails.length;
     COMMANDS.askOptional(st, imp, id, "G-KTIR");
-    expect(file(id).checklist.find((i) => i.type === "KTIR")?.owner).toBe("ningbo");
+    const ktir = file(id).checklist.find((i) => i.type === "KTIR")!;
+    expect(ktir.owner).toBe("ningbo");
     expect(goodToAdd(st, file(id))).toEqual([]);
+    // (on open account the proforma comes first: the report is made for the shipment, and asked with the rest after it)
+    expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo")).toEqual([]);
+    expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(ktir.key))).toBe(false);
+    mails = st.mails.length;
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
+    COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 });
+    expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(ktir.key))).toBe(true);
     const sent = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo");
     expect(sent.length).toBeGreaterThan(0);
     expect(new Set(sent.map((m) => m.person)).size).toBe(sent.length);

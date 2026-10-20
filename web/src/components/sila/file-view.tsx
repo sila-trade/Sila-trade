@@ -31,7 +31,7 @@ import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
-import { creditOf, heldForAdvance, heldForCredit } from "@/lib/sila/bank";
+import { creditOf, heldBack } from "@/lib/sila/bank";
 import { amendable, Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -251,7 +251,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
   const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] ? docOn(s, i.type, "short") : i.label)).join(" · ") : tx("All in", "اكتملت كلها"); };
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
-  const chase = (o: string) => owed(o).filter((i) => isActionable(i, s, now) && !heldForCredit(st, s, i) && !heldForAdvance(s, i)).map((i) => i.key);
+  const chase = (o: string) => owed(o).filter((i) => isActionable(i, s, now) && !heldBack(st, s, i)).map((i) => i.key);
   const today = (iso?: string) => !!iso && kwDay(iso) === kwDay(new Date(now).toISOString());
   // the supplier's documents wait on its answer to the order until it gives it
   const unanswered = (o: string) => o === s.exporter && !orderOf(s) && <div className="text-mark">{tx("Hasn't answered the order yet", "لم يُجب على الطلب بعد")}</div>;

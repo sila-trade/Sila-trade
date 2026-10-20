@@ -313,8 +313,9 @@ export const RULES: Rule[] = [
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
   // the sale's terms first: the bank issues a credit on the applicant's application with the supplier's proforma; paid
   // in advance, the importer pays against it
-  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc", "advance"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600); Kuwaiti banks' credit application forms; under advance payment, the sale's terms", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600)؛ نماذج طلب فتح الاعتماد لدى البنوك الكويتية؛ وفي الدفع المقدّم، شروط البيع"),
-    note: b("The goods, quantities, prices and Incoterm: the importer applies for its credit, or pays in advance, against it", "البضاعة وكمياتها وأسعارها وشرط التسليم: يطلب المستورد اعتماده، أو يدفع مقدّماً، بموجبها") },
+  // the deal comes first whatever the payment (docs/build/TRADE-FLOWS.md S3): the seller's shipping documents follow it
+  { id: "P-PROFORMA", layer: "payment", type: "PROFORMA", owner: "exporter", due: "before_shipping", when: { payments: ["lc", "advance", "cad", "open"] }, active: true, source: b("The sale's terms (TRADE-FLOWS S3); under a credit, ICC Uniform Customs and Practice for Documentary Credits (UCP 600) and Kuwaiti banks' credit application forms; under a collection, the terms the ICC Uniform Rules for Collections (URC 522) work on", "شروط البيع (TRADE-FLOWS S3)؛ وفي الاعتماد، الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) ونماذج طلب فتح الاعتماد لدى البنوك الكويتية؛ وفي التحصيل، الشروط التي تعمل بها القواعد الموحدة للتحصيل (URC 522)"),
+    note: b("The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its credit, pays in advance, or has its bank collect, against it", "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده، أو يدفع مقدّماً، أو يحصّل بنكه، بموجبها") },
   // paid in advance: the importer's bank's confirmation of the transfer it sent against the proforma, which the seller
   // traces the payment with; the seller ships once the money is in its account (an MT103 shows the transfer was sent,
   // not that it arrived)

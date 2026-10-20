@@ -4,7 +4,7 @@ import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
-import { advancePending, bankSetDefault, creditConfirmed, creditPending, notForBank } from "./bank";
+import { advancePending, bankSetDefault, creditConfirmed, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
@@ -322,6 +322,13 @@ export function viewFor(st: State, org: string): State {
 const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEvent) =>
   e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
+/** Whether the documents are still with the importer's bank, and what releases them, without the bank's records. */
+const bankDocsOf = (st: Pick<State, "bankSets">, s: Shipment): Shipment["bankDocs"] => {
+  const w = docsWithBank(st, s);
+  return w ? { ask: w.ask, ...(w.ended ? { ended: w.ended } : {}) } : false;
+};
+/** What a step went past that is the sale's and its banks' to know. */
+const BANK_FLAGS = ["bill_at_bank"];
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
 const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:early", "payment:early", "bank:present", "bank:examined", "bank:received", "bank:maturity"];
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
@@ -367,7 +374,7 @@ function releasedTo(st: State, org: string): State {
     const refused = outside && s.checklist.some((i) => bankReturned(st, i));
     // the banks' rows (the credit, and what only the credit calls for that it doesn't use) and who the banks are
     const bankRow = (i: ChecklistItem) => outside && i.owner !== org && (BANK_PAPERS.includes(i.type) || (i.addedBy === "credit" && !usersOf(st, s, i.type).includes(org)));
-    const banks = outside && (s.payment === "lc" || ((gov || broker) && !!s.bank) || !!s.sellerBank || !!s.collection || (!!s.bankHold && org !== s.agent && !broker) || s.checklist.some(bankRow));
+    const banks = outside && (s.payment === "lc" || s.payment === "cad" || ((gov || broker) && !!s.bank) || !!s.sellerBank || !!s.collection || (!!s.bankHold && org !== s.agent && !broker) || s.checklist.some(bankRow));
     const asked = s.checklist.some((i) => i.amendAsked && org !== i.owner);
     const away = !seesGovSide(st, s, org);
     const bankAsked = s.checklist.some((i) => i.askedBy && i.askedBy !== org);
@@ -439,8 +446,9 @@ function releasedTo(st: State, org: string): State {
       } : {}),
       // a telex release under the banks is the sale's and its banks' to know
       // (and a credit asked for without the proforma, the applicant's and its bank's)
-      wentAhead: s.wentAhead?.some((w) => bankWent(w, org))
-        ? s.wentAhead.filter((w) => !bankWent(w, org)) : s.wentAhead,
+      // (and what a step went past that tells of the banks: the original bills still with the importer's bank)
+      wentAhead: s.wentAhead?.some((w) => bankWent(w, org) || (outside && w.open.some((o) => BANK_FLAGS.includes(o.code))))
+        ? s.wentAhead.filter((w) => !bankWent(w, org)).map((w) => (outside ? { ...w, open: w.open.filter((o) => !BANK_FLAGS.includes(o.code)) } : w)).filter((w) => w.open.length) : s.wentAhead,
       // which banks the sale goes through, and on what terms they collect, is the sale's: the carrier's side knows the
       // importer's bank as the transport document may name it (consigned to it, or to its order); the shipping agent and
       // the broker know the bank the goods are consigned to, which gives its release; customs and the agencies, none
@@ -453,6 +461,11 @@ function releasedTo(st: State, org: string): State {
         // (likewise, paid in advance, whether the seller has confirmed the money reached it, to those waiting on it, the
         // broker included: not when or by whom)
         advanceReceived: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,
+        // (and by collection or on open account, whether the seller's proforma is in yet)
+        proformaPending: (s.payment === "cad" || s.payment === "open") && !gov ? proformaPending(s) : undefined,
+        // (and paid through the banks, whether the documents are still with the importer's bank, and what releases them:
+        // not which bank, to the broker, nor what the bank recorded)
+        bankDocs: (s.payment === "cad" || s.payment === "lc") && !gov ? bankDocsOf(st, s) : undefined,
         ...(gov ? { originals: undefined, payment: undefined } : {}) } : {}),
     };
   });

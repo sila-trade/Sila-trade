@@ -1,0 +1,166 @@
+import type { Mode, Payment } from "../types";
+
+/**
+ * The order an import runs in, as the trade runs it (docs/build/TRADE-FLOWS.md): for each step, what must have
+ * happened first. Read against what the file was opened with (the payment, the collection's terms, the mode, the bill's
+ * form, who books the carriage), and checked against what Sila records as the file goes (trace.ts), so that no party is
+ * asked for, told of or allowed to do something before what precedes it in practice. Each order cites the step of
+ * TRADE-FLOWS.md it comes from and the rule behind it.
+ */
+
+/** What the file was opened with: the choices that bring a step in. */
+export type Choices = { payment?: Payment; collection?: "dp" | "da"; mode?: Mode; bill?: "paper" | "swb" | "ebl"; books?: "seller" | "buyer" };
+/** The choices an order holds under (each list: any of them; absent: any). */
+export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: Mode[]; bill?: ("paper" | "swb" | "ebl")[]; books?: ("seller" | "buyer")[] };
+
+/**
+ * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
+ * "a|b" is whichever of them happens first.
+ */
+export type Order = { id: string; step: string; does: string; after: string[]; when?: When; why: string; rule: string };
+
+const BANKS: Payment[] = ["lc", "cad"];
+/** The documents released to the importer: by the bank, or under a collection against acceptance, as the draft is accepted (URC 522 Art. 7). */
+const RELEASED = "bank:released|bank:accepted";
+const ALL: Payment[] = ["advance", "open", "cad", "lc"];
+
+export const ORDERS: Order[] = [
+  // ---- the deal (TRADE-FLOWS §2.1): the seller's proforma comes first, whatever the payment
+  { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL },
+    why: "The seller issues its proforma on the accepted order: the goods, the price, the Incoterm, the payment term and the bank. Its shipping documents follow the deal, not the other way round.",
+    rule: "TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma" },
+  { id: "forwarder-after-deal", step: "S5", does: "asked:transport@forwarder", after: ["in:PROFORMA"], when: { payment: ALL, books: ["buyer"] },
+    why: "Under E and F terms the buyer's forwarder books the carriage once the deal stands.",
+    rule: "TRADE-FLOWS S5; Incoterms 2020 A4/B4" },
+
+  // ---- advance payment (P1): the seller makes and ships once the money is in its account
+  { id: "advance-pay", step: "P1.1", does: "in:SETTLE", after: ["in:PROFORMA"], when: { payment: ["advance"] },
+    why: "The importer pays against the proforma, to the account it names.", rule: "TRADE-FLOWS P1.1" },
+  { id: "advance-received", step: "P1.3", does: "advance:received", after: ["in:SETTLE"], when: { payment: ["advance"] },
+    why: "The seller confirms the money reached it once it has.", rule: "TRADE-FLOWS P1.2–P1.3" },
+  { id: "advance-ship", step: "P1.3", does: "asked:seller-docs", after: ["advance:received"], when: { payment: ["advance"] },
+    why: "Paid in advance, the seller produces and ships once the funds are in.", rule: "TRADE-FLOWS P1.3" },
+  { id: "advance-forwarder", step: "P1.3", does: "asked:transport@forwarder", after: ["advance:received"], when: { payment: ["advance"], books: ["buyer"] },
+    why: "The buyer's forwarder books once the seller will ship.", rule: "TRADE-FLOWS P1.3, S5" },
+
+  // ---- letter of credit (P4): applied for with the proforma, issued, then the seller ships and presents under it
+  { id: "credit-apply", step: "P4.2", does: "credit:asked", after: ["in:PROFORMA", "in:permits-first"], when: { payment: ["lc"] },
+    why: "The applicant applies to its bank with the proforma, and with the import permit where the goods need one before they ship.",
+    rule: "TRADE-FLOWS P4.2; Kuwaiti LC forms (Gulf Bank GB92, Burgan, KFH)" },
+  { id: "credit-issued", step: "P4.4", does: "credit:in", after: ["credit:asked"], when: { payment: ["lc"] },
+    why: "The bank issues the credit on the application.", rule: "UCP 600 Art. 7(b); TRADE-FLOWS P4.4" },
+  { id: "credit-ship", step: "P4.9", does: "asked:seller-docs", after: ["credit:in"], when: { payment: ["lc"] },
+    why: "The beneficiary ships and makes its documents under a credit it holds: their wording and dates follow the credit.",
+    rule: "UCP 600 Art. 14(d), 18; TRADE-FLOWS P4.7–P4.9" },
+  { id: "credit-forwarder", step: "P4.9", does: "asked:transport@forwarder", after: ["credit:in"], when: { payment: ["lc"], books: ["buyer"] },
+    why: "The credit sets the transport document's consignee, ports and latest shipment date.", rule: "UCP 600 Art. 19–25; TRADE-FLOWS S5" },
+  { id: "credit-present", step: "P4.10", does: "set:sent", after: ["credit:in", "in:seller-docs", "in:transport"], when: { payment: ["lc"] },
+    why: "The beneficiary presents every document the credit calls for, after shipment.", rule: "UCP 600 Art. 6(d), 14(c); TRADE-FLOWS P4.10" },
+  { id: "credit-examine", step: "P4.12–P4.13", does: "bank:complying", after: ["set:sent"], when: { payment: ["lc"] },
+    why: "The issuing bank examines the presentation, on the documents alone.", rule: "UCP 600 Art. 14(a)–(b)" },
+  { id: "credit-settle", step: "P4.15", does: "importer:honoured", after: ["bank:complying"], when: { payment: ["lc"] },
+    why: "The applicant pays, or undertakes to, once its bank has taken up the documents and told it they are in.", rule: "UCP 600 Art. 7, 14; TRADE-FLOWS P4.15" },
+  { id: "credit-release", step: "P4.15–P4.16", does: "bank:released", after: ["bank:complying", "importer:honoured"], when: { payment: ["lc"] },
+    why: "The issuing bank releases the documents to the applicant once it has honoured and the applicant has paid or undertaken to.",
+    rule: "UCP 600 Art. 7, 15; TRADE-FLOWS P4.15–P4.16" },
+
+  // ---- documentary collection (P3): the collecting bank agreed, the seller's documents with its instruction, presented,
+  // paid or accepted, released
+  { id: "collection-taken", step: "P3.1", does: "bank:taken", after: ["bank:named"], when: { payment: ["cad"] },
+    why: "The bank the importer names takes the collection on, or declines it: no bank is bound to handle one.", rule: "URC 522 Art. 1(c); TRADE-FLOWS P3.1" },
+  { id: "collection-instruction", step: "P3.3", does: "terms:given", after: ["in:PROFORMA", "bank:named"], when: { payment: ["cad"] },
+    why: "The seller's collection instruction names the collecting bank the contract agreed, and goes with its documents.",
+    rule: "URC 522 Art. 4(a)(i), 4(b); TRADE-FLOWS P3.1, P3.3" },
+  { id: "collection-lodged", step: "P3.3–P3.4", does: "set:sent", after: ["bank:taken", "terms:given", "in:seller-docs", "in:transport"], when: { payment: ["cad"] },
+    why: "The documents go for collection with the seller's instruction, once the collecting bank has taken it on.",
+    rule: "URC 522 Art. 1(c), 4(a); TRADE-FLOWS P3.3–P3.4" },
+  { id: "collection-presented", step: "P3.6", does: "bank:presented", after: ["set:sent"], when: { payment: ["cad"] },
+    why: "The presenting bank presents the documents to the drawee.", rule: "URC 522 Art. 5, 6" },
+  { id: "collection-paid", step: "P3.7", does: "importer:honoured", after: ["bank:presented"], when: { payment: ["cad"] },
+    why: "The importer pays, or accepts the draft, against the presentation.", rule: "URC 522 Art. 7; TRADE-FLOWS P3.7" },
+  { id: "collection-release-dp", step: "P3.8", does: "bank:released", after: ["importer:honoured"], when: { payment: ["cad"], collection: ["dp"] },
+    why: "Documents against payment: released only once paid.", rule: "URC 522 Art. 7(c); TRADE-FLOWS P3.8" },
+  { id: "collection-release-da", step: "P3.8", does: "bank:accepted", after: ["importer:honoured"], when: { payment: ["cad"], collection: ["da"] },
+    why: "Documents against acceptance: the bank releases them once the importer has accepted the draft.", rule: "URC 522 Art. 7; TRADE-FLOWS P3.8" },
+  { id: "collection-remit", step: "P3.9", does: "bank:remitted", after: ["bank:released|bank:paid"], when: { payment: ["cad"] },
+    why: "The collecting bank remits the proceeds once paid.", rule: "URC 522 Art. 16(a); TRADE-FLOWS P3.9" },
+
+  // ---- at origin and arrival (S5–S13)
+  { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
+    why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
+  { id: "loaded-after-deal", step: "S5–S8", does: "loaded", after: ["in:PROFORMA"],
+    why: "The carriage is booked and the goods loaded on the deal the proforma states.", rule: "TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4" },
+  { id: "loaded-after-credit", step: "P4.9", does: "loaded", after: ["credit:in"], when: { payment: ["lc"] },
+    why: "The beneficiary ships under a credit it holds, by its latest shipment date.", rule: "UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9" },
+  { id: "loaded-after-advance", step: "P1.3", does: "loaded", after: ["advance:received"], when: { payment: ["advance"] },
+    why: "Paid in advance, the seller ships once the money is in its account.", rule: "TRADE-FLOWS P1.3" },
+  { id: "arrived-after-loaded", step: "S12", does: "arrived", after: ["loaded"],
+    why: "The goods arrive after they are loaded.", rule: "TRADE-FLOWS S9–S12" },
+  { id: "transport-loaded", step: "S9", does: "in:transport", after: ["loaded"],
+    why: "The carrier issues the transport document once the goods are loaded (or received).", rule: "Maritime Law Art. 176–178; UCP 600 Art. 19–25; TRADE-FLOWS S9" },
+  { id: "do-arrival", step: "S13", does: "in:DO", after: ["arrived"], when: { mode: ["sea", "air"] },
+    why: "The carrier's agent issues the delivery order once the goods have arrived.", rule: "Maritime Law Art. 184; TRADE-FLOWS S12–S13" },
+  { id: "do-title", step: "S13", does: "in:DO", after: [RELEASED], when: { payment: BANKS, bill: ["paper", "ebl"] },
+    why: "The delivery order is issued against the bill of lading the bank releases (endorsed, or the eBL transferred) once paid.",
+    rule: "Maritime Law Art. 178, 185; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS §5" },
+
+  // ---- the declaration (S14): from the originals the payment path delivers
+  { id: "ready-after-release", step: "S14", does: "told:ready", after: [RELEASED], when: { payment: BANKS },
+    why: "Paid through the banks, the original documents the declaration is made from reach the importer only once its bank releases them.",
+    rule: "CCL Art. 27(1), 48; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS S11, S14" },
+  { id: "ready-after-docs", step: "S14", does: "told:ready", after: ["in:seller-docs"],
+    why: "The broker declares from the checked documents: it is told the file is ready once they are in.", rule: "CCL Art. 47–49; TRADE-FLOWS S14" },
+  { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS },
+    why: "Paid through the banks, the declaration is filed from the originals the bank releases.", rule: "CCL Art. 27(1); TRADE-FLOWS S11, S14" },
+  { id: "approve-after-do", step: "S14", does: "decl:approved", after: ["in:DO"], when: { mode: ["sea", "air"] },
+    why: "By sea and air MicroClear takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
+  { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
+    why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
+  { id: "prepare-after-docs", step: "S14", does: "decl:draft", after: ["in:seller-docs", "in:transport"],
+    why: "The declaration is made from the commercial invoice, the packing list, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; TRADE-FLOWS S14" },
+  { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
+    why: "Filed in MicroClear once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
+];
+
+/** Each event the orders are written in, in words (trace.ts says when Sila records it). */
+export const EVENTS: Record<string, string> = {
+  "in:PROFORMA": "the seller's proforma invoice is in",
+  "in:permits-first": "the permits the goods need before they ship are in",
+  "asked:seller-docs": "the seller is asked for its shipping documents",
+  "asked:transport@forwarder": "the importer's forwarder is asked for the transport document",
+  "in:SETTLE": "the importer's transfer confirmation is in",
+  "advance:received": "the seller confirms the payment reached it",
+  "credit:asked": "the importer applies to its bank for the credit",
+  "credit:in": "the bank's credit is in",
+  "bank:named": "the importer names its bank",
+  "bank:taken": "the importer's bank takes the collection on",
+  "terms:given": "the seller gives its collection instruction",
+  "loaded": "the goods are loaded",
+  "in:transport": "the transport document is in",
+  "in:seller-docs": "the seller's shipping documents are in",
+  "set:sent": "the documents go to the importer's bank",
+  "bank:complying": "the bank finds the presentation complying",
+  "bank:presented": "the bank presents the documents to the importer",
+  "importer:honoured": "the importer pays, accepts the draft or settles",
+  "bank:released": "the bank releases the documents to the importer",
+  "bank:accepted": "the bank releases the documents against the accepted draft",
+  "bank:paid": "the accepted draft is paid at maturity",
+  "bank:remitted": "the bank remits the proceeds to the seller",
+  "arrived": "the goods arrive",
+  "in:DO": "the delivery order is in",
+  "broker:in": "the broker has the file",
+  "told:ready": "the broker is told the file is ready to declare",
+  "decl:draft": "the declaration is prepared",
+  "decl:approved": "the licensed broker approves the declaration",
+  "decl:filed": "the declaration is filed in MicroClear",
+};
+/** An event, or a choice of events ("a|b": whichever comes first), in words. */
+export const eventWords = (ev: string) => ev.split("|").map((x) => EVENTS[x] ?? x).join(", or ");
+
+/** Whether an order holds for a file opened with these choices. */
+export function holds(o: Order, c: Choices): boolean {
+  const w = o.when;
+  if (!w) return true;
+  const ok = <T>(list: T[] | undefined, v: T | undefined) => !list || (v !== undefined && list.includes(v));
+  return ok(w.payment, c.payment) && ok(w.collection, c.collection) && ok(w.mode, c.mode) && ok(w.bill, c.bill) && ok(w.books, c.books);
+}

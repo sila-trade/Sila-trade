@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { advancePending, awaitingOriginals, heldBack } from "@core/bank";
+import { advancePending, awaitingOriginals, dueFrom, heldBack } from "@core/bank";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -8,6 +8,7 @@ import { titleNext } from "@core/parties";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
 import { needsDoc, seesDoc, viewFor } from "@core/view";
+import { billAtBank } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every kind of import, walked from opening to the declaration through Sila's core, the way its parties work it: each
@@ -157,8 +158,9 @@ function invariants(id: string, where: string) {
   for (const org of parties) {
     const p = planOf(org, id);
     if (!p || !p.title.trim() || !p.body.trim()) { problems.push(`${org} has no next step`); continue; }
+    // (the delivery order against an original bill still with the importer's bank: issued once one is handed in)
     const owes = s.checklist.some((i) => i.owner === org && i.state === "to_submit" && isActionable(i, s, now) && !heldBack(st, s, i) && !waitsFor(i, s) && i.type !== "MANDATE"
-      && gateOf(i) !== "release" && !fromFiling(i));
+      && gateOf(i) !== "release" && !fromFiling(i) && !(i.type === "DO" && billAtBank(st, s).length));
     if (owes && p.tone !== "do" && p.tone !== "fix") problems.push(`${org} owes a document but its step says "${p.title}"`);
     if (/request e-mailed|request went to them/i.test(p.body) && /^Waiting on /.test(p.title)) {
       const on = p.title.replace(/^Waiting on /, "");
@@ -167,6 +169,32 @@ function invariants(id: string, where: string) {
     }
   }
   return problems.map((x) => `${where}: ${x}`);
+}
+
+/**
+ * The importer's bank, once nothing else moves: under a credit it takes in the originals presented to it, honours them
+ * and, once the importer has settled, releases them; under a collection it presents them to the importer, which pays or
+ * accepts the draft, and releases them (URC 522 Art. 5–7). Whether it did anything.
+ */
+function bankActs(id: string, n: number): boolean {
+  const s = file(id);
+  if ((s.payment !== "lc" && s.payment !== "cad") || !s.bank) return false;
+  let did = false;
+  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === id && x.to === s.bank && !x.replacedBy && !x.acts?.some((a) => a.kind === "released" || a.kind === "accepted"))) {
+    if (awaitingOriginals(set)) COMMANDS.receiveOriginals(st, actor(s.bank), id, set.id);
+    if (s.payment === "lc") {
+      COMMANDS.recordBankAct(st, actor(s.bank), id, set.id, "complying", `C-${n}`);
+      COMMANDS.recordBankAct(st, actor(s.bank), id, set.id, "released", `R-${n}`);
+    } else {
+      const d = dueFrom(st, set);
+      COMMANDS.sendAdvice(st, actor(s.bank), id, set.id, { name: "advice.pdf", size: 10 }, { number: `ADV-${n}`, currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+      COMMANDS.honourCollection(st, imp, id, set.id);
+      if (s.collection === "da") COMMANDS.recordBankAct(st, actor(s.bank), id, set.id, "accepted", `A-${n}`, "", [], { maturity: iso(now + 60 * DAY) });
+      else COMMANDS.recordBankAct(st, actor(s.bank), id, set.id, "released", `R-${n}`);
+    }
+    did = true;
+  }
+  return did;
 }
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -193,14 +221,19 @@ describe("every kind of import, walked through", () => {
         problems.push(...invariants(id, "credit issued"));
         continue;
       }
+      // a collection, once the deal stands: the importer names its bank, which takes the collection on, and the seller
+      // gives its collection instruction, which its documents go with (URC 522 Art. 1(c), 4)
+      if (s.payment === "cad" && pf?.doc && !s.bank) { COMMANDS.nameBank(st, imp, id, "qibla"); COMMANDS.answerCollection(st, actor("qibla"), id, true, `COL-${n++}`); problems.push(...invariants(id, "collecting bank")); continue; }
+      if (s.payment === "cad" && s.bank && !s.collectionTerms) { COMMANDS.setCollectionTerms(st, actor("ningbo"), id, { account: "CN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(s.collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) }); problems.push(...invariants(id, "collection instruction")); continue; }
       const t = walkTitle(id, n++);
       if (t) { problems.push(...invariants(id, t)); continue; }
       // paid in advance: once the importer's transfer confirmation is in, the seller confirms the money arrived
       if (advancePending(s) && s.checklist.some((i) => i.rule === "P-SETTLE" && !!i.doc)) { COMMANDS.confirmPayment(st, actor("ningbo"), id); problems.push(...invariants(id, "paid in advance")); continue; }
       const next = s.checklist.filter((i) => isOpen(i) && i.state === "to_submit" && i.owner !== "kgac" && isActionable(i, s, now) && !heldBack(st, s, i)
-        && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i));
+        && i.type !== "MANDATE" && i.type !== "LC" && gateOf(i) !== "release" && !fromFiling(i) && !(i.type === "DO" && billAtBank(st, s).length));
       if (!next.length) {
         if (now < Date.parse(s.eta ?? iso(now))) { now = Date.parse(s.eta!) + DAY; problems.push(...invariants(id, "arrived")); continue; }
+        if (bankActs(id, n++)) { problems.push(...invariants(id, "documents released")); continue; }
         if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl)) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
         break;
       }
@@ -211,17 +244,6 @@ describe("every kind of import, walked through", () => {
       const it = next[0];
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));
-    }
-    // under a credit, the bank: it takes in the originals presented to it, honours them and, once the importer has
-    // settled, releases them to it; the broker declares from them
-    const paid = file(id);
-    if (paid.payment === "lc" && paid.bank) for (const set of (st.bankSets ?? []).filter((x) => x.shipment === id && x.to === paid.bank && !x.replacedBy)) {
-      try {
-        if (awaitingOriginals(set)) COMMANDS.receiveOriginals(st, actor(paid.bank), id, set.id);
-        COMMANDS.recordBankAct(st, actor(paid.bank), id, set.id, "complying", `C-${n++}`);
-        COMMANDS.recordBankAct(st, actor(paid.bank), id, set.id, "released", `R-${n++}`);
-        problems.push(...invariants(id, "documents released"));
-      } catch (e) { problems.push(`the bank: ${(e as Error).message}`); }
     }
     // the declaration: the importer sends its broker what it declares from, the broker prepares it, and the licensed
     // broker approves it once it has every document

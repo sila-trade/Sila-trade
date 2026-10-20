@@ -17,7 +17,8 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
-    if (d.state === "draft" && bank) return { text: b(`Approve once ${st.orgs[bank.bank]?.short.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${st.orgs[bank.bank]?.short.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
+    const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
+    if (d.state === "draft" && bank) return { text: b(`Approve once ${bn?.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${bn?.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
     if (d.state === "draft") return { text: b("Approve the declaration", "اعتمد البيان"), tone: "ok" };
     if (d.state === "approved") return { text: b("Key into MicroClear, record the number", "أدخله في مايكروكلير وسجّل الرقم"), tone: "ok" };
     return { text: b("Prepare the declaration", "أعدّ البيان"), tone: "ok" };

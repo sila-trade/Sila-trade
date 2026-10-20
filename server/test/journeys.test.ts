@@ -11,8 +11,12 @@ import { titleNext } from "@core/parties";
 import { canAnswerPresentation, canSendAdvice } from "@core/policy";
 import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
+import { owns } from "../../web/src/lib/i18n";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
+import { breaches, record, type Trace } from "@core/workflow/check";
+import { holds, ORDERS } from "@core/workflow/flows";
+import { choicesOf, observe } from "@core/workflow/trace";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
@@ -43,6 +47,15 @@ const OUT = process.env.JOURNEY_OUT;
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
 const STATES = process.env.JOURNEY_STATES;
 let config = "";
+// the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
+let trace: Trace = new Map();
+// the orders some walk reached (what they order happened on a file they hold for): an order no walk reaches is dead
+const exercised = new Set<string>();
+// how the parties time what is theirs to time: as soon as they're told, or (a collection) the importer naming its bank, or
+// the bank taking the collection on, only once the seller's documents are in, or (through the banks) the importer paying,
+// accepting or settling only once the goods have arrived
+type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late";
+let pace: Pace = "as-told";
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
 const file = () => st.shipments.find((x) => x.id === id)!;
@@ -68,18 +81,40 @@ let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step
 function snapshot(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= ETA ? ", arrived" : ""})`);
+  record(trace, observe(st, s, now), step);
   if (STATES) fs.writeFileSync(`${STATES}/${config}-${String(step).padStart(2, "0")}.json`, JSON.stringify({ where, now, id, parties: parties(), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
-  for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`);
-  for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`);
+  // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
+  // collection only under a collection
+  const said = (who: string, text: string) => {
+    if (s.payment !== "lc" && /letter of credit|the credit\b/i.test(text)) problems.push(`${where}: ${who} is told of a letter of credit on a file paid ${s.payment}: "${text.slice(0, 140)}"`);
+    if (s.payment !== "cad" && /\bcollection\b|collecting bank/i.test(text)) problems.push(`${where}: ${who} is told of a collection on a file paid ${s.payment}: "${text.slice(0, 140)}"`);
+  };
+  for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) { log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`); said(nm(x.org), `${x.title.en} — ${x.body.en}`); }
+  for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) { log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`); said(nm(m.to), `${m.subject.en} ${m.body?.en ?? ""}`); }
   for (const org of parties()) {
     const p = planOf(org), l = line(p);
-    if (seenPlans[org] !== l) { log.push(`  ${nm(org)}: ${l}`); seenPlans[org] = l; }
+    if (seenPlans[org] !== l) { log.push(`  ${nm(org)}: ${l}`); seenPlans[org] = l; said(nm(org), l); }
     // told to do something, with no way to do it in Sila but a message
     // (a step taken at a counter or in another system is marked so: Sila records what comes of it)
     if (p && (p.tone === "do" || p.tone === "fix") && !p.offline && (!p.primary || p.primary.kind === "message") && (!p.secondary || p.secondary.kind === "message"))
       problems.push(`${where}: ${nm(org)} is told "${p.title}" with nothing to do it with but a message`);
+  }
+  // what a party's own screen holds a step for is what Sila holds it for: its view of the file, which leaves out what
+  // isn't its to see (the banks' records, the credit), still says when the step can be taken
+  if (s.broker) {
+    const v = viewFor(st, s.broker), vs = v.shipments.find((x) => x.id === id);
+    const codes = (x: string[]) => [...new Set(x)].sort().join(", ");
+    const server = codes(approveBlockers(st, s, actor(s.broker)).map((b) => b.code)), screen = vs ? codes(approveBlockers(v, vs, actor(s.broker)).map((b) => b.code)) : "";
+    if (vs && server !== screen) problems.push(`${where}: approving, the broker's screen holds for [${screen}], Sila for [${server}]`);
+  }
+  for (const it of s.checklist.filter((i) => isOpen(i) && !!st.orgs[i.owner] && st.orgs[i.owner].kind !== "customs")) {
+    const v = viewFor(st, it.owner), vs = v.shipments.find((x) => x.id === id), vi = vs?.checklist.find((x) => x.key === it.key);
+    if (!vs || !vi) continue;
+    const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort().join(", ");
+    const server = codes(submitBlockers(st, s, actor(it.owner), it)), screen = codes(submitBlockers(v, vs, actor(it.owner), vi));
+    if (server !== screen) problems.push(`${where}: sending the ${it.label.en}, ${owns(nm(it.owner))} screen holds for [${screen}], Sila for [${server}]`);
   }
 }
 /** the party about to act was told to (Sila's own acts aside) */
@@ -216,9 +251,10 @@ function move(): boolean {
   const lc = s.checklist.find((i) => i.type === "LC");
   const proforma = s.checklist.find((i) => i.type === "PROFORMA");
   if (s.payment === "lc" && lc && isOpen(lc) && lc.owner === imp && proforma?.doc && signing?.primary?.kind === "bank") { doing(imp, "asks its bank for the credit", () => COMMANDS.shareWithBank(st, actor(imp), id, "qibla", [proforma.doc!], [lc.key])); return true; }
-  // a collection: the importer names its bank, which takes it on
-  if (s.payment === "cad" && !s.bank) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
-  if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
+  // a collection: the importer names its bank, which takes it on (at once, or once the seller's documents are in)
+  const sellerDone = () => !s.checklist.some((i) => i.owner === s.exporter && isOpen(i));
+  if (s.payment === "cad" && !s.bank && (pace !== "bank-late" || sellerDone())) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
+  if (s.payment === "cad" && s.bank && !s.collecting && (pace !== "takes-late" || sellerDone())) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
   // documents: whoever is told to send one
   if (sendTold()) return true;
   // the eBL: drafted, checked, issued, passed on, surrendered
@@ -245,11 +281,12 @@ function move(): boolean {
     }
     const ask = importerAsk(s, set);
     // (an accepted draft: paid when it falls due, the importer told a week ahead)
-    if (ask && canAnswerPresentation(st, s, actor(imp), set) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY)) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
+    if (ask && canAnswerPresentation(st, s, actor(imp), set) && (ask !== "maturity" || now >= Date.parse(maturityOf(set)!) - 7 * DAY) && (pace !== "pays-late" || now > ETA)) { doing(imp, { pay: "pays the collection", accept: "accepts the draft", settle: "settles the credit with its bank", maturity: "pays the accepted draft when it falls due" }[ask], () => COMMANDS.honourCollection(st, actor(imp), id, set.id)); return true; }
     const next = nextActs(s, set, st.bankSets);
     const matures = set.acts?.find((x) => x.kind === "accepted")?.maturity;
     const pick = next.find((k) => ["complying", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined);
-    if (pick) {
+    // (when its step says so: a bank may record a payment made at its counter, but the walk follows what it is told)
+    if (pick && planOf(s.bank)?.tone === "do") {
       const extra = pick === "accepted" ? { maturity: maturityFrom(st, s, iso(now)) ?? iso(Math.max(now, ETA) + 60 * DAY) } : {};
       doing(s.bank, `records "${pick}"`, () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, pick, `QB-${step}`, "", [], extra)); return true;
     }
@@ -263,6 +300,9 @@ function move(): boolean {
     if (go && d.state === "draft" && /approve/i.test(p!.title) && !refusals(approveBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "approves the declaration", () => COMMANDS.approveDeclaration(st, actor(s.broker!), id)); return true; }
     if (go && d.state === "approved") { doing(s.broker, "records the MicroClear filing", () => COMMANDS.recordFiled(st, actor(s.broker!), id, "TD-26-0001")); return true; }
   }
+  // a party that times its own step late does it once nothing else moves
+  if (s.payment === "cad" && !s.bank) { doing(imp, "names its bank for the collection", () => COMMANDS.nameBank(st, actor(imp), id, "qibla")); return true; }
+  if (s.payment === "cad" && s.bank && !s.collecting) { doing(s.bank, "takes on the collection", () => COMMANDS.answerCollection(st, actor(s.bank!), id, true)); return true; }
   // time: the goods are loaded, then arrive; a draft accepted falls due
   if (now < ETD + DAY) { now = ETD + DAY; snapshot("the goods are loaded"); return true; }
   if (now < ETA + DAY) { now = ETA + DAY; snapshot("the goods arrive"); return true; }
@@ -282,15 +322,17 @@ function move(): boolean {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
-  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
 
 describe("every configuration, walked by whoever Sila tells to act", () => {
-  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) it(`${pay}, ${form}`, () => {
-    config = `${pay}-${form}`;
+  const paces = (pay: Pay): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
+  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of paces(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
+    config = `${pay}-${form}${p === "as-told" ? "" : `-${p}`}`;
+    pace = p;
     const { label, ...d } = FORMS[form];
     id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
     log.push(`# ${pay.toUpperCase()} · ${label}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
@@ -308,9 +350,18 @@ describe("every configuration, walked by whoever Sila tells to act", () => {
     if (s.billKind === "ebl" && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
     if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
     for (const org of parties()) { const p = planOf(org); if (p && (p.tone === "do" || p.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${p.title}"`); }
+    // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
+    for (const b of breaches(trace, choicesOf(s))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
+    for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
-    if (OUT) fs.writeFileSync(`${OUT}/${pay}-${form}.md`, log.join("\n"));
+    if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
+  });
+
+  // (after every walk above: run alone, with a name filter, it has nothing to go on)
+  it("reaches every order of the trade on some walk", () => {
+    if (!exercised.size) return;
+    expect(ORDERS.map((o) => o.id).filter((x) => !exercised.has(x))).toEqual([]);
   });
 });
 
@@ -647,6 +698,9 @@ describe("the eBL's paths that go wrong", () => {
 
   it("the draft: the supplier asks for a change, the line makes it, and issues it once the goods are on board", () => {
     openFile("open", "ebl");
+    // the deal first: the seller's proforma, then the line it books
+    expect(titleOf("ningbo")).toBe("Your turn: send your proforma invoice");
+    submit(file().checklist.find((i) => i.type === "PROFORMA")!.key);
     expect(titleOf("ningbo")).toBe("Name the line that issues the eBL");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Draft the eBL in Sila" });

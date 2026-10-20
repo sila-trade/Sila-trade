@@ -34,12 +34,12 @@ let t;
   // the broker takes the shipment on from its requests: each shipment is its to accept or decline
   await t.takeShipment(brk, fileId);
   await t.setDates(col, day(0), day(5));
-  const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
+  let opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
   const s0 = opened.shipments.find((x) => x.id === fileId);
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed("Deccan Grain"), fwd = orgNamed("Nhava Sheva Cargo");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
-  ok(s0?.payment === "open" && s0?.billKind === "ebl" && s0?.forwarder === fwd?.id && !!tok(sup) && !!tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, an eBL agreed, the forwarder named`);
+  ok(s0?.payment === "open" && s0?.billKind === "ebl" && s0?.forwarder === fwd?.id && !!tok(sup) && !tok(fwd), `the colleague opens the file (${fileId}): rice from India on open account, an eBL agreed, the forwarder named; the supplier asked for its proforma first, the forwarder once it is in`);
   await col.screenshot({ path: `${t.OUT}/ebl-1-file.png`, fullPage: true });
 
   // ================================================================ the forwarder finishes sign-up from its link; the supplier works from its own
@@ -77,6 +77,10 @@ let t;
   const SUP_PW = "deccan-grain-2026-z";
   const sp = await page("the supplier");
   await registerOnLink(sp, tok(sup), "Arvind Rao", SUP_PW, sup.email, "the supplier");
+  // the deal first (TRADE-FLOWS S3): its proforma invoice, signed in its account; then the forwarder is asked to book
+  await t.proformaOnLink(sp, tok(sup), SUP_PW, { number: "DGE-PI-26-0388", desc: "Basmati rice, 1121 sella, 25 kg bags", hs: "100630000000", qty: 38000, unitPrice: 1.12, origin: "IN", bank: "HDFC Bank", bic: "HDFCINBB" });
+  opened = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && r.to === fwd?.id));
+  ok(!!tok(fwd), "the proforma in, the forwarder is asked for the transport document");
   const fw = await claim("the forwarder", tok(fwd), "Priya Nair", FWD_PW, fwd.email);
   // the supplier gives what Sila verifies a supplier on, from its link: its extract, who signs for it, and the account
   // it is paid to with its bank's letter, signed; then Sila's reviewer decides each application

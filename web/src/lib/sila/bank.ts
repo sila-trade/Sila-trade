@@ -89,8 +89,18 @@ export const advancePending = (s: Shipment) => s.advancePending
   ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && s.checklist.some((x) => x.rule === "P-PROFORMA"));
 export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && advancePending(s);
-/** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the credit, or for the payment. */
-export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i);
+/**
+ * By collection or on open account, the deal comes first too (TRADE-FLOWS S3): the seller's proforma states the goods,
+ * the price, the Incoterm and the payment term (under a collection, the importer's bank that collects). Until it is in,
+ * the seller owes nothing else and the importer's forwarder nothing. Files opened before the proforma came first don't
+ * wait.
+ */
+export const proformaPending = (s: Shipment) => s.proformaPending
+  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
+export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
+  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder)) && proformaPending(s);
+/** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
+export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i) || heldForProforma(s, i);
 
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
 export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
@@ -489,18 +499,22 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
  * The importer's bank holding the documents the goods are cleared with: under a collection the collecting bank hands
  * them to the importer against payment, or against acceptance of the draft (URC 522 Art. 7); under a credit the issuing
  * bank releases them to the applicant once it has settled. The broker declares from them, so the declaration is
- * approved, and the broker told the file is ready, once the bank has released them. Undefined where no bank stands
- * between (paid otherwise, the collection declined) and once released; `ended`, where the bank sent them elsewhere.
+ * approved, and the broker told the file is ready, once the bank has released them. Paid through the banks, they come
+ * through a bank before one is named, or after the one named declined (`bank` absent then). Undefined where no bank
+ * stands between (paid otherwise) and once released; `ended`, where the bank sent them elsewhere.
  */
-export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled">):
-  { bank: string; ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | undefined {
-  if ((s.payment !== "cad" && s.payment !== "lc") || !s.bank) return undefined;
-  if (s.payment === "cad" && s.collecting?.org === s.bank && s.collecting.answer === "declined") return undefined;
+export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled" | "bankDocs">):
+  { bank?: string; ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | undefined {
+  if (s.payment !== "cad" && s.payment !== "lc") return undefined;
+  // (worked out where the bank's records are seen, for a party that doesn't see them)
+  if (s.bankDocs !== undefined) return s.bankDocs ? { ...(s.bank ? { bank: s.bank } : {}), ...s.bankDocs } : undefined;
   if (s.payment === "lc" && s.bankSettled) return undefined;
+  const ask = s.payment === "lc" ? "settle" as const : s.collection === "da" ? "accept" as const : "pay" as const;
+  if (!s.bank || (s.payment === "cad" && s.collecting?.org === s.bank && s.collecting.answer === "declined")) return { ask };
   const acts = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).map((a) => a.kind);
   if (acts.some((k) => k === "released" || k === "accepted" || k === "paid")) return undefined;
   const ended = acts.includes("delivered") ? "delivered" as const : acts.includes("returned") ? "returned" as const : undefined;
-  return { bank: s.bank, ask: s.payment === "lc" ? "settle" : s.collection === "da" ? "accept" : "pay", ...(ended ? { ended } : {}) };
+  return { bank: s.bank, ask, ...(ended ? { ended } : {}) };
 }
 
 /** Whether a set is before its bank: the originals to receive, or its next act to record. */
