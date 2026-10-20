@@ -32,6 +32,12 @@ export const FN: Record<Mode, string> = { sea: "s", air: "a", land: "r" };
 
 /** A place by its words or code: those that serve the mode first, then the rest of the country's. */
 export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): Place[] {
+  // a place as documents print it with its country or region after a comma ("Buraydah, Saudi Arabia"): by its name
+  const found = searchPlace(list, q, mode, limit);
+  return found.length || !q.includes(",") ? found : searchPlace(list, q.split(",")[0], mode, limit);
+}
+
+function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place[] {
   const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
   // a place as documents print it, its code in brackets ("Frankfurt (FRA)", "Kuwait (KWI)"): by its name or that code
   const coded = /\(([A-Za-z]{3})\)/.exec(q)?.[1]?.toLowerCase();

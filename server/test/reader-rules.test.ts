@@ -151,6 +151,50 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(g.covers?.models?.value).toBe("HX-AC-18R32, HX-AC-24R32");
   });
 
+  it("a certificate's goods table with a batch column: every line's batch", async () => {
+    const hc = await pdf([
+      { x: 48, y: 50, s: "Saudi Food and Drug Authority (SFDA)", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "SFDA-HC-26-77120"], [250, "19 October 2026"]]),
+      ...row(160, [[48, "Product"], [300, "Batch"], [460, "Net kg"]]),
+      ...row(178, [[48, "Sukkari dates, pressed, 5 kg cartons"], [300, "QF-SK-2608-19"], [460, "18,000"]]),
+      ...row(196, [[48, "Fresh tomatoes, grade 1, 6 kg crates"], [300, "QF-TM-2609-27"], [460, "6,000"]]),
+    ]);
+    const { reading: h } = await readWithRules("HEALTH", hc);
+    expect(h.covers?.batches?.value).toBe("QF-SK-2608-19, QF-TM-2609-27");
+    expect(h.covers?.netKg?.value).toBe(24000);
+    // a quantity column in kilograms is the weight it covers, every line's
+    const pc = await pdf([
+      { x: 48, y: 50, s: "Ministry of Environment, Water and Agriculture (MEWA)", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "MEWA-PC-26-31877"], [250, "17 October 2026"]]),
+      ...row(160, [[48, "Product"], [300, "Quantity"], [400, "Place of origin"]]),
+      ...row(178, [[48, "Sukkari dates, pressed, 5 kg cartons"], [300, "18,000 kg"], [400, "Al-Qassim, Saudi Arabia"]]),
+      ...row(196, [[48, "Fresh tomatoes, grade 1, 6 kg crates"], [300, "6,000 kg"], [400, "Al-Qassim, Saudi Arabia"]]),
+    ]);
+    const { reading: p } = await readWithRules("PHYTO", pc);
+    expect(p.covers?.netKg?.value).toBe(24000);
+  });
+
+  it("a CMR: the plate from its vehicle, not an address; packages and weight from every goods line", async () => {
+    const cmr = await pdf([
+      { x: 48, y: 50, s: "Najd Overland Transport Co.", size: 14 },
+      { x: 48, y: 66, s: "Truck Terminal, Exit 18" },
+      { x: 48, y: 78, s: "Riyadh, Saudi Arabia" },
+      ...row(110, [[48, "CMR no."], [250, "Date"]]),
+      ...row(124, [[48, "NOT-CMR-26-44187"], [250, "2026-10-18"]]),
+      ...row(146, [[48, "Vehicle"], [250, "Consignee"]]),
+      ...row(160, [[48, "RYD 7 5521"], [250, "Al-Sanabel General Trading Est."]]),
+      ...row(200, [[48, "Marks"], [160, "Packages"], [240, "Nature of goods"], [470, "Gross kg"]]),
+      ...row(218, [[48, "SANABEL / KUWAIT"], [160, "3,600"], [240, "Sukkari dates, pressed, 5 kg cartons"], [470, "19,800"]]),
+      ...row(236, [[48, "SANABEL / KUWAIT"], [160, "1,000"], [240, "Fresh tomatoes, grade 1, 6 kg crates"], [470, "6,900"]]),
+    ]);
+    const { reading: c } = await readWithRules("CMR", cmr);
+    expect(c.plate?.value).toBe("RYD 7 5521");
+    expect(c.packages?.value).toBe(4600);
+    expect(c.grossKg?.value).toBe(26700);
+  });
+
   it("a bank advice in prose: the first amount with its currency, to confirm", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank K.S.C.P.", size: 14 },

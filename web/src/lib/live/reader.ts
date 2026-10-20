@@ -36,8 +36,9 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
   if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;
   else if (consigneeName) {
+    // (a name that is no company on the file is someone else's, as printed: for the sender to confirm)
     const hit = party(consigneeName);
-    entered.consignee = hit?.id;
+    entered.consignee = hit?.id ?? "";
     if (!hit) doubt.push("consignee");
   }
   // a certificate of origin's producer: a company on the file it names (the supplier, when it made the goods)

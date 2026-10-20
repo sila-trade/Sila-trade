@@ -118,11 +118,14 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const c of s.checks) {
     // (a duty-free origin sold out of a free zone is worth a check even when the check only warns)
     if (c.state !== "fail" && !(c.state === "warn" && c.key === "origin")) continue;
-    const claim = c.key === "origin" ? originClaim(st, s) : undefined;
-    const stake = claim?.state === "fail" || claim?.state === "warn" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
+    // (an origin flag is the duty-free claim's, or goods no certificate of origin covers)
+    const found = c.key === "origin" ? originClaim(st, s) : undefined;
+    const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
+    const stake = claim ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the certificate does not back the duty-free claim: the duty is at stake", "لأن الشهادة لا تُثبت الإعفاء المطلوب: الرسوم معرّضة للخطر")]
-      : c.state === "warn" ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
+      : c.state === "warn" && claim ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
+        : c.state === "warn" ? ["medium", b("Because no certificate of origin on the file covers these goods", "لأن هذه البضائع لا تغطيها شهادة منشأ في الملف")]
         : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
           : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]
             : stake > 0 ? ["high", b("Because duty is at stake on it", "لأن الرسوم معرّضة للخطر بسببه")]

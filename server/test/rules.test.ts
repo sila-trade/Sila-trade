@@ -165,6 +165,41 @@ describe("a duty-free origin through a free zone", () => {
       expect(c.proofs.find((p) => p.key === "maker")).toBeUndefined();
     }
   });
+  it("a mixed consignment's GCC certificate lists only the GCC goods: matched by goods, the rest flagged, not sent back", () => {
+    const { st, s } = desks();
+    const inv = st.docs[s.checklist.find((i) => i.type === "INV")!.doc!], coo = st.docs[s.checklist.find((i) => i.type === "COO")!.doc!];
+    const eg = { ...s.lines[0], desc: { en: "Fresh tomatoes, grade 1", ar: "طماطم طازجة" }, hs: "070200000000", origin: "EG" };
+    s.lines.push(eg);
+    inv.lines = [...inv.lines!, eg];
+    const pl = st.docs[s.checklist.find((i) => i.type === "PL")?.doc ?? ""];
+    if (pl?.lines) pl.lines = [...pl.lines, eg];
+    expect(coo.lines!.length).toBe(s.lines.length - 1);
+    recheck(st, s);
+    expect(s.checks.find((x) => x.key === "declared")?.detail.en ?? "").not.toMatch(/declares/);
+    const c = s.checks.find((x) => x.key === "origin")!;
+    expect(c).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/^Fresh tomatoes, grade 1, of Egypt, isn't on the GCC certificate: no certificate of origin on the file covers it \(duty-free under GAFTA needs an Arab certificate of origin\)/) } });
+    expect(s.checklist.find((i) => i.type === "COO")?.state).not.toBe("needs_correction");
+    // the GCC claim is the GCC goods' only
+    expect(originClaim(st, s)!.lines.map((l) => l.origin)).not.toContain("EG");
+  });
+  it("a health certificate for other batches, or dated after the goods left, goes back to its sender and holds approval", () => {
+    const { st, s } = desks();
+    const pl = st.docs[s.checklist.find((i) => i.type === "PL")!.doc!];
+    pl.lines = pl.lines!.map((l, i) => ({ ...l, batch: `PL-B-${i + 1}` }));
+    st.docs["D-HC-T"] = { id: "D-HC-T", type: "HEALTH", number: "HC-1", date: "2026-10-19", submittedBy: s.exporter, at: "2026-10-19T08:00:00Z", covers: { batches: ["OTHER-9"] } } as never;
+    const row = s.checklist.find((i) => i.type === "HEALTH");
+    if (row) Object.assign(row, { state: "submitted", doc: "D-HC-T" });
+    else s.checklist.push({ id: "it-hc", type: "HEALTH", owner: "exporter", state: "submitted", doc: "D-HC-T" } as never);
+    s.etd = "2026-10-18";
+    recheck(st, s);
+    const c = s.checks.find((x) => x.key === "certificate-goods")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toMatch(/names batch OTHER-9, not on the packing list \(PL-B-1.*\); dated 19 Oct 2026, after the goods left on 18 Oct 2026$/);
+    expect(s.checklist.find((i) => i.type === "HEALTH")?.state).toBe("needs_correction");
+    st.docs["D-HC-T"] = { ...st.docs["D-HC-T"], date: "2026-10-17", covers: { batches: ["PL-B-1"] } } as never;
+    recheck(st, s);
+    expect(s.checks.find((x) => x.key === "certificate-goods")?.state).toBe("pass");
+  });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: "maker" };

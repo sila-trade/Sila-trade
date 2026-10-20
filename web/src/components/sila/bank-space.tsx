@@ -216,7 +216,12 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         {known.length > 0 && (
           <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>
             <select id="nb-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
-              {known.map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+              {known.map((o) => {
+                // (two banks known by the same name: each by its contact's address too)
+                const nm = L(me.st.orgs[o]?.short ?? { en: o, ar: o });
+                const twin = known.some((x) => x !== o && L(me.st.orgs[x]?.short ?? { en: x, ar: x }) === nm);
+                return <option key={o} value={o}>{twin && me.st.orgs[o]?.email ? `${nm} · ${me.st.orgs[o].email}` : nm}</option>;
+              })}
               <option value="__new">{tx("Another bank", "بنك آخر")}</option>
             </select></div>
         )}

@@ -118,7 +118,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
         : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true },
     ],
     [
-      { k: tx("Country of origin", "بلد المنشأ"), v: country(s.origin.country), from: coo },
+      // (goods of more than one origin: each item's is on its line)
+      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${cs.map(country).join(", ")}`, `حسب البند: ${cs.map(country).join("، ")}`) : country(cs[0] ?? s.origin.country); })(), from: coo },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${packagesIn(n(pl.packages ?? 0), kind, L, lang)} · ${n(pl.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(pl.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: pl },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: pl?.marks || "—", from: pl?.marks ? pl : undefined, id: !!pl?.marks },
       { k: tx("Lines", "البنود"), v: String(inv?.lines?.length ?? 0), from: inv },

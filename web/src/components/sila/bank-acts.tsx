@@ -418,6 +418,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const [signing, setSigning] = useState(false);
   if (me.org.id !== s.exporter || s.payment !== "cad") return null;
   const can = canSetCollectionTerms(me.st, s, me.actor), da = s.collection === "da";
+  // (a protest is of a bill of exchange: none to protest where the collection has no draft)
+  const draft = da || s.checklist.some((i) => i.type === "BOE");
   if (!can && !k) return null;
   // given to the bank that collects: once the importer's bank has taken the collection on
   if (!k && collectingOf(s)?.answer !== "accepted") return null;
@@ -433,8 +435,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{tx("Your bank (optional)", "بنككم (اختياري)")}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
           </div>
           <div><div className={label}>{tx("Collection charges", "رسوم التحصيل")}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), tx("Ours", "علينا"))}{opt(charges === "drawee", () => setCharges("drawee"), tx("The importer's", "على المستورد"))}</div></div>
-          <div><div className={label}>{tx("Protest the draft if it isn't paid", "الاحتجاج على الكمبيالة إن لم تُسدَّد")}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), tx("No", "لا"))}{opt(protest, () => setProtest(true), tx("Yes", "نعم"))}</div></div>
-          <div><div className={label}>{tx(`If ${da ? "the draft isn't accepted" : "it isn't paid"}`, `إن لم ${da ? "تُقبل الكمبيالة" : "تُسدَّد"}`)}</div><div className="flex flex-wrap gap-2">{(["hold", "return", "protest"] as const).map((x) => <Fragment key={x}>{opt(onUnpaid === x, () => setOnUnpaid(x), L(INSTRUCTION[x]))}</Fragment>)}</div></div>
+          {draft && <div><div className={label}>{tx("Protest the draft if it isn't paid", "الاحتجاج على الكمبيالة إن لم تُسدَّد")}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), tx("No", "لا"))}{opt(protest, () => setProtest(true), tx("Yes", "نعم"))}</div></div>}
+          <div><div className={label}>{tx(`If ${da ? "the draft isn't accepted" : "it isn't paid"}`, `إن لم ${da ? "تُقبل الكمبيالة" : "تُسدَّد"}`)}</div><div className="flex flex-wrap gap-2">{(draft ? ["hold", "return", "protest"] as const : ["hold", "return"] as const).map((x) => <Fragment key={x}>{opt(onUnpaid === x, () => setOnUnpaid(x), L(INSTRUCTION[x]))}</Fragment>)}</div></div>
           {da && <div className="flex flex-wrap items-end gap-3">
             <div className="w-28"><label htmlFor="ct-days" className={label}>{tx("Tenor, days", "الأجل بالأيام")}</label><input id="ct-days" type="number" min={1} max={360} value={days} onChange={(e) => setDays(e.target.value)} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(from === "sight", () => setFrom("sight"), tx("After sight", "من الاطلاع"))}{opt(from === "bl", () => setFrom("bl"), tx("After the transport document's date", "من تاريخ مستند النقل"))}</div>
@@ -445,7 +447,7 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             fields={[
               { label: tx("Proceeds to", "الحصيلة إلى"), value: `${account.trim()}${remitting.trim() ? `, ${remitting.trim()}` : ""}`, mono: true },
               { label: tx("Collection charges", "رسوم التحصيل"), value: charges === "drawer" ? tx("Ours", "علينا") : tx("The importer's", "على المستورد") },
-              { label: tx("Protest", "الاحتجاج"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") },
+              ...(draft ? [{ label: tx("Protest", "الاحتجاج"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") }] : []),
               { label: da ? tx("If not accepted", "عند عدم القبول") : tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
               ...(da ? [{ label: tx("Tenor", "الأجل"), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
             ]}

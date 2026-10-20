@@ -6,7 +6,8 @@ import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
 import { agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
-import { againName, DOC, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
+import { againName, DOC, docOn, POSTS, reissuedByIssuer } from "@/lib/sila/catalog";
+import { seesDoc } from "@/lib/sila/view";
 import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
@@ -223,15 +224,19 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     : s.eta ? tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : tx("Ready for arrival", "جاهز للوصول");
 
   const ahead = before && !hasArrived(s, now);
+  const yours = s.checklist.filter((i) => i.doc && seesDoc(me.st, s, me.org.id, i.doc)).map((i) => docOn(s, i.type));
   const allChecks = <More show={tx(`What Sila checked (${checks.length})`, `ما فحصته صلة (${checks.length})`)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>;
   const steps: Step[] = [
     side?.checked ? {
       name: tx("Check the documents", "مراجعة المستندات"), done: tx("Documents checked", "رُوجعت المستندات"), state: "done",
-      meta: <><span className="block">{who(side.checked.by)} · {fmtDate(side.checked.at, lang, true)}</span>{allChecks}</>,
+      meta: <><span className="block">{who(side.checked.by)} · {fmtDate(side.checked.at, lang, true)}</span>{checks.length > 0 && allChecks}</>,
     } : before ? {
       name: tx("Check the documents", "مراجعة المستندات"), state: "current",
       body: <>
-        {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} /> : <p className="text-muted">{tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
+        {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} /> : <p className="text-muted">{yours.length
+          // a body whose rules Sila doesn't check: the documents it has on the file, to check in its own terms
+          ? tx(`Yours to check, under Documents: ${yours.map((x) => x.en).join(", ")}.`, `للمراجعة، في المستندات: ${yours.map((x) => x.ar).join("، ")}.`)
+          : tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
         {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّم المستندات مراجَعةً")}</button>}
         {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're put right.", "تعلّمها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمها مراجَعةً بعد وصولها كلها.")}</p>}
       </>,

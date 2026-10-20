@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r17";
+export const RULES_VERSION = "r20";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -297,16 +297,16 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["value", /^(amount|total|value|line total|total price|total value|net worth|net value|net amount|extended price|ext\.? price|total amount|montant|montant total|betrag|gesamtpreis|gesamt|importe|tutar|toplam|القيمة|المبلغ|الإجمالي)( \(\w{3}\)| \w{3})?$/],
   ["qty", /^(qty|quantity|qty\.|quantities|no\.? units|no\.? of units|number of units|quantité|qté|menge|anzahl|cantidad|miktar|adet|الكمية|العدد)$/],
   ["unit", /^(unit|uom|u\/m|units|unit of measure|unité|einheit|unidad|birim|الوحدة)$/],
-  ["packages", /^(packages|pkgs|cartons|ctns|pieces|no\.? of packages|no\.? of pkgs|colis|packstücke|bultos|koli|الطرود)$/],
+  ["packages", /^(packages|pkgs|cartons|ctns|pieces|no\.? of packages|number of packages|no\.? of pkgs|colis|packstücke|bultos|koli|الطرود)$/],
   ["netKg", /^(net|net kg|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)( \(kgs?\)| kgs?)?$/],
-  ["grossKg", /^(gross|gross kg|gross weight|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)( \(kgs?\)| kgs?)?$/],
+  ["grossKg", /^(gross|gross kg|gross weight|gross weight in kg|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)( \(kgs?\)| kgs?)?$/],
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
   ["model", /^(model|model no\.?|model number|type|type no\.?|article no\.?|art\.? no\.?|الطراز|الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
-  ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
+  ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
 function column(s: string): keyof ReadLine | undefined {
@@ -606,7 +606,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (f) put("payAccount", f.s.trim(), /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s) ? Math.min(0.5, f.conf) : f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
-    const f = labeled(rows, LABEL[k]!);
+    // (a truck's plate has figures: "Truck Terminal, Exit 18" in an address is no plate)
+    const f = labeled(rows, LABEL[k]!, false, k === "plate" ? (x) => /\d/.test(x) && !/,/.test(x) : undefined);
     if (!f) continue;
     if (k === "vessel" && /voy/i.test(f.label ?? "") && /^\S*\d\S*$/.test(f.s.trim()) && f.s.trim().length <= 8) {
       // "Vessel voy no. 52W": the figure is the voyage; the vessel's name is printed under the label
@@ -865,7 +866,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (kind === "certificate") {
     const cov: NonNullable<Reading["covers"]> = {};
     const b = labeled(rows, /^(batch(es)?|batch no\.?|batch numbers?|lots?|lot no\.?|lot numbers?)$/);
-    if (b) cov.batches = rv(b.s.trim(), b.conf);
+    // a goods table with a batch column names a batch on every line, not only the first
+    const tbat = tb ? goodsLines(tb, origin).map((l) => l.batch?.value).filter(Boolean) as string[] : [];
+    if (tbat.length > 1) cov.batches = rv([...new Set(tbat)].join(", "), 0.85);
+    else if (b) cov.batches = rv(b.s.trim(), b.conf);
     // the models it covers: labelled ("Models: HX-AC-18R32"), else its goods table's model column
     const m = labeled(rows, /^(models?|model no\.?|model numbers?|types?|type no\.?|type numbers?)$/);
     const tm = tb ? goodsLines(tb, origin).map((l) => l.model?.value).filter(Boolean) as string[] : [];
@@ -880,8 +884,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
     const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
     // (else a table of the goods it covers: the sum of its lines' net weights)
-    const tl = tb ? goodsLines(tb, origin) : [], tn = tl.length && tl.every((l) => l.netKg) ? tl.reduce((t, l) => t + Number(l.netKg!.value), 0) : undefined;
+    //  (a line's quantity in kilograms is its weight: "18,000 kg" under Quantity)
+    const kg = (l: ReturnType<typeof goodsLines>[number]) => l.netKg ? Number(l.netKg.value) : l.qty && /^(kg|kgs|kilograms?)$/.test(String(l.unit?.value ?? "")) ? Number(l.qty.value) : undefined;
+    const tl = tb ? goodsLines(tb, origin) : [], tn = tl.length && tl.every((l) => kg(l) !== undefined) ? tl.reduce((t, l) => t + kg(l)!, 0) : undefined;
     if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
+    else if (tn && tl.length > 1) cov.netKg = rv(tn, 0.85);
     else if (tn) cov.netKg = rv(tn, 0.85);
     else if (mass) cov.netKg = rv(Number(mass[1].replace(/,/g, "")) * (/^(kg|kgs|kilogram)/i.test(mass[2]) ? 1 : 1000), 0.6);
     if (Object.keys(cov).length) r.covers = cov;

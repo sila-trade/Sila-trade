@@ -37,13 +37,15 @@ function Calls({ s, me }: { s: Shipment; me: Me }) {
         const it = s.checklist.find((i) => !i.question && answersCall(t, i.type));
         const done = it?.state === "checked";
         const who = it ? L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" }) : "";
+        // the viewer's own documents: what it still does, not its own name
+        const mine = !!it && it.owner === me.org.id;
         return (
           <li key={t} className="flex items-center gap-2.5 px-5 py-2">
             {done ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
             <span className="min-w-0 flex-1 truncate">{L(docOn(s, t))}</span>
-            <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`)
+            <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? (mine ? tx("To correct", "للتصحيح") : tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`))
               // in, with a read its sender still confirms: it counts once confirmed
-              : it?.state === "in_review" ? tx(`Being confirmed by ${who}`, `قيد التأكيد لدى ${who}`) : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
+              : it?.state === "in_review" ? (mine ? tx("To confirm", "للتأكيد") : tx(`Being confirmed by ${who}`, `قيد التأكيد لدى ${who}`)) : mine ? tx("To send", "للإرسال") : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
           </li>
         );
       })}

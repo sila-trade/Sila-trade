@@ -411,6 +411,27 @@ export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, 
   return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type) : undefined;
 }
 
+/**
+ * The certificate of origin's line for each of the file's lines, for the same goods: by position where both list as many
+ * lines, else by code (6 digits) or description. A GCC or Arab certificate lists only the goods of its own origin, so a
+ * mixed consignment's certificate has fewer lines than the file.
+ */
+export function cooLines(coo: Doc | undefined, file: Line[]): (Line | undefined)[] {
+  const cl = coo?.lines ?? [];
+  if (cl.length === file.length) return file.map((_, i) => cl[i]);
+  const six = (hs?: string) => (hs ?? "").replace(/\D/g, "").slice(0, 6);
+  const words = (l: Line) => new Set(l.desc.en.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+  const used = new Set<number>();
+  return file.map((l) => {
+    const mine = words(l);
+    const same = (x: Line) => (six(x.hs) && six(l.hs) ? six(x.hs) === six(l.hs) : [...words(x)].filter((w) => mine.has(w)).length >= Math.min(2, mine.size));
+    const j = cl.findIndex((x, k) => !used.has(k) && same(x));
+    if (j < 0) return undefined;
+    used.add(j);
+    return cl[j];
+  });
+}
+
 /** The letter of credit as it stands: its latest version, but for an amendment the beneficiary hasn't accepted (UCP 600,
  * Art. 10), when the version before it stands. */
 export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
@@ -574,7 +595,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
-        detail: !named ? b(`The ${docOn(s, tr.type, "short").en} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
+        detail: !named ? b(`The ${lowerFirst(docOn(s, tr.type, "short").en)} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
@@ -605,6 +626,28 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: (out.length ? out : certs).map((d) => d.id) });
     }
   }
+  // 5c. a health certificate is for these goods: the batches it names are the packing list's, and it was issued before
+  //     they left (PAFN Resolution 6/2023, Art. 19, 54): one for other batches, or dated after the goods shipped, is no
+  //     certificate for this consignment
+  {
+    const hc = docOf(st, s, "HEALTH"), pl = docOf(st, s, "PL");
+    if (hc) {
+      const named = hc.covers?.batches ?? [], packed = (pl?.lines ?? []).map((l) => l.batch?.trim()).filter(Boolean) as string[];
+      const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
+      const left = s.etd ?? tr?.date;
+      const late = !!hc.date && !!left && kwDay(hc.date) > kwDay(left);
+      const name = docOn(s, "HEALTH", "short");
+      const bad = [
+        ...(other.length ? [b(`${name.en} ${hc.number} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on the packing list (${packed.join(", ")})`, `${name.ar} ${hc.number} تذكر التشغيلة ${other.join("، ")}، وليست في قائمة التعبئة (${packed.join("، ")})`)] : []),
+        ...(late ? [other.length ? b(`dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `ومؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)
+          : b(`${name.en} ${hc.number} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${name.ar} ${hc.number} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
+      ];
+      if (packed.length && named.length || left) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
+        detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
+          : b(`${hc.number}${named.length ? `: batches ${named.join(", ")}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${named.join("، ")}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
+        docs: [hc.id] });
+    }
+  }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
   //    gave estimates when opening the file)
@@ -618,9 +661,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const diffs: { text: Bi; doc: string }[] = [];
       for (const d of ds) {
         const on = b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar);
-        if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `بنود الملف ${s.lines.length}، وبنود ${on.ar} ${d.lines!.length}`) });
+        // a GCC or Arab certificate covers only the lines of its own origin: matched by goods, the others aren't its
+        // (the origin check says which goods no certificate covers)
+        const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
+        const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
+        if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: b(`${on.en.charAt(0).toUpperCase()}${on.en.slice(1)} lists goods the file doesn't declare`, `في ${on.ar} بضائع لا يصرّح بها الملف`) });
+        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, text: b(`The file declares ${mine} line${mine === 1 ? "" : "s"}${own ? ` of ${d.form === "gcc" ? "GCC" : "Arab"} origin` : ""}; ${on.en} has ${d.lines!.length}`, `بنود الملف${own ? (d.form === "gcc" ? " من منشأ خليجي" : " من منشأ عربي") : ""} ${mine}، وبنود ${on.ar} ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
-          const x = d.lines![i];
+          const x = own ? own[i] : d.lines![i];
           if (!x) return;
           // (a packing list that gives no code for a line has nothing to compare)
           if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
@@ -873,8 +921,13 @@ export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: str
 
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
-  const lines = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
-  if (!lines.length) return undefined;
+  const free = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
+  if (!free.length) return undefined;
+  // the claim the certificate makes (a GCC certificate for GCC goods), else the shipment's own origin's: goods of the
+  // other group in a mixed consignment need their own certificate
+  const asked = coo?.form === "gcc" || coo?.form === "arab" ? coo.form : originGroup(s.origin.country);
+  const mine = free.filter((l) => originGroup(l.origin) === asked);
+  const lines = mine.length ? mine : free.filter((l) => originGroup(l.origin) === originGroup(free[0].origin));
   const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
   const cur = { currency: inv?.lines ? invoiceCurrency(st, s) : s.currency };
   // each line's duty if the claim failed: its value, the tariff's rate, the duty
@@ -953,8 +1006,9 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     detail: !inv && !coo ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : !coo ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
   // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"
   const diffs: { text: Bi; docs: string[] }[] = [];
+  const onCoo = cooLines(coo, file);
   file.forEach((l, i) => {
-    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, { on: b("the certificate of origin", "شهادة المنشأ"), cc: coo.lines?.[i]?.origin, doc: coo.id }]
+    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, { on: b("the certificate of origin", "شهادة المنشأ"), cc: onCoo[i]?.origin, doc: coo.id }]
       .filter((x) => x.cc);
     const ccs = [...new Set(said.map((x) => x.cc!))];
     if (ccs.length < 2) return;
@@ -969,6 +1023,20 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   }
   const where = joinBi([...new Set(file.map((l) => l.origin))].map(land));
   const claim = originClaim(st, s);
+  // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
+  const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => !onCoo[i] && originGroup(l.origin) !== coo.form) : [];
+  if (left.length) {
+    const form = coo.form === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية");
+    const each = left.slice(0, 2).map((l) => {
+      const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
+      const duty = dutyLine({ ...l, origin: "" }, { currency: invoiceCurrency(st, s) }).kwd;
+      return b(`${l.desc.en}, of ${landIn(l.origin).en}, isn't on the ${form.en}: no certificate of origin on the file covers it${arab ? " (duty-free under GAFTA needs an Arab certificate of origin)" : ""}${duty ? `; about KWD ${fmt(Math.round(duty))} duty without one` : ""}`,
+        `${l.desc.ar}، منشؤها ${land(l.origin).ar}، ليست في ${form.ar}: لا تغطيها شهادة منشأ في الملف${arab ? " (الإعفاء ضمن منطقة التجارة الحرة العربية يحتاج شهادة منشأ عربية)" : ""}${duty ? `؛ نحو ${fmt(Math.round(duty))} د.ك رسوماً دونها` : ""}`);
+    });
+    const more = left.length - each.length;
+    return { key: "origin", label, state: "warn", docs: [coo.id],
+      detail: b(`${each.map((x) => x.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${each.map((x) => x.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`) };
+  }
   const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
   // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
   // certificate never sent back for it
@@ -1060,7 +1128,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // a certificate that has run out, or runs out before arrival: a valid one in its place
-  if (c.key === "validity") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // (or a health certificate for other batches, or issued after the goods left: one for these goods in its place)
+  if (c.key === "validity" || c.key === "certificate-goods") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at
@@ -1086,13 +1155,14 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
 
 /**
  * A failed check that is a plain error, not a difference to weigh: the invoice doesn't add up, the consignee isn't the
- * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a document was
+ * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a health
+ * certificate is for other batches or was issued after the goods left, a document was
  * used on another file, a code isn't a
  * line of Kuwait's tariff or its goods are prohibited, or the origin is barred (the boycott check, which names no
  * document). The declaration isn't approved on one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "duplicate", "hs", "validity"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {
