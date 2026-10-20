@@ -71,6 +71,21 @@ describe("deleting a file, in the rules", () => {
     COMMANDS.deleteShipment(st, imp, id);
     expect(file(st, later.id).checks.find((c) => c.key === "duplicate")?.state).toBe("pass");
   });
+
+  it("cancelling the earlier file clears the reuse too: a cancelled file's papers don't count as used", () => {
+    const id = "SF-26-0412";
+    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("b"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
+    const later = structuredClone(file(st, id));
+    Object.assign(later, { id: "SF-26-9995", createdAt: new Date(Date.parse(file(st, id).createdAt) + 864e5).toISOString() });
+    const inv = later.checklist.find((i) => i.type === "INV")!;
+    st.docs["DOC-LATER-INV2"] = { ...st.docs[inv.doc!], id: "DOC-LATER-INV2", shipment: later.id };
+    inv.doc = "DOC-LATER-INV2";
+    later.checks = runChecks(st, later);
+    st.shipments.push(later);
+    expect(later.checks.find((c) => c.key === "duplicate")?.state).toBe("fail");
+    COMMANDS.cancelShipment(st, imp, id, "Opened in error");
+    expect(file(st, later.id).checks.find((c) => c.key === "duplicate")?.state).toBe("pass");
+  });
 });
 
 describe("deleting a file, on the server", () => {

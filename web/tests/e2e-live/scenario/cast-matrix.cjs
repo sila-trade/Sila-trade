@@ -67,7 +67,7 @@ const PESTICIDE = {
   supplier: supplier({ name: "Rheinland Agrochemie GmbH", email: "export@rheinlandagro.example", country: "DE", contact: "Stefan Krause", addr: ["Chemiepark Knapsack, Building 412", "50354 Hürth, Germany"], reg: "HRB 77120 (Amtsgericht Köln)",
     bank: { name: "Rheinische Handelsbank AG, Cologne", bic: "RHHBDEFF", account: "DE65 3704 0044 0532 0177 00" } }),
   pol: "Hamburg", place: "Hamburg", vessel: "HAPAG BERLIN EXPRESS", voyage: "024E", container: "HLXU6610238", seal: "DE5520419", bl: "HLCUHAM260418",
-  lines: [{ desc: "Fungicide, azoxystrobin 250 g/L SC, 20 L drums", hs: "380891990001", qty: 8000, unit: "L", price: 14.2, origin: "DE", packages: 400, net: 8800, gross: 9520 }],
+  lines: [{ desc: "Fungicide, azoxystrobin 250 g/L SC, 20 L drums", hs: "380892900000", qty: 8000, unit: "L", price: 14.2, origin: "DE", packages: 400, net: 8800, gross: 9520 }],
   certs: { permit: "PAAF-PIP-26-31877", epa: "EPA-CHM-26-2207", sds: "RAC-SDS-AZX250-v7", coa: "RAC-COA-26-55102", ins: "ALZ-MC-26-881204" },
 };
 

@@ -1924,6 +1924,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   const why = { en: reason.trim(), ar: reason.trim() };
   s.cancelled = { at: now(), by: a.person, reason: why };
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
+  // a file whose checks named this one (the same invoice on both) is checked again, without it
+  for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "update");
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post });
