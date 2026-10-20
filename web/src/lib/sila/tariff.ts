@@ -182,7 +182,7 @@ function near(a: string, b: string): boolean {
 }
 
 /** Each line's own words and the words of the levels above it (heading, subheading, group), once per tariff. */
-type Hay = { own: Set<string>; ctx: Set<string> };
+type Hay = { own: Set<string>; sub: Set<string>; ctx: Set<string> };
 let hay: { of: Source; lines: Hay[]; words: string[] } | null = null;
 function hays(src: Source) {
   if (hay?.of === src) return hay;
@@ -190,10 +190,13 @@ function hays(src: Source) {
   const lines = src.d.lines.map(([code, en, ar]) => {
     const h = src.d.headings[code.slice(0, 4)] ?? ["", ""];
     const own = new Set(tokens(`${en} ${ar}`));
-    const ctx = new Set(tokens(`${h[0]} ${h[1]} ${src.d.subheadings[code.slice(0, 6)] ?? ""} ${src.d.groups[code.slice(0, 5)] ?? ""}`));
+    // the subheading and group name the line's own kind ("Fungicides" over "Other"); the heading, its family
+    const sub = new Set(tokens(`${src.d.subheadings[code.slice(0, 6)] ?? ""} ${src.d.groups[code.slice(0, 5)] ?? ""}`));
+    const ctx = new Set(tokens(`${h[0]} ${h[1]}`));
     for (const w of own) all.add(w);
+    for (const w of sub) all.add(w);
     for (const w of ctx) all.add(w);
-    return { own, ctx };
+    return { own, sub, ctx };
   });
   hay = { of: src, lines, words: [...all] };
   return hay;
@@ -234,13 +237,13 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   if (!known.length) return [];
   const scored: { i: number; score: number; matched: number }[] = [];
   for (let i = 0; i < full.d.lines.length; i++) {
-    const code = full.d.lines[i][0], { own, ctx } = h.lines[i];
+    const code = full.d.lines[i][0], { own, sub, ctx } = h.lines[i];
     let score = 0, matched = 0;
     for (const m of known) {
       let best = 0;
       if (m.named.some((c) => code.startsWith(c))) best = 8;
-      for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (ctx.has(t)) best = Math.max(best, 3); }
-      if (best < 6) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (ctx.has(t)) best = Math.max(best, 2); }
+      for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (sub.has(t)) best = Math.max(best, 5); else if (ctx.has(t)) best = Math.max(best, 3); }
+      if (best < 5) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (sub.has(t) || ctx.has(t)) best = Math.max(best, 2); }
       if (best) matched++;
       score += best;
     }

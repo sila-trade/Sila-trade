@@ -8,6 +8,7 @@ import { lowerFirst, arDocs, owns } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting } from "./regulation/trigger";
+import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
 
@@ -163,6 +164,27 @@ export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistIte
   const out: ChecklistItem[] = [];
   for (const r of rules) if (ruleApplies(r, s, kw) && wanted(r, s) && !out.some((i) => i.type === r.type)) out.push(itemFor(r, s, kw));
   return out;
+}
+
+const REQUIREMENT = new Map(REQUIREMENTS.map((q) => [q.id, q]));
+
+/**
+ * The requirements behind a goods rule that this file's goods meet: one document answers several (PAAF's permit for
+ * plants, animals, fish or a pesticide), and what is said of it follows the one that asks it here. None until every
+ * goods line is a line of Kuwait's tariff.
+ */
+export function askedHere(r: Pick<Rule, "law">, s: Pick<Shipment, "lines" | "mode" | "origin">): Requirement[] {
+  const reqs = (r.law ?? []).map((id) => REQUIREMENT.get(id)).filter((q): q is Requirement => !!q);
+  if (reqs.length < 2) return reqs;
+  const kw = tariffLines(s.lines);
+  return kw ? reqs.filter((q) => fileMeets(q.when, kw, factsOf(s)) === true) : [];
+}
+
+/** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere). */
+export function ruleNote(r: Pick<Rule, "law" | "note">, s?: Pick<Shipment, "lines" | "mode" | "origin">): Bi {
+  if (!s || !r.law || r.law.length < 2) return r.note;
+  const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, q.ask.note] as const] : []))).values()];
+  return notes.length === 1 ? notes[0] : r.note;
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */

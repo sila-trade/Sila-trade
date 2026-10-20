@@ -1,8 +1,8 @@
 import { spellOut } from "./spell";
 import { BODY } from "./law";
 import type { Bi } from "../i18n";
-import { DOC_GROUPS } from "./catalog";
-import { creditBank } from "./engine";
+import { DOC_GROUPS, RULES } from "./catalog";
+import { askedHere, creditBank } from "./engine";
 import type { DocType, Shipment, State } from "./types";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
@@ -19,6 +19,53 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 export type Sheet = { what: Bi; shows?: Bi[]; who: Bi; where?: Bi; when: Bi; tip?: Bi;
   /** who issues it, as said to the party asked for it: theirs to issue, obtain or apply for (whoTo) */
   you?: Bi };
+
+const PAAF_GOODS = b("The goods, their quantity and the country they come from", "البضاعة وكميتها وبلد مصدرها");
+
+/**
+ * A document several requirements ask for different goods, as it reads where one of them asks it (askedHere): the
+ * permit for a pesticide sets no conditions for an exporting country's certificate, a plant permit does.
+ */
+const BY_REQUIREMENT: Partial<Record<DocType, Record<string, Partial<Sheet>>>> = {
+  PAAF: {
+    "plant-permit": {
+      what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit for the plants or plant products, from its plant resources sector. No consignment enters without it and the exporting country's phytosanitary certificate meeting its conditions (GCC Agricultural Quarantine Law, Art. 15).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية للنباتات أو منتجاتها، من قطاع الثروة النباتية. ولا تدخل شحنة إلا به وبشهادة صحة نباتية من بلد التصدير تستوفي شروطه (قانون الحجر الزراعي الخليجي، المادة 15)."),
+      shows: [PAAF_GOODS, b("The conditions the exporting country's phytosanitary certificate must meet", "الشروط التي يجب أن تستوفيها شهادة الصحة النباتية من بلد التصدير")],
+    },
+    "vet-permit": {
+      what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit for the animals or animal products, from its animal health department, applied for on its form before the goods are imported. The exporting country's veterinary health certificate must meet its conditions (GCC Veterinary Quarantine Law, Art. 3).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية للحيوانات أو منتجاتها، من إدارة الصحة الحيوانية، يُطلب على نموذجها قبل الاستيراد. ويجب أن تستوفي الشهادة الصحية البيطرية من بلد التصدير شروطه (قانون الحجر البيطري الخليجي، المادة 3)."),
+      shows: [PAAF_GOODS, b("The conditions the exporting country's veterinary health certificate must meet", "الشروط التي يجب أن تستوفيها الشهادة الصحية البيطرية من بلد التصدير")],
+    },
+    "plant-bees-permit": {
+      what: b("The Public Authority for Agriculture Affairs and Fish Resources' licence to import the bees (GCC Agricultural Quarantine Law, Art. 15; GCC Veterinary Quarantine Law, Art. 3).", "ترخيص الهيئة العامة لشؤون الزراعة والثروة السمكية باستيراد النحل (قانون الحجر الزراعي الخليجي، المادة 15؛ قانون الحجر البيطري الخليجي، المادة 3)."),
+    },
+    "pafn-fish-permit": {
+      what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit for the fish or shrimp, which the Public Authority for Food and Nutrition releases against it (PAFN arrival documents, item 15).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية للأسماك أو الروبيان، التي تفرج عنها الهيئة العامة للغذاء والتغذية بموجبه (مستندات الوصول، البند 15)."),
+    },
+    "paaf-pesticides": {
+      what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit for the pesticide. A pesticide may be imported only once registered and licensed (GCC Pesticides Law, Arts. 3 and 4).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية للمبيد. ولا يجوز استيراد أي مبيد إلا بعد تسجيله وترخيصه (قانون المبيدات الخليجي، المادتان 3 و4)."),
+    },
+  },
+  VET: {
+    "vet-certificate": {
+      what: b("The exporting country's official veterinary health certificate: the animals or animal products, their marks and origin, examined just before shipment and free of the diseases PAAF sets (GCC Veterinary Quarantine Law, Art. 5). PAAF's animal health department releases them against it.", "الشهادة الصحية البيطرية الرسمية من بلد التصدير: الحيوانات أو المنتجات الحيوانية وعلاماتها ومنشؤها، فُحصت قبل الشحن مباشرة وخالية من الأمراض التي تحددها الهيئة (قانون الحجر البيطري الخليجي، المادة 5). وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
+    },
+    "vet-feed": {
+      what: b("The exporting country's veterinary health certificate that the feed is free of every epidemic and infectious disease, of toxins (mycotoxins above all) and of forbidden matter such as shed blood and pork (GCC Veterinary Quarantine Law, Art. 22). PAAF's animal health department releases the feed against it.", "الشهادة الصحية البيطرية من بلد التصدير بخلو الأعلاف من جميع الأمراض الوبائية والمعدية ومن السموم خاصة الفطرية ومن المواد المحرمة مثل الدم المسفوح ولحم الخنزير (قانون الحجر البيطري الخليجي، المادة 22). وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
+    },
+    "plant-bees": {
+      what: b("A health certificate attested by the competent authorities of the bees' original supplier that they are free of every bee pest (GCC Agricultural Quarantine Law, Art. 16).", "شهادة صحية مصدقة من الجهات المختصة بالمورد الأصلي للإرسالية تثبت خلو نحل العسل من جميع آفات النحل (قانون الحجر الزراعي الخليجي، المادة 16)."),
+    },
+  },
+  COA: {
+    "pafn-sudan": {
+      what: b("A laboratory's analysis of the batch, showing the ground red pepper is free of Sudan I and Para red (PAFN arrival documents, item 16).", "تحليل مختبري للتشغيلة، يثبت خلو الفلفل الأحمر المطحون من صبغتي السودان والبارا ريد (مستندات الوصول، البند 16)."),
+    },
+    "moh-analysis": {
+      what: b("The finished product's analysis for a medicine, or the batch's quality conformity certificate for a medical device, showing it meets the specifications the Ministry of Health approved (MOH Resolution 211/2022, Art. 3).", "تحليل المنتج في شكله النهائي للدواء، أو شهادة مطابقة جودة التشغيلة للجهاز الطبي، تفيد بمطابقته للمواصفات المعتمدة من وزارة الصحة (قرار وزارة الصحة 211/2022، المادة 3)."),
+    },
+  },
+};
 
 export const SHEET: Partial<Record<DocType, Sheet>> = {
   INV: {
@@ -257,13 +304,10 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
-    what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: plants and produce from its plant resources sector, animals and animal products from its animal health department, pesticides once registered, and fish and shrimp PAFN releases. No shipment enters without an import permit covering it and the exporting country's certificate (GCC Agricultural Quarantine Law, Art. 15; GCC Veterinary Quarantine Law, Art. 3; GCC Pesticides Law, Art. 4).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها، وللمبيدات بعد تسجيلها، وللأسماك والروبيان التي تفرج عنها الهيئة العامة للغذاء والتغذية. ولا تدخل شحنة إلا بإذن استيراد يشملها وبشهادة بلد التصدير (قانون الحجر الزراعي الخليجي، المادة 15؛ قانون الحجر البيطري الخليجي، المادة 3؛ قانون المبيدات الخليجي، المادة 4)."),
-    shows: [
-      b("The goods, their quantity and the country they come from", "البضاعة وكميتها وبلد مصدرها"),
-      b("The conditions the exporting country's phytosanitary or veterinary certificate must meet", "الشروط التي يجب أن تستوفيها الشهادة الصحية النباتية أو البيطرية من بلد التصدير"),
-    ],
+    what: b("The Public Authority for Agriculture Affairs and Fish Resources' import permit: plants and produce from its plant resources sector, animals and animal products from its animal health department, pesticides once registered, and fish and shrimp PAFN releases (GCC Agricultural Quarantine Law, Art. 15; GCC Veterinary Quarantine Law, Art. 3; GCC Pesticides Law, Art. 4).", "إذن الاستيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية: من قطاع الثروة النباتية للنباتات والمنتجات الزراعية، ومن إدارة الصحة الحيوانية للحيوانات ومنتجاتها، وللمبيدات بعد تسجيلها، وللأسماك والروبيان التي تفرج عنها الهيئة العامة للغذاء والتغذية (قانون الحجر الزراعي الخليجي، المادة 15؛ قانون الحجر البيطري الخليجي، المادة 3؛ قانون المبيدات الخليجي، المادة 4)."),
+    shows: [PAAF_GOODS],
     who: b("The importer applies to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and sends the permit to the supplier.", "يتقدّم المستورد إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، ويرسل الإذن إلى المورد."),
-    you: b("You apply to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and send the permit to your supplier: its certificate must meet the permit's conditions.", "تتقدّم إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، وترسل الإذن إلى مورّدك: يجب أن تستوفي شهادته شروط الإذن."),
+    you: b("You apply to the Public Authority for Agriculture Affairs and Fish Resources with the supplier's proforma invoice, and send the permit to your supplier.", "تتقدّم إلى الهيئة العامة لشؤون الزراعة والثروة السمكية بالفاتورة المبدئية من المورد، وترسل الإذن إلى مورّدك."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   MOH: {
@@ -360,7 +404,7 @@ const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
  * eBL's), its issuer as the file books the transport, how the goods are released against it, and no advice on forms the
  * file didn't choose. Without a file, the general sheet.
  */
-export function sheetAs(s: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> | undefined, type: DocType): Sheet | undefined {
+export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin">>) | undefined, type: DocType): Sheet | undefined {
   if (!s) return SHEET[type];
   const sea = s.mode === "sea";
   const g0 = type === "BL" && sea && s.billKind === "swb" ? sheetFor("SWB", s.mode)
@@ -377,6 +421,14 @@ export function sheetAs(s: Pick<Shipment, "mode" | "billKind" | "originals" | "f
       : b("When the goods are loaded. The originals then travel to the buyer by courier or through the banks.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنوك.");
   }
   if (type === "DO" && sea && s.billKind) Object.assign(g, RELEASE[s.billKind === "paper" && s.originals?.how === "telex" ? "telex" : s.billKind]);
+  const variants = BY_REQUIREMENT[type];
+  if (variants && s.lines && s.origin) {
+    const rule = RULES.find((r) => r.layer === "goods" && r.type === type && r.law && r.law.length > 1);
+    const here = rule ? askedHere(rule, { lines: s.lines, origin: s.origin, mode: s.mode }).map((q) => variants[q.id]).filter((v): v is Partial<Sheet> => !!v) : [];
+    // one requirement asks it here: as that one says; several: what each must show
+    if (here.length === 1) Object.assign(g, here[0]);
+    else if (here.length > 1) g.shows = [...new Map(here.flatMap((v) => v.shows ?? g.shows ?? []).map((x) => [x.en, x])).values()];
+  }
   if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
   return g;
 }

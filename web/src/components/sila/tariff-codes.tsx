@@ -16,13 +16,16 @@ export function useTariff() {
 
 export { dotted };
 
+/** Each body once: an authority isn't named again beside its own department ("…, Plant Resources Sector"). */
+const releasers = (names: string[]) => [...new Set(names)].filter((n, _, all) => !all.some((m) => m.startsWith(`${n},`) || m.startsWith(`${n}،`)));
+
 /** One line's duty and releases, in a sentence. */
 export function useLineFacts() {
   const { L } = useT();
   const tx = useTx();
   return (l: KwLine) => [
     l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : tx(`${l.rate}% duty`, `رسوم ${l.rate}%`),
-    l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${l.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : "",
+    l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${releasers(l.agencies.map((a) => L(agencyName(a)))).join(tx("; ", "؛ "))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
   ].filter(Boolean).join(" · ");
 }

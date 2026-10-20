@@ -195,6 +195,17 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(c.grossKg?.value).toBe(26700);
   });
 
+  it("a permit's validity stated in its text", async () => {
+    const pm = await pdf([
+      { x: 48, y: 50, s: "Public Authority for Agriculture Affairs and Fish Resources", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "PAAF-PIP-26-31877"], [250, "2026-10-05"]]),
+      ...row(140, [[48, "The goods described may be imported into Kuwait. Valid until 2026-12-19."]]),
+    ]);
+    const { reading: p } = await readWithRules("PAAF", pm);
+    expect(p.validUntil?.value).toBe("2026-12-19");
+  });
+
   it("a bank advice in prose: the first amount with its currency, to confirm", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank K.S.C.P.", size: 14 },

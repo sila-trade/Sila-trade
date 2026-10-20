@@ -24,7 +24,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -346,7 +346,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                         {tx("What it needs", "ما يحتاجه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
                       </button>
                       {how === it.key && <>
-                        {rule && !sheetOn(st, s, it.type)?.shows && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
+                        {rule && !sheetOn(st, s, it.type)?.shows && <p className="mt-1.5 text-[12.5px] text-muted">{L(ruleNote(rule, s))}</p>}
                         {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
                         {sheetTo(st, s, it.type, it.owner) && <HowTo sheet={sheetTo(st, s, it.type, it.owner)!} />}
                       </>}

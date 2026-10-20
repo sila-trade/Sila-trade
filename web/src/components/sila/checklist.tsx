@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
-import { goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate } from "@/lib/sila/engine";
+import { goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askOptional, correctDetails, passOn, resolveReview } from "@/lib/sila/store";
 import { canAmend, canPassOn, onImporterSide } from "@/lib/sila/policy";
@@ -227,7 +227,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s)] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}

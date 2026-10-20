@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { AGENT_NAME, originGroup } from "@/lib/sila/catalog";
-import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, deliveredAgainst, isDeclared, isDueSoon, isLater, isOpen, isOverdue, ruleNote, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
@@ -228,7 +228,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             </button>
             {about && (
               <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-muted">
-                {g ? <><p>{L(g.what)}</p>{!(mine && open) && g.shows && <ul className="space-y-1">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>}<p>{L(g.who)}</p>{g.tip && <p>{L(g.tip)}</p>}</> : rule && <p>{L(rule.note)}</p>}
+                {g ? <><p>{L(g.what)}</p>{!(mine && open) && g.shows && <ul className="space-y-1">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>}<p>{L(g.who)}</p>{g.tip && <p>{L(g.tip)}</p>}</> : rule && <p>{L(ruleNote(rule, s))}</p>}
                 {rule && <p className="text-[12px] text-faint">{tx("Required by", "مطلوب بموجب")}: {L(rule.source)}</p>}
               </div>
             )}

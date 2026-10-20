@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, paperOf, addEvent, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
@@ -4540,7 +4540,7 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
   if (onImporterSide(s, it.owner)) return;
   askOwner(st, s, it.owner, [it.key], a.org);
   notify(st, wsOf(st, it.owner), it.owner, b(`${orgName(st, s.importer).en} asks for the ${lowerFirst(it.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${it.label.ar}`),
-    b(`${r.note.en.replace(/[.。\s]+$/, "")}.`, `${r.note.ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+    b(`${ruleNote(r, s).en.replace(/[.。\s]+$/, "")}.`, `${ruleNote(r, s).ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
 }
 
 // ------------------------------------------------------------------ agencies

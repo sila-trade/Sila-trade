@@ -23,4 +23,8 @@ describe("the tariff search", () => {
   it("still forgives a slip in a word the tariff hasn't", () => {
     expect(codes("basmatti rice")[0]).toMatch(/^100630/);
   });
+  it("a kind the subheading names comes before a slip in another line's words", () => {
+    // "fungicide": Fungicides (3808.92) first, not 1211.90's "fungicidal" plants
+    expect(searchTariff("fungicide")[0]?.code.slice(0, 6)).toBe("380892");
+  });
 });

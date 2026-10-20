@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r20";
+export const RULES_VERSION = "r21";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -573,6 +573,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta"] as const) if (asked(k)) {
     const f = k === "eta" ? labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)) : labeled(rows, LABEL[k]!), v = f && dateIn(f.s);
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));
+  }
+  // a validity stated in the document's text ("Valid until 19 December 2026."), where no box labels it
+  if (asked("validUntil") && !r.validUntil) {
+    const m = /\b(?:valid (?:until|to|through|thru)|expires(?: on)?|expiry date)[:\s]+([^.;\n]{6,30})/i.exec(text.replace(/\s+/g, " ")), v = m && dateIn(m[1]);
+    if (v) put("validUntil", v.s, Math.min(0.8, v.conf));
   }
   // a bank's BIC: four letters for the bank, two for its country, two for its place, three more for a branch
   for (const k of ["bic", "payBic"] as const) if (asked(k)) {
