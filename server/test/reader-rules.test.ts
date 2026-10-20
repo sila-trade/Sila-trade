@@ -552,6 +552,35 @@ describe("a scan, read through Sila's OCR", () => {
     expect(bad.payAccount!.confidence).toBeLessThan(0.6);
   });
 
+  it("a bill to a bank's order whose name wrapped in its box is read whole", () => {
+    const r = readRows("transport", ocr([
+      [40, 40, "Bill of lading"],
+      [60, 40, "Bill of lading no."], [60, 160, "Date"], [60, 260, "Shipper"], [60, 400, "Consignee"],
+      [72, 40, "GHL26MER0207"], [72, 160, "2026-10-08"], [72, 260, "Anadolu Trafo Elektrik"], [72, 400, "To the order of Sila Test"],
+      [84, 260, "Sanayi A.Ş."], [84, 400, "Bank"],
+    ]));
+    expect(r).toMatchObject({ consigneeName: { value: "To the order of Sila Test Bank" } });
+  });
+
+  it("a certificate number wrapped at its hyphen before its first figure is read whole", () => {
+    const r = readRows("origin", ocr([
+      [40, 40, "Certificate of origin"],
+      [60, 40, "Certificate no."], [60, 160, "Date of issue"], [60, 260, "Country of origin"], [60, 380, "Invoice"],
+      [72, 40, "TRANSFORMERS-COO-"], [72, 160, "2026-10-05"], [72, 260, "TR"], [72, 380, "TRANSFORMERS-INV-26-1"],
+      [84, 40, "26-1"],
+    ]));
+    expect(r).toMatchObject({ number: { value: "TRANSFORMERS-COO-26-1" } });
+  });
+
+  it("an account number whose last two groups wrapped under it is read whole, for the sender to confirm", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Commercial invoice no: CHAIRS-INV-26-1"], [130, 420, "Bank details"], [143, 420, "Pearl River Commercial Bank"],
+      [156, 420, "SWIFT PRCBCNGS"], [169, 420, "Account 4400 1234"], [182, 420, "5678 9012"],
+    ])) as { payAccount?: { value: string; confidence: number } };
+    expect(r.payAccount).toMatchObject({ value: "4400 1234 5678 9012" });
+    expect(r.payAccount!.confidence).toBeLessThan(0.7);
+  });
+
   it("a health certificate: the code to verify it with, in its text, and the net weight of the goods table's lines", () => {
     const r = readRows("certificate", ocr([
       [40, 40, "Certificate no."], [40, 200, "Date"], [52, 40, "IZSPLV-HC-26-0418"], [52, 200, "2026-10-20"],

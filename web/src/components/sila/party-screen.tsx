@@ -203,8 +203,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // a forwarder that also handles arrival owes the transport document first
   const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
-  // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
-  const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
+  // the ship date moves until the goods are loaded: the forwarder's, and the supplier's unless the buyer's forwarder
+  // books the carriage (E and F terms), when the supplier only hands the goods over; the forwarder and the agent move the arrival
+  const canShip = (org.id === s.forwarder || (org.id === s.exporter && (!s.forwarder || sellerCarries(s.incoterm)))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
   // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
   const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a paper bill or a sea waybill is

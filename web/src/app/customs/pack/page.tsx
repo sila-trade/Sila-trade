@@ -179,7 +179,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
     hasArrived(s, now) ? [tx("Arrived", "وصلت"), fmtDate(s.eta, lang)]
       : [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${rel(s.eta, lang, now)}`}</>],
     [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === undefined ? tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === undefined ? tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? tx("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده") : notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
     [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
   ];
   return (

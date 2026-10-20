@@ -567,6 +567,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const c = rows.slice(0, 15).flatMap((x) => x.cells).find((x) => /^(?:commercial |tax |proforma )?invoice\s+[A-Z0-9]*\d[\w/.-]*$/i.test(x.s));
     if (c) no = { s: c.s.replace(/^(?:commercial |tax |proforma )?invoice\s+/i, ""), conf: Math.min(0.85, c.c) };
   }
+  // one wrapped before its first figure ("TRANSFORMERS-COO-" over "26-1"): no reference until the line under it joins
+  // it, one word with no space in it
+  if (!no) {
+    const on = labeled(rows, numberLabel, true, (x) => !/\s/.test(x.trim()) && /\p{L}[-/]/u.test(x) && reference(x));
+    if (on) no = { ...on, conf: Math.min(0.85, on.conf) };
+  }
   // a reference the line wrapped at a hyphen or a slash runs on to the line under it
   if (no && /[-/]$/.test(no.s.trim())) {
     const on = labeled(rows, numberLabel, true, refOrFirst);
@@ -645,12 +651,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       // for the sender to confirm, never the line under it alone
       else if (joined && at.replace(/\s/g, "").length < 15 && joined.replace(/\s/g, "").length <= 34) f = { ...f, s: joined, conf: Math.min(0.5, f.conf, on.c) };
     }
-    // an account number in groups ("7559 1234 5678") whose last group wrapped under it ("0012"): no check digits to
-    // prove the join, so the sender confirms it
+    // an account number in groups ("7559 1234 5678") whose last groups wrapped under it ("0012", "5678 9012"): no
+    // check digits to prove the join, so the sender confirms it
     else if (f && /^\d[\d ]+\d$/.test(f.s.trim())) {
       const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
-      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}$/.test(x.s.trim()));
-      if (on) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(0.6, f.conf, on.c) };
+      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}( \d{2,6}){0,3}$/.test(x.s.trim()));
+      if (on && `${at}${on.s}`.replace(/\D/g, "").length <= 30) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(0.6, f.conf, on.c) };
     }
     // (one whose check digits hold is confirmed by them, wherever the box printed it)
     const iban = f && /^[A-Z]{2}\d{2}/i.test(f.s.trim());
@@ -691,7 +697,14 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), 0.8); }
   }
   if (asked("consigneeName")) {
-    const f = labeled(rows, LABEL.consigneeName!);
+    let f = labeled(rows, LABEL.consigneeName!);
+    // a bill to a bank's order whose name the box wrapped ("To the order of Sila Test" over "Bank") runs on to the
+    // words under it ("Bank" reads as a label on its own, so the box's run-on stops short of it)
+    if (f && /^to (the )?order of /i.test(f.s) && !/[.,;]$/.test(f.s.trim())) {
+      const at = f.s, r = rows.findIndex((x) => x.cells.some((c) => c.s.trim() === at)), c = rows[r]?.cells.find((x) => x.s.trim() === at);
+      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^[\p{L}&.' -]{2,40}$/u.test(x.s.trim()) && x.s.trim().split(/\s+/).length <= 4);
+      if (on) f = { ...f, s: `${at} ${on.s.trim()}` };
+    }
     if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : f.s.replace(/[,;:\s]+$/, ""), 0.9);
   }
   if (asked("producerName")) {

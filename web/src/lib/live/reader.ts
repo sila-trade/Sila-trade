@@ -30,7 +30,8 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   const blank = { hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" };
   if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "" }) as Line);
   const party = (name: string) => {
-    const n = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    // (a bill "to the order of" a bank names that bank)
+    const n = name.toLowerCase().replace(/^\s*to (the )?order of\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
     return parties.find((p) => { const m = p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return m && n && (m === n || n.includes(m) || m.includes(n)); });
   };
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on

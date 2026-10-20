@@ -180,7 +180,7 @@ const CHAIRS = {
 const TRANSFORMERS = {
   key: "transformers", goods: "Distribution transformers", importer: C.FANAR, payment: /Letter of credit/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "FAS Mersin", currency: "EUR", post: "shuwaikh",
   supplier: supplier({ name: "Anadolu Trafo Elektrik Sanayi A.Ş.", email: "export@anadolutrafo.example", country: "TR", contact: "Burak Demir", addr: ["Ankara Sincan Organize Sanayi Bölgesi, 2. Cadde No: 14", "06935 Sincan, Ankara, Turkey"], reg: "Ankara Trade Registry 220417",
-    bank: { name: "Anadolu Ticaret Bankası A.Ş., Ankara", bic: "ATBKTRIS", account: "TR12 0006 4000 0011 2345 6789 01" } }),
+    bank: { name: "Anadolu Ticaret Bankası A.Ş., Ankara", bic: "ATBKTRIS", account: "TR29 0006 4000 0011 2345 6789 01" } }),
   forwarder: { name: "Gulf Heavylift Logistics W.L.L.", email: "projects@gulfheavylift.example", country: "KW", contact: "Khaled Al-Saeed", role: "Project cargo", color: "#5a3e1b", addr: ["Shuwaikh Port, Gate 4, Office 21", "Kuwait"], reg: "CR 457730" },
   pol: "Mersin", place: "Mersin", vessel: "BBC MERSIN", voyage: "26-07", bl: "GHL26MER0207",
   lines: [{ desc: "Oil-immersed distribution transformer, 1,000 kVA, 11/0.433 kV", hs: "850422000000", qty: 6, unit: "pcs", price: 18400, origin: "TR", model: "AT-ONAN-1000", packages: 6, net: 15600, gross: 16800 }],
@@ -191,7 +191,7 @@ const TRANSFORMERS = {
 const STRIPS = {
   key: "strips", goods: "Blood glucose test strips", importer: SHIFA, payment: /Letter of credit/, mode: /^Air$/, incoterm: "CIP Kuwait Airport", currency: "EUR", post: "airport",
   supplier: supplier({ name: "Rhein-Diagnostik GmbH", email: "export@rheindiagnostik.example", country: "DE", contact: "Anna Schneider", addr: ["Industriestraße 40", "68169 Mannheim, Germany"], reg: "HRB 718204 (Amtsgericht Mannheim)",
-    bank: { name: "Kurpfälzische Handelsbank AG, Mannheim", bic: "KPHBDEMM", account: "DE44 6705 0505 0038 1277 00" } }),
+    bank: { name: "Kurpfälzische Handelsbank AG, Mannheim", bic: "KPHBDEMM", account: "DE59 6705 0505 0038 1277 00" } }),
   forwarder: { name: "Main Air Cargo GmbH", email: "export@mainaircargo.example", country: "DE", contact: "Tobias Wolf", role: "Air export", color: "#3a4a6b", addr: ["Cargo City Süd, Building 532", "60549 Frankfurt am Main, Germany"], reg: "HRB 99120 (Amtsgericht Frankfurt)" },
   pol: "Frankfurt (FRA)", place: "Frankfurt", flight: "LH 8226", awb: "020-55128846",
   lines: [{ desc: "Blood glucose test strips, 50 strips per vial", hs: "382219900000", qty: 40000, unit: "pack", price: 4.8, origin: "DE", packages: 200, net: 1200, gross: 1450, batch: "RD-GS-2609-12", producedDays: -30, expiresDays: 540 }],
@@ -214,7 +214,7 @@ const WATER = {
 const PERFUME = {
   key: "perfume", goods: "Eau de parfum", importer: SHIFA, payment: /^Advance payment/, mode: /^Air$/, incoterm: "DDP Kuwait City", currency: "EUR", post: "airport", etdDays: 0,
   supplier: supplier({ name: "Parfums de Grasse SARL", email: "export@parfumsdegrasse.example", country: "FR", contact: "Sophie Laurent", addr: ["18 Route de Cannes", "06130 Grasse, France"], reg: "RCS Grasse 502 118 204",
-    bank: { name: "Banque Azuréenne de Commerce, Grasse", bic: "BAZCFRPP", account: "FR76 3008 7334 0012 3456 7890 112" } }),
+    bank: { name: "Banque Azuréenne de Commerce, Grasse", bic: "BAZCFRPP", account: "FR15 3008 7334 0012 3456 7890 112" } }),
   forwarder: { name: "Riviera Air Fret SAS", email: "export@rivieraairfret.example", country: "FR", contact: "Julien Morel", role: "Air export", color: "#5b3a6e", addr: ["Zone de Fret, Bâtiment 3", "06200 Nice, France"], reg: "RCS Nice 811 220 417" },
   pol: "Paris (CDG)", place: "Grasse", flight: "EK 9442", awb: "176-44188200",
   lines: [{ desc: "Eau de parfum, 100 ml spray bottles", hs: "330300100001", qty: 6000, unit: "pcs", price: 21.5, origin: "FR", packages: 125, net: 1260, gross: 1480, batch: "PDG-EDP-2609-08", producedDays: -40, expiresDays: 1080 }],
@@ -225,7 +225,7 @@ const PERFUME = {
 const OLIVEOIL = {
   key: "oliveoil", goods: "Extra virgin olive oil", importer: C.SANABEL, payment: /^Documentary collection/, mode: /^(Land|Road)/, incoterm: "CPT Nuwaiseeb", currency: "USD", post: "nuwaiseeb", etdDays: -3,
   supplier: supplier({ name: "Ajloun Olive Presses Co.", email: "export@ajlounolive.example", country: "JO", contact: "Omar Al-Momani", addr: ["Anjara Road, Industrial Area", "Ajloun 26810, Jordan"], reg: "JO-CCD-301877",
-    bank: { name: "Jordan Northern Bank, Irbid", bic: "JNBKJOAX", account: "JO32 JNBK 0020 0000 0003 1877 0000 01" } }),
+    bank: { name: "Jordan Northern Bank, Irbid", bic: "JNBKJOAX", account: "JO19 JNBK 0020 0000 0003 1877 0000 01" } }),
   forwarder: { name: "Ramtha Overland Transport Co.", email: "dispatch@ramthaoverland.example", country: "JO", contact: "Hani Al-Zoubi", role: "Dispatch", color: "#56602a", addr: ["Ramtha Free Zone Road", "Ramtha, Jordan"], reg: "JO-CCD-288120" },
   pol: "Ajloun", place: "Ajloun", truck: "JO 41-28817", cmr: "ROT-CMR-26-11872",
   lines: [{ desc: "Extra virgin olive oil, 1 L glass bottles, 12 per carton", hs: "150920000000", qty: 14400, unit: "L", price: 6.2, origin: "JO", packages: 1200, net: 13200, gross: 19800, batch: "AOP-EV-2610-03", producedDays: -20, expiresDays: 540 }],
