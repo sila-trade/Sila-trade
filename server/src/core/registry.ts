@@ -125,6 +125,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
+  // a sandbox's files, every one, with their trails (policy: canClearFiles)
+  clearFiles: spec(t(text(500)), () => ({ filesWhere: [{ where: "true", params: [] }], trailOfFiles: true }), { ws: ["admin"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
   setDistribution: spec(t(id, z.boolean()), onFile, { ws: ["trade"] }),
   releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300), z.array(z.object({ doc: id, to: z.array(id).min(1).max(30) }).strict()).max(300).optional()), onFile, { ws: ["trade", "broker"] }),

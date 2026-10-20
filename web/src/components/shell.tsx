@@ -18,6 +18,7 @@ import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
+import { inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -114,7 +115,8 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Platform", "المنصة"), items: [
       { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
-      ...(LIVE ? [] : [{ href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw }]),
+      // live, only a sandbox starts over (by clearing its files)
+      { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw, show: () => !LIVE || inSandbox() },
     ] },
   ],
 };

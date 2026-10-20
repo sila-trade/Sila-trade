@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canClearFiles, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -2030,13 +2030,28 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open)
   const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
   const shared = atCustoms(s);
-  // its documents: the ones it holds and every earlier version, never a paper or appointment another file or the company uses
+  const gone = removeFile(st, s);
+  const by = orgName(st, a.org);
+  for (const o of told) notify(st, wsOf(st, o), o, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file.`, `حذفت ${by.ar} الملف.`), `/${wsOf(st, o)}/`);
+  if (shared) notify(st, "customs", CUSTOMS, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file before its declaration.`, `حذفت ${by.ar} الملف قبل بيانه.`), "/customs/", { post: s.post });
+  // a later file whose checks named this one is checked again, against the files there still are
+  for (const o of st.shipments) if (o.checks?.some((c) => c.detail.en.includes(id))) recheck(st, o);
+  audit(st, a, wsOf(st, a.org), b(`Deleted ${id}`, `حذف ${id}`));
+  return gone;
+}
+
+/**
+ * A file taken out with everything on it: its documents and every earlier version (never a paper or appointment
+ * another file or the company uses), its links, reviews and bank sets, the messages, e-mails and notices about it.
+ * What it returns is for the server to clear what nothing else uses: the stored files, their readings, e-mails not
+ * yet sent.
+ */
+function removeFile(st: State, s: Shipment) {
+  const id = s.id;
   const kept = new Set([...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc)].filter((d): d is string => !!d));
   for (const o of st.shipments) if (o.id !== id) for (const d of docsOn(o)) kept.add(d);
   const gone = new Set([...docsOn(s), ...Object.values(st.docs).filter((d) => d.shipment === id).map((d) => d.id)]
     .filter((d) => !kept.has(d) && st.docs[d] && st.docs[d].source !== "papers" && (!st.docs[d].shipment || st.docs[d].shipment === id)));
-  // the files they were read from and the sets made of them, and the e-mails about the file: for the server to clear
-  // what nothing else uses (the stored files, their readings, e-mails not yet sent)
   const files = new Set([...[...gone].map((d) => st.docs[d]?.file?.sha256), ...(st.bankSets ?? []).filter((x) => x.shipment === id).map((x) => x.pdf?.sha256)].filter((x): x is string => !!x));
   const mails = st.mails.filter((m) => m.shipment === id).map((m) => m.id);
   for (const d of gone) delete st.docs[d];
@@ -2048,13 +2063,33 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   st.mails = st.mails.filter((m) => m.shipment !== id);
   const about = (n: Notice) => n.href.includes(`id=${id}`) || n.title.en.includes(id) || n.body.en.includes(id);
   st.notices = st.notices.filter((n) => !about(n));
-  const by = orgName(st, a.org);
-  for (const o of told) notify(st, wsOf(st, o), o, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file.`, `حذفت ${by.ar} الملف.`), `/${wsOf(st, o)}/`);
-  if (shared) notify(st, "customs", CUSTOMS, b(`${id} was deleted`, `حُذف ${id}`), b(`${by.en} deleted the file before its declaration.`, `حذفت ${by.ar} الملف قبل بيانه.`), "/customs/", { post: s.post });
-  // a later file whose checks named this one is checked again, against the files there still are
-  for (const o of st.shipments) if (o.checks?.some((c) => c.detail.en.includes(id))) recheck(st, o);
-  audit(st, a, wsOf(st, a.org), b(`Deleted ${id}`, `حذف ${id}`));
   return { docs: [...gone].sort(), files: [...files].sort(), mails: mails.sort() };
+}
+
+/**
+ * In a sandbox, Sila's staff clear every shipment file at once, so trying Sila starts again from no files: each goes
+ * as its importer's delete takes it, whatever it reached (the companies, their people and papers stay). Each company
+ * that was on one is told once; the ledger keeps every file's history, as it keeps every change. Never outside a
+ * sandbox, where files are records others keep.
+ */
+export function clearFiles(st: State, a: Actor, reason: string) {
+  need(canClearFiles(st, a), "not_sandbox", "Only Sila's staff clear every file, and only in a sandbox", "لا يمسح كل الملفات إلا فريق صلة، وفي بيئة التجربة فقط");
+  const why = reason.trim();
+  need(why, "no_reason", "Say why the files are cleared", "اذكر سبب مسح الملفات");
+  const told = new Set<string>(), out = { docs: new Set<string>(), files: new Set<string>(), mails: new Set<string>() };
+  let shared = false;
+  const n = st.shipments.length;
+  for (const s of [...st.shipments]) {
+    for (const o of [...partiesOf(s), s.bank, s.sellerBank]) if (o && st.orgs[o] && !byLink(st, o)) told.add(o);
+    shared ||= atCustoms(s);
+    const r = removeFile(st, s);
+    r.docs.forEach((x) => out.docs.add(x)); r.files.forEach((x) => out.files.add(x)); r.mails.forEach((x) => out.mails.add(x));
+  }
+  const note = b(`Sila cleared every shipment file: ${why}`, `مسحت صلة كل ملفات الشحنات: ${why}`);
+  for (const o of told) notify(st, wsOf(st, o), o, b("Every shipment file was cleared", "مُسحت كل ملفات الشحنات"), note, `/${wsOf(st, o)}/`);
+  if (shared) notify(st, "customs", CUSTOMS, b("Every shipment file was cleared", "مُسحت كل ملفات الشحنات"), note, "/customs/");
+  audit(st, a, "admin", b(`Cleared every shipment file (${n}): ${why}`, `مسح كل ملفات الشحنات (${n}): ${why}`));
+  return { docs: [...out.docs].sort(), files: [...out.files].sort(), mails: [...out.mails].sort() };
 }
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
@@ -5643,7 +5678,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, deleteShipment, clearFiles, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

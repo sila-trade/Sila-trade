@@ -88,6 +88,45 @@ describe("deleting a file, in the rules", () => {
   });
 });
 
+describe("clearing every file, in a sandbox", () => {
+  let st: State;
+  const sila = { org: "sila", person: "p-mariam" };
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); setEnv({ fabricate: false }); st = seed(AT); });
+
+  it("is Sila's staff's, only in a sandbox, with a reason", () => {
+    expect(() => COMMANDS.clearFiles(st, sila, "Starting over")).toThrow(expect.objectContaining({ code: "not_sandbox" }));
+    setEnv({ sandbox: true });
+    expect(() => COMMANDS.clearFiles(st, imp, "Starting over")).toThrow(expect.objectContaining({ code: "not_sandbox" }));
+    expect(() => COMMANDS.clearFiles(st, sila, "  ")).toThrow(expect.objectContaining({ code: "no_reason" }));
+    expect(st.shipments.length).toBeGreaterThan(0);
+  });
+
+  it("takes every file, those whose documents went out too; companies, people and papers stay, each company told once", () => {
+    setEnv({ sandbox: true });
+    const n = st.shipments.length, orgs = Object.keys(st.orgs).length, people = Object.keys(st.people).length;
+    const papers = st.papers.map((p) => p.doc).filter((d): d is string => !!d);
+    // one a deletion refuses: its documents reached customs
+    expect(() => COMMANDS.deleteShipment(structuredClone(st), imp, "SF-26-0418")).toThrow(expect.objectContaining({ code: "documents_out" }));
+    const out = COMMANDS.clearFiles(st, sila, "Starting over under the fixed workflow") as { docs: string[]; files: string[]; mails: string[] };
+    expect(st.shipments).toEqual([]);
+    expect(st.requests).toEqual([]);
+    expect(st.reviews).toEqual([]);
+    expect(st.bankSets ?? []).toEqual([]);
+    expect(st.messages.filter((m) => m.shipment)).toEqual([]);
+    expect(st.mails.filter((m) => m.shipment)).toEqual([]);
+    expect(Object.values(st.docs).filter((d) => d.shipment)).toEqual([]);
+    expect(out.docs.length).toBeGreaterThan(0);
+    for (const d of papers) expect(st.docs[d]).toBeDefined();
+    expect(Object.keys(st.orgs).length).toBe(orgs);
+    expect(Object.keys(st.people).length).toBe(people);
+    const told = st.notices.filter((x) => x.title.en === "Every shipment file was cleared" && x.org === "gulf");
+    expect(told.length).toBe(1);
+    expect(told[0].body.en).toBe("Sila cleared every shipment file: Starting over under the fixed workflow");
+    expect(st.audit.some((x) => x.what.en === `Cleared every shipment file (${n}): Starting over under the fixed workflow`)).toBe(true);
+  });
+});
+
 describe("deleting a file, on the server", () => {
   let pool: Pool, close: () => Promise<void>;
   const seat = (org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "trade", actor: { org, person } });
@@ -134,5 +173,25 @@ describe("deleting a file, on the server", () => {
     // the company's papers stay, and the ledger keeps the history, the deletion included
     expect(await count("select count(*) from papers where org = 'gulf'")).toBeGreaterThan(0);
     expect(await count("select count(*) from ledger_events")).toBeGreaterThan(ledgerBefore);
+  });
+
+  it("clears every file in a sandbox, leaving the companies, their papers and the ledger", async () => {
+    const count = async (sql: string, ...p: unknown[]) => Number((await pool.query(sql, p)).rows[0].count);
+    const admin: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "admin", actor: { org: "sila", person: "p-mariam" } };
+    expect(await count("select count(*) from shipments")).toBeGreaterThan(0);
+    await expect(execute(pool, admin, "clearFiles", ["Starting over"], "c1")).rejects.toMatchObject({ status: 409, refused: "not_sandbox" });
+    setEnv({ sandbox: true });
+    try {
+      const orgs = await count("select count(*) from orgs"), ledger = await count("select count(*) from ledger_events");
+      await execute(pool, admin, "clearFiles", ["Starting over"], "c2");
+      for (const t of ["shipments", "requests", "reviews", "bank_sets"]) expect(await count(`select count(*) from ${t}`)).toBe(0);
+      expect(await count("select count(*) from docs where shipment is not null")).toBe(0);
+      expect(await count("select count(*) from mails where shipment is not null")).toBe(0);
+      expect(await count("select count(*) from messages where shipment is not null")).toBe(0);
+      expect(await count("select count(*) from notices where data->>'href' like '%id=SF-%'")).toBe(0);
+      expect(await count("select count(*) from orgs")).toBe(orgs);
+      expect(await count("select count(*) from papers where org = 'gulf'")).toBeGreaterThan(0);
+      expect(await count("select count(*) from ledger_events")).toBeGreaterThan(ledger);
+    } finally { setEnv({ sandbox: false }); }
   });
 });

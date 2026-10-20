@@ -257,6 +257,7 @@ export const requestItems = (a: Actor, ...args: Args<"requestItems">) => { comma
 export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command("updateDates", a, ...args); };
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { command("cancelShipment", a, ...args); };
 export const deleteShipment = (a: Actor, ...args: Args<"deleteShipment">) => command("deleteShipment", a, ...args);
+export const clearFiles = (a: Actor, ...args: Args<"clearFiles">) => command("clearFiles", a, ...args);
 export const correctDetails = (a: Actor, ...args: Args<"correctDetails">) => { command("correctDetails", a, ...args); };
 export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("setShared", a, ...args); };
 export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };

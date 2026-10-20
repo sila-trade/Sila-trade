@@ -1,19 +1,23 @@
 "use client";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { PartiesLine, StageBadge, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, PageHeader, useConfirm } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
+import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
-import { resetDemo, restoreFile } from "@/lib/sila/store";
+import { clearFiles, resetDemo, restoreFile } from "@/lib/sila/store";
 
-/** Starting files again: every file at once, or one file, back to where it began. Only Sila's operators can. */
+/** Starting files again: every file at once, or one file, back to where it began. Only Sila's operators can; on the
+ * live platform, only in a sandbox, by clearing every file (Clear). */
 export default function Reset() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
   const [confirming, ask] = useConfirm();
   if (!me) return null;
+  if (LIVE) return <Clear />;
   const st = me.st;
   // files opened since the start have no starting point to go back to
   const files = st.shipments.filter((s) => s.createdAt <= st.seededAt).sort((a, b) => a.id.localeCompare(b.id));
@@ -49,6 +53,37 @@ export default function Reset() {
           </div>
         </Card>
       </div>
+    </>
+  );
+}
+
+/** A live sandbox starts over by clearing every shipment file: the companies, their people and papers stay. */
+function Clear() {
+  const me = useMe();
+  const tx = useTx();
+  const [confirming, ask] = useConfirm();
+  const [why, setWhy] = useState("");
+  const [done, setDone] = useState(false);
+  if (!me) return null;
+  const n = me.st.shipments.length;
+  return (
+    <>
+      {confirming}
+      <PageHeader title={tx("Start over", "البدء من جديد")} sub={tx("Clears every shipment file in this sandbox.", "يمسح كل ملفات الشحنات في بيئة التجربة هذه.")} />
+      <Card className="max-w-xl">
+        <CardHeader title={tx("Every file", "كل الملفات")} count={n} />
+        <div className="space-y-3 px-5 py-4">
+          <p className="text-[13px] text-muted">{tx("Every shipment file goes, with its documents, requests, messages and notices. Companies, their people and their papers stay. The ledger keeps each file's history.", "تُحذف كل ملفات الشحنات مع مستنداتها وطلباتها ورسائلها وإشعاراتها. وتبقى الشركات وموظفوها وأوراقها، ويحتفظ السجل بتاريخ كل ملف.")}</p>
+          <label className="block text-[13px] font-medium">{tx("Reason", "السبب")}
+            <input value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-[13.5px]" />
+          </label>
+          {done && <p className="text-[13px] text-muted">{tx("Every file was cleared.", "مُسحت كل الملفات.")}</p>}
+          <button disabled={!why.trim() || !n} onClick={() => ask({ title: tx(`Clear all ${n} files?`, `مسح كل الملفات (${n})؟`), body: tx("This affects everyone using this sandbox and can't be undone.", "يشمل ذلك كل من يستخدم بيئة التجربة هذه، ولا يمكن التراجع عنه."), confirm: tx("Clear every file", "امسح كل الملفات"), danger: true,
+            run: async () => { if (await clearFiles(me.actor, why)) { setWhy(""); setDone(true); } } })} className={btn.danger}>
+            <Trash2 className="size-4" />{tx("Clear every file", "امسح كل الملفات")}
+          </button>
+        </div>
+      </Card>
     </>
   );
 }

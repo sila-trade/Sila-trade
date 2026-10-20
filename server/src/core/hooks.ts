@@ -132,6 +132,7 @@ async function deletedFile({ q, result }: HookCtx) {
 
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
   deleteShipment: deletedFile,
+  clearFiles: deletedFile,
   // an eBL on its way to another platform (or surrendered to its carrier there): the worker sends it and records the
   // answer; a surrender asked of a carrier connected to Sila goes to that carrier
   sendEblAway: transfer,

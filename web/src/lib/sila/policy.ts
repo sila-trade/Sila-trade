@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, isClosed, isOpen, orderOf, partiesOf } from "./engine";
-import { fabricating } from "./env";
+import { fabricating, inSandbox } from "./env";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
 import { isLicensed } from "./roles";
@@ -358,6 +358,8 @@ export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string)
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */
+/** clearing every shipment file at once: Sila's staff, in a sandbox only (files elsewhere are records others keep) */
+export const canClearFiles = (st: St, a: Actor) => isSila(st, a) && inSandbox();
 export const canRemoveOrg = (st: St, a: Actor, org: string) =>
   isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */

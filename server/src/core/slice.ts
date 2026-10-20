@@ -34,6 +34,8 @@ export type Need = {
   requestTokenPlain?: string;
   /** a file's trail beyond its rows: the e-mails, messages and notices about it (a deleted file takes them along) */
   trailOf?: string;
+  /** the trail of every file loaded (clearing them all takes every trail along) */
+  trailOfFiles?: boolean;
   /** after loading `verifications`: the company each is about, and the files it is on (a decision rechecks them) */
   verificationFiles?: boolean;
   /** trading companies with this e-mail address (a supplier invited once) */
@@ -233,6 +235,12 @@ export class Slice {
       await this.rows("mails", "shipment = $1", [need.trailOf]);
       await this.rows("messages", "shipment = $1", [need.trailOf]);
       await this.rows("notices", "data->>'href' like '%id=' || $1 || '%' or data->'title'->>'en' like '%' || $1 || '%' or data->'body'->>'en' like '%' || $1 || '%'", [need.trailOf]);
+    }
+    if (need.trailOfFiles && this.files.size) {
+      const ids = [...this.files];
+      await this.rows("mails", "shipment = any($1)", [ids]);
+      await this.rows("messages", "shipment = any($1)", [ids]);
+      await this.rows("notices", "exists (select 1 from unnest($1::text[]) f(id) where data->>'href' like '%id=' || f.id || '%' or data->'title'->>'en' like '%' || f.id || '%' or data->'body'->>'en' like '%' || f.id || '%')", [ids]);
     }
     if (need.orgEmail) {
       const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
