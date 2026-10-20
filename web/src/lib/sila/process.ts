@@ -13,6 +13,8 @@ export type StepKey = "papers" | "proforma" | "credit" | "advance" | "supplier" 
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
+/** A step's party when the file doesn't name it yet: the carrier's shipping agent, before the booking names one. */
+export const UNNAMED_AGENT = "~agent";
 
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
 const PAPERS: DocType[] = ["MANDATE"];
@@ -167,7 +169,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const state: StepState = last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
     docs.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when: last?.presentedAt });
   }
-  if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
+  // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
+  // broker, but the step is still the agent's to take
+  if (arrival.length) docs.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival), when: s.eta });
   // by the day each falls on (a step with no date yet keeps its place after the one before it); on the same day, in
   // the import's order
   let at = "";

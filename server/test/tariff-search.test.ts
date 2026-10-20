@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { searchTariff } from "@core/tariff";
+import { approvalsOf, searchTariff } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Finding the goods by the names traders use: a word the tariff has is taken as written, never as a slip of a trade
@@ -26,5 +26,24 @@ describe("the tariff search", () => {
   it("a kind the subheading names comes before a slip in another line's words", () => {
     // "fungicide": Fungicides (3808.92) first, not 1211.90's "fungicidal" plants
     expect(searchTariff("fungicide")[0]?.code.slice(0, 6)).toBe("380892");
+  });
+
+  it("takes a word as a word before a longer one it starts", () => {
+    // "live" is in "liver": the sheep come before the sheep's liver
+    expect(codes("live sheep")[0]).toMatch(/^010410/);
+  });
+
+  it("knows the trade's names for medicines and chillies", () => {
+    expect(codes("antibiotic tablets")[0]).toMatch(/^300420/);
+    expect(codes("ground red pepper").every((c) => c.startsWith("09042"))).toBe(true);
+  });
+});
+
+describe("the approvals a file's goods need", () => {
+  it("names an authority once, with each of its departments the lines name", () => {
+    const a = approvalsOf(["010410900001", "230990949999"])!;
+    expect(a).toHaveLength(1);
+    expect(a[0].en).toBe("Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal Health Department and Plant Resources Sector");
+    expect(a[0].ar).toContain(" و");
   });
 });

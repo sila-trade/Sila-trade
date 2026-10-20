@@ -11,7 +11,7 @@ import { govName } from "@/lib/sila/law";
 import { canAmend } from "@/lib/sila/policy";
 import { CUSTOMS } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
-import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
+import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
 import { bankSetHref } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { usersOf } from "@/lib/sila/view";
@@ -36,7 +36,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
-  const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
+  const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
+  const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
   const title = (st: Step) => L(stepTitle(s, st.key));
   // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
   const isBroker = me.org.id === s.broker;
@@ -149,7 +150,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                         // row's unless it has its own
                         // a request the importer holds names who issues it: the importer decides who sends it
                         const who = it.from && it.owner === me.org.id && me.st.orgs[it.from] ? tx(`Issued by ${me.st.orgs[it.from].short.en}`, `تصدره ${me.st.orgs[it.from].short.ar}`)
-                          : st.who.length === 1 && st.who[0] === it.owner ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
+                          : st.who.length === 1 && (st.who[0] === it.owner || st.who[0] === UNNAMED_AGENT) ? "" : it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" });
                         const when = isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === st.when) ? (wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)) : "";
                         // asked for by customs or an agency: who asked; the one it replaces waits on it, not checked
                         const asker = it.question && isOpen(it) ? askerOf(it) : undefined;

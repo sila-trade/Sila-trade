@@ -80,7 +80,7 @@ const SHEEP = {
   pol: "Midia", place: "Midia", vessel: "MV AL SALAM LIVESTOCK", voyage: "26-14", bl: "MMA26MID0141",
   lines: [
     { desc: "Live sheep for slaughter, Merino crossbreed rams", hs: "010410900001", qty: 4200, unit: "head", price: 182, origin: "RO", packages: 4200, net: 189000, gross: 189000 },
-    { desc: "Poultry and livestock feed pellets, 50 kg bags (voyage feed)", hs: "230990200000", qty: 60000, unit: "kg", price: 0.42, origin: "RO", packages: 1200, net: 60000, gross: 60600 },
+    { desc: "Livestock feed pellets of vegetable origin, 50 kg bags (voyage feed)", hs: "230990949999", qty: 60000, unit: "kg", price: 0.42, origin: "RO", packages: 1200, net: 60000, gross: 60600 },
   ],
   certs: { vet: "ANSVSA-VC-26-30418", phyto: "ANSVSA-PC-26-11872", permit: "PAAF-AIP-26-08821", master: "ALSALAM-MR-26-14" },
 };

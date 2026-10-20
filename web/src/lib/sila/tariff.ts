@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
-import { authorityOf, BODY_BY_KGAC, bodyName, bodyShort } from "./law";
+import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort } from "./law";
 import type { Line, Shipment } from "./types";
 
 /**
@@ -155,11 +155,16 @@ const TRADE_NAMES: Record<string, string[]> = {
   ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
   solar: ["854143"], chicken: ["0207", "0105"], chickens: ["0207", "0105"],
   vitrified: ["690721"],
+  // medicines by their form and kind: in measured doses (3004), antibiotics among them (3004.20, 3003.20 in bulk)
+  tablets: ["3004"], capsules: ["3004"], antibiotic: ["300420", "300320"], antibiotics: ["300420", "300320"],
+  // the capsicum fruits of 0904.2, by their trade names
+  chilli: ["09042"], chili: ["09042"], chillies: ["09042"], paprika: ["09042"], cayenne: ["09042"],
 };
 /** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
 const TRADE_PHRASES: Record<string, string[]> = {
   "porcelain tiles": ["690721"], "porcelain tile": ["690721"], "vitrified tiles": ["690721"], "ceramic tiles": ["6907"], "ceramic tile": ["6907"],
   "floor tiles": ["6907"], "wall tiles": ["6907"],
+  "red pepper": ["09042"], "hot pepper": ["09042"], "chilli pepper": ["09042"], "chili pepper": ["09042"],
 };
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
@@ -217,19 +222,22 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   const h = hays(full);
   // each word of the query: the tariff's words it means (itself, a word starting with it, or one a slip away)
   const means = words.map((w) => {
-    const exact = new Set<string>(), fuzzy = new Set<string>();
+    const exact = new Set<string>(), prefix = new Set<string>(), fuzzy = new Set<string>();
     // a word the tariff has is meant as written; only one it hasn't is taken for a slip ("basmatti")
     const real = h.words.includes(w);
     for (const t of h.words) {
-      if (t === w || (w.length >= 3 && t.startsWith(w))) exact.add(t);
+      // the word as written, or its plural ("fungicide", "fungicides")
+      if (t === w || t === `${w}s` || t === `${w}es` || (w.endsWith("y") && t === `${w.slice(0, -1)}ies`)) exact.add(t);
+      // a longer word it starts ("fert" for "fertilisers") counts for little beside the word itself: "live" is not "liver"
+      else if (w.length >= 3 && t.startsWith(w)) prefix.add(t);
       else if (!real && near(w, t)) fuzzy.add(t);
     }
     // a trade name a slip away only for a word the tariff hasn't ("tiles" is the tariff's own word, not "tires" mistyped)
     const named = Object.entries(TRADE_NAMES).filter(([n]) => n === w || (!real && near(n, w))).flatMap(([, codes]) => codes);
-    return { exact, fuzzy, named };
+    return { exact, prefix, fuzzy, named };
   });
   // a word that means nothing in the tariff (no word like it, no trade name) doesn't count against a line
-  const known = means.filter((m) => m.exact.size || m.fuzzy.size || m.named.length);
+  const known = means.filter((m) => m.exact.size || m.prefix.size || m.fuzzy.size || m.named.length);
   // a trade phrase in the query names its line outright: those lines alone
   const said = words.join(" ");
   const phrased = Object.entries(TRADE_PHRASES).filter(([n]) => said.includes(n)).flatMap(([, codes]) => codes);
@@ -243,6 +251,7 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
       let best = 0;
       if (m.named.some((c) => code.startsWith(c))) best = 8;
       for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (sub.has(t)) best = Math.max(best, 5); else if (ctx.has(t)) best = Math.max(best, 3); }
+      for (const t of m.prefix) { if (own.has(t)) best = Math.max(best, 2.5); else if (sub.has(t)) best = Math.max(best, 2); else if (ctx.has(t)) best = Math.max(best, 1); }
       if (best < 5) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (sub.has(t) || ctx.has(t)) best = Math.max(best, 2); }
       if (best) matched++;
       score += best;
@@ -481,9 +490,28 @@ function agencyShort(id: number): Bi {
 export function approvalsOf(codes: string[]): Bi[] | undefined {
   const kw = tariffLines(codes.map((hs) => ({ hs })));
   if (!kw) return undefined;
-  const names = [...new Map(kw.flatMap((l) => l.agencies.map(agencyShort)).map((n) => [n.en, n])).values()];
-  // each body once: an authority isn't named again beside its own department ("…, Plant Resources Sector")
-  return names.filter((n) => !names.some((m) => m.en.startsWith(`${n.en},`)));
+  // each authority once: its departments the lines name follow it in one mention ("Public Authority for Agriculture
+  // Affairs and Fish Resources (PAAF), Animal Health Department and Plant Resources Sector"), never the authority twice
+  const groups = new Map<string, { head: Bi; parts: Bi[] }>();
+  for (const id of [...new Set(kw.flatMap((l) => l.agencies))]) {
+    const body = BODY_BY_KGAC[id];
+    const auth = body && body !== "other" ? authorityOf(body) : undefined;
+    if (body && auth && auth !== body && auth !== "pai" && BODY[auth as BodyId]) {
+      const g = groups.get(auth) ?? { head: bodyName(auth as BodyId), parts: [] };
+      g.head = bodyName(auth as BodyId);
+      const full = bodyName(body);
+      const part = { en: full.en.split(", ").slice(1).join(", "), ar: full.ar.split(/\s+[–-]\s+/).slice(1).join(" – ") || full.ar };
+      if (!g.parts.some((x) => x.en === part.en)) g.parts.push(part);
+      groups.set(auth, g);
+    } else {
+      const n = agencyShort(id), key = auth ?? n.en;
+      if (!groups.has(key)) groups.set(key, { head: n, parts: [] });
+    }
+  }
+  const and = (xs: string[], w: string) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${w}${xs.at(-1)}`;
+  return [...groups.values()].map(({ head, parts }) => parts.length
+    ? { en: `${head.en}, ${and(parts.map((x) => x.en), "and ")}`, ar: `${head.ar} – ${parts.map((x) => x.ar).join(" و")}` }
+    : head);
 }
 
 /** An agency by KGAC's number, in both languages. */
