@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r22";
+export const RULES_VERSION = "r24";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -352,6 +352,7 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
   const desc = cols.find((c) => c.k === "desc")?.cell;
   // the heading to the right of the description: a line running past it is prose under the table, not a description
   const edge = desc ? Math.min(...cols.map((c) => c.cell.x0).filter((x) => x > desc.x0 + 4), Infinity) : Infinity;
+  const left = Math.min(...cols.map((c) => c.cell.x0));
   for (let r = best + 1; r < rows.length && rows[r].page === rows[best].page; r++) {
     const row = rows[r];
     // the rest of a heading set over lines ("HS" over "code"): its second line carries no figures
@@ -374,7 +375,13 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
       total = rows.slice(r + 1, r + 8).find((x) => x.page === row.page && /^total\b/i.test(x.cells[0]?.s ?? ""));
       break;
     }
-    if (heading(row) || !row.cells.some((c) => cols.some((x) => overlap(x.cell, c) > -8))) break;
+    if (heading(row)) break;
+    if (!row.cells.some((c) => cols.some((x) => overlap(x.cell, c) > -8))) {
+      // shipping marks running on under their first line, left of every heading ("AL-RIMAL / KUWAIT /" over "SHEEP"),
+      // with goods rows after them: the table goes on
+      if (body.length && row.cells.every((c) => c.x1 < left - 4) && rows[r + 1]?.page === row.page) continue;
+      break;
+    }
     body.push(row);
   }
   return { cols, body, total };
@@ -593,13 +600,18 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (f) put("payBank", f.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim(), Math.min(0.85, f.conf));
   }
   if (asked("payAccount")) {
-    let f = labeled(rows, LABEL.payAccount!, true, (x) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,32}$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
+    // an IBAN, or its head where the box wraps it after the bank code ("RO49 BDOB"), or an account number of digits
+    let f = labeled(rows, LABEL.payAccount!, true, (x) => /^[A-Z]{2}\d{2}( ?[A-Z0-9]{2,})+$/i.test(x.trim()) || /^\d[\d -]{5,30}\d$/.test(x.trim()));
     // an IBAN carries its own check digits (ISO 13616): one that fails them was misread, and the sender confirms it
     // an IBAN printed in groups that runs on to the line under it: the groups there complete it
     if (f && /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s)) {
       const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
-      const on = c && rows[r + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^[A-Z0-9 ]{2,20}$/i.test(x.s.trim()));
-      if (on && validIban(`${f.s.trim()} ${on.s.trim()}`)) f = { ...f, s: `${f.s.trim()} ${on.s.trim()}`, conf: Math.min(f.conf, on.c) };
+      const on = c && rows[r + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^[A-Z0-9 ]{2,34}$/i.test(x.s.trim()));
+      const joined = on && `${at} ${on.s.trim()}`;
+      if (joined && validIban(joined)) f = { ...f, s: joined, conf: Math.min(f.conf, on.c) };
+      // a head too short to be an IBAN at all runs on under it even where the whole fails its check digits: read whole,
+      // for the sender to confirm, never the line under it alone
+      else if (joined && at.replace(/\s/g, "").length < 15 && joined.replace(/\s/g, "").length <= 34) f = { ...f, s: joined, conf: Math.min(0.5, f.conf, on.c) };
     }
     // an account number in groups ("7559 1234 5678") whose last group wrapped under it ("0012"): no check digits to
     // prove the join, so the sender confirms it

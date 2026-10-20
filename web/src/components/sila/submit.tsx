@@ -44,8 +44,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [sign, setSign] = useState(false);
   const [sailSet, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
   // a paper bill's originals: sent by courier, through the banks, or surrendered at origin (a telex release)
-  const [originals, setOriginals] = useState<Originals["how"]>(s.payment === "lc" || s.payment === "cad" ? "bank" : "courier");
-  const [issued, setIssued] = useState<number | undefined>(undefined);
+  // (a corrected bill starts from what its sender stated with the one it replaces: how the originals travel, how many)
+  const [originals, setOriginals] = useState<Originals["how"]>(s.originals?.how ?? (s.payment === "lc" || s.payment === "cad" ? "bank" : "courier"));
+  const [issued, setIssued] = useState<number | undefined>(s.originals?.issued);
   const paperBill = it?.type === "BL" && s.billKind !== "swb";
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);

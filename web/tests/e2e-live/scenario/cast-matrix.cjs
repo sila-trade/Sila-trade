@@ -75,7 +75,7 @@ const PESTICIDE = {
 const SHEEP = {
   key: "sheep", goods: "Live sheep and feed", importer: RIMAL, payment: /^Advance payment/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "CFR Shuwaikh", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Dobrogea Livestock Export S.R.L.", email: "export@dobrogealivestock.example", country: "RO", contact: "Andrei Popescu", addr: ["Str. Portului 22", "905700 Năvodari, Constanța, Romania"], reg: "J13/1877/2011",
-    bank: { name: "Banca Dobrogei S.A., Constanța", bic: "BDOBROBU", account: "RO49 BDOB 1000 0001 2345 6789" } }),
+    bank: { name: "Banca Dobrogei S.A., Constanța", bic: "BDOBROBU", account: "RO28 BDOB 1000 0001 2345 6789" } }),
   forwarder: { name: "Midia Maritime Agency S.R.L.", email: "ops@midiamaritime.example", country: "RO", contact: "Elena Ionescu", role: "Operations", color: "#2a4d69", addr: ["Port Midia, Gate 2", "905700 Năvodari, Romania"], reg: "J13/2210/2014" },
   pol: "Midia", place: "Midia", vessel: "MV AL SALAM LIVESTOCK", voyage: "26-14", bl: "MMA26MID0141",
   lines: [
@@ -89,7 +89,7 @@ const SHEEP = {
 const MEDICINE = {
   key: "medicine", goods: "Antibiotic tablets", importer: SHIFA, payment: /^Advance payment/, mode: /^Air$/, incoterm: "CPT Kuwait Airport", currency: "USD", post: "airport",
   supplier: supplier({ name: "Levant Pharma Manufacturing Co.", email: "export@levantpharma.example", country: "JO", contact: "Rami Haddad", addr: ["Sahab Industrial Estate, Street 4", "Amman 11512, Jordan"], reg: "JO-CCD-118204",
-    bank: { name: "Amman Commercial Bank, Sahab branch", bic: "ACBKJOAX", account: "JO71 ACBK 0010 0000 0001 2345 6789 01" } }),
+    bank: { name: "Amman Commercial Bank, Sahab branch", bic: "ACBKJOAX", account: "JO68 ACBK 0010 0000 0001 2345 6789 01" } }),
   forwarder: { name: "Petra Air Cargo Services", email: "air@petracargo.example", country: "JO", contact: "Lina Khoury", role: "Air export", color: "#6a3d2a", addr: ["Queen Alia Airport Cargo Village, Unit 14", "Amman, Jordan"], reg: "JO-CCD-220917" },
   pol: "Amman (AMM)", place: "Amman", flight: "RJ 642", awb: "512-33018842",
   lines: [{ desc: "Amoxicillin and clavulanic acid 875/125 mg tablets, packs of 14", hs: "300490119999", qty: 60000, unit: "pack", price: 2.15, origin: "JO", packages: 120, net: 1980, gross: 2310, batch: "LPM-AC-2609-17", producedDays: -40, expiresDays: 690 }],

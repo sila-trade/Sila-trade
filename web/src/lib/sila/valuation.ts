@@ -61,7 +61,12 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   // the real product compares only with what the server fetched; the demo with its own table. Where Kuwait's imports
   // of the product from the line's country give no price, its imports from every country do (`world`)
   const t = table ?? (fabricating() ? BENCHMARK : {}), hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
-  const own = t[`${hs6}-${l.origin}`], bm = own ?? t[`${hs6}-WLD`];
+  // a country's price more than three times the world's, or under a third of it, is a few shipments of another product
+  // under the same code (a vitamin premix among feed pellets), not a reference: the world's price is used, as averages
+  // are cleaned of outliers in practice (OLAF)
+  const all = t[`${hs6}-WLD`], mine = t[`${hs6}-${l.origin}`];
+  const own = mine && !(all?.usdKg && mine.usdKg && (mine.usdKg > 3 * all.usdKg || mine.usdKg < all.usdKg / 3)) ? mine : undefined;
+  const bm = own ?? all;
   const world = !own;
   const kg = lineKg(l);
   if (!bm || !kg || !l.value || !hasRate(s.currency)) return undefined;

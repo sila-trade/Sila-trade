@@ -320,6 +320,31 @@ describe("a scan, read through Sila's OCR", () => {
       payAccount: { value: "IT60 X054 2811 1010 0000 0123 456" }, creditRef: { value: "STB-ILC-26-007402" } });
   });
 
+  it("a bill of lading's goods rows with their marks running on between them: every row counts", () => {
+    const r = readRows("transport", ocr([
+      [40, 40, "Bill of lading no."], [40, 174, "Date"], [52, 40, "MMA26MID0141"], [52, 174, "2026-10-08"],
+      [120, 45, "Marks"], [120, 173, "Packages"], [120, 219, "Description of goods"], [120, 517, "Gross kg"],
+      [138, 45, "AL-RIMAL / KUWAIT /"], [138, 186, "4200"], [138, 219, "Live sheep for slaughter, Merino crossbreed rams"], [138, 515, "189000"],
+      [150, 45, "SHEEP"],
+      [169, 45, "AL-RIMAL / KUWAIT /"], [169, 186, "1200"], [169, 219, "Livestock feed pellets, 50 kg bags (voyage"], [169, 521, "60600"],
+      [181, 45, "SHEEP"], [181, 219, "feed)"],
+      [211, 48, "Shipped on board 2026-10-08 at Midia for Shuwaikh Port, Kuwait."],
+    ]));
+    expect(r).toMatchObject({ packages: { value: 5400 }, grossKg: { value: 249600 } });
+  });
+
+  it("an IBAN wrapped after its bank code is read whole, never the line under it alone", () => {
+    const box = (iban: string) => readRows("invoice", ocr([
+      [40, 40, "Proforma invoice no: SHEEP-PI-26-1"], [130, 360, "Bank details"], [143, 360, "Banca Dobrogei S.A."],
+      [156, 360, "SWIFT BDOBROBU"], [169, 360, `IBAN ${iban.slice(0, 9)}`], [182, 360, iban.slice(10)],
+    ]));
+    expect(box("RO28 BDOB 1000 0001 2345 6789")).toMatchObject({ payAccount: { value: "RO28 BDOB 1000 0001 2345 6789" } });
+    // its check digits fail: read as printed, for the sender to confirm
+    const bad = box("RO49 BDOB 1000 0001 2345 6789") as { payAccount?: { value: string; confidence: number } };
+    expect(bad.payAccount).toMatchObject({ value: "RO49 BDOB 1000 0001 2345 6789" });
+    expect(bad.payAccount!.confidence).toBeLessThan(0.6);
+  });
+
   it("a health certificate: the code to verify it with, in its text, and the net weight of the goods table's lines", () => {
     const r = readRows("certificate", ocr([
       [40, 40, "Certificate no."], [40, 200, "Date"], [52, 40, "IZSPLV-HC-26-0418"], [52, 200, "2026-10-20"],
