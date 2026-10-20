@@ -27,7 +27,7 @@ import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
 import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
-import { GoodsPicker, useTariff } from "./tariff-codes";
+import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
@@ -582,15 +582,32 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
 }
 
 /** Correcting what was entered when the file was opened. A party who already sent something stays. */
+/** One of the invoice's goods lines and the line of Kuwait's tariff it is classified in, changed by picking another. */
+function LineCode({ desc, code, onChange }: { desc: string; code: string; onChange: (code: string) => void }) {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
+      <div className="flex items-start gap-3">
+        <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
+        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? tx("Done", "تم") : tx("Change", "غيّر")}</button>
+      </div>
+      {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={tx("Its line in Kuwait's tariff", "بنده في التعرفة الكويتية")} /></div>}
+    </div>
+  );
+}
+
 function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
   const tx = useTx();
   const st = me.st;
   const [f, setF] = useState({ codes: s.lines.map((l) => l.hs), payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
-  // once the supplier's invoice lists the goods, they are its lines: the broker confirms their codes from it
+  // once the supplier's invoice lists the goods, they are its lines: each keeps its place, under the line of Kuwait's
+  // tariff it is classified in
   const fromInvoice = !!docOf(st, s, "INV")?.lines?.length;
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
-  const goodsOk = fromInvoice || (!!kw && !kw.some((l) => l.prohibited.length));
+  const recoded = f.codes.join() !== s.lines.map((l) => l.hs).join();
+  const goodsOk = (fromInvoice && !recoded) || (!!kw && !kw.some((l) => l.prohibited.length));
   // the supplier is the importer's to change, among the suppliers it has shipped with (there is no public directory)
   const usual = new Set(st.shipments.filter((x) => x.importer === s.importer && x.exporter).map((x) => x.exporter));
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
@@ -612,7 +629,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
   const billFixed = !!s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc || s.bl?.state === "issued";
   const save = () => {
-    correctDetails(me.actor, s.id, { codes: fromInvoice ? undefined : f.codes, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined,
+    correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed ? { billKind: bill } : {}) });
     onClose();
@@ -627,7 +644,10 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent)} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
       <div className="space-y-4">
         {fromInvoice
-          ? <p className="text-[13px] text-muted">{tx(`Goods: ${L(s.goods)}, as the supplier's invoice lists them. The broker confirms their codes from it.`, `البضاعة: ${L(s.goods)} كما تذكرها فاتورة المورد، ويؤكد المخلّص رموزها منها.`)}</p>
+          ? <div className="space-y-2">
+              <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>
+              {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
+            </div>
           : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضف بضاعة")} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })))}

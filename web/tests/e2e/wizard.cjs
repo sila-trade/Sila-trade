@@ -40,11 +40,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // passenger car tyres, from Kuwait's tariff
     const swap = async (from, to) => { if (from) await p.getByRole("button", { name: `Remove ${dotted(from)}` }).click(); await pickGoods(p, [to]); await p.waitForTimeout(300); return need(); };
     t = await swap(null, "401110100000");
-    ok(/Regulated products \(KUCAS\) .*Technical inspection report.*Good to add, not required/.test(t) && !/Certificate of conformity/.test(t), `${tag} tyres: the KUCAS inspection report, good to add and not required (PAI's certificate follows in its own system)`);
+    ok(/For these goods .*Technical inspection report \(KUCAS\) Good to add, not required/.test(t) && !/Certificate of conformity/.test(t), `${tag} tyres: the KUCAS inspection report, good to add and not required (PAI's certificate follows in its own system)`);
     t = await swap("401110100000", "040120910000");
-    ok(/Food and drink .*Health certificate/i.test(t) && !/Food release|Technical inspection report/.test(t), `${tag} long life milk: the health certificate instead (PAFN's release follows in its own system)`);
+    ok(/For these goods Health certificate/.test(t) && !/Food release|Technical inspection report/.test(t), `${tag} long life milk: the health certificate instead (PAFN's release follows in its own system)`);
     t = await swap("040120910000", DESKS);
-    ok(/General goods Nothing more for these goods/.test(t), `${tag} desks: no approval`);
+    ok(/For these goods Nothing more for these goods\. Transport documents/.test(t), `${tag} desks: no approval`);
     await swap(DESKS, "401110100000");
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/2-tyres.png`, fullPage: true });
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);

@@ -38,7 +38,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.screenshot({ path: `${OUT}/goods-search.png`, fullPage: true });
   const res = await p.locator("main").innerText();
   ok(/0203|0206|0210|1601|1602/.test(res), "search by words finds lines");
-  const swine = p.getByRole("list", { name: "Lines in Kuwait's tariff" }).getByRole("button", { name: /0203\./ }).first();
+  const swine = p.getByRole("list", { name: "Lines in Kuwait's tariff" }).getByRole("button", { name: /^02(03|06|10)\./ }).first();
   ok(/Import prohibited/.test(await swine.innerText()) && await swine.isDisabled(), "swine meat shows as prohibited, and can't be picked");
   await p.screenshot({ path: `${OUT}/goods-prohibited.png`, fullPage: true });
   console.log(out.join("\n")); console.log("errors:", errs.length ? errs.join(" | ") : "none");

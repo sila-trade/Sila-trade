@@ -59,7 +59,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       // a declared file: Sila's part is done, nothing more is asked
       await as("trade", "gulf", "p-fatima"); await p.goto(B + "/trade/shipment/?id=SF-26-0377", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       // (where agencies decide on the goods, each does so in its own system: the card names them instead)
-      ok(/^Declared/.test(await card()) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await card()), `declared file: nothing more asked of the importer (${(await card()).slice(0, 80)})`);
+      ok(/^Declaration approved/.test(await card()) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await card()), `declared file: nothing more asked of the importer (${(await card()).slice(0, 80)})`);
       // counts: the broker no longer owes delivery orders weeks before arrival
       await as("broker", "mirqab", "p-khalid"); await p.goto(B + "/broker/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
       out.push("DESK " + (await p.locator("main").innerText()).split("\n").slice(0, 8).join(" | "));

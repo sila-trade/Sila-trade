@@ -67,7 +67,7 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
   await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
   { const t = await p.locator("main").innerText(); const here = t.match(/Rules at this post\s*(\d+)/)?.[1];
-    ok(await p.getByText(/Signed by Fahad Al-Rashidi on .*: 20 rules/).isVisible() && here === "20", `the post's rules were signed by its head (the ${here} that apply here)`); }
+    ok(await p.getByText(/Signed by Fahad Al-Rashidi on .*: 24 rules/).isVisible() && here === "24", `the post's rules were signed by its head (the ${here} that apply here)`); }
   ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
   await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
   ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");

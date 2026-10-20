@@ -836,10 +836,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     if (doc.lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
       const was = s.lines;
       s.opened ??= s.lines;
-      s.lines = doc.lines.map(({ estimate: _e, ...l }, i) => {
-        const f = was[i]?.hs;
-        return f && l.hs && l.hs.slice(0, 6) !== f.slice(0, 6) ? { ...l, hs: f } : l;
-      });
+      s.lines = underFileCodes(was, doc.lines.map(({ estimate: _e, ...l }) => l));
     }
     applyTariff(st, s);
     // an agency the file reached whose goods this invoice no longer lists hears so
@@ -1711,6 +1708,24 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
   addEvent(s, now(), b(`Amendment asked: ${text.trim()}`, `طُلب تعديل: ${text.trim()}`), nameOf(st, a));
 }
 
+/**
+ * The file's classification over the lines its supplier's invoice lists. An invoice line under the same heading (six
+ * digits) as a line of the file is that line. The rest are the file's remaining lines in their order when as many are
+ * left: the same goods coded differently, which keep the file's code (the declared check shows the difference). An
+ * invoice listing goods beyond the file's keeps its own codes for them.
+ */
+function underFileCodes(file: Line[], lines: Line[]): Line[] {
+  const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
+  const free = file.map((l) => l.hs);
+  const same = lines.map((l) => {
+    const i = free.findIndex((f) => !!f && !!l.hs && six(f) === six(l.hs));
+    if (i >= 0) free[i] = "";
+    return i >= 0;
+  });
+  const left = free.filter(Boolean), odd = lines.map((_, i) => i).filter((i) => !same[i]);
+  return lines.map((l, i) => (same[i] || !l.hs || left.length !== odd.length ? l : { ...l, hs: left[odd.indexOf(i)] }));
+}
+
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
 /**
  * Each line is the file's goods line at its place: one the document gives no code for, or the same six-digit code, keeps
@@ -2006,8 +2021,8 @@ export type Correction = { codes?: string[]; payment?: Payment; collection?: Col
   terms?: { rule: string; place?: string; code?: string } };
 
 /**
- * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff, until the
- * supplier's invoice lists them (from then on the invoice's lines are the goods, and the broker confirms their codes);
+ * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff (once the
+ * supplier's invoice lists them, its lines are the goods, each corrected to its line of the tariff);
  * the approvals follow the new lines, keeping everything already sent. The payment changes freely; a supplier or
  * forwarder can be swapped while they haven't sent anything (the old link stops, the new party gets its own); the
  * broker can change to another appointed broker.
@@ -2046,16 +2061,26 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   };
   const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
   if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join()) {
-    need(!docOf(st, s, "INV")?.lines?.length, "invoice_lists_goods", "The supplier's invoice lists the goods now: the broker confirms their codes from it",
-      "تذكر فاتورة المورد البضاعة الآن: يؤكد المخلّص رموزها منها");
+    // once the supplier's invoice lists the goods, its lines stay as listed: each is given its line of Kuwait's tariff
+    // (the declared check shows where that differs from the invoice), and the codes are confirmed again
+    const listed = !!docOf(st, s, "INV")?.lines?.length;
+    need(!listed || codes.length === s.lines.length, "invoice_lists_goods", "The supplier's invoice lists the goods now: give each of its lines its code",
+      "تذكر فاتورة المورد البضاعة الآن: أعطِ كل بند من بنودها رمزه");
     const kw = tariffLines(codes.map((hs) => ({ hs })));
     need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
     notProhibited(kw);
     const value = s.lines.reduce((n, l) => n + (l.value || 0), 0);
     if (kw) s.goods = goodsName(kw);
-    s.lines = standInLines(s.id, s.goods, s.origin.country, codes, value || undefined);
+    if (listed) { s.lines = s.lines.map((l, i) => ({ ...l, hs: codes[i] })); delete s.codes; }
+    else s.lines = standInLines(s.id, s.goods, s.origin.country, codes, value || undefined);
     const moved = retariff(st, s);
     for (const it of moved.added) if (!it.doc) { const paper = st.papers.find((p) => p.org === s.importer && p.type === it.type); if (paper?.doc) { it.doc = paper.doc; it.state = "checked"; } }
+    // the parties' open requests follow the goods: what they now call for joins them, what they no longer do leaves them
+    for (const it of moved.added) {
+      const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
+      if (req && !it.doc && !heldBack(st, s, it) && !req.keys.includes(it.key)) req.keys.push(it.key);
+    }
+    for (const it of moved.dropped) for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
     agenciesLeft(st, s);
     changed.push(b("goods", "البضاعة"));
   }
