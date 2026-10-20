@@ -261,3 +261,13 @@ S7); health certificates before shipping, dated after production (PAFN Resolutio
 before the goods leave (GCC agricultural quarantine law Art. 15: no entry without it, the phytosanitary conditions met
 before departure); the delivery order on arrival (TRADE-FLOWS S13); the supplier asked for its shipping documents only
 once the credit is in or the advance payment received (P4.9, P1.3); the order of a collection (URC 522, P3).
+
+## Decided 20 Oct
+
+| Question | Decision | Basis |
+|---|---|---|
+| C1 / notional insurance | Sila adds the premium the buyer's insurance document states, and nothing where there is none; the sheet says "None on the file". A figure customs adds is its decision in MicroClear | GCC Common Customs Law, implementing rules on value (insurance until arrival); WTO Valuation Agreement Art. 8.3 (additions only on objective and quantifiable data). No Kuwaiti or GCC flat rate is published |
+| MOH cosmetics | Every agency-29 line (medicines, devices, health and cosmetic products) is asked, per shipment: the invoice naming the maker (a flag until it does), the finished product's certificate of analysis for each batch (supplier), and the agent's release request letter (importer, `G-RELREQ`). Registration stays in MOH's own register, not asked per shipment | MOH Decision 211/2022 Arts. 1, 3, 4 (corpus) |
+| Certificate of analysis batches | One certificate per batch: each batch on the packing list has one naming it, and none names a batch not shipped (`analysis-batches`). One document may carry several batches' certificates | MOH Decision 211/2022 Art. 3(2); PAFN's analysis of the batch |
+| MT103 against the proforma | The seller's confirmation that the money reached its account stays the gate; the MT103 holds nothing. Its amount and currency are checked against what the proforma asks before shipment (the deposit, where it states one), and its account against the proforma's (`transfer`): a flag for the two parties, never a hold | Practice: a seller ships on funds received; a changed beneficiary account is the mark of payment fraud |
+| PAAF plant quarantine | Every plant consignment is asked PAAF's import permit and the exporting country's phytosanitary certificate, and is inspected at entry. Where PAAF lifted either for the goods, the importer records PAAF's decision with its reference (`recordExemption`); the document is no longer asked | GCC Agricultural Quarantine Law (Kuwait Law 19/2009) Arts. 15(1)–(3), 17, 18 |

@@ -49,6 +49,7 @@ const enteredFields = {
   amendment: text(40).optional(),
   marks: text(500).optional(),
   payBank: text(140).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(60).optional(),
+  advance: money.optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
@@ -123,6 +124,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
       return { files: [a[0] as string], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
+  recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
   // a sandbox's files, every one, with their trails (policy: canClearFiles)

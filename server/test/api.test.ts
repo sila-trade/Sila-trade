@@ -465,7 +465,13 @@ describe("request links", () => {
     const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: seller, forwarder: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     const file = made.json().result as string;
     expect(file).toMatch(/^SF-\d{2}-\d{5}$/);
-    const link = ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
+    const tokenOf = async (to: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === to)?.token;
+    // the importer's forwarder books the carriage once the deal is made: on open account, once the seller's proforma is in
+    expect(await tokenOf(org)).toBeUndefined();
+    const sell = new Browser();
+    sell.link = (await tokenOf(seller))!;
+    expect((await sell.cmd("submitDocument", [file, "PROFORMA", null, null, null, { number: "BKR-PF-26-0207", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 18000, payBank: "Bangkok Bank", payBic: "BKKBTHBK" }])).json().changed).toBe(true);
+    const link = (await tokenOf(org))!;
     expect(link.length).toBeGreaterThanOrEqual(20);
     // holding the link is not holding the mailbox: asking for the account only sends the company's contact a link
     const s = new Browser();

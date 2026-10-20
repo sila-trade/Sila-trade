@@ -46,6 +46,10 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   // a proforma states how long it is valid: paid in advance, the importer pays within it; under a credit, it may state
   // the day the buyer is to open the credit by
   if (type === "PROFORMA") Object.assign(e, { validUntil: "", ...(s.payment === "lc" ? { creditBy: "" } : {}) });
+  // the importer's transfer: how much, in which currency, to which account (checked against the proforma)
+  if (type === "SETTLE") Object.assign(e, { currency: "", payAccount: "" });
+  // a certificate of analysis names the batches it reports on
+  if (type === "COA") Object.assign(e, { covers: { batches: [] } });
   // a delivery order states the carrier's free time: the declaration's documents are due by its last day
   if (type === "DO") Object.assign(e, { freeUntil: "" });
   if (k === "packing") Object.assign(e, { marks: "" });
@@ -80,7 +84,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount", "advance"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -305,6 +309,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
         {type === "PROFORMA" && date("validUntil", tx("Valid until, if it says", "سارية حتى، إن ذكرت"))}
+        {/* paid in advance, a proforma may ask only part of the price before shipment (a deposit) */}
+        {type === "PROFORMA" && s?.payment === "advance" && num("advance", tx("Asked in advance, if only part of the price", "المطلوب مقدماً، إن كان جزءاً من السعر"))}
         {type === "PROFORMA" && s?.payment === "lc" && date("creditBy", tx("Credit to be opened by, if it says", "آخر موعد لفتح الاعتماد، إن ذُكر"))}
         {type === "DO" && date("freeUntil", tx("Free time ends, if it says", "آخر يوم في المهلة المجانية، إن ذُكر"))}
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
@@ -312,6 +318,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}
         {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
+        {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
+        {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank a pro-forma states: the credit is advised, and paid, through it (an invoice's, where it was read) */}
         {(type === "PROFORMA" || (type === "INV" && !!(value.payBank || value.payBic || value.payAccount))) && <>
           {/* the seller filling its own pro-forma is asked for its own bank */}
@@ -394,6 +402,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           {currency(tx("Currency", "العملة"))}
           {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : <>{num("total", tx("Sum insured", "مبلغ التأمين"))}{num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}</>}
         </>}
+        {type === "SETTLE" && <>
+          {currency(tx("Currency", "العملة"))}
+          {num("total", tx("Amount sent", "المبلغ المحوّل"))}
+          <div className="sm:col-span-2">{text("payAccount", tx("Account paid into, as the transfer names it", "الحساب المحوّل إليه كما يذكره التحويل"), { ltr: true })}</div>
+        </>}
         {type === "BANKADV" && <>
           {currency(tx("Currency", "العملة"))}
           {num("total", tx("Amount it asks", "المبلغ المطلوب"))}
@@ -439,6 +452,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
           </div>
         </div>
       )}
+      {/* a certificate of analysis reports on batches: the ones it names, as the packing list names them */}
+      {type === "COA" && (
+        <div><label htmlFor="c-batches" className={label}>{tx("Batches it covers", "التشغيلات التي تشملها")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+      )}
       {type === "DOCONF" && (
         <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
       )}
@@ -476,6 +493,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
   );
   // a food line asks its batch and dates: by the file's code for it, or the document's, or else by the shipment's goods
   const food = (hs: string) => (hs ? isFoodBy(lineOf(hs)?.agencies ?? []) : foodGoods);
+  // and a medical, health or cosmetic line its batch and dates too: the Ministry of Health matches them to the
+  // certificates of analysis and the samples (MOH Decision 211/2022, Arts. 3, 4)
+  const batched = (hs: string) => food(hs) || (!!hs && (lineOf(hs)?.agencies ?? []).includes(29));
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
   return (
     <div>
@@ -528,7 +548,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                   </select><Check k={`lines.${i}.kind`} /></div>}
                 {numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
-              {kind === "packing" && food(code) && (() => {
+              {kind === "packing" && batched(code) && (() => {
                 // the law's own fields on a food line: starred, and why once under them while one is empty
                 const star = (f: string) => law.some((x) => x.key === `lines.${i}.${f}`) && <span className="text-bad"> *</span>;
                 const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;

@@ -189,7 +189,7 @@ export const DOC_TYPES = [
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "RELREQ", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV",
   // company papers
@@ -293,6 +293,9 @@ export type Doc = {
   payBank?: string;
   payBic?: string;
   payAccount?: string;
+  /** a proforma asking only part of the price before shipment (a deposit): the amount it asks in advance, in `currency`;
+   * a transfer confirmation names the account it paid in `payAccount` */
+  advance?: number;
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
   /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */
@@ -723,6 +726,9 @@ export type Shipment = {
   autoRelease?: { by: string; at: string };
   /** The optional documents (their rules' ids) the importer asked for on this file. */
   asked?: string[];
+  /** Documents a body lifted for these goods by its own decision (PAAF's import permit for goods it judges low-risk),
+   * recorded with its reference: their rules no longer ask them of this file. */
+  exemptions?: { rule: string; type: DocType; label: Bi; body: string; ref: string; on: string; by: string; at: string }[];
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */

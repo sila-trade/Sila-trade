@@ -4,10 +4,11 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Handshake, RotateCcw, ScanText, Send, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC, readField } from "@/lib/sila/catalog";
-import { goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
+import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, justAsked, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { askOptional, correctDetails, passOn, resolveReview } from "@/lib/sila/store";
-import { canAmend, canPassOn, onImporterSide } from "@/lib/sila/policy";
+import { askOptional, correctDetails, passOn, recordExemption, resolveReview } from "@/lib/sila/store";
+import { canAmend, canPassOn, canRecordExemption, onImporterSide } from "@/lib/sila/policy";
+import { bodyShort, type BodyId } from "@/lib/sila/law";
 import { AGENT_NAME, hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -184,6 +185,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
           {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i, false, true))}</ul>}
         </section>
       )}
+      <Exemptions s={s} />
     </Card>
   );
 }
@@ -304,8 +306,52 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           )}
         </div>
       )}
+      {!readOnly && canRecordExemption(me.st, s, me.actor, it) && <Exempt s={s} me={me} it={it} />}
       <SurrenderSign s={s} me={me} doc={signing} onClose={() => setSigning(null)} />
     </li>
+  );
+}
+
+/**
+ * A document its body may lift for these goods (PAAF's permit for goods it judges low-risk): where the body did, the
+ * importer's side records its decision with the reference, and the document is no longer asked.
+ */
+function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [ref, setRef] = useState("");
+  const [on, setOn] = useState("");
+  const q = exemptible(me.st, s, it);
+  if (!q) return null;
+  const body = L(bodyShort(q.body));
+  if (!open) return <div className="mt-1"><button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}>{tx(`${body} exempted these goods from it`, `أعفت ${body} هذه البضاعة منه`)}</button></div>;
+  return (
+    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-surface-2 px-3 py-2.5">
+      <label className="text-[12.5px] font-medium">{tx(`${body}'s reference`, `مرجع ${body}`)}
+        <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
+      <label className="text-[12.5px] font-medium">{tx("Decided on", "تاريخ القرار")}
+        <input type="date" value={on} onChange={(e) => setOn(e.target.value)} className={cx(field, "mt-1 py-1.5")} /></label>
+      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Record the exemption", "سجّل الإعفاء")}</button>
+      <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+    </div>
+  );
+}
+
+/** What a body lifted for these goods, by its own decision: one line each (who, when, the reference). */
+export function Exemptions({ s }: { s: Shipment }) {
+  const { L } = useT();
+  const tx = useTx();
+  if (!s.exemptions?.length) return null;
+  return (
+    <ul className="divide-y divide-line border-t border-line">
+      {s.exemptions.map((x) => {
+        const body = bodyShort(x.body as BodyId);
+        return <li key={x.rule} className="px-5 py-2.5 text-[12.5px] text-muted">
+          {tx(`${L(x.label)}: ${body.en} exempted these goods on ${fmtDate(x.on, "en")}, reference ${x.ref}`, `${L(x.label)}: أعفت ${body.ar} هذه البضاعة في ${fmtDate(x.on, "ar")}، المرجع ${x.ref}`)}
+        </li>;
+      })}
+    </ul>
   );
 }
 

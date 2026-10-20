@@ -70,6 +70,8 @@ export type Requirement = {
   basis: "text" | "list" | "service" | "secondary" | "practice";
   /** the checklist rule that asks for its document */
   ask?: Ask;
+  /** the body may lift it for some goods, on the risk it judges, by its own decision: the article that lets it */
+  waivable?: Cite[];
   /** it applies where a list the body keeps names the goods or their origin: the body applies it, Sila can't tell */
   onList?: Bi;
   /** a prohibition on goods more than this many years past the year of manufacture the invoice gives (Line.year),
@@ -189,10 +191,10 @@ export const REQUIREMENTS: Requirement[] = [
   // the agricultural quarantine: plants, plant products and articles that can harbour pests (Law 19/2009)
   release("paaf-plant", [26], b("Agricultural quarantine release: no consignment of plants or plant products enters without an import permit and the exporting country's phytosanitary certificate", "إفراج الحجر الزراعي: لا تدخل أي شحنة من النباتات أو منتجاتها إلا بموجب ترخيص استيراد وشهادة صحة نباتية من بلد التصدير"), agri("15"), "text"),
   R("plant-permit", "paaf-plant", PLANT_GOODS, "licence", b("An import permit for the consignment of plants, plant products or articles that can harbour pests, whose conditions the exporting country's phytosanitary certificate must meet before the consignment leaves", "ترخيص استيراد لشحنة النباتات أو منتجاتها أو المواد الخاضعة للوائح، تحدد شروط شهادة الصحة النباتية الواجب استيفاؤها قبل مغادرة الشحنة للبلد المصدر"),
-    "before-shipment", agri("2", "15"), "text", { doc: "PAAF", by: "importer",
+    "before-shipment", agri("2", "15"), "text", { doc: "PAAF", by: "importer", waivable: agri("15"),
       ask: { rule: "G-PAAF", owner: "importer", due: "before_shipping", goods: ["agri"], issuer: "paaf", note: b("PAAF's import permit for the plants or plant products, before the goods ship; it sets the conditions the exporting country's phytosanitary certificate must meet", "إذن استيراد من الهيئة العامة للزراعة للنباتات أو منتجاتها، قبل شحن البضاعة، ويحدد الشروط التي يجب أن تستوفيها شهادة الصحة النباتية من بلد التصدير") } }),
   R("plant-phyto", "paaf-plant", PLANT_GOODS, "document", b("A phytosanitary certificate from the competent authority of the exporting country, meeting the import permit's conditions", "شهادة صحة نباتية صادرة من السلطة المختصة في البلد المصدر، مستوفية لشروط ترخيص الاستيراد"),
-    "with-documents", agri("2", "15"), "text", { doc: "PHYTO", by: "exporter",
+    "with-documents", agri("2", "15"), "text", { doc: "PHYTO", by: "exporter", waivable: agri("15"),
       ask: { rule: "G-PHYTO", owner: "exporter", due: "before_shipping", goods: ["agri"], note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") } }),
   R("plant-bees", "paaf-plant", { all: [{ kgac: [24, 26] }, { hs: BEES }] }, "document", b("A health certificate attested by the competent authorities of the bees' original supplier that they are free of every bee pest", "شهادة صحية مصدقة من الجهات المختصة بالمورد الأصلي للإرسالية تثبت خلو نحل العسل من جميع آفات النحل"),
     "with-documents", agri("16"), "text", { doc: "VET", by: "exporter", ask: { rule: "G-VET", owner: "exporter", due: "before_shipping", note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") } }),
@@ -216,7 +218,11 @@ export const REQUIREMENTS: Requirement[] = [
   release("moh-drugs", [29], b("Release by MOH's Drug and Medical Products Registration and Control Administration, on the invoice naming the manufacturer and the documents its resolution lists, to a warehouse MOH licenses", "الإفراج من إدارة تسجيل ومراقبة الأدوية الطبية والنباتية على الفاتورة التي تذكر الشركة المصنعة والمستندات المذكورة في القرار، إلى مستودع طبي ترخصه الوزارة"), cite("moh-211-2022", "1", "2", "3", "4"), "text"),
   R("moh-analysis", "moh-drugs", { kgac: [29] }, "document", b("The certificate of analysis of the product in its finished form for pharmaceuticals, or the batch's quality conformity certificate for medical devices, showing it meets the specifications the Administration approved", "شهادة تحليل المنتج في شكله النهائي للمستحضرات الصيدلانية أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية، تفيد بمطابقته للمواصفات المعتمدة من الإدارة"),
     "with-documents", cite("moh-211-2022", "3"), "text", { doc: "COA", by: "exporter",
-      ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The finished product's analysis for a medicine, or the batch's quality conformity certificate for a medical device", "تحليل المنتج في شكله النهائي للدواء، أو شهادة مطابقة جودة التشغيلة للجهاز الطبي") } }),
+      ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The finished product's certificate of analysis for each batch shipped (for a medical device, the batch's quality conformity certificate), naming the batches", "شهادة تحليل المنتج في شكله النهائي لكل تشغيلة مشحونة (وللجهاز الطبي شهادة مطابقة جودة التشغيلة)، تذكر التشغيلات") } }),
+  R("moh-release-letter", "moh-drugs", { kgac: [29] }, "document", b("A letter from the local agent or distributor asking for the release, undertaking not to circulate the products until the Administration permits their circulation", "كتاب من الوكيل أو الموزع المحلي بطلب الإفراج مع عدم تداول المنتجات لحين الحصول على التصريح بالتداول من الإدارة"),
+    "with-documents", cite("moh-211-2022", "3"), "text", { doc: "RELREQ", by: "importer",
+      unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-211-2022", "10") },
+      ask: { rule: "G-RELREQ", owner: "importer", due: "before_declaration", goods: ["medical"], note: b("Your letter to the Ministry of Health asking it to release the products, undertaking not to sell them until it permits their circulation", "كتابكم إلى وزارة الصحة بطلب الإفراج عن المنتجات، مع التعهد بعدم بيعها لحين التصريح بتداولها") } }),
   R("moh-samples", "moh-drugs", { kgac: [29] }, "sampling", b("Released to the importer's licensed warehouse and held there; the importer brings samples with the reference standards and reagents, which the Administration analyses against the registered specifications before it permits circulation", "يُفرج عنها إلى مستودع المستورد المرخص وتُحفظ فيه؛ ويُحضر المستورد عينات مع المادة القياسية والكواشف اللازمة، فتحللها الإدارة وتطابقها مع المواصفات المسجلة قبل التصريح بالتداول"),
     "before-release", cite("moh-211-2022", "4"), "text", { by: "agency",
       unmet: { what: b("Not released or permitted for circulation; re-exported or destroyed", "لا يُفرج عنها ولا يُصرَّح بتداولها، وتُعاد أو تُتلف"), cite: cite("moh-211-2022", "10", "11") } }),

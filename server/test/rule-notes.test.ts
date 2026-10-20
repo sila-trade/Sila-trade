@@ -43,13 +43,17 @@ describe("what Sila says of a document several requirements ask", () => {
     expect(words(sheetAs(s, "PAAF")!.shows)).toMatch(/veterinary health certificate must meet/);
   });
 
-  it("a certificate of analysis: the pepper's for ground red pepper, the medicine's for a medicine", () => {
+  it("a certificate of analysis: the pepper's for ground red pepper, each batch's for a medicine or a cosmetic", () => {
     const pepper = file("090422000000", "IN"), medicine = file("300490919999", "CH");
     expect(ruleNote(rule("G-COA"), pepper).en).toMatch(/Sudan I/);
     expect(ruleNote(rule("G-COA"), pepper).en).not.toMatch(/medic/);
     expect(sheetAs(pepper, "COA")!.what.en).not.toMatch(/medic/i);
-    expect(ruleNote(rule("G-COA"), medicine).en).toMatch(/medicine/);
+    expect(ruleNote(rule("G-COA"), medicine).en).toMatch(/each batch shipped/);
     expect(sheetAs(medicine, "COA")!.what.en).not.toMatch(/pepper/);
+    // a cosmetic is released by the same Administration, on the same documents (MOH Decision 211/2022, Arts. 1, 3)
+    const lipstick = file("330410000000", "FR");
+    expect(ruleNote(rule("G-COA"), lipstick).en).toMatch(/each batch shipped/);
+    expect(ruleNote(rule("G-RELREQ"), lipstick).en).toMatch(/not to sell them until it permits their circulation/);
   });
 
   it("before the codes are known, the note is the one true of every requirement", () => {

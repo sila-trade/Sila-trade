@@ -76,6 +76,8 @@ describe("the supplier's invoice decides the approvals", () => {
     const before = await fileOf(id);
     expect(types(before)).toEqual(expect.arrayContaining(["KTIR"]));
     const supplier = await supplierOf(id, "izmir", "p-emre");
+    // on open account the supplier's proforma comes first; the rest of what it owes is asked of it once that is in
+    await run(supplier, "submitDocument", [id, "PROFORMA", pdf("pf-kitchen"), null, null, { number: "ISP-PF-26-0961", date: day(0), currency: "USD", total: 42000, payBank: "Ziraat Bankasi", payBic: "TCZBTR2A" }]);
     expect((await dbState(pool)).requests.find((r) => r.shipment === id && r.to === "izmir")!.keys)
       .toEqual(expect.arrayContaining(before.checklist.filter((i) => i.type === "KTIR" && i.owner === "izmir").map((i) => i.key)));
     // the invoice: pots and pans of stainless steel, no oven among them

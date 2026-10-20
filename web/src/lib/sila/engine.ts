@@ -4,7 +4,7 @@ import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst, arDocs, owns } from "../i18n";
+import { lowerFirst, arDocs, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
@@ -189,7 +189,19 @@ export function ruleNote(r: Pick<Rule, "law" | "note">, s?: Pick<Shipment, "line
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
-export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist">) => !r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id);
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions">) => !s.exemptions?.some((x) => x.rule === r.id)
+  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
+
+/**
+ * The requirement a body may lift behind an item, where it may: every requirement asking the item's document of these
+ * goods lets its body lift it (PAAF's import permit and phytosanitary certificate for goods it judges low-risk, GCC
+ * Agricultural Quarantine Law Art. 15(3)). The lifting is the body's decision; the file records it.
+ */
+export function exemptible(st: Pick<State, "rules" | "posts">, s: Shipment, it: ChecklistItem): Requirement | undefined {
+  const r = it.rule ? rulesAt(st, s.post).find((x) => x.id === it.rule) : undefined;
+  const reqs = r ? askedHere(r, s) : [];
+  return reqs.length && reqs.every((q) => q.waivable?.length) ? reqs[0] : undefined;
+}
 
 /** The optional documents that would help this file's goods through, not asked for yet: shown as good to add. */
 export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule[] {
@@ -759,6 +771,51 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : b(`${hc.number}${named.length ? `: batches ${named.join(", ")}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${named.join("، ")}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
         docs: [hc.id] });
     }
+  }
+  // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
+  //     names a batch not shipped (MOH Decision 211/2022 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).
+  //     One document may carry the certificates of several batches
+  {
+    const coas = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc)])].map((id) => id && st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
+    const packed = [...new Set((pl?.lines ?? []).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+    const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
+    if (coas.length && packed.length && named.size) {
+      const without = packed.filter((x) => !named.has(x)), other = [...named].filter((x) => !packed.includes(x));
+      const list = (xs: string[], l: "en" | "ar") => xs.join(l === "en" ? ", " : "، ");
+      const bad = [
+        ...(without.length ? [b(`no certificate of analysis names batch${without.length > 1 ? "es" : ""} ${list(without, "en")}, on the packing list`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في قائمة التعبئة`)] : []),
+        ...(other.length ? [b(`the certificate of analysis names batch${other.length > 1 ? "es" : ""} ${list(other, "en")}, not on the packing list`, `تذكر شهادة التحليل التشغيلة ${list(other, "ar")}، وليست في قائمة التعبئة`)] : []),
+      ];
+      checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
+        detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ ")) : b(`Batches ${list(packed, "en")}`, `التشغيلات ${list(packed, "ar")}`),
+        docs: coas.map((d) => d.id) });
+    }
+  }
+  // 5f. paid in advance: the importer's transfer is for what the proforma asks before shipment (all of it, or the
+  //     deposit it states), in its currency, into the account it names: a different account is the mark of a payment
+  //     diverted by a forged e-mail. A flag for the two parties, never a hold: the seller confirms the money reached it
+  {
+    const pf = docOf(st, s, "PROFORMA"), tf = docOf(st, s, "SETTLE");
+    if (s.payment === "advance" && pf && tf && (tf.total !== undefined || tf.payAccount)) {
+      const due = pf.advance ?? pf.total, cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();
+      const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+      const bad: Bi[] = [];
+      if (cur && sent && cur !== sent) bad.push(b(`the transfer is in ${sent}; the proforma asks ${cur}`, `التحويل بعملة ${sent}، والفاتورة المبدئية تطلب ${cur}`));
+      else if (due !== undefined && tf.total !== undefined && tf.total + 0.005 < due) bad.push(b(`the transfer is ${sent} ${fmt(tf.total)}; the proforma asks ${cur} ${fmt(due)} before shipment`, `التحويل ${sent} ${fmt(tf.total)}، والفاتورة المبدئية تطلب ${cur} ${fmt(due)} قبل الشحن`));
+      if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(b(`it went to account ${tf.payAccount}, not the proforma's ${pf.payAccount}`, `ذهب إلى الحساب ${tf.payAccount}، لا إلى حساب الفاتورة المبدئية ${pf.payAccount}`));
+      checks.push({ key: "transfer", label: b("Transfer matches the proforma", "التحويل يطابق الفاتورة المبدئية"), state: bad.length ? "warn" : "pass",
+        detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ "))
+          : b(`${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` to ${tf.payAccount}` : ""}`, `${sent} ${fmt(tf.total ?? due ?? 0)}${tf.payAccount ? ` إلى ${tf.payAccount}` : ""}`),
+        docs: [tf.id, pf.id] });
+    }
+  }
+  // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,
+  //     the marketing authorisation holder or the batch release site) (MOH Decision 211/2022 Art. 3(1))
+  if (inv && s.checklist.some((i) => i.rule === "G-RELREQ")) {
+    const maker = inv.producerName?.trim();
+    checks.push({ key: "invoice-maker", label: b("Invoice names the maker", "الفاتورة تذكر الشركة المصنعة"), state: maker ? "pass" : "warn",
+      detail: maker ? b(maker, maker) : b("The Ministry of Health releases medical, health and cosmetic products on an invoice naming their maker", "تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر الشركة المصنعة"),
+      docs: [inv.id] });
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
   //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
