@@ -10,6 +10,8 @@ The order an import runs in, as the trade runs it, and the check that Sila keeps
 | `check.ts` | A walk's trace (the step each event first held at) and the orders it broke (`breaches`) |
 | `table.ts` | Each configuration's chronology, for the reviewed table `docs/build/WORKFLOW-TABLE.md` |
 | `combos.ts` | The configurations to walk, generated: every combination, or a set meeting every pair of choices |
+| `sees.ts` | Who must never see a document (the routing matrix's hard rules), and the documents a party sees against them |
+| `messages.ts` | What is wrong with the notices and e-mails a step sent about a file: twice, to a company with no part, a per-file e-mail to customs or an agency, news of a document the one told can't see |
 
 ## What brings an order in
 
@@ -24,9 +26,14 @@ An order with no `when` holds for every file.
   to, at several paces: as told, the importer naming its bank late, the bank taking the collection on late, and the
   importer paying only after the goods arrive. `journeys-pairs.test.ts` adds walks generated from the choices a file is
   opened with (payment, Incoterms rule, carriage, goods, seller, pace: `combos.ts`) until every pair of their values is
-  met by some walk. Every walk is checked against every order that holds for it, and every
-  order must be reached by some walk. At every step, what the broker's screen and each sender's screen hold a step for
-  must be what Sila holds it for.
+  met by some walk. Its paces include the turns a file takes when someone says no, each taken once and then walked to
+  the end as Sila tells each party: the invoice sent back for correction, the broker declining the shipment, a question
+  from customs, a credit's documents refused (waived, or presented again corrected), a collection unpaid and presented
+  again for less, an accepted draft unpaid at maturity, and the bank declining the collection. Every walk is checked
+  against every order that holds for it, and every order must be reached by some walk. At every step, what the
+  broker's screen and each sender's screen hold a step for must be what Sila holds it for; nobody sees a document the
+  routing matrix says they never should (`sees.ts`); and each notice and e-mail goes once, to a company with a part in
+  the file, and says what is true for it (`messages.ts`). `walk-guards.test.ts` shows each guard a planted defect.
 - `server/test/workflow.test.ts` holds the orders to their form (events Sila records, a step and a rule each, no circle
   under any configuration) and the chronology to the reviewed table: a change fails until the table is reviewed and
   rebuilt (`npx vitest run test/workflow.test.ts -u` in `server/`).

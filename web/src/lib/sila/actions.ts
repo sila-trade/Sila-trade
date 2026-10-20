@@ -2404,7 +2404,8 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     notify(st, wsOf(st, o), o, title, names(xs), fileHref(wsOf(st, o), s.id), { mail: "released" });
   }
   for (const d of ids) answerWith(st, s, d);
-  tellBrokerIfReady(st, s);
+  // what reached the broker may make the file ready for it; what went only to others leaves it as it was (it heard)
+  if (s.broker && fresh.get(s.broker)?.length) tellBrokerIfReady(st, s);
   audit(st, a, wsOf(st, a.org), b(`${verb.en} ${count.en} on ${s.id} to ${parties.en}`, `${verb.ar} ${count.ar} في ${s.id} إلى ${parties.ar}`));
 }
 

@@ -146,10 +146,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // not shared with customs yet, by someone who may share it, while there is still time to review it before arrival
   const shareNow = !s.customs.shared && !s.cancelled && d.state === "not_ready" && !hasArrived(s, now) && canShare(st, me.actor, s);
   const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
-  // ---- a shipment the client asked this brokerage to take on: its answer comes first (the file is the client's until then)
-  if (isBroker && s.awaitingBroker === me.org.id && s.brokerAskedAt && s.broker !== me.org.id && !s.cancelled) return { tone: "do",
-    title: tx(`Your turn: accept or decline shipment ${s.id}`, `دورك: اقبل الشحنة ${s.id} أو اعتذر عنها`),
-    body: tx(`${name(s.importer)} asks you to clear it. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تخلّصوها، ويصبح الملف لكم عند قبولكم.`),
+  // ---- a shipment the client asked this brokerage to take on, or that comes with the first appointment it asks of it:
+  // its answer comes first (the file is the client's until then)
+  const appointing = isBroker && s.awaitingBroker === me.org.id && !s.brokerAskedAt && !!st.mandates?.some((m) => m.importer === s.importer && m.broker === me.org.id && m.state === "requested");
+  if (isBroker && s.awaitingBroker === me.org.id && (s.brokerAskedAt || appointing) && s.broker !== me.org.id && !s.cancelled) return { tone: "do",
+    title: appointing ? tx(`Your turn: accept or decline ${owns(name(s.importer))} appointment`, `دورك: اقبل تفويض ${name(s.importer)} أو اعتذر عنه`) : tx(`Your turn: accept or decline shipment ${s.id}`, `دورك: اقبل الشحنة ${s.id} أو اعتذر عنها`),
+    body: appointing ? tx(`${name(s.importer)} asks you to be its customs broker, starting with shipment ${s.id}. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تكونوا مخلّصها الجمركي، بدءاً بالشحنة ${s.id}، ويصبح الملف لكم عند قبولكم.`)
+      : tx(`${name(s.importer)} asks you to clear it. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تخلّصوها، ويصبح الملف لكم عند قبولكم.`),
     primary: { kind: "link", href: "/broker/requests/", label: tx("Answer", "أجب") }, secondary: message(s.importer) };
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   // ---- a ban a body put on these goods from their origin (its circular, recorded with its reference): where the file
@@ -846,11 +849,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const join = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
       const parts = owners.map((o) => { const its = fixing.filter((i) => i.owner === o); return tx(`${join(its.map((i, n) => { const x = L(its.length > 2 ? docOn(s, i.type, "short") : i.label); return n > 0 ? lowerFirst(x) : x; }))} from ${name(o)}`, `${join(its.map((i) => L(its.length > 2 ? docOn(s, i.type, "short") : i.label)))} من ${name(o)}`); });
       const links = owners.every((o) => byLink(st, o));
-      return { tone: "fix", title: tx(`${fixing.length} documents are being corrected`, `${arDocs(fixing.length)} قيد التصحيح`),
+      // (their correction to make, not this party's: it waits for it)
+      return { tone: "wait", title: tx(`${fixing.length} documents are being corrected`, `${arDocs(fixing.length)} قيد التصحيح`),
         body: `${tx(`${parts.join("; ")}.`, `${parts.join("؛ ")}.`)} ${links ? tx("Sila e-mailed each their link. Nothing for you to do unless they need help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("Each sees it in Sila. Nothing for you to do unless they need help.", "يراها كلٌّ في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`,
         primary: message(owners[0]) };
     }
-    return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
+    return { tone: "wait", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
   const pending = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
