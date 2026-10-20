@@ -43,6 +43,12 @@ describe("the tariff search", () => {
     expect(codes("office chairs").every((c) => c.startsWith("94013"))).toBe(true);
     expect(codes("chairs").every((c) => c.startsWith("9401"))).toBe(true);
   });
+
+  it("finds test strips among the diagnostic reagents", () => {
+    const found = codes("blood glucose test strips");
+    expect(found.every((c) => c.startsWith("382219"))).toBe(true);
+    expect(found).toContain("382219900000");
+  });
 });
 
 describe("the approvals a file's goods need", () => {

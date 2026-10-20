@@ -171,6 +171,8 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "red pepper": ["09042"], "hot pepper": ["09042"], "chilli pepper": ["09042"], "chili pepper": ["09042"],
   // office and swivel chairs are swivel seats with variable height adjustment (9401.31 of wood, 9401.39 other)
   "office chair": ["94013"], "office chairs": ["94013"], "swivel chair": ["94013"], "swivel chairs": ["94013"],
+  // test strips (blood glucose, urine) are diagnostic reagents on a backing, 3822.19
+  "test strips": ["382219"], "test strip": ["382219"], "glucose strips": ["382219"], "reagent strips": ["382219"], "diagnostic strips": ["382219"],
 };
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
