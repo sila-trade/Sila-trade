@@ -7,10 +7,13 @@ import { MODE_ICON, OrgLine, useTx } from "@/components/sila/bits";
 import { invitationsOf, requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, MODE, POSTS } from "@/lib/sila/catalog";
+import { approvalsOf, lineOf, lineName } from "@/lib/sila/tariff";
+import { dotted, useTariff } from "@/components/sila/tariff-codes";
+import type { Asked } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { acceptAppointment, acceptShipment, declineAppointment, declineShipment } from "@/lib/sila/store";
-import { owns } from "@/lib/i18n";
+import { owns, termsIn } from "@/lib/i18n";
 
 /**
  * What waits for the brokerage's answer: the shipments its clients asked it to take on, and the appointments importers
@@ -26,6 +29,8 @@ export default function Requests() {
   const [declining, setDeclining] = useState<{ importer: string; file?: string } | null>(null);
   const [reason, setReason] = useState("");
   const [answered, setAnswered] = useState<{ importer: string; file?: string; yes: boolean } | null>(null);
+  // a shipment's brief, opened before answering it (under an appointment, the answer is the appointment's)
+  const [brief, setBrief] = useState<{ x: Asked; appointment?: boolean } | null>(null);
   if (!me) return null;
   const st = me.st;
   const list = requestsOf(st, me.org.id);
@@ -64,7 +69,7 @@ export default function Requests() {
                 <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                   <span className="min-w-0 flex-1 basis-60 text-[13px]">
-                    <span className="block font-medium text-fg"><span className="ltr">{x.id}</span> · {L(x.goods)}</span>
+                    <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
                     <span className="block text-[12.5px] text-muted">
                       {name(x.importer)}{x.exporter ? ` · ${tx(`from ${name(x.exporter)}`, `من ${name(x.exporter)}`)}` : ""} · {POSTS[x.post] ? L(POSTS[x.post].name) : x.post}{x.eta ? ` · ${tx("arrives", "تصل")} ${fmtDate(x.eta, lang)}` : ""}
                     </span>
@@ -93,7 +98,7 @@ export default function Requests() {
                       <li key={x.id} className="flex items-start gap-3 px-5 py-3">
                         <Icon className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
                         <span className="min-w-0 text-[13px]">
-                          <span className="block font-medium text-fg"><span className="ltr">{x.id}</span> · {L(x.goods)}</span>
+                          <button onClick={() => setBrief({ x, appointment: true })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
                           <span className="block text-[12.5px] text-muted">
                             {tx(`from ${name(x.exporter)}`, `من ${name(x.exporter)}`)} · {POSTS[x.post] ? L(POSTS[x.post].name) : x.post}{x.eta ? ` · ${tx("arrives", "تصل")} ${fmtDate(x.eta, lang)}` : ""}
                           </span>
@@ -125,6 +130,9 @@ export default function Requests() {
           </ul>
         </Card>
       )}
+      <Brief x={brief?.x ?? null} appointment={brief?.appointment} onClose={() => setBrief(null)} name={name}
+        onDecline={(x) => { setBrief(null); setDeclining(brief?.appointment ? { importer: x.importer } : { importer: x.importer, file: x.id }); }}
+        onAccept={(x) => { setBrief(null); void (brief?.appointment ? accept(x.importer) : take(x.importer, x.id)); }} />
       <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining?.file ? tx(`Decline shipment ${declining.file}`, `الاعتذار عن الشحنة ${declining.file}`) : declining ? tx(`Decline ${owns(name(declining.importer))} appointment`, `الاعتذار عن تفويض ${name(declining.importer)}`) : ""}
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذر")}</button></>}>
         <p className="text-[13px] text-muted">{declining?.file ? tx("They are told, and choose another broker for it.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لها.") : tx("They are told, and choose another broker for their shipments.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لشحناتهم.")}</p>
@@ -132,5 +140,52 @@ export default function Requests() {
         <textarea id="decline-why" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
       </Modal>
     </>
+  );
+}
+
+/**
+ * A shipment a client asked the brokerage to take on, in brief, to answer it from: who and from where, the route and
+ * dates, the delivery terms, the goods by their tariff lines and the approvals they need, the documents and who sends
+ * each, and whether customs sees the file before arrival. The documents themselves come once the broker accepts. A
+ * shipment that came with a new appointment is answered with the appointment.
+ */
+function Brief({ x, appointment, onClose, name, onAccept, onDecline }: { x: Asked | null; appointment?: boolean; onClose: () => void; name: (id: string) => string; onAccept: (x: Asked) => void; onDecline: (x: Asked) => void }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  useTariff();
+  if (!x) return null;
+  const codes = [...new Set((x.lines ?? []).map((l) => l.hs))];
+  const approvals = codes.length ? approvalsOf(codes) : undefined;
+  const from = x.origin ? [x.origin.place ? L(x.origin.place) : "", COUNTRY[x.origin.from ?? x.origin.country] ? L(COUNTRY[x.origin.from ?? x.origin.country]) : ""].filter(Boolean).join(", ") : "";
+  const made = x.origin && x.origin.from && x.origin.from !== x.origin.country && COUNTRY[x.origin.country] ? L(COUNTRY[x.origin.country]) : "";
+  const rows: [string, React.ReactNode][] = ([
+    [tx("Client", "العميل"), name(x.importer)],
+    [tx("Supplier", "المورد"), `${name(x.exporter)}${made ? tx(` · goods made in ${made}`, ` · بضاعة منشؤها ${made}`) : ""}`],
+    [tx("Route", "المسار"), `${L(MODE[x.mode])}${from ? tx(` from ${from}`, ` من ${from}`) : ""} ${tx("to", "إلى")} ${POSTS[x.post] ? L(POSTS[x.post].name) : x.post}`],
+    [tx("Dates", "المواعيد"), [x.etd ? tx(`Leaves ${fmtDate(x.etd, "en")}`, `تغادر ${fmtDate(x.etd, "ar")}`) : "", x.eta ? tx(`arrives ${fmtDate(x.eta, "en")}`, `تصل ${fmtDate(x.eta, "ar")}`) : ""].filter(Boolean).join(" · ") || tx("With the booking", "مع الحجز")],
+    [tx("Terms", "الشروط"), x.incoterm ? termsIn(x.incoterm, lang) : ""],
+    [tx("Approvals", "الموافقات"), approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : ""],
+    [tx("Customs before arrival", "الجمارك قبل الوصول"), x.customs === undefined ? "" : x.customs ? tx(`${name(x.importer)} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `توافق ${name(x.importer)}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`) : tx("Not before arrival", "ليس قبل الوصول")],
+  ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
+  return (
+    <Modal open onClose={onClose} title={tx(`Shipment ${x.id}`, `الشحنة ${x.id}`)}
+      footer={<><button onClick={() => onDecline(x)} className={btn.secondary}><X className="size-4" />{appointment ? tx("Decline the appointment", "اعتذر عن التفويض") : tx("Decline", "اعتذر")}</button><button onClick={() => onAccept(x)} className={btn.primary}><Check className="size-4" />{appointment ? tx("Accept the appointment", "اقبل التفويض") : tx("Accept", "اقبل")}</button></>}>
+      <dl className="divide-y divide-line text-[13px]">
+        {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
+      </dl>
+      {(x.lines ?? []).length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-[13px] font-semibold text-fg">{tx("Goods", "البضاعة")}</h3>
+          <ul className="mt-1 space-y-1 text-[13px]">{(x.lines ?? []).map((l, i) => { const kw = lineOf(l.hs); return <li key={`${l.hs}-${i}`}><span className="ltr font-mono text-[12.5px] text-muted">{dotted(l.hs)}</span> {kw ? L(lineName(kw)) : L(l.desc)}</li>; })}</ul>
+        </div>
+      )}
+      {(x.docs ?? []).length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-[13px] font-semibold text-fg">{tx("Documents, and who sends them", "المستندات ومن يرسلها")}</h3>
+          <ul className="mt-1 space-y-1 text-[13px]">{(x.docs ?? []).map((d) => <li key={d.owner}><span className="font-medium text-fg">{name(d.owner)}</span><span className="text-muted">: {d.items.map(L).join(tx(", ", "، "))}</span></li>)}</ul>
+          <p className="mt-2 text-[12.5px] text-muted">{tx("You get them once you accept.", "تصلكم بعد قبولكم.")}</p>
+        </div>
+      )}
+    </Modal>
   );
 }

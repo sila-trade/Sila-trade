@@ -6,7 +6,7 @@ import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditPending, notForBank } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
-import type { ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
+import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -124,8 +124,22 @@ export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
   return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
 };
 
-/** Every document the checklist holds is one `org` sees (a broker declares only from documents released to it). */
-export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.every((i) => !i.held && (!i.doc || seesDoc(st, s, org, i.doc)));
+/** A file a client asked its broker to take on, as the brokerage reads it before it answers (types.ts, Asked). */
+export function askedBrief(s: Shipment): Asked {
+  const by = new Map<string, ChecklistItem["label"][]>();
+  // (the appointment is the broker's own answer, and what the importer's bank asks it for is between the two of them)
+  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
+  return { id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
+    etd: s.etd, origin: s.origin, incoterm: s.incoterm, lines: s.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
+    docs: [...by].map(([owner, items]) => ({ owner, items })), customs: s.customs.shared || !!s.customs.shareOnAccept };
+}
+
+/**
+ * Every document on the checklist that `org` works with is one it sees (a broker declares only from documents released
+ * to it); one it has no use for (the insurance paper the price already covers) it never gets, as its own view leaves out.
+ */
+export const seesChecklist = (st: St, s: Shipment, org: string) =>
+  s.checklist.every((i) => !i.held && (!i.doc || seesDoc(st, s, org, i.doc) || (i.owner !== org && !usersOf(st, s, i.type).includes(org))));
 
 /**
  * What the broker works with: everything the declaration, the agencies' applications and collecting the goods take.
@@ -309,7 +323,7 @@ const banking = (st: Pick<State, "orgs">, s: Shipment, org: string, e?: LedgerEv
   e?.audience === "applicant" ? org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || (e.by ? e.by === org : e.actor.en === st.orgs[org]?.short.en)))
     : org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || (e?.audience === "release" && org === s.agent);
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
-const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:early", "payment:early", "bank:present", "bank:examined"];
+const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:early", "payment:early", "bank:present", "bank:examined", "bank:received", "bank:maturity"];
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
 const CREDIT_STEPS = ["submit:LC", "submit:PROFORMA", "submit:BOE"];
 /** A document a bank refused in a presented set (marked, or, before the mark, sent back by a bank's person). */

@@ -229,7 +229,9 @@ describe("payment and title, every combination", () => {
     const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code);
     if (d.mode !== "land" && (!before.includes("no_delivery_order") || !before.includes("not_arrived"))) fail("prepared", `approval before arrival: ${before}`);
     // by road the goods are declared in the importer's name once the bank that holds them releases them
-    if (d.mode === "land" && JSON.stringify(before) !== JSON.stringify(held ? ["bank_release"] : [])) fail("prepared", `approval by road: ${before}`);
+    if (d.mode === "land" && JSON.stringify(before.filter((c) => c !== "bank_documents")) !== JSON.stringify(held ? ["bank_release"] : [])) fail("prepared", `approval by road: ${before}`);
+    // paid through the banks, the declaration is approved once the importer's bank has released the documents to it
+    if ((pay === "lc" || pay === "dp" || pay === "da") && !before.includes("bank_documents")) fail("prepared", `approval before the bank released the documents: ${before}`);
     if (d.mode === "land" && held && !refusals(approveBlockers(st, file(), actor("mirqab"))).length) fail("prepared", "by road, approval isn't refused while the bank holds the goods");
     check("prepared");
     // a credit's documents refused once: they go again only once what the bank sent back is corrected

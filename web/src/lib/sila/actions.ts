@@ -17,7 +17,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals } from "./bank";
+import { actName, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -388,10 +388,16 @@ function tellImporterOf(st: State, s: Shipment, a: Actor, title: Bi, body: Bi, m
   if (a.org !== s.importer) notify(st, "trade", s.importer, title, body, `/trade/shipment/?id=${s.id}`, mail ? { mail } : undefined);
 }
 
-/** The broker hears a file is ready once every document on it is in, checked and released to it. */
-function tellBrokerIfReady(st: State, s: Shipment) {
-  if (s.broker && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker))
-    notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومفحوصة"), `/broker/declaration/?id=${s.id}`, { mail: "ready" });
+/**
+ * The broker hears a file is ready once every document on it is in, checked and released to it, and, where the goods are
+ * paid for through the banks, once the importer's bank has released the documents to the importer (docsWithBank):
+ * `bank`, when it is that release that makes it ready.
+ */
+function tellBrokerIfReady(st: State, s: Shipment, bank?: string) {
+  if (s.broker && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker) && !docsWithBank(st, s))
+    notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), bank
+      ? b(`Every document is in and checked, and ${orgName(st, bank).en} released them to ${orgName(st, s.importer).en}`, `جميع المستندات مقدّمة ومفحوصة، وأفرج ${orgName(st, bank).ar} عنها إلى ${orgName(st, s.importer).ar}`)
+      : b("Every document is in and checked", "جميع المستندات مقدّمة ومفحوصة"), `/broker/declaration/?id=${s.id}`, { mail: "ready" });
 }
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
@@ -1633,6 +1639,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
         ? b(`${orgName(st, a.org).en}: draft accepted, maturing ${fmtDate(maturity!, "en")}; documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: قُبلت الكمبيالة وتستحق في ${fmtDate(maturity!, "ar")}؛ أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`)
         : b(`${orgName(st, a.org).en}: documents of set ${set.id} released to ${orgName(st, s.importer).en} with the eBL (${ref.trim() || doc.number})`, `${orgName(st, a.org).ar}: أُفرج عن مستندات المجموعة ${set.id} إلى ${orgName(st, s.importer).ar} مع البوليصة الإلكترونية (${ref.trim() || doc.number})`), orgName(st, a.org), "banks");
     }
+    if (a.org === s.bank) tellBrokerIfReady(st, s, a.org);
   }
   const from = orgName(st, a.org), toName = orgName(st, to);
   const said = step.kind === "return"
@@ -2735,6 +2742,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     if (set.to === s.bank && kind === "released" && s.payment === "lc") s.bankSettled = t;
     for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.bankReturn; }
     bankReleased(st, s, a, ref.trim());
+    // the importer has the documents now: its broker declares from them
+    if (set.to === s.bank) tellBrokerIfReady(st, s, a.org);
   }
   // the importer's bank's part ends at the draft's maturity, or with a collection's documents returned unpaid (a credit's
   // returned documents may still be presented again before it expires)
@@ -3167,8 +3176,12 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   const goods = s.bankHold?.bank === a.org && !s.bankHold.released;
   if (accept) {
     addEvent(s, t, goods ? b(`${bank.en} took on the collection${at}, agreeing to the goods consigned to it (URC 522 Art. 10)`, `قبل ${bank.ar} التحصيل${at}، موافقاً على البضاعة المرسلة إليه (المادة 10 من URC 522)`) : b(`${bank.en} took on the collection${at}`, `قبل ${bank.ar} التحصيل${at}`), bank, "banks");
+    // the seller's documents go to it with the seller's collection instruction (URC 522 Art. 4): the seller gives it next
+    const sel = orgName(st, s.exporter), owed = !s.collectionTerms;
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
-      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`), b(`${r ? `Reference ${r}. ` : ""}The documents go to it.${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`, `${r ? `المرجع ${r}. ` : ""}تُرسل المستندات إليه.${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+      notify(st, wsOf(st, p), p, b(`${bank.en} took on the collection · ${s.id}`, `قبل ${bank.ar} التحصيل · ${s.id}`),
+        b(`${r ? `Reference ${r}. ` : ""}${p === s.exporter ? owed ? "Give it your collection instruction on the file: your documents go to it with it." : "Your documents go to it." : owed ? `${sel.en}'s documents go to it with its collection instruction, which ${sel.en} gives next.` : `${sel.en}'s documents go to it.`}${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`,
+          `${r ? `المرجع ${r}. ` : ""}${p === s.exporter ? owed ? "أعطوه تعليمات التحصيل في الملف: تُرسل مستنداتكم إليه معها." : "تُرسل مستنداتكم إليه." : owed ? `تُرسل مستندات ${sel.ar} إليه مع تعليمات التحصيل، وتعطيها ${sel.ar} تالياً.` : `تُرسل مستندات ${sel.ar} إليه.`}${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
     audit(st, a, "trade", b(`Took on the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
     presentWhenReady(st, s);
     return;

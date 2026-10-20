@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { nameGoods, nameItems, partiesOf } from "@core/engine";
-import { seesDoc, seesGovSide, viewFor } from "@core/view";
+import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
@@ -123,7 +123,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
     st.asked = (await rows<Shipment>(q, "shipments", "data->>'awaitingBroker' = $1 and (importer = any($2) or data->>'brokerAskedAt' is not null) and not cancelled", [v.org, asking]))
       .filter((s) => s.broker !== v.org && (s.brokerAskedAt || !s.broker))
-      .map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}) }));
+      .map(askedBrief);
   }
   // the papers the files use, and the viewer's own (a broker sees its clients')
   const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
@@ -142,7 +142,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)].filter((x): x is string => !!x)),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
-    ...st.verifications.map((x) => x.org), ...(st.asked ?? []).map((x) => x.exporter), v.org,
+    ...st.verifications.map((x) => x.org), ...(st.asked ?? []).flatMap((x) => [x.exporter, ...(x.docs ?? []).map((d) => d.owner)]), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or (kind = 'bank' and coalesce((data->>'member')::boolean, false) and data->>'verified' = 'verified' and data->'removed' is null) or id = any($1)", [[...traders]]);
   for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);

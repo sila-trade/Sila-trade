@@ -10,6 +10,7 @@ import type { Asked, Mandate, Shipment, State } from "@/lib/sila/types";
 import { appointBroker } from "@/lib/sila/store";
 import { owns } from "@/lib/i18n";
 import { isOpen } from "@/lib/sila/engine";
+import { askedBrief } from "@/lib/sila/view";
 
 /**
  * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
@@ -25,8 +26,7 @@ export function requestsOf(st: State, broker: string): { m: Mandate; files: Aske
   return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((a, b) => b.from.localeCompare(a.from))
     .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
 }
-const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker))
-  .map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}) }));
+const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map(askedBrief);
 /** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
 export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((a, b) => b.askedAt!.localeCompare(a.askedAt!));
 /**

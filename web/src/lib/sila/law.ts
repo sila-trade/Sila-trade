@@ -211,8 +211,8 @@ export const INSTRUMENTS: Instrument[] = [
     "https://al-sharq.com/article/27/02/2021/%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-%D8%AA%D8%AD%D8%B8%D8%B1-%D8%A7%D8%B3%D8%AA%D9%8A%D8%B1%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A7%D9%84%D8%AA%D9%8A-%D9%85%D8%B6%D9%89-%D8%B9%D9%84%D9%89-%D8%B5%D9%86%D8%B9%D9%87%D8%A7-10-%D8%A3%D8%B9%D9%88%D8%A7%D9%85", { text: "reference",
       via: b("Al-Anba, as Al-Sharq reported it on 27 February 2021: the amendment raised the bar from five years to ten from the year of manufacture, with its exceptions; the US Commercial Service's guide to Kuwait (April 2026) gives the same ten years. Text not yet in the corpus", "صحيفة الأنباء كما نقلتها الشرق في 27 فبراير 2021: رفع التعديل مدة الحظر من خمس سنوات إلى عشر من سنة الصنع، مع استثناءاته؛ ويذكر دليل الخدمة التجارية الأمريكية للكويت (أبريل 2026) السنوات العشر نفسها. النص لم يُضَف إلى السجل بعد") }),
   inst("kw-decree-26-1995", "moci", "ministerial-resolution", b("Ministerial Decree 26 of 1995 on preventing the importation of asbestos materials", "القرار الوزاري رقم 26 لسنة 1995 بشأن منع استيراد مواد الأسبستوس"), b("Ministerial Decree 26/1995", "القرار الوزاري 26/1995"),
-    "https://leap.unep.org/en/countries/kw/national-legislation/ministerial-decree-no-26-1995-preventing-importation-asbestos", { text: "reference",
-      via: b("FAOLEX (FAO), through UNEP's Law and Environment Assistance Platform: five articles barring the import of asbestos materials, pipes, sheets and the other products made with asbestos, and cancelling the licences of national industries making them. Text not yet in the corpus", "فاولكس (منظمة الأغذية والزراعة) عبر منصة برنامج الأمم المتحدة للبيئة: خمس مواد تحظر استيراد مواد الأسبستوس وأنابيبه وألواحه وسائر المنتجات المصنوعة منه، وتلغي تراخيص الصناعات الوطنية المنتجة لها. النص لم يُضَف إلى السجل بعد") }),
+    "https://faolex.fao.org/docs/pdf/kuw149227.pdf", { issued: "1995-02-15", text: "partial",
+      note: b("Its table of codes runs on to a page FAOLEX's copy doesn't hold: it lists headings 25.24, 68.11 and 68.12 in the numbering of 1995, and 68.12's text points on to 68.13 (friction material).", "يمتد جدول البنود المرفق به إلى صفحة لا تتضمنها نسخة فاولكس: فيه البنود 25.24 و68.11 و68.12 بترقيم عام 1995، ويحيل نص البند 68.12 إلى البند 68.13 (مواد الاحتكاك).") }),
   inst("kw-law-20-2014", "cait", "law", b("Law 20 of 2014 on Electronic Transactions, with its Executive Regulation (Resolution 48/2014)", "القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية ولائحته التنفيذية (القرار 48/2014)"), b("Electronic Transactions Law 20/2014", "قانون المعاملات الإلكترونية 20/2014"), "https://naserlawyer.com",
     { note: b("Articles 2 and 3 replaced by Decree-Law 148/2025 (in force 2 Nov 2025), not yet in the corpus.", "استُبدلت المادتان 2 و3 بالمرسوم بالقانون 148/2025 (نافذ من 2 نوفمبر 2025)، ولم يُضَف بعد إلى السجل.") }),
   inst("kw-law-106-2013", "fiu", "law", b("Law 106 of 2013 on Combating Money Laundering and the Financing of Terrorism", "القانون رقم 106 لسنة 2013 في شأن مكافحة غسل الأموال وتمويل الإرهاب"), b("AML/CFT Law 106/2013", "قانون مكافحة غسل الأموال 106/2013"), "https://naserlawyer.com"),
@@ -352,6 +352,7 @@ export function articleName(art: string, law?: string): Bi {
   const u = unitOf(law);
   if (u === "item") return b(`item ${art}`, `البند ${art}`);
   if (u === "sec") return b(`§${art}`, `القسم ${art}`);
+  if (art === "annex") return b("the attached table", "الجدول المرفق");
   const m = /^([DR]?)(\d+)(bis.*)?$/.exec(art);
   if (!m) return b(art, art);
   const n = `${m[2]}${m[3] ? " bis" : ""}`, na = `${m[2]}${m[3] ? " مكرراً" : ""}`;

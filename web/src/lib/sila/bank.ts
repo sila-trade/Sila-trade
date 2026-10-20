@@ -485,6 +485,24 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
   return (ask === "pay" || ask === "accept" || ask === "settle") && !set.drawee;
 }
 
+/**
+ * The importer's bank holding the documents the goods are cleared with: under a collection the collecting bank hands
+ * them to the importer against payment, or against acceptance of the draft (URC 522 Art. 7); under a credit the issuing
+ * bank releases them to the applicant once it has settled. The broker declares from them, so the declaration is
+ * approved, and the broker told the file is ready, once the bank has released them. Undefined where no bank stands
+ * between (paid otherwise, the collection declined) and once released; `ended`, where the bank sent them elsewhere.
+ */
+export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "acts">[] }, s: Pick<Shipment, "id" | "payment" | "collection" | "bank" | "collecting" | "bankSettled">):
+  { bank: string; ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | undefined {
+  if ((s.payment !== "cad" && s.payment !== "lc") || !s.bank) return undefined;
+  if (s.payment === "cad" && s.collecting?.org === s.bank && s.collecting.answer === "declined") return undefined;
+  if (s.payment === "lc" && s.bankSettled) return undefined;
+  const acts = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).map((a) => a.kind);
+  if (acts.some((k) => k === "released" || k === "accepted" || k === "paid")) return undefined;
+  const ended = acts.includes("delivered") ? "delivered" as const : acts.includes("returned") ? "returned" as const : undefined;
+  return { bank: s.bank, ask: s.payment === "lc" ? "settle" : s.collection === "da" ? "accept" : "pay", ...(ended ? { ended } : {}) };
+}
+
 /** Whether a set is before its bank: the originals to receive, or its next act to record. */
 export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<typeof nextActs>[1], all: Parameters<typeof nextActs>[2] = [], at = nowIso()): boolean {
   if (nextActs(s, set, all, at).length) return true;

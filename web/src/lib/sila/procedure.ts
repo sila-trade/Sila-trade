@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
-import { againstTerms, heldForAdvance, heldForCredit } from "./bank";
+import { againstTerms, docsWithBank, heldForAdvance, heldForCredit } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -266,8 +266,27 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       ? `موعد الوصول غير مذكور في الملف: أرسل ${who.ar} ${doc.ar} دونه. يُقدَّم البيان في مايكروكلير على الوصول`
       : `يأتي موعد الوصول مع ${doc.ar}، ولم يرسله ${who.ar} بعد. يُقدَّم البيان في مايكروكلير على الوصول`));
   }
-  out.push(...beforeGoods(s), ...ownedByBank(st, s));
+  out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s));
   return out;
+}
+
+/**
+ * Paid for through the banks, the documents the goods are declared from reach the importer from its bank: against
+ * payment or acceptance under a collection (URC 522 Art. 7), once it has settled under a credit. The declaration is
+ * prepared from the copies on the file and approved once the bank has released the originals.
+ */
+function docsAtBank(st: St, s: Shipment): Blocker[] {
+  const w = docsWithBank(st, s);
+  if (!w) return [];
+  const bank = short(st, w.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
+  if (w.ended === "returned") return [blocker("bank_documents", `${bank.en} returned the documents to ${sel.en} unpaid: ${imp.en} hasn't got them to declare the goods`, `أعاد ${bank.ar} المستندات إلى ${sel.ar} دون سداد: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  if (w.ended === "delivered") return [blocker("bank_documents", `${bank.en} released the documents to another party on ${owns(sel.en)} instruction: ${imp.en} hasn't got them to declare the goods`, `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${sel.ar}: فليست لدى ${imp.ar} للتصريح بالبضاعة`)];
+  return [blocker("bank_documents", w.ask === "settle"
+    ? `The documents are with ${bank.en}, the bank of the credit, until it releases them to ${imp.en}: approve once it has`
+    : `The documents are with ${bank.en} until ${imp.en} ${w.ask === "accept" ? "accepts the draft (documents against acceptance)" : "pays for them (documents against payment)"}: approve once the bank releases them`,
+  w.ask === "settle"
+    ? `المستندات لدى ${bank.ar}، بنك الاعتماد، حتى يُفرج عنها إلى ${imp.ar}: يُعتمد البيان بعد ذلك`
+    : `المستندات لدى ${bank.ar} حتى ${w.ask === "accept" ? `تقبل ${imp.ar} الكمبيالة (المستندات مقابل القبول)` : `تسدّد ${imp.ar} قيمتها (المستندات مقابل الدفع)`}: يُعتمد البيان بعد أن يُفرج عنها البنك`)];
 }
 
 /**

@@ -40,7 +40,7 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
     : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
     : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
-  return `${bank}: ${L(actName(s, last.kind, set.acts))}${last.ref ? ` · ${last.ref}` : ""}`;
+  return `${set.to === me.org.id ? "" : `${bank}: `}${L(actName(s, last.kind, set.acts))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
 
 /**
@@ -845,6 +845,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   // the documents the collection lists: each as it stands on the file, or as it came in the set
   const calls = bankCalls(st, s);
   const listed = s.checklist.filter((i) => calls.some((t) => answersCall(t, i.type)) && !i.askedBy);
+  const inCount = listed.filter((i) => !isOpen(i)).length;
   const named = (id: string) => L(docOn(s, st.docs[id]?.type ?? "OTHER"));
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
   const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
@@ -874,9 +875,9 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     { name: tx("Take on the collection", "قبول التحصيل"), done: tx("You took on the collection", "قبلتم التحصيل"),
       state: tookOn ? "done" : "current", meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
-    { name: tx(`${owns(sel)} documents`, `مستندات ${sel}`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
+    { name: tx(`${owns(sel)} documents, with its collection instruction`, `مستندات ${sel} مع تعليمات التحصيل`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
       state: set && !awaitingOriginals(set) ? "done" : tookOn ? "current" : "later",
-      hint: tx(`They come to you here with the last of them: ${listed.map((i) => lowerFirst(L(i.label))).join(", ")}.`, `تصلكم هنا مع آخرها: ${listed.map((i) => L(i.label)).join("، ")}.`),
+      hint: tx(`They come to you here with the last of them, under ${owns(sel)} collection instruction: ${listed.map((i) => lowerFirst(L(i.label))).join(", ")}.`, `تصلكم هنا مع آخرها، بموجب تعليمات التحصيل من ${sel}: ${listed.map((i) => L(i.label)).join("، ")}.`),
       meta: set && <div className="space-y-1.5">
         <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
         <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّعت ${sel} كلاً منها.`)
@@ -885,7 +886,14 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
         {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
       </div>,
       body: set ? (canReceiveOriginals(st, s, me.actor, set) ? <ReceiveOriginalsForm s={s} me={me} set={set} /> : undefined)
-        : <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul> },
+        : <>
+          <p className="text-fg">{inCount === listed.length
+            ? s.collectionTerms ? tx(`All ${listed.length} documents are in. They reach you as ${sel} presents them.`, `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم حين تقدّمها ${sel}.`)
+              : tx(`All ${listed.length} documents are in. They reach you with ${owns(sel)} collection instruction (the amount, the account it is paid to, who bears the charges, what you do if ${imp} doesn't ${da ? "accept" : "pay"}), which ${sel} gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
+                `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم مع تعليمات التحصيل من ${sel} (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "تقبل" : "تسدّد"} ${imp})، وتعطيها ${sel} في ملفها تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
+            : tx(`${inCount} of ${listed.length} documents are in. They reach you with the last of them${s.collectionTerms ? "" : `, and ${owns(sel)} collection instruction`}: you're told when they arrive.`, `وصل ${inCount} من ${listed.length}. وتصلكم مع آخرها${s.collectionTerms ? "" : ` ومع تعليمات التحصيل من ${sel}`}: ويصلكم إشعار عند وصولها.`)}</p>
+          <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul>
+        </> },
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
       hint: tx(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp}.`),
@@ -912,7 +920,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     : act("remitted") ? tx(`Done: the proceeds went to ${sel} on ${fmtDate(act("remitted")!.at, "en")}`, `اكتمل: حُوّلت الحصيلة إلى ${sel} في ${fmtDate(act("remitted")!.at, "ar")}`)
     : !tookOn ? tx(`${imp} named you as its bank for this collection. Take it on, or decline it.`, `سمّتكم ${imp} بنكاً لهذا التحصيل. اقبلوه أو اعتذروا عنه.`)
     // (all in, they come with the seller's collection instruction, URC 522 Art. 4)
-    : !set && !s.collectionTerms && listed.every((i) => !isOpen(i)) ? tx(`Waiting for ${owns(sel)} collection instruction: its documents come to you with it.`, `بانتظار تعليمات التحصيل من ${sel}: تصلكم مستنداتها معها.`)
+    : !set && !s.collectionTerms && listed.every((i) => !isOpen(i)) ? tx(`${owns(sel)} documents are all in. ${sel} gives its collection instruction next, and they come to you with it.`, `اكتملت مستندات ${sel}. وتعطي ${sel} تعليمات التحصيل تالياً، فتصلكم المستندات معها.`)
     : set && awaitingOriginals(set) && !paperCerts(st, set.docs).length && s.docs.some((id) => !!st.docs[id]?.ebl) ? tx(`Waiting for the eBL from ${sel}: the documents count as received once it reaches you.`, `بانتظار البوليصة الإلكترونية من ${sel}: وتُعدّ المستندات مستلمة حين تصلكم.`)
     : set && awaitingOriginals(set) ? tx(`Waiting for ${owns(sel)} originals: record them received once they reach you.`, `بانتظار أصول ${sel}: سجّلوا استلامها عند وصولها.`)
     : !set ? tx(`Waiting for ${owns(sel)} documents: ${listed.filter((i) => !isOpen(i)).length} of ${listed.length} in.`, `بانتظار مستندات ${sel}: وصل ${listed.filter((i) => !isOpen(i)).length} من ${listed.length}.`)

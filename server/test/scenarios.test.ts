@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { advancePending, heldBack } from "@core/bank";
+import { advancePending, awaitingOriginals, heldBack } from "@core/bank";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -211,6 +211,17 @@ describe("every kind of import, walked through", () => {
       const it = next[0];
       try { send(id, it.key, n++); } catch (e) { problems.push(`sending ${it.type} as ${it.owner}: ${(e as Error).message}`); it.state = "checked"; }
       problems.push(...invariants(id, `after ${it.type}`));
+    }
+    // under a credit, the bank: it takes in the originals presented to it, honours them and, once the importer has
+    // settled, releases them to it; the broker declares from them
+    const paid = file(id);
+    if (paid.payment === "lc" && paid.bank) for (const set of (st.bankSets ?? []).filter((x) => x.shipment === id && x.to === paid.bank && !x.replacedBy)) {
+      try {
+        if (awaitingOriginals(set)) COMMANDS.receiveOriginals(st, actor(paid.bank), id, set.id);
+        COMMANDS.recordBankAct(st, actor(paid.bank), id, set.id, "complying", `C-${n++}`);
+        COMMANDS.recordBankAct(st, actor(paid.bank), id, set.id, "released", `R-${n++}`);
+        problems.push(...invariants(id, "documents released"));
+      } catch (e) { problems.push(`the bank: ${(e as Error).message}`); }
     }
     // the declaration: the importer sends its broker what it declares from, the broker prepares it, and the licensed
     // broker approves it once it has every document

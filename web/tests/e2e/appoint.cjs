@@ -163,6 +163,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const req = await p.locator("main").innerText();
     ok(req.includes(file2) && /Office chairs|chairs/i.test(req) && /Ningbo Seating/.test(req), "requests: the appointment with the shipment it was signed for, what it is and from whom");
     await p.screenshot({ path: path.join(OUT, "requests.png") });
+    // the shipment in brief, before answering: who, the route, the goods, the documents and who sends each
+    await p.getByRole("button", { name: new RegExp(file2) }).first().click(); await p.waitForTimeout(400);
+    const brief = await p.getByRole("dialog").innerText();
+    ok(/Client\s+Gulf Horizon Trading/.test(brief) && /Supplier\s+Ningbo Seating/.test(brief) && /Route/.test(brief) && /Goods/.test(brief) && /Documents, and who sends them/.test(brief) && /You get them once you accept/.test(brief), `requests: the shipment in brief, from its title (${brief.replace(/\s+/g, " ").slice(0, 160)})`);
+    await p.screenshot({ path: path.join(OUT, "request-brief.png") });
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     await p.getByRole("button", { name: "Accept" }).click(); await p.waitForTimeout(500);
     s = await st();
     ok(s.mandates.find((m) => m.importer === "gulf" && m.broker === broker2.id)?.state === "active" && s.shipments.find((x) => x.id === file2)?.broker === broker2.id, "accepted: the appointment is in force and the shipment is theirs");

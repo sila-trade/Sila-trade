@@ -499,5 +499,18 @@
     "note": "Decree 151/2015, the executive regulation of Law 2/2013, as FAOLEX holds it; the Arabic is the authentic text"
    }
   ]
+ },
+ {
+  "id": "kw-decree-26-1995",
+  "expect": 6,
+  "sources": [
+   {
+    "kind": "manual",
+    "url": "https://faolex.fao.org/docs/pdf/kuw149227.pdf",
+    "lang": "ar",
+    "official": false,
+    "note": "Ministerial Decree 26/1995, as FAOLEX holds it; the Arabic is the authentic text"
+   }
+  ]
  }
 ]

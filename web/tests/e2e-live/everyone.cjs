@@ -150,6 +150,26 @@ let t;
   const bkText = await main(bk);
   ok(/'s letter of credit/.test(bkText) && /presented 4 documents under BB-ILC-26-004417/.test(bkText) && /Presented under the credit/.test(bkText), `the issuing bank has the four documents the credit calls for, presented with the last of them (${bkText.split("\n").slice(0, 4).join(" / ")})`);
   await bk.screenshot({ path: `${t.OUT}/everyone-5-bank.png`, fullPage: true });
+  // the bank takes in the originals, finds the presentation complying, and, once the importer has settled, releases the
+  // documents to it: the broker declares from them, so the declaration is approved only after this
+  {
+    await bk.locator("main a").filter({ hasText: /^BDS-/ }).first().click(); await bk.waitForTimeout(1800);
+    await bk.locator("input[id^=or-]").first().fill("BB-IN-4417");
+    await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-4417"));
+    await bk.reload(); await bk.waitForTimeout(1800);
+    const actOn = async (ref, kind) => {
+      await bk.locator("input[id^=ref-]").first().fill(ref);
+      await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
+      await signHere(bk, "Hamad Al-Ghanim");
+      return until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === kind && a.ref === ref)));
+    };
+    const honoured = await actOn("BB-C-4417", "complying");
+    ok(honoured?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "complying")), "the issuing bank takes in the originals and finds the presentation complying, under its reference");
+    await bk.reload(); await bk.waitForTimeout(1800);
+    const freed = await actOn("BB-R-4417", "released");
+    ok(freed?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released")), "settled, the bank releases the documents to the importer, under its reference");
+  }
 
   // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk
   {

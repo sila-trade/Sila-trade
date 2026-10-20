@@ -5,7 +5,7 @@ import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engi
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
-import { advancePending, BEFORE_PAYMENT, bankOpen } from "./bank";
+import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank } from "./bank";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -176,8 +176,11 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // the import's order
   let at = "";
   const steps = docs.map((x, i) => { at = x.when ? kwDay(x.when) : at; return { x, i, at }; }).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ x }) => x);
+  // paid for through the banks, the declaration follows the bank's release of the documents (docsWithBank): the broker
+  // may prepare it from the copies on the file meanwhile
+  const atBank = !!docsWithBank({ bankSets: sets }, s);
   steps.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : docsDone || preparable(s) || d.state !== "not_ready" ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : d.state !== "not_ready" || (!atBank && (docsDone || preparable(s))) ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );
   return steps;
 }

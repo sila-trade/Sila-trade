@@ -5,7 +5,7 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
 
 ## 1. What Sila holds
 
-- **36 instruments, article by article** (about 2,300 provisions), each with its source, the date read and a fingerprint:
+- **37 instruments, article by article** (about 2,300 provisions), each with its source, the date read and a fingerprint:
   the Import Law (43/1964), PAFN's law (112/2013) and its Imported Food Regulation (Ministerial Resolution 6/2023), the
   GCC Common Customs Law and the Unified Economic Agreement, the Commercial Code (68/1980) and the Maritime Commercial
   Law (Decree-Law 28/1980) as they bear on documents and bills of lading, the AML law (106/2013) and MOCI's beneficial-owner and AML resolutions, electronic
@@ -13,8 +13,8 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
   MOH's drug resolution, CITRA's law, regulation and type-approval resolution, EPA's law (42/2014) and its 2022
   resolution, CBK's e-payment regulation, KDIPA, PAFN's list of documents to open a transaction on arrival, and PAI's
   KUCAS guidelines (sections 1 to 5, B, C, D).
-- **49 instruments cited only**: GCC standards (sold by GSO), the GCC Economic Agreement 2001, the bars Kuwait sets beyond
-  the tariff's marks (Ministerial Decree 26/1995 on asbestos, MOCI Resolution 59/2010 on vehicles, Customs Instruction
+- **48 instruments cited only**: GCC standards (sold by GSO), the GCC Economic Agreement 2001, the bars Kuwait sets beyond
+  the tariff's marks (MOCI Resolution 59/2010 on vehicles, Customs Instruction
   12/2008 on persistent organic pollutants, the Ministry of Interior's fireworks decision, Ministry of Health Decision
   237/2026 on tobacco and nicotine), the Stockholm, Rotterdam and CITES conventions, the boycott law (21/1964), the customs tariff (the
   GCC Integrated Customs Tariff on HS 2022, applied in Kuwait by Customs Instruction 57/2024, held as data: see
@@ -83,7 +83,8 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
 The requirement graph became the one place Sila's goods requirements live: `web/src/lib/sila/regulation/`. The
 checklist's goods rules are built from it, every agency's certificates-and-tests view reads it, and a test checks the
 whole tariff against it (`docs/build/REQUIREMENTS-TABLE.md`). The GCC Veterinary Quarantine Law as issued in Kuwait
-(Law 2/2013) and its regulation (Decree 151/2015) were added from FAOLEX. What changed is in
+(Law 2/2013) and its regulation (Decree 151/2015) were added from FAOLEX, and so was Ministerial Decree 26/1995 on
+asbestos (its five articles and the first page of its table of codes; FAOLEX's copy lacks the page after). What changed is in
 `docs/build/REGULATORY-ALIGNMENT.md`.
 
 ## 5. Gaps
@@ -97,7 +98,9 @@ from outside Kuwait, WOAH's notices): `docs/build/REGULATORY-GAPS.md`.
   circulars, among them Instruction 57/2024 with KGAC's own file of the 12-digit tariff (which would confirm the 20 lines
   taken from the GCC copy, `research/15_TARIFF_CHECKS.md`). Read once Sila runs in Kuwait (or through a mirror).
 - **Not obtained yet:** the GCC Economic Agreement 2001's text, the boycott law
-  (21/1964), the texts behind the bars added on 20 October 2026 (cited from FAOLEX and the press), the weapons law, the new media law (102/2026), the consumer protection law, and the GCC Common Customs Law's
+  (21/1964), the texts behind the other bars added on 20 October 2026 (the vehicle resolution, Customs Instruction 12/2008, the
+  fireworks and tobacco decisions: published only in Kuwait Al-Youm and on ministry sites that answer only from Kuwait,
+  and known from FAOLEX's summaries and the press), the weapons law, the new media law (102/2026), the consumer protection law, and the GCC Common Customs Law's
   Rules of Implementation as articles (held as one text).
 - **Translations:** the English PAFN translation numbers articles differently from the Arabic; it isn't merged, so the
   Arabic shows. The GCC laws are held in the Secretariat's English reference text.

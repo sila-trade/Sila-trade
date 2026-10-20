@@ -59,10 +59,14 @@ radioactive contamination, persistent organic pollutants, date-palm offshoots to
 
 - **KGAC's circulars** answer only from Kuwait: the watcher has the source (`kgac-circulars`) and reads it once it runs
   in Kuwait or through `REGULATION_MIRROR`. Until then the admin pastes a circular to check its impact.
-- **WOAH's outbreak notices**, as an early signal to the admin only, aren't connected.
-- **Texts cited, not held**: the decree on asbestos, the vehicle resolution, Customs Instruction 12/2008, the
-  Ministry of Interior's fireworks decision and the Ministry of Health's decision come from their published reports
-  (FAOLEX, the press). Each is held once its text is read.
+- **WOAH's outbreak notices**, as an early signal to the admin only, aren't connected. Noted on the admin's monitoring
+  page under "Not connected yet", with the other screenings to resolve there.
+- **Texts cited, not held**: the vehicle resolution (MOCI 59/2010), Customs Instruction 12/2008, the Ministry of
+  Interior's fireworks decision and the Ministry of Health's Decision 237/2026. Official texts are published in Kuwait
+  Al-Youm and on the ministries' and KGAC's sites, which answer only from Kuwait; the law-office mirrors Sila reads don't
+  carry them, and FAOLEX holds summaries only. Each is held once its text is read (from Kuwait, or a copy the owner gets).
+  Ministerial Decree 26/1995 on asbestos is now held from FAOLEX's scan: its five articles and the first page of its
+  table of codes (the page after it isn't in FAOLEX's copy); the asbestos bar cites Art. 2 and the table.
 
 Closed without a change:
 - Gambling equipment (9504.30, 9504.40, 9504.90). Gambling is a crime in Kuwait, but the lines also hold arcade

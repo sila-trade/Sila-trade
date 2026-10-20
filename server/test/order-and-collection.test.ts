@@ -1,10 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { bankCalls, answersCall, nextActs, presentationDue, dueFrom } from "@core/bank";
+import { bankCalls, answersCall, docsWithBank, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
 import { canAnswerCollection, canAnswerPresentation, canAskImporter } from "@core/policy";
-import { submitBlockers } from "@core/procedure";
+import { seesDoc } from "@core/view";
+import { approveBlockers, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -211,3 +212,48 @@ describe("the collecting bank", () => {
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(false);
   });
 });
+
+describe("the declaration, paid through the banks", () => {
+  const broker = { org: "mirqab", person: "p-khalid" };
+  const ready = () => st.notices.filter((n) => n.org === "mirqab" && n.title.en.startsWith("Ready to declare"));
+
+  it("the broker hears the file is ready, and approves it, once the collecting bank has released the documents", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    const desk = bankFor(id);
+    sendListed(id);
+    terms(id);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-9");
+    const set = sets(id)[0];
+    expect(docsWithBank(st, file(id))).toMatchObject({ bank: desk.org, ask: "pay" });
+    // everything else the declaration is made from is in, and the documents are with the broker as copies
+    for (const i of file(id).checklist) if (isOpen(i)) i.state = "checked";
+    const unseen = file(id).checklist.filter((i) => i.doc && !seesDoc(st, file(id), "mirqab", i.doc)).map((i) => i.doc!);
+    if (unseen.length) COMMANDS.releaseDocuments(st, imp, id, ["mirqab"], unseen);
+    // all in, but the importer hasn't paid at its bank: not ready to declare, and the approval waits for the bank
+    expect(ready()).toEqual([]);
+    expect(approveBlockers(st, file(id), broker).map((b) => b.code)).toContain("bank_documents");
+    COMMANDS.receiveOriginals(st, desk, id, set.id);
+    advise(desk, id, set.id, "STB-P-9");
+    expect(ready()).toEqual([]);
+    // paid and released: the broker hears it, naming the bank's release, and the approval no longer waits for it
+    COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-R-9");
+    expect(docsWithBank(st, file(id))).toBeUndefined();
+    expect(ready()).toHaveLength(1);
+    expect(ready()[0].body.en).toMatch(/Sila Test Bank released them to Gulf Horizon Trading/);
+    expect(approveBlockers(st, file(id), broker).map((b) => b.code)).not.toContain("bank_documents");
+  });
+
+  it("which release counts: against acceptance the accepted draft; a declined collection holds nothing; paid otherwise, no bank", () => {
+    const da = open({ payment: "cad", collection: "da" });
+    const desk = bankFor(da);
+    expect(docsWithBank(st, file(da))).toMatchObject({ ask: "accept" });
+    COMMANDS.answerCollection(st, desk, da, false, "", "Not a client of ours");
+    expect(docsWithBank(st, file(da))).toBeUndefined();
+    expect(docsWithBank(st, file(open()))).toBeUndefined();
+    // returned unpaid, the documents never reach the importer: the approval says so
+    const id = open({ payment: "cad", collection: "dp" });
+    const bank = bankFor(id);
+    expect(docsWithBank({ bankSets: [{ shipment: id, to: bank.org, acts: [{ kind: "unpaid", ref: "U", at: AT, by: "p" }, { kind: "returned", ref: "RT", at: AT, by: "p" }] }] }, file(id))).toMatchObject({ ended: "returned" });
+  });
+});
+

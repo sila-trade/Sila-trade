@@ -802,7 +802,13 @@ export type Mandate = {
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */
-export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string };
+/**
+ * A shipment a client asked the brokerage to take on, as the brokerage reads it before it answers: who, from where to
+ * which post and when, the goods by their tariff lines, the delivery terms, the documents and who sends each, and whether
+ * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
+ */
+export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string;
+  etd?: string; origin?: Shipment["origin"]; incoterm?: string; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[] }[]; customs?: boolean };
 
 export type Verification = {
   id: string;

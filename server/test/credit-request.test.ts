@@ -160,13 +160,16 @@ describe("the bank asks the importer for documents", () => {
     expect(steps.find((x) => x.key === "credit")!.state).toBe("done");
   });
 
-  it("never holds the declaration: a file with everything in but the bank's asks is ready to declare", () => {
-    const { id, desk } = asked();
+  it("never holds the declaration: a file with everything in but the bank's asks is ready to declare, once the bank releases the documents", () => {
+    const { id, desk, bank } = asked();
     COMMANDS.askImporter(st, desk, id, ["CONTRACT", "PO"]);
     const all = { ...file(id), checklist: file(id).checklist.map((i) => (i.askedBy ? i : { ...i, state: "checked" as const })) };
     expect(all.checklist.filter((i) => i.state !== "checked").map((i) => i.type).sort()).toEqual(["CONTRACT", "PO"]);
     expect(stage(all)).toBe("ready");
-    expect(stepsOf(all, Date.parse(AT)).find((x) => x.key === "declaration")!.state).toBe("now");
+    // the documents reach the importer from its bank, once honoured and settled: the declaration follows that
+    expect(stepsOf(all, Date.parse(AT)).find((x) => x.key === "declaration")!.state).toBe("upcoming");
+    const released = [{ id: "BS-1", shipment: id, to: bank, presentedAt: AT, acts: [{ kind: "complying" as const, ref: "R-1", at: AT, by: "p" }, { kind: "released" as const, ref: "R-2", at: AT, by: "p" }] }];
+    expect(stepsOf(all, Date.parse(AT), true, released).find((x) => x.key === "declaration")!.state).toBe("now");
     // anything else still out does hold it
     const short = { ...all, checklist: all.checklist.map((i) => (i.type === "INV" ? { ...i, state: "to_submit" as const } : i)) };
     expect(stage(short)).not.toBe("ready");

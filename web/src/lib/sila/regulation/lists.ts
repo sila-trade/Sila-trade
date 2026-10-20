@@ -73,7 +73,12 @@ export const GMARK_LIST2 = [
   "84151010", "84151020", // air conditioners
 ];
 
-/** Asbestos and every product made with it (Ministerial Decree 26/1995): raw asbestos, asbestos-cement, asbestos fibres and their articles, friction material containing asbestos. */
+/**
+ * Asbestos and every product made with it (Ministerial Decree 26/1995, Art. 2 and its table): raw asbestos (25.24),
+ * asbestos-cement (68.11, in HS 2022 the lines containing asbestos, 6811.40), asbestos fibres and their articles (68.12),
+ * and friction material containing asbestos (6813.20), a material asbestos goes into the making of (Art. 2(d)); the
+ * table's page after 68.12 isn't in FAOLEX's copy.
+ */
 export const ASBESTOS = ["2524", "681140", "68128", "68129", "681320"];
 /**
  * The pesticides that contain a substance of the Rotterdam or Stockholm conventions: HS 2022's subheadings 3808.52 and

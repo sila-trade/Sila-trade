@@ -69,8 +69,9 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
 
 export function CardHeader({ title, action, sub, count }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
+      {/* (on a phone an action beside a long line drops below it, instead of squeezing it into a column) */}
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="text-[15px] font-semibold text-fg">{title}{count !== undefined && <span className="ms-2 font-normal tabular-nums text-faint">{count}</span>}</h2>
         {sub && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{sub}</p>}
       </div>
