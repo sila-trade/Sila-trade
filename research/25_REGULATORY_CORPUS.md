@@ -13,8 +13,9 @@ Written 12 October 2026. Decision: `docs/adr/0025-regulatory-corpus.md`. Code: `
   MOH's drug resolution, CITRA's law, regulation and type-approval resolution, EPA's law (42/2014) and its 2022
   resolution, CBK's e-payment regulation, KDIPA, PAFN's list of documents to open a transaction on arrival, and PAI's
   KUCAS guidelines (sections 1 to 5, B, C, D).
-- **25 instruments cited only**: GCC standards (sold by GSO), the GCC Economic Agreement 2001, the customs tariff and
-  its decrees, Cabinet Resolution 73/2015 (the single window), KGAC's instructions, GAFTA's rules of origin, the Hague
+- **27 instruments cited only**: GCC standards (sold by GSO), the GCC Economic Agreement 2001, the customs tariff (the
+  GCC Integrated Customs Tariff on HS 2022, applied in Kuwait by Customs Instruction 57/2024, held as data: see
+  `research/15_TARIFF_CHECKS.md`) and its decrees, the WCO's HS 2022 nomenclature (held as names), Cabinet Resolution 73/2015 (the single window), KGAC's instructions, GAFTA's rules of origin, the Hague
   Rules, UNCITRAL's MLETR, DCSA's standards, the ICC's UCP 600, URC 522 and Incoterms 2020, and the agencies' pages that
   answer only from Kuwait (e.gov.kw).
 - **38 bodies**: KGAC and every agency the tariff names by number (1 to 99), with their departments, plus the bodies a
@@ -85,7 +86,8 @@ whole tariff against it (`docs/build/REQUIREMENTS-TABLE.md`). The GCC Veterinary
 ## 5. Gaps
 
 - **Answers only from Kuwait:** e.gov.kw's agency service pages (MOH radiation and pesticides, KFF release), KGAC's
-  circulars. Read once Sila runs in Kuwait (or through a mirror).
+  circulars, among them Instruction 57/2024 with KGAC's own file of the 12-digit tariff (which would confirm the 20 lines
+  taken from the GCC copy, `research/15_TARIFF_CHECKS.md`). Read once Sila runs in Kuwait (or through a mirror).
 - **Not obtained yet:** the GCC Economic Agreement 2001's text, the boycott law
   (21/1964), the weapons law, the new media law (102/2026), the consumer protection law, and the GCC Common Customs Law's
   Rules of Implementation as articles (held as one text).

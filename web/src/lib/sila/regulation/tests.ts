@@ -144,7 +144,7 @@ export const GROUPS: Group[] = [
     tests: SAFETY_EMC("the part 2 for the appliance"), inspect: [GCTS, ...ELECTRICAL], sources: [SRC.gsoCustoms, SRC.gsoNb, SRC.kucasSheet] },
 
   // ------------------------------------------------------------------ KUCAS (PAI)
-  { id: "lamps", agency: "pai", scheme: "kucas", hs: ["853952", "853921", "853922", "853929", "853931", "853932", "854140"], goods: b("Lamps, including LED", "المصابيح ومنها LED"),
+  { id: "lamps", agency: "pai", scheme: "kucas", hs: ["853952", "853921", "853922", "853929", "853931", "853932"], goods: b("Lamps, including LED", "المصابيح ومنها LED"),
     tests: [
       { what: b("Safety and interchangeability of self-ballasted LED lamps", "سلامة مصابيح LED ذاتية التشغيل وقابليتها للتبديل"), basis: "IEC 62560" },
       { what: b("Performance: power, light output, colour and lumen maintenance, as claimed", "الأداء: القدرة وشدة الإضاءة واللون وثبات الإضاءة كما هو مُعلن"), basis: "IEC 62612" },
@@ -164,7 +164,7 @@ export const GROUPS: Group[] = [
       { what: b("Treadwear, traction and temperature grades", "درجات تآكل المداس والتماسك ومقاومة الحرارة"), basis: "GSO 1783 · GSO 1784" },
     ], inspect: [b("Size, load index and speed rating as declared and as the certificate lists", "المقاس ومؤشر الحمل وتصنيف السرعة كما هو مُعلن وكما في الشهادة"), b("Production date marked (week and year)", "تاريخ الإنتاج معلَّم (الأسبوع والسنة)"), MARKED],
     sources: [SRC.tyres, SRC.kucas] },
-  { id: "tiles", agency: "pai", scheme: "kucas", hs: ["6907", "6908"], goods: b("Ceramic tiles", "البلاط الخزفي"),
+  { id: "tiles", agency: "pai", scheme: "kucas", hs: ["6907"], goods: b("Ceramic tiles", "البلاط الخزفي"),
     tests: [
       { what: b("Group by forming method and water absorption, and its characteristics", "المجموعة بحسب طريقة التشكيل ونسبة امتصاص الماء، وخصائصها"), basis: "ISO 13006" },
       { what: b("Dimensions and surface quality", "الأبعاد وجودة السطح"), basis: "ISO 10545-2" },

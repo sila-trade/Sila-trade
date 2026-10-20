@@ -12,10 +12,13 @@ import { HttpsProxyAgent } from "https-proxy-agent";
 //                                    since the site allows 500 an hour across all its visitors)
 //   npm run ref:tariff -- pai        PAI's list of goods under conformity, with the ministerial decree (ksm.pai.gov.kw)
 //   npm run ref:tariff -- compile    the file the rules read, and what changed against the one before
+//   python3 scripts/tariff/build.py --cache DIR
+//                                    the file realigned on the official texts: the GCC Integrated Customs Tariff's code
+//                                    set and whole descriptions, the WCO's HS 2022 names (run it after every compile)
 //   npm run ref:tariff -- core       web/src/lib/sila/tariff-core.ts: the lines the seeded files use
 //
-// The work goes to server/.tariff-work (or --work DIR). The headings walked are HS 2022's (scripts/tariff); when Kuwait
-// moves to a new HS edition the list moves with it. The server imports a new file as a new tariff version on start.
+// The work goes to server/.tariff-work (or --work DIR). The headings walked are HS 2022's; when Kuwait moves to a new
+// HS edition the list moves with it. The server imports a new file as a new tariff version on start.
 // research/15_TARIFF_CHECKS.md says what the data is and how the checks use it.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -172,7 +175,7 @@ const UNITS: Record<string, string> = {
 };
 
 type Line = [string, string, string, number | null, number, number[], number[], string, number];
-type Tariff = { source: { tariff: string; pai: string; asOf: string }; agencies: Record<string, [string, string]>; units: [string, string][]; headings: Record<string, [string, string]>; subheadings: Record<string, string>; groups: Record<string, string>; decrees: string[]; lines: Line[] };
+type Tariff = { source: { tariff: string; pai: string; asOf: string }; agencies: Record<string, [string, string]>; units: [string, string][]; headings: Record<string, [string, string]>; subheadings: Record<string, string>; groups: Record<string, string>; decrees: string[]; lines: Line[]; names?: Record<string, [string, string]>; added?: Record<string, string> };
 
 function compile() {
   const before = readJson<Tariff | null>(OUT, null);
@@ -276,6 +279,7 @@ function core() {
     headings: pick(d.headings, lines.map((l) => l[0].slice(0, 4))), subheadings: pick(d.subheadings, lines.map((l) => l[0].slice(0, 6))), groups: pick(d.groups, lines.map((l) => l[0].slice(0, 5))),
     decrees: decrees.map((i) => d.decrees[i]),
     lines: lines.map((l) => [...l.slice(0, 4), units.indexOf(l[4]), l[5], l[6], l[7], l[8] >= 0 ? decrees.indexOf(l[8]) : -1]),
+    names: pick(d.names ?? {}, lines.map((l) => l[0])), added: pick(d.added ?? {}, lines.map((l) => l[0])),
   };
   fs.writeFileSync(path.join(WEB, "src/lib/sila/tariff-core.ts"), `import type { TariffData } from "./tariff";
 

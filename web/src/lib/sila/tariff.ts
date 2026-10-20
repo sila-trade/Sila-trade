@@ -7,9 +7,11 @@ import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort } fro
 import type { Line, Shipment } from "./types";
 
 /**
- * Kuwait's integrated customs tariff, 12 digits (in force since January 2025): every line's duty, unit, and the
- * agencies whose release it needs, by KGAC's own agency numbers, plus PAI's list of goods under conformity with the
- * ministerial decree. The data file is `public/data/kw-tariff.json`, loaded once in the browser. Until it is loaded,
+ * Kuwait's integrated customs tariff, 12 digits on HS 2022 (the GCC Integrated Customs Tariff, in force since January
+ * 2025): every line's duty, unit, and the agencies whose release it needs, by KGAC's own agency numbers, plus PAI's list
+ * of goods under conformity with the ministerial decree; the WCO's names for the HS levels and the GCC tariff's whole
+ * description of each line whose own words say little (scripts/tariff/build.py). The data file is
+ * `public/data/kw-tariff.json`, loaded once in the browser. Until it is loaded,
  * a small core (the lines the files on Sila use, in `tariff-core.ts`) answers lookups, and checks treat other codes by
  * their format alone. The broker confirms the codes; MicroClear calculates the duty.
  */
@@ -23,6 +25,10 @@ export type TariffData = {
   subheadings: Record<string, string>;
   groups: Record<string, string>;
   decrees: string[];
+  /** the GCC Integrated Customs Tariff's whole description of a line whose own name says little ("Other"), [en, ar] */
+  names?: Record<string, [string, string]>;
+  /** lines of HS 2022 Kuwait's copy lacked, taken from the GCC tariff: the Kuwaiti line whose agencies and marks each carries */
+  added?: Record<string, string>;
   /** rate: duty in percent, null for a specific duty (in note); decree: index into decrees, or -1 */
   lines: [code: string, en: string, ar: string, rate: number | null, unit: number, agencies: number[], prohibited: number[], note: string, decree: number][];
 };
@@ -30,6 +36,10 @@ export type TariffData = {
 /** One line of Kuwait's tariff. `rate` is the duty in percent (null when the tariff gives a specific duty, in `note`). */
 export type KwLine = {
   code: string; desc: Bi; heading: Bi; sub?: string; group?: string; rate: number | null; note: string; unit: Bi;
+  /** the GCC tariff's whole description, where the line's own name says little */
+  full?: Bi;
+  /** a line taken from the GCC tariff: the Kuwaiti line whose agencies and marks it carries until KGAC's own is read */
+  like?: string;
   /** KGAC's numbers for the agencies whose release the line needs */
   agencies: number[]; prohibited: number[];
   /** set when PAI lists the code under conformity (a KUCAS certificate): the ministerial decree, "" when not given */
@@ -82,7 +92,9 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
   const [code, en, ar, rate, unit, agencies, prohibited, note, decree] = d.lines[i];
   const h = d.headings[code.slice(0, 4)] ?? ["", ""];
   const u = d.units[unit] ?? ["", ""];
-  return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined };
+  const full = d.names?.[code];
+  return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined,
+    ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}) };
 };
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
@@ -203,8 +215,10 @@ function hays(src: Source) {
   const lines = src.d.lines.map(([code, en, ar]) => {
     const h = src.d.headings[code.slice(0, 4)] ?? ["", ""];
     const own = new Set(tokens(`${en} ${ar}`));
-    // the subheading and group name the line's own kind ("Fungicides" over "Other"); the heading, its family
-    const sub = new Set(tokens(`${src.d.subheadings[code.slice(0, 6)] ?? ""} ${src.d.groups[code.slice(0, 5)] ?? ""}`));
+    // the subheading, group and the GCC tariff's whole description name the line's own kind ("Fungicides" over
+    // "Other"); the heading, its family
+    const full = src.d.names?.[code] ?? ["", ""];
+    const sub = new Set(tokens(`${src.d.subheadings[code.slice(0, 6)] ?? ""} ${src.d.groups[code.slice(0, 5)] ?? ""} ${full[0]} ${full[1]}`));
     const ctx = new Set(tokens(`${h[0]} ${h[1]}`));
     for (const w of own) all.add(w);
     for (const w of sub) all.add(w);
@@ -300,9 +314,24 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
   const first = (x: string) => clip(x.split(";")[0].replace(/,\s*other than those\b[^:]*$/i, "").replace(/[.;:,]\s*$/, "").trim(), 70);
   const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
+  // the GCC tariff's whole description, written as its levels ("Coal, other than anthracite… - coal powder"): the first
+  // level's first clause, then the line's own words
+  const whole = (x: string, arabic = false) => {
+    const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
+    const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
+    const own = clip(parts[parts.length - 1], 70);
+    return parts.length > 1 ? `${top}: ${arabic ? own : lower(own)}` : top;
+  };
   const d = l.desc.en.trim();
   let en = d;
-  if (vague(d)) {
+  // too few words of its own to say what the goods are ("Other", "Of steel", "coal powder"): the GCC tariff's whole
+  // description, where it has one; a name with words of its own keeps them, read under its levels
+  const thin = (x: string) => x.replace(/^others?\b[,:\s]*/i, "").split(/\s+/).filter((w) => w.replace(/\W/g, "").length > 2).length < 3;
+  const thinAr = (x: string) => x.replace(/^(غيرها|غيره|أخرى|أخر)(\s+من)?[\s،,:]*/, "").split(/\s+/).filter((w) => w.length > 1).length < 3;
+  // a line taken from the GCC tariff is named by its whole description already
+  if (l.like) en = whole(d);
+  else if (vague(d) && thin(d) && l.full?.en) en = whole(l.full.en);
+  else if (vague(d)) {
     // the nearest level above that says what the goods are: the subheading, its group, or the heading
     const ctx = [l.sub, l.group, underHeading ? undefined : l.heading.en].filter((x): x is string => !!x).map(first).find((c) => !vague(c) && letters(c) !== letters(d));
     en = !ctx ? d || first(l.heading.en) : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
@@ -313,6 +342,9 @@ export function lineName(l: KwLine, underHeading = false): Bi {
     if (of && d.split(/\s+/).length <= 3 && !letters(d).includes(letters(of.slice(3)))) en = `${d} ${lower(first(of))}`;
   }
   const a = l.desc.ar.trim(), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
+  // an Arabic name that says little ("غيرها", "مجففة") reads as the GCC tariff's whole description where there is one
+  if (l.like && a) return { en, ar: whole(a, true) };
+  if (l.full?.ar && (!a || thinAr(a))) return { en, ar: whole(l.full.ar, true) };
   return { en, ar: !a ? h : !underHeading && a.length < 24 && h && !h.includes(a) ? `${h}: ${a}` : a };
 }
 

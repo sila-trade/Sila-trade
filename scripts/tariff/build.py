@@ -1,0 +1,159 @@
+"""Realign Kuwait's tariff (web/public/data/kw-tariff.json) on the official texts.
+
+    python3 scripts/tariff/build.py --cache DIR      # fetches the sources into DIR once, then rebuilds the file
+
+- The code set and each line's full description, in English and Arabic: the GCC Integrated Customs Tariff, 12 digits
+  on HS 2022, issued by the GCC Customs Union Authority (first edition, December 2024) and applied in Kuwait from
+  1 January 2025 (KGAC Instruction 57/2024). Read from the file Dubai Customs publishes (HS Code Master): KGAC's own
+  copy answers only from Kuwait.
+- The heading, group and subheading names: the WCO's Harmonized System 2022 nomenclature, chapter by chapter.
+- What is Kuwait's own on each line (duty, unit, the agencies whose release it needs, KGAC's prohibition marks, PAI's
+  conformity decree, KGAC's short line names): the copy of KGAC's tariff the file already holds (hscode-kw.com).
+
+Where the GCC tariff has a line under an HS 2022 subheading Kuwait's copy lacks, the line is added with the GCC
+tariff's duty, unit and text, and the agencies and marks of the Kuwaiti line named in ADDED, until KGAC's own line is
+read; the file lists them under "added". The last four digits are each state's own, so where the two differ under a
+subheading both hold (manuka honey, SKD vehicles), Kuwait's lines stay.
+
+Needs Python 3.10+, PyMuPDF and openpyxl.
+"""
+import argparse, json, os, re, sys, urllib.request
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(__file__))
+import wco  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+FILE = ROOT / "web" / "public" / "data" / "kw-tariff.json"
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120 Sila-tariff"}
+WCO_INDEX = "https://www.wcoomd.org/en/topics/nomenclature/instrument-and-tools/hs-nomenclature-2022-edition/hs-nomenclature-2022-edition.aspx"
+GCC_FILE = "https://www.dubaicustoms.gov.ae/en/PoliciesAndNotices/Documents/HSCodeMaster-v3.3customers.xlsx"
+RETRIEVED = "20 Oct 2026"
+
+# HS 2022 lines Kuwait's copy lacks, each with the Kuwaiti line whose agencies and marks it carries meanwhile: the line
+# that held the goods before HS 2022 moved them (the WCO's correlation tables), else the line beside them
+ADDED = {
+    # fish, crustacean and mollusc flours fit for human consumption, out of 03.05-03.07 into 03.09: as dried fish
+    "030910000000": "030520000000", "030990100000": "030520000000", "030990900000": "030520000000",
+    # nicotine and nicotine-free products for inhalation without combustion: as the heated tobacco of 2404.11
+    "240412110000": "240411900000", "240412120000": "240411900000", "240412210000": "240411900000",
+    "240412220000": "240411900000", "240412310000": "240411900000", "240412320000": "240411900000",
+    "240419000000": "240411900000",
+    # oral, transdermal and other nicotine products, not for quitting: as the lines beside them
+    "240491300000": "240491910000", "240491990000": "240491910000", "240492990000": "240492910000",
+    "240499900000": "240499300000",
+    # MDF of a density over 0.5 but not over 0.8 g/cm3: as MDF over 0.8
+    "441193000000": "441192000000",
+    # machines for additive manufacturing, into 84.85 from the machine tools (84.63), plastics machinery (84.77),
+    # mineral-working machinery (84.74) and other machines (84.79)
+    "848510000000": "846390000000", "848520000000": "847780000001", "848530000000": "847480000001",
+    "848580000000": "847989999999", "848590000000": "847790000000",
+}
+# the Arabic of the two HS 2022 headings Kuwait's copy lacks, in the words of their lines in the GCC tariff
+NEW_HEADINGS_AR = {
+    "0309": "دقيق وسميد وكريات مكتلة من أسماك أو قشريات أو رخويات أو غيرها من لافقاريات مائية، صالحة للاستهلاك البشري.",
+    "8485": "آلات للتصنيع الإضافي (للطباعة ثلاثية الأبعاد).",
+}
+UNITS = {"Kilograms": "kg", "Pieces/Units": "unit", "Liters": "litre"}
+
+
+def fetch(url, path: Path):
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180).read())
+    return path
+
+
+def sources(cache: Path):
+    index = fetch(WCO_INDEX, cache / "wco" / "index.html").read_text("utf-8", "ignore")
+    for p in sorted(set(re.findall(r"/-/media/[^\"]*/2022/\d{4}_2022e\.pdf", index))):
+        fetch(f"https://www.wcoomd.org{p}?la=en", cache / "wco" / "pdf" / p.rsplit("/", 1)[1])
+    return cache / "wco" / "pdf", fetch(GCC_FILE, cache / "gcc" / "HSCodeMaster.xlsx")
+
+
+def gcc_lines(xlsx: Path):
+    import openpyxl
+    ws = openpyxl.load_workbook(xlsx, read_only=True).worksheets[0]
+    out = {}
+    for i, r in enumerate(ws.iter_rows(values_only=True)):
+        if i == 0 or not r[1]:
+            continue
+        code = str(r[1]).strip()
+        tidy = lambda x: re.sub(r"\s+", " ", str(x or "")).strip()
+        duty = float(r[5]) if r[5] not in (None, "") else None
+        # an Arabic cell that holds English (9405.42) is no Arabic name
+        ar = tidy(r[2]) if re.search(r"[\u0600-\u06ff]", str(r[2] or "")) else ""
+        out[code] = {"en": tidy(r[3]), "ar": ar, "unit": tidy(r[4]), "duty": int(duty) if duty is not None and duty.is_integer() else duty}
+    return out
+
+
+# a KGAC line name with too few words of its own to say what the goods are ("Other", "Of steel", "coal powder", "غيرها"):
+# the GCC tariff's whole description says it. Names with words of their own keep them: the GCC text has its slips
+# (9405.42's English reads "other than designed for LED", the opposite of the line), so it fills only what is empty.
+def thin(x: str, ar=False):
+    x = re.sub(r"^(غيرها|غيره|أخرى|أخر)(\s+من)?[\s،,:]*" if ar else r"^others?\b[,:\s]*", "", x, flags=re.I)
+    return len([w for w in x.split() if len(re.sub(r"\W", "", w)) > (1 if ar else 2)]) < 3
+
+
+def says_little(en: str, ar: str):
+    return not en or not ar or thin(en) or thin(ar, True)
+
+
+def wco_text(x: str):
+    """The WCO's abbreviations written out as its own list defines them."""
+    return x.replace("g.v.w.", "gross vehicle weight").replace("G.v.w.", "Gross vehicle weight")
+
+
+def build(d: dict, wco_dir: Path, gcc: dict):
+    heads, groups, subs = wco.names(wco_dir)
+    units = [u[0] for u in d["units"]]
+    # the lines added on an earlier run are added again from their sources
+    d["lines"] = [l for l in d["lines"] if l[0] not in d.get("added", {})]
+    kw = {l[0]: l for l in d["lines"]}
+    for code, like in ADDED.items():
+        g, k = gcc[code], kw[like]
+        unit = units.index(UNITS[g["unit"]]) if UNITS.get(g["unit"]) in units else k[4]
+        d["lines"].append([code, g["en"].rstrip("."), g["ar"].rstrip("."), g["duty"], unit, list(k[5]), list(k[6]), "", k[8]])
+    d["lines"].sort(key=lambda l: l[0])
+    d["added"] = dict(ADDED)
+    used4 = {l[0][:4] for l in d["lines"]}
+    used5 = {l[0][:5] for l in d["lines"]}
+    used6 = {l[0][:6] for l in d["lines"]}
+    # names: the WCO's, Arabic headings from KGAC's copy
+    for h in sorted(used4):
+        ar = d["headings"].get(h, ["", ""])[1] or NEW_HEADINGS_AR.get(h, "")
+        d["headings"][h] = [wco_text(heads.get(h) or d["headings"].get(h, [""])[0]), ar]
+    d["headings"] = {h: d["headings"][h] for h in sorted(used4)}
+    d["subheadings"] = {s: wco_text(subs.get(s) or d["subheadings"].get(s, "")) for s in sorted(used6) if subs.get(s) or d["subheadings"].get(s)}
+    d["groups"] = {g: wco_text(groups[g]) for g in sorted(used5) if g in groups}
+    # each line's whole description in the GCC tariff, where KGAC's own words say little
+    d["names"] = {}
+    for l in d["lines"]:
+        g = gcc.get(l[0])
+        words = lambda x: re.sub(r"[^a-z0-9]+", " ", x.lower()).strip()
+        if g and g["en"] and (l[0] in ADDED or says_little(l[1], l[2])) and words(g["en"]) not in ("other", "others", words(l[1])):
+            d["names"][l[0]] = [g["en"], g["ar"]]
+    d["source"]["tariff"] = (
+        "Kuwait's integrated customs tariff, 12-digit, as published on hscode-kw.com (retrieved 2 Oct 2026; HS 2022's "
+        "six new headings 4 Oct 2026): duty, unit, and the agencies whose release each line needs, by KGAC agency number")
+    d["source"]["gcc"] = (
+        "GCC Integrated Customs Tariff, 12-digit on HS 2022 (GCC Customs Union Authority, first edition December 2024; "
+        "applied in Kuwait from 1 January 2025, KGAC Instruction 57/2024), as published by Dubai Customs (HS Code "
+        f"Master v3.3, retrieved {RETRIEVED}): the code set and each line's whole description")
+    d["source"]["hs"] = f"WCO Harmonized System nomenclature, 2022 edition (wcoomd.org, retrieved {RETRIEVED}): heading, group and subheading names"
+    return d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cache", required=True, type=Path)
+    a = ap.parse_args()
+    wco_dir, xlsx = sources(a.cache)
+    d = build(json.loads(FILE.read_text("utf-8")), wco_dir, gcc_lines(xlsx))
+    FILE.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"{len(d['lines'])} lines, {len(d['added'])} added from the GCC tariff, {len(d['subheadings'])} subheadings, "
+          f"{len(d['groups'])} groups, {len(d['names'])} whole descriptions")
+
+
+if __name__ == "__main__":
+    main()
