@@ -366,6 +366,16 @@ describe("a scan, read through Sila's OCR", () => {
       pol: { value: "SINGAPORE" }, grossKg: { value: 1258 }, container: { value: "YMHC111111", confidence: 0.6 }, issuingBody: { value: "EXCELLENT SHIPPING CO." } });
   });
 
+  it("a waybill whose narrow vessel box prints the voyage under the vessel's name", () => {
+    const r = readRows("transport", ocr([
+      [30, 60, "Hapag-Lloyd AG"], [60, 60, "Sea waybill no."], [72, 60, "HLCUHAM260418"],
+      [100, 60, "Vessel / voyage"], [100, 260, "Port of loading"],
+      [112, 60, "HAPAG BERLIN EXPRESS"], [112, 260, "Hamburg"],
+      [124, 60, "024E"],
+    ]));
+    expect(r).toMatchObject({ vessel: { value: "HAPAG BERLIN EXPRESS" }, voyage: { value: "024E" }, pol: { value: "Hamburg" } });
+  });
+
   it("a photo or a scanned PDF goes to Sila's OCR; without it, the sender types it", async () => {
     const answer = { pages: 1, words: [
       { page: 1, s: "Invoice no: INV-7781", x: 40, y: 780, w: 120, h: 10, c: 0.99 },

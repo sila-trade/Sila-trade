@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r21";
+export const RULES_VERSION = "r22";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -623,7 +623,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       // "Vessel / voyage: BGCL ANATOLIA 0442E": the voyage is the last word when it has a figure in it
       const words = f.s.split(/\s+/), last = words[words.length - 1];
       if (words.length > 1 && /\d/.test(last) && last.length <= 8) { put("vessel", words.slice(0, -1).join(" "), f.conf); put("voyage", last, f.conf); }
-      else put("vessel", f.s, 0.85);
+      else {
+        put("vessel", f.s, 0.85);
+        // a narrow box prints the voyage under the vessel's name ("HAPAG BERLIN EXPRESS" over "024E")
+        const at = f.s.trim(), i = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[i]?.cells.find((x) => x.s.includes(at));
+        const under = c && rows[i + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^\S*\d\S*$/.test(x.s.trim()) && x.s.trim().length <= 8);
+        if (under) put("voyage", under.s.trim(), Math.min(0.8, under.c));
+      }
     } else if (k === "flight") { const m = /\b([A-Z0-9]{2}\s?\d{2,4}[A-Z]?)\b/.exec(f.s); if (m) put("flight", m[1], f.conf); }
     else put(k, f.s, f.conf);
   }
