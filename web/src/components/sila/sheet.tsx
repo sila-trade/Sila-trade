@@ -190,7 +190,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           </div>
           {askable && asking && (
             <div className="mt-3 space-y-3 border-t border-line pt-3">
-              <AgentPicker id="ask-agent" value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping agent at the port of discharge", "الوكيل الملاحي في ميناء التفريغ")} />
+              <AgentPicker id="ask-agent" mode={s.mode} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping agent at the port of discharge", "الوكيل الملاحي في ميناء التفريغ")} />
               <div className="flex flex-wrap gap-2">
                 <button disabled={!agent || !partyOk(agent)} onClick={() => { askForOrder(me.actor, s.id, agent!); setAsking(false); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for the delivery order", "اطلب إذن التسليم")}</button>
                 <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

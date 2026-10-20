@@ -19,7 +19,7 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
   const to = d?.ebl ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, d.ebl)) : undefined;
   return (
-    <SignDrawer open={!!d?.ebl} onClose={onClose} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "surrenderEbl", subject: s.id }}
+    <SignDrawer open={!!d?.ebl} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
       title={tx(`Surrender the eBL for ${s.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${s.id} لاستلام البضاعة`)}
       fields={[{ label: tx("eBL", "البوليصة"), value: d?.number ?? "", mono: true }, { label: tx("Carrier", "الناقل"), value: name(d?.ebl?.carrier) }, { label: tx("Surrender to", "التسليم إلى"), value: name(to) }]}
       confirmLabel={tx("Surrender for delivery", "تسليم لاستلام البضاعة")}

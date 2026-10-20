@@ -34,6 +34,8 @@ export type Org = {
     bic?: string; lei?: string };
   /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
   eblTerms?: string;
+  /** A carrier's or agent's modes of transport, as Sila's staff list it: files of other modes don't offer it. None: any. */
+  modes?: Mode[];
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
   suspended?: { at: string; reason: string };
   /** Removed from Sila by its staff (registered by mistake, a duplicate, a test): out of every list, its people's access

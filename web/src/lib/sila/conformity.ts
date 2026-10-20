@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
-import { authority, type BodyId, bodyName, citeText, INSTRUMENT } from "./law";
+import { authority, BODY, type BodyId, bodyName, citeText, INSTRUMENT } from "./law";
 import { DOC, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
@@ -123,7 +123,10 @@ const tariffOf = (lines: Line[]): TariffLine[] => lines.flatMap((l) => { const k
 function lawGroups(auth: string, lines: Line[], s: Shipment): { group: Group; lines: Line[] }[] {
   const brought = requirementsAt(auth, tariffOf(lines), factsOf(s));
   const byBody = new Map<BodyId, typeof brought>();
-  for (const x of brought) byBody.set(x.r.body, [...(byBody.get(x.r.body) ?? []), x]);
+  // an authority's own requirements go with its department that acts on these goods: one group, as one desk decides
+  const depts = [...new Set(brought.map((x) => x.r.body))].filter((d) => BODY[d]?.parent);
+  const desk = (body: BodyId) => BODY[body]?.parent ? body : depts.find((d) => BODY[d]?.parent === body) ?? body;
+  for (const x of brought) byBody.set(desk(x.r.body), [...(byBody.get(desk(x.r.body)) ?? []), x]);
   return [...byBody].map(([body, xs]) => {
     const codes = new Set(xs.flatMap((x) => x.lines.map((l) => l.code)));
     const test = (x: (typeof xs)[number]): TestItem => ({ what: x.r.what, cite: x.r.cite, basis: citeText(x.r.cite).en });

@@ -29,6 +29,14 @@ type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lan
 export const reportIdOf = (s: Shipment) =>
   `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(-6).toUpperCase()}`;
 
+/** What the importer reads about the duty once the declaration is filed: none to pay where Sila's estimate puts none on the goods. */
+export function dutyOnFiling(st: State, s: Shipment): Bi {
+  const est = sheetDuty(st, s);
+  return est.rated && est.each.length && !est.unknown && est.kwd === 0
+    ? { en: "Sila's estimate puts no duty on these goods; MicroClear's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم مايكروكلير." }
+    : { en: "The duty payment request comes to you on Customs eServices.", ar: "يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك." };
+}
+
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 export function sheetDuty(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");

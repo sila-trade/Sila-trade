@@ -15,6 +15,7 @@ import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
 import { amends, brokerAsked, byLink, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
+import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
 import { finalOutcome, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import type { Term } from "./terms";
@@ -658,7 +659,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         ? pending ? { tone: "wait", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`)} ${L(agencyDecides(st, s))} ${tx("Customs' audit, the duty and the release follow in MicroClear.", "ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.")}`, primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
         : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: tx(`Temporary declaration ${no}${at}. Sila's part is done; customs' audit, the duty and the release follow in MicroClear.`, `البيان المؤقت ${no}${at}. انتهى دور صلة، ويتبع التدقيق الجمركي والرسوم والإفراج في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
-        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`${broker} filed it in MicroClear${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في مايكروكلير${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${tx("The duty payment request comes to you on Customs eServices.", "يصلك طلب دفع الرسوم على الخدمات الإلكترونية للجمارك.")} ${L(agencyDecides(st, s))}` : ""}`.trim() };
+        : { tone: "done", title: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), body: `${tx(`${broker} filed it in MicroClear${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في مايكروكلير${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
       ? { tone: "do", title: tx("File it in MicroClear", "قدّمه في مايكروكلير"), body: tx(`${by} approved it${on}. Key it into MicroClear from the declaration sheet with the filing package, then record the temporary declaration number MicroClear gives.`, `اعتمده ${by}${on}. أدخله في مايكروكلير من ورقة البيان مع ملف التقديم، ثم سجّل الرقم الذي يعطيه مايكروكلير.`),

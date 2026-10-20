@@ -168,7 +168,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
         )}
       </Modal>
       {entry && (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: send?.act ?? "addDocument", subject: s.id }}
+        <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }}
           title={send?.title ?? tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
           fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : [])]
             : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}

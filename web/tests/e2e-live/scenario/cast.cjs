@@ -109,7 +109,7 @@ const BREAKERS = {
     { desc: "LED floodlight, 150 W, IP66", hs: "940542000000", qty: 400, unit: "pcs", price: 41.5, origin: "DE", model: "RW-FL150", packages: 40, net: 1180, gross: 1310 },
   ],
   collection: { bank: "Sharq Commercial Bank" },
-  flight: "LH 8436", awb: "020-48831275",
+  flight: "LH 8436", awb: "020-48831274",
 };
 /** eBLs that live outside Sila: an eBL platform Sila is connected to over DCSA PINT (with a lender and a carrier on it),
  * and a shipping line whose own system issues eBLs into Sila over DCSA's issuance API */

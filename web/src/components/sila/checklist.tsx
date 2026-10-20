@@ -358,7 +358,7 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
   );
   return (
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
-      <AgentPicker id={`agent-${s.id}`} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ")} />
+      <AgentPicker id={`agent-${s.id}`} mode={s.mode} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ")} />
       <div className="flex gap-2">
         <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسل رابطه")}</button>
         <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>

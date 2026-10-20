@@ -5,7 +5,7 @@ import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
 import type { NewParty } from "@/lib/sila/actions";
 import type { Me } from "@/lib/sila/me";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { Mode, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -26,13 +26,13 @@ export const partyOk = (x: string | NewParty | undefined) => typeof x !== "objec
  * The shipping agent at the arrival port, who issues the delivery order: one already on Sila, or someone else by name
  * and e-mail (Sila sends them the file's link), or not known yet.
  */
-export function AgentPicker({ id, value, onChange, st, title }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments">>; title: string }) {
+export function AgentPicker({ id, value, onChange, st, title, mode }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments">>; title: string; mode: Mode }) {
   const { L } = useT();
   const tx = useTx();
   // Sila's directory of shipping agents in Kuwait, the agents registered on Sila, the ones already named on the files
-  // this party sees, and the one the file names now if it isn't one of them
+  // this party sees, and the one the file names now if it isn't one of them; an agent listed for other modes isn't offered
   const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
-  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && isHome(o.country) && (o.verified === "verified" || !!o.member || named.has(o.id)));
+  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && isHome(o.country) && (!o.modes?.length || o.modes.includes(mode)) && (o.verified === "verified" || !!o.member || named.has(o.id)));
   const now = typeof value === "string" && st.orgs[value] && !listed.some((o) => o.id === value) ? [st.orgs[value]] : [];
   const agents = [...now, ...listed];
   const other = typeof value === "object";
@@ -75,7 +75,7 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
       )}
       {hasAgent(s.mode) && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
+          <AgentPicker id="sail-agent" mode={s.mode} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
         </div>
       )}
     </div>

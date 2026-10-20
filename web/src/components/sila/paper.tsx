@@ -311,7 +311,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       {/* asked of this agent or line: its answer */}
       {me && ship && e.ask?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
       {me && ship && (
-        <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
+        <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company"
           act={{ name: reach ? "surrenderElsewhere" : e.dcsa?.api ? "askSurrender" : act === "surrender" ? "surrenderEbl" : "eblToPaper", subject: ship.id }}
           title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Ask for paper originals in place of the eBL for ${ship.id}`, `طلب أصول ورقية بدلاً من البوليصة الإلكترونية للملف ${ship.id}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },

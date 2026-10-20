@@ -634,7 +634,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
         </div>
         {hasAgent(s.mode) && (agentFixed
           ? <p className="text-[13px] text-muted">{tx(`${upperFirst(AGENT_NAME[s.mode].en)}: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. It has sent documents, so it stays.`, `${AGENT_NAME[s.mode].ar}: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. أرسل مستندات، فيبقى.`)}</p>
-          : <AgentPicker id="cd-agent" value={agent} onChange={setAgent} st={st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
+          : <AgentPicker id="cd-agent" mode={s.mode} value={agent} onChange={setAgent} st={st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
     </Modal>
@@ -828,8 +828,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
           ? tx("Your bank sees what you ask on its link and issues the amendment; the supplier accepts or rejects it before it counts.", "يرى بنكك طلبك على رابطه ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
-          : tx("The owner sees your reason on their checklist and resubmits a corrected version.", "يرى صاحب البند السبب في قائمته ويعيد تقديم نسخة مصححة.")}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
+          : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>
     </>
   );

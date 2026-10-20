@@ -2,7 +2,7 @@ import { type Bi, lowerFirst } from "../i18n";
 import { triggerText } from "./regulation/words";
 import { kwDay } from "../format";
 import { fromFiling, isActionable, isDeclared, isOpen, preparable } from "./engine";
-import { agencyName, agencyRef } from "./tariff";
+import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 import { advancePending, BEFORE_PAYMENT, bankOpen } from "./bank";
@@ -59,13 +59,13 @@ export function whenOf(r: Rule): Bi {
   const w = r.when;
   const list = (xs: string[], or: string) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} ${or} ${xs[xs.length - 1]}` : xs[0] ?? "";
   const goodsEn = [
-    w.agencies?.length ? `released by ${list(w.agencies.map((a) => agencyName(a).en), "or")}` : "",
+    w.agencies?.length ? `released by ${list(agencyNames(w.agencies).map((a) => a.en), "or")}` : "",
     w.hs?.length ? `under ${w.hs.join(", ")}` : "",
     w.conformity ? "on PAI's conformity list" : "",
     w.trigger ? lowerFirst(triggerText(w.trigger).en) : "",
   ].filter(Boolean);
   const goodsAr = [
-    w.agencies?.length ? `تُفرج عنها ${list(w.agencies.map((a) => agencyName(a).ar), "أو")}` : "",
+    w.agencies?.length ? `تُفرج عنها ${list(agencyNames(w.agencies).map((a) => a.ar), "أو")}` : "",
     w.hs?.length ? `ضمن ${w.hs.join("، ")}` : "",
     w.conformity ? "في قائمة المطابقة لدى الهيئة العامة للصناعة" : "",
     w.trigger ? triggerText(w.trigger).ar : "",

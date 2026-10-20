@@ -14,7 +14,7 @@ import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
-import { agencyName, lineOf } from "@/lib/sila/tariff";
+import { agencyNames, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { Cites } from "./law";
@@ -215,7 +215,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
-    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). The outcome is decided in your system; you may record it here`, `طُلبت إعادة الفحص (${o.ref}). تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا"))
+    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). The outcome is decided in your system; you may record it here`, `طُلبت إعادة الفحص (${o.ref}). تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : ((s.declaration.finalNo ?? s.declaration.tempNo) ? tx(`Filed in MicroClear as ${(s.declaration.finalNo ?? s.declaration.tempNo)}. The outcome is decided in your system; you may record it here`, `قُدّم في مايكروكلير برقم ${(s.declaration.finalNo ?? s.declaration.tempNo)}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا")))
     : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
@@ -410,11 +410,11 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
             return (
               <li key={i} className="px-5 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span className="text-[13.5px] font-medium">{L(l.desc)}</span><span className="ltr font-mono text-[12px] text-muted">{l.hs}</span></div>
-                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit}{l.grossKg > 0 ? ` · ${l.grossKg.toLocaleString("en")} kg` : ""}{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
+                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit}{l.grossKg > 0 ? ` · ${l.grossKg.toLocaleString("en")} kg` : ""}{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${agencyNames(kw.agencies).map(L).join(tx(", ", "، "))}` : ""}</div>
                 {packed?.batch && <div className="text-[12px] text-muted">{tx("Batch", "التشغيلة")} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${tx("made", "الإنتاج")} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${tx("expires", "الانتهاء")} ${fmtDate(packed.expires, lang)}` : ""}</div>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
                   ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>
-                  : <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
+                  : regimeOf(me.org)?.scheme === "conformity" && <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
               </li>
             );
           })}

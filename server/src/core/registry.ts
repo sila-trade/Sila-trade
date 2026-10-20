@@ -266,7 +266,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
-    z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict(),
+    z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
     z.object({ kind: z.literal("agency"), body: text(40), email }).strict(),
   ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" ? { partyEmails: [{ email: d.email, kind: "carrier" as const }] } : {}; }, { ws: ["admin"] }),
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
@@ -355,6 +355,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     // one address (or none, to keep the one on record): never a list, never anything mail could read as more
     name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(), customsCode: text(40).optional(),
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
+    modes: z.array(z.enum(MODES)).max(3).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
     // the enums are the core's own lists, so a rule Sila's catalog holds is always one the command takes

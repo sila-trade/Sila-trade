@@ -89,7 +89,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
         </div>
       )}
       {pick && (
-        <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "transferEbl", subject: s.id }}
+        <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone="company" act={{ name: "transferEbl", subject: s.id }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           title={pick.kind === "return" ? tx(`Return eBL ${doc.number} to ${name(pick.to)}`, `إعادة البوليصة ${doc.number} إلى ${name(pick.to)}`) : straight ? tx(`Transfer eBL ${doc.number} to ${name(pick.to)}`, `نقل البوليصة ${doc.number} إلى ${name(pick.to)}`) : tx(`Endorse eBL ${doc.number} to ${name(pick.to)}`, `تظهير البوليصة ${doc.number} إلى ${name(pick.to)}`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },

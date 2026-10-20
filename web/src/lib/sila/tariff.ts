@@ -515,6 +515,14 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
 }
 
 /** An agency by KGAC's number, in both languages. */
+/** The agencies a line names, each once: a department stands for its authority, so the authority isn't named beside it. */
+export function agencyNames(ids: number[]): Bi[] {
+  const body = (n: number) => BODY_BY_KGAC[n];
+  const within = new Set(ids.map((n) => { const x = body(n); return x ? BODY[x]?.parent : undefined; }).filter(Boolean));
+  const names = ids.filter((n) => { const x = body(n); return !x || !within.has(x); }).map(agencyName);
+  return names.filter((x, i) => names.findIndex((y) => y.en === x.en) === i);
+}
+
 export function agencyName(id: number): Bi {
   // named in full, initials in brackets (the corpus's registry of bodies); Arabic as the tariff names it
   const body = BODY_BY_KGAC[id];
@@ -559,7 +567,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
   const rate = free ? 0 : t?.rate ?? 5;
   return {
     tariff: t, gcc, arab, free, rate, specific: !free && !!t && t.rate === null,
-    agencies: (t?.agencies ?? []).map(agencyName), prohibited: (t?.prohibited ?? []).map(agencyName),
+    agencies: agencyNames(t?.agencies ?? []), prohibited: agencyNames(t?.prohibited ?? []),
     kwd: Math.round(toKwd(l.value, s.currency) * rate * 10) / 1000,
   };
 }

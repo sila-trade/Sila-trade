@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { Badge, btn, Card, cx, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
-import { countriesBy, COUNTRY, POSTS, PROFILE } from "@/lib/sila/catalog";
+import { countriesBy, COUNTRY, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
-import type { Org, OrgKind } from "@/lib/sila/types";
+import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
 import { arFiles, arN } from "@/lib/i18n";
@@ -25,11 +25,11 @@ export default function Organisations() {
   // the people Sila added at a body it runs on the platform, and the one whose removal is being confirmed
   const [crew, setCrew] = useState<Org | null>(null);
   const [leaving, setLeaving] = useState("");
-  const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "" });
+  const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "", modes: [] as Mode[] });
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
-  const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "" });
+  const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] as Mode[] });
   const [body, setBody] = useState<{ id: string; email: string } | null>(null);
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
@@ -51,7 +51,7 @@ export default function Organisations() {
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
         actions={<>
           {offBodies.length > 0 && <button onClick={() => setBody({ id: offBodies[0].id, email: "" })} className={btn.secondary}>{tx("Add a government agency", "أضف جهة حكومية")}</button>}
-          <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>
+          <button onClick={() => { setN({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] }); setAdding(true); }} className={btn.primary}>{tx("Add a carrier or agent", "أضف ناقلاً أو وكيلاً")}</button>
         </>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
@@ -59,7 +59,7 @@ export default function Organisations() {
         { value: "broker", label: tx("Brokers", "مخلّصون"), count: orgs.filter((o) => o.kind === "broker").length },
         { value: "customs", label: tx("Customs", "الجمارك"), count: orgs.filter((o) => o.kind === "customs").length },
         { value: "agency", label: tx("Agencies", "الجهات الرقابية"), count: orgs.filter((o) => o.kind === "agency").length },
-        { value: "carrier", label: tx("Shipping lines and agents", "الخطوط والوكلاء الملاحيون"), count: orgs.filter((o) => o.kind === "carrier").length },
+        { value: "carrier", label: tx("Carriers and agents", "الناقلون والوكلاء"), count: orgs.filter((o) => o.kind === "carrier").length },
         { value: "bank", label: tx("Banks", "البنوك"), count: orgs.filter((o) => o.kind === "bank").length },
       ]} /></div>
       <Card className="overflow-hidden">
@@ -76,7 +76,7 @@ export default function Organisations() {
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
-                <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "" }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
+                <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
                 {o.suspended
                   ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
                   : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{tx("Suspend", "تعليق")}</button>}
@@ -98,7 +98,7 @@ export default function Organisations() {
                   <Td className="tabular-nums">{files(o.id)}</Td>
                   <Td><div className="flex flex-wrap gap-1.5"><Badge tone={o.verified === "verified" ? "ok" : o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "verified" ? tx("Verified", "موثّقة") : o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>{!o.member && <Badge tone="neutral">{tx("Request link only", "رابط طلب فقط")}</Badge>}{o.suspended && <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
                   <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="me-3 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="me-3 font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
-                    <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "" }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
+                    <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
                     {o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
                       : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{tx("Suspend", "تعليق")}</button>}
@@ -118,7 +118,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="o-cr">{tx("Commercial registration", "السجل التجاري")}</label><input id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
           {edit?.kind === "broker"
             ? <div><label className={label} htmlFor="o-bl">{tx("Broker licence", "رخصة التخليص")}</label><input id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>
-            : <div><label className={label} htmlFor="o-il">{tx("Import licence", "رخصة الاستيراد")}</label><input id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
+            : edit?.kind === "trading" && <div><label className={label} htmlFor="o-il">{tx("Import licence", "رخصة الاستيراد")}</label><input id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
           {edit?.kind === "trading" && <div><label className={label} htmlFor="o-cc">{tx("Customs code", "الكود الجمركي")}</label><input id="o-cc" value={f.customsCode} onChange={(e) => setF({ ...f, customsCode: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div><label className={label} htmlFor="o-street">{tx("Street address", "العنوان")}</label><input id="o-street" value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="o-post">{tx("Postcode", "الرمز البريدي")}</label><input id="o-post" value={f.postCode} onChange={(e) => setF({ ...f, postCode: e.target.value })} className={cx(field, "ltr")} /></div>
@@ -127,12 +127,13 @@ export default function Organisations() {
             <div><label className={label} htmlFor="o-list">{tx("Code list", "قائمة الرموز")}</label>
               <select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as "SMDG" | "NMFTA" })} className={field}><option value="SMDG">{tx("SMDG (shipping lines)", "SMDG (الخطوط الملاحية)")}</option><option value="NMFTA">{tx("SCAC, NMFTA (NVOCCs)", "SCAC من NMFTA (الناقلون غير المشغّلين للسفن)")}</option></select></div>
             <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{tx("Standard terms printed on its bills", "الشروط المعتادة على بوالصها")}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
+            <ModesField value={f.modes} onChange={(modes) => setF({ ...f, modes })} />
           </>}
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{tx("For fixing a mistake or a renewed number. The change is recorded in the audit log.", "لتصحيح خطأ أو رقم مجدّد، ويُسجَّل التغيير في سجل التدقيق.")}</p>
       </Modal>
-      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}
-        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { addOrg(me.actor, { kind: "carrier", name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined }); setAdding(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a carrier or agent", "أضف ناقلاً أو وكيلاً")}
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { addOrg(me.actor, { kind: "carrier", name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined, modes: n.modes }); setAdding(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="n-en">{tx("Name in English", "الاسم بالإنجليزية")}</label><input id="n-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="n-ar">{tx("Name in Arabic", "الاسم بالعربية")}</label><input id="n-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
@@ -140,6 +141,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="n-country">{tx("Country", "الدولة")}</label>
             <select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
           <div><label className={label} htmlFor="n-city">{tx("City", "المدينة")}</label><input id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>
+          <ModesField value={n.modes} onChange={(modes) => setN({ ...n, modes })} />
         </div>
       </Modal>
       <Modal open={!!body} onClose={() => setBody(null)} title={tx("Add a government agency", "أضف جهة حكومية")}
@@ -190,5 +192,24 @@ export default function Organisations() {
         <input id="o-rm" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Registered by mistake", "مثال: سُجّلت بالخطأ")} />
       </Modal>
     </>
+  );
+}
+
+/** The modes of transport a carrier or agent serves: files of other modes don't offer it. None ticked: any. */
+function ModesField({ value, onChange }: { value: Mode[]; onChange: (v: Mode[]) => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className={label}>{tx("Modes of transport it serves", "وسائط النقل التي يخدمها")}</legend>
+      <div className="flex flex-wrap gap-4">
+        {MODES.map((m) => (
+          <label key={m} className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={value.includes(m)} onChange={(e) => onChange(e.target.checked ? [...value, m] : value.filter((x) => x !== m))} />
+            {L(MODE[m])}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

@@ -121,7 +121,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           </div>
         </div>
       )}
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"} act={{ name: "sendEblAway", subject: ship.id }}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
         title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال البوليصة الإلكترونية للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
         fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
         confirmLabel={tx("Send the eBL", "أرسل البوليصة")}

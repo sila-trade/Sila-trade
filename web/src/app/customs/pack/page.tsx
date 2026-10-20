@@ -210,6 +210,8 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const tx = useTx();
   const sig = signalsOf(me.st, s);
   const waiting = govChecks(s).filter((c) => c.state === "pending").length;
+  // a check that only flags (not a signal): said rather than "the checks pass"
+  const noted = govChecks(s).filter((c) => c.state === "warn");
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
     key === "check-origin" || key === "check-export" || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
@@ -235,6 +237,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
         </ul>
       ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
         ? tx(`No signals so far. ${waiting} of the ${govChecks(s).length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(govChecks(s).length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
+        : noted.length ? tx(`No signals. ${noted.length === 1 ? "One check notes" : `${noted.length} checks note`}: ${noted.map((c) => c.detail.en).join("; ")}.`, `لا مؤشرات. ${noted.length === 1 ? "فحص واحد يلاحظ" : `${noted.length} فحوص تلاحظ`}: ${noted.map((c) => c.detail.ar).join("؛ ")}.`)
         : tx("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.")}</p>}
     </Card>
   );

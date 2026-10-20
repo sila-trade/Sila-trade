@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GROUPS, groupFor, groupsOn, standingOf } from "@core/conformity";
+import { bodyName, numbersOf } from "@core/law";
+import { loadTariffFile, tariffPath } from "../src/core/env";
 import { seed } from "@core/seed";
 import type { Line, State } from "@core/types";
 
@@ -75,6 +77,16 @@ describe("on the example files", () => {
     expect(spices.group.id).toBe("spices");
     expect(spices.tests).toBe("if-sampled");
     expect(spices.testing.en).toMatch(/risk|measure/i);
+  });
+
+  it("an authority and its department that acts on the goods are one group, named for the department", () => {
+    // medicines: the Ministry of Health's own requirements and its drug department's, decided at one desk
+    loadTariffFile(tariffPath());
+    const base = structuredClone(st.shipments.find((x) => x.id === "SF-26-0398")!);
+    const s = { ...base, lines: [{ ...line("300410000001"), origin: "JO" }], checklist: base.checklist.filter((i) => i.type !== "INV") };
+    const moh = { ...structuredClone(st.orgs.pafn), id: "org-moh", agencies: numbersOf("moh") };
+    const groups = standingOf(st, s, moh).groups;
+    expect(groups.map((g) => g.group.goods.en)).toEqual([bodyName("moh-drugs").en]);
   });
 
   it("says why a consignment is high risk as a sentence of its own: a capital first, one full stop", () => {

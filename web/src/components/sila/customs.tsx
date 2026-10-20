@@ -7,7 +7,7 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, 
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
-import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
+import { forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
 import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
@@ -85,7 +85,10 @@ export const isOpenForCustoms = (s: Shipment) => {
 export function agencyNotes(st: State, s: Shipment): Bi[] {
   return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
     const side = s.agencies?.[o.id];
-    const what = side?.outcome ? outcomeName(o, side.outcome.kind) : side?.plan ? pathName(o, side.plan.path) : { en: "not planned yet", ar: "لم يُخطط بعد" };
+    // an agency without paths of its own to plan checks the documents and decides in its system
+    const what = side?.outcome ? outcomeName(o, side.outcome.kind) : side?.plan ? pathName(o, side.plan.path)
+      : Object.keys(regimeOf(o)?.paths ?? {}).length ? { en: "not planned yet", ar: "لم يُخطط بعد" }
+      : side?.checked ? { en: "documents checked", ar: "دقّقت المستندات" } : { en: "documents not checked yet", ar: "لم تُدقّق المستندات بعد" };
     const first = (x: string) => x.split(/[;:]/)[0];
     const name = govName(o);
     return { en: `${name.en}: ${first(what.en).charAt(0).toLowerCase()}${first(what.en).slice(1)}`, ar: `${name.ar}: ${first(what.ar)}` };

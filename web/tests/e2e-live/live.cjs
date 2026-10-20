@@ -186,7 +186,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   // ---- the directory: a shipping agent Sila adds is there for every importer to name (a bank is never added: it
   // works through the link an importer sends it)
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1200);
-  await adm.getByRole("button", { name: "Add a shipping line or agent" }).click(); await adm.waitForTimeout(300);
+  await adm.getByRole("button", { name: "Add a carrier or agent" }).click(); await adm.waitForTimeout(300); await adm.getByLabel("Sea", { exact: true }).check();
   await adm.fill("#n-en", "Al-Wazzan Shipping Agency"); await adm.fill("#n-ar", "الوزان للوكالات الملاحية"); await adm.fill("#n-email", "do@alwazzan.example");
   await adm.getByRole("button", { name: /^Add$/ }).click();
   const st5 = await until(reg, (st) => Object.values(st.orgs).some((o) => o.name.en === "Al-Wazzan Shipping Agency"));
