@@ -64,7 +64,7 @@ export const SCENES = {
   "home-forwarder": { title: { en: "Forwarder home", ar: "الرئيسية لوكيل الشحن" }, page: "trade/home", as: FORWARDER, height: 700 },
   "home-exporter": { title: { en: "Exporter home", ar: "الرئيسية للمصدّر" }, page: "trade/home", as: { ws: "trade", org: "ningbo", person: "p-chen" }, height: 700 },
   "home-pafn": { title: { en: "Food authority home", ar: "الرئيسية لهيئة الغذاء" }, page: "agency/home", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 700 },
-  verify: { title: { en: "Verifying a document", ar: "التحقق من مستند" }, page: "verify", params: { q: "PGLU2690551" }, height: 560, focus: "verify-result" },
+  verify: { title: { en: "Verifying a document", ar: "التحقق من مستند" }, page: "verify", params: { q: "PGLU2690550" }, height: 560, focus: "verify-result" },
 } satisfies Record<string, Scene>;
 
 export type SceneId = keyof typeof SCENES;

@@ -76,7 +76,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
               <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Number to look up", "الرقم المطلوب")} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
-                placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551 أو CMAU 301877-2 أو KSA 7734 TRD")} />
+                placeholder={tx("e.g. TD-26-0884731, PGLU2690550, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690550 أو CMAU 301877-2 أو KSA 7734 TRD")} />
             </div>
             <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           </form>

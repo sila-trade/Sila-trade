@@ -323,3 +323,28 @@ describe("the checks on a file's documents", () => {
     expect(() => send("PL", { ...PL, date: "2026-10-12T06:00:00.000Z" })).toThrow(/after today/);
   });
 });
+
+describe("a transport document's references, by their own check digits", () => {
+  it("ISO 6346 for a container, IATA's remainder by seven for an air waybill's serial", async () => {
+    const { containerDigit, containerOk } = await import("@core/engine");
+    // ISO 6346's own example: CSQU305438, check digit 3
+    expect(containerDigit("CSQU305438")).toBe(3);
+    expect(containerOk("CSQU3054383")).toBe(true);
+    expect(containerOk("CSQU3054384")).toBe(false);
+  });
+
+  it("an air waybill whose serial fails its check digit is flagged, never held: the next digit to look at is named", () => {
+    installServerEnv(); loadTariffFile(tariffPath()); resetEnv(); installServerEnv(); st = seed(AT);
+    const id = COMMANDS.createShipment(st, importer, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT", payment: "open", share: true, codes: ["940542000000"] }) as string;
+    const s = () => st.shipments.find((x) => x.id === id)!;
+    const awb = () => s().checklist.find((i) => i.type === "AWB")!;
+    const refs = () => runChecks(st, s()).find((c) => c.key === "references");
+    // 3301884 leaves 5 by seven: 512-33018842 was mistyped
+    COMMANDS.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018842" });
+    expect(refs()).toMatchObject({ state: "warn" });
+    expect(refs()!.detail.en).toContain("should be 5");
+    COMMANDS.returnItem(st, importer, id, awb().key, { en: "Check it", ar: "راجعها" });
+    COMMANDS.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018845" });
+    expect(refs()).toMatchObject({ state: "pass" });
+  });
+});

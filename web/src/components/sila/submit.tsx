@@ -57,6 +57,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     return readDocument(s, it.type, me.org.id, me.person.id, new Date().toISOString(), { flaws });
   }, [s, it, me]);
 
+  // closed and opened again, or for another document: from the start, with no file chosen
+  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); };
+  const [openFor, setOpenFor] = useState(itemKey);
+  if (openFor !== itemKey) { setOpenFor(itemKey); restart(); setSign(false); }
+
   useEffect(() => {
     if (phase !== "reading" || LIVE) return;
     const t = setTimeout(() => setPhase("read"), 1100);
@@ -168,6 +173,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "read" && (
             <div>
               {LIVE && entered ? <>
+                <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
+                  <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Choose another file", "اختر ملفاً آخر")}</button></div>
                 <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>

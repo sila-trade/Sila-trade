@@ -64,7 +64,7 @@ const RICE = {
   lines: [{ desc: "Basmati rice 1121, steam, 25 kg PP bags", hs: "100630000000", qty: 24000, unit: "kg", price: 1.18, origin: "IN", packages: 960, net: 24000, gross: 24288, batch: "SAA-2609-B14", producedDays: -24, expiresDays: 700 }],
   // the forwarder's agent at Shuwaikh, who issues the delivery order for its house bill there
   agent: { name: "Gulf Bridge Shipping Agencies", email: "do@gulfbridge.example", contact: "Talal Al-Mutairi", color: "#1d5c63", addr: ["Shuwaikh Port, Gate 1, Office 7", "Kuwait"] },
-  vessel: "MAERSK KENSINGTON", voyage: "641W", container: "MRKU5308412", seal: "IN7781204", bl: "WCFF2609881", booking: "WCFF-BK-9881",
+  vessel: "MAERSK KENSINGTON", voyage: "641W", container: "MRKU5308411", seal: "IN7781204", bl: "WCFF2609881", booking: "WCFF-BK-9881",
 };
 const DESKS = {
   goods: "Office desks and chairs", importer: RAWABI,
@@ -80,7 +80,7 @@ const DESKS = {
     { desc: "Mesh task chair with lumbar support", hs: "940139000000", qty: 240, unit: "pcs", price: 34, origin: "CN", packages: 240, net: 2880, gross: 3216 },
   ],
   lc: { ref: "DB-ILC-26-007318", bank: "Dasman Bank", latestDays: 10, expiryDays: 30 },
-  vessel: "COSCO NEBULA", voyage: "071W", container: "CSNU6184402", seal: "PD5120771", bl: "PDLNSA2605120", booking: "PDL-BK-265120",
+  vessel: "COSCO NEBULA", voyage: "071W", container: "CSNU6184409", seal: "PD5120771", bl: "PDLNSA2605120", booking: "PDL-BK-265120",
 };
 const DAIRY = {
   goods: "UHT milk and processed cheese", importer: SANABEL,
@@ -119,7 +119,7 @@ const PAPER = {
   supplier: { name: "PT Kertas Nusantara Abadi", email: "export@kertasnusantara.example", country: "ID", contact: "Dewi Lestari", code: "kna-0117",
     addr: ["Jl. Raya Industri Km 12, Karawang", "West Java 41361, Indonesia"] },
   carrier: { name: "Straits Feeder Line Pte. Ltd.", code: "sfl", scac: "SFLX" },
-  vessel: "STRAITS PIONEER", voyage: "118W", container: "SFLU4471028", seal: "SF0928814", bl: "SFLX26JKT00441", booking: "SFL-BK-26-0441",
+  vessel: "STRAITS PIONEER", voyage: "118W", container: "SFLU4471022", seal: "SF0928814", bl: "SFLX26JKT00441", booking: "SFL-BK-26-0441",
   hs: "480256", desc: "A4 copy paper, 80 gsm, 500 sheets per ream, 5 reams per box", packages: 1960, gross: 24696,
 };
 const LINE = { name: "Arabian Sea Container Line", ar: "خط بحر العرب للحاويات", email: "edocs@arabiansealine.example", code: "ASCL" };

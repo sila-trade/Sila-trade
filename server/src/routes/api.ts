@@ -43,6 +43,8 @@ let downloads = 0;
 /** state reads under way, by viewer and what they ask */
 const reading = new Map<string, ReturnType<typeof projection>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
+  // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
+  app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
   // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored
   // from a phone's cache after a deploy knows it is old); a build without one, by its page's fingerprint
   // (read again when the page changes under a running server: a web build put in place on its own)

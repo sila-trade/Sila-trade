@@ -156,7 +156,7 @@ describe("payment and title, every combination", () => {
       COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
       COMMANDS.startBl(st, pearl, id, "form");
       COMMANDS.saveBl(st, pearl, id, { number: "PGL-1", booking: "BK-1", vessel: "MSC Aurora", voyage: "V1", pol: "Ningbo", onBoard: iso(now), eta: iso(ETA),
-        goods: [{ desc: "Lamps", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: "940542" }], containers: [{ no: "TCLU1234567", seal: "S1" }] });
+        goods: [{ desc: "Lamps", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
       COMMANDS.sendBlForCheck(st, pearl, id);
       COMMANDS.answerBl(st, actor("ningbo"), id, true);
       COMMANDS.issueBl(st, pearl, id, "ebl", true, agent ? "gma" : undefined);

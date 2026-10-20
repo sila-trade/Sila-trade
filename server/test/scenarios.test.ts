@@ -105,7 +105,7 @@ function issueEbl(id: string, key: string, n: number) {
   const by = actor(file(id).checklist.find((i) => i.key === key)!.owner);
   COMMANDS.startBl(st, by, id, "form");
   COMMANDS.saveBl(st, by, id, { number: `EBL-${n}`, booking: `BK-${n}`, vessel: "MSC Aurora", voyage: "V1", pol: "Origin", onBoard: iso(now), eta: iso(now + 20 * DAY),
-    goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234567", seal: "S1" }] });
+    goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
   COMMANDS.sendBlForCheck(st, by, id);
   COMMANDS.answerBl(st, actor(s.exporter), id, true);
   COMMANDS.issueBl(st, by, id, "ebl", true);

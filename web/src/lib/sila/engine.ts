@@ -605,6 +605,26 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
         : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(inv.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
   }
+  // 3b. the transport document's references carry their own check digits: an air waybill's serial (IATA: its eighth
+  //     digit is the first seven's remainder by seven) and each container's (ISO 6346); one that fails was mistyped or
+  //     misprinted, and won't match the carrier's manifest
+  if (tr) {
+    const awb = tr.type === "AWB" ? (tr.number ?? "").replace(/\D/g, "") : "";
+    const serial = awb.length === 11 ? awb.slice(3) : "";
+    const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
+    const boxes = tr.type === "BL" || tr.type === "SWB" || tr.type === "EBL" ? containerList(s.refs.container).filter((c) => /^[A-Z]{4}\d{7}$/.test(c)) : [];
+    const badBoxes = boxes.filter((c) => !containerOk(c));
+    if (serial || boxes.length) {
+      const name = docOn(s, tr.type, "short");
+      const bad = [...(badAwb ? [b(`${name.en} ${tr.number}: its last digit should be ${Number(serial.slice(0, 7)) % 7}`, `${name.ar} ${tr.number}: رقمها الأخير يجب أن يكون ${Number(serial.slice(0, 7)) % 7}`)] : []),
+        ...badBoxes.map((c) => b(`Container ${c} on the ${lowerFirst(name.en)}: its check digit should be ${containerDigit(c)}`, `الحاوية ${c} في ${name.ar}: رقم التحقق يجب أن يكون ${containerDigit(c)}`))];
+      checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
+        detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
+          : b([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `container${boxes.length > 1 ? "s" : ""} ${boxes.join(", ")}` : ""].filter(Boolean).join(", ") + ": check digits hold",
+            [serial ? `بوليصة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${boxes.join("، ")}` : ""].filter(Boolean).join("، ") + ": أرقام التحقق سليمة"),
+        docs: [tr.id] });
+    }
+  }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
@@ -1228,6 +1248,14 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
  * Container numbers as written on a document: ISO 6346's owner code, six digits and the check digit, with or without
  * the space and the dash ("CSNU 690331-0" is one container, CSNU6903310); anything else, one per comma or line.
  */
+/** ISO 6346's check digit for a container's first ten characters: each letter's value (A is 10, skipping multiples of
+ * 11) and each digit, weighted by its place's power of two, summed, and taken modulo 11 then 10. */
+export function containerDigit(c: string) {
+  const v = (ch: string) => (/\d/.test(ch) ? +ch : [10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38][ch.charCodeAt(0) - 65]);
+  return ([...c.slice(0, 10)].reduce((t, ch, i) => t + v(ch) * 2 ** i, 0) % 11) % 10;
+}
+export const containerOk = (c: string) => /^[A-Z]{4}\d{7}$/.test(c) && containerDigit(c) === +c[10];
+
 export function containerList(text?: string): string[] {
   const t = (text ?? "").toUpperCase();
   const iso = [...t.matchAll(/\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`);

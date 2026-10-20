@@ -29,6 +29,8 @@ export function useAutofill() {
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
     filled, doubt, stated, fill, view, showDoc, setShowDoc,
+    /** the file put aside: nothing read, nothing shown */
+    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setFill("idle"); setView(null); },
     /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;

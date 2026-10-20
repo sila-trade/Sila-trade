@@ -241,7 +241,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             // all in: where things stand, and under the banks what comes next
             : payWait && !left ? (org.id === s.exporter
               // (the payment card below says what to do)
-              ? tx(`Your proforma invoice is in. ${L(st.orgs[s.importer].short)} pays against it, through its bank.`, `فاتورتكم المبدئية مقدّمة، وتدفع ${L(st.orgs[s.importer].short)} بموجبها عبر بنكها.`)
+              ? (s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc)
+                ? tx(`${L(st.orgs[s.importer].short)} paid against your proforma invoice, through its bank.`, `دفعت ${L(st.orgs[s.importer].short)} بموجب فاتورتكم المبدئية عبر بنكها.`)
+                : tx(`Your proforma invoice is in. ${L(st.orgs[s.importer].short)} pays against it, through its bank.`, `فاتورتكم المبدئية مقدّمة، وتدفع ${L(st.orgs[s.importer].short)} بموجبها عبر بنكها.`))
               : tx(`${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} makes and ships once ${owns(L(st.orgs[s.importer].short))} payment reaches it. You are then asked here for the transport document.`, `تجهّز ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} البضاعة وتشحنها بعد وصول دفعة ${L(st.orgs[s.importer].short)} إليها، ثم يُطلب منكم هنا مستند النقل.`))
             : payWait && org.id === s.exporter ? tx(`${L(from?.short ?? { en: "", ar: "" })} pays in advance against your proforma invoice. Your shipping documents are asked here once the money reaches your account.`, `تدفع ${L(from?.short ?? { en: "", ar: "" })} مقدّماً بموجب فاتورتكم المبدئية، وتُطلب مستندات الشحن هنا بعد وصول المبلغ إلى حسابكم.`)
             : creditWait && !left ? (permitsEn
@@ -374,6 +376,21 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   // refused, or returned, by the bank under the credit: a corrected version is presented again
                   : s.payment === "lc" && it.doc && !submitBlockers(st, s, { org: org.id, person: person.id }, it).some((x) => !x.flag) ? <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>
                   : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
+              </li>
+            );
+          })}
+          {/* what the supplier handed to its forwarder: who sends it now, and when it came in */}
+          {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((it) => {
+            const fwd = L(st.orgs[s.forwarder!]?.short ?? { en: "", ar: "" }), d = it.doc ? st.docs[it.doc] : undefined;
+            return (
+              <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                <div className="min-w-0 flex-1 basis-64">
+                  <div className="text-[14px] font-semibold">{L(it.label)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{d
+                    ? tx(`Sent by ${fwd} ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أرسله ${fwd} في ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
+                    : tx(`Asked of your forwarder, ${fwd}`, `مطلوب من وكيل الشحن ${fwd}`)}</div>
+                </div>
+                {d && !isOpen(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
             );
           })}

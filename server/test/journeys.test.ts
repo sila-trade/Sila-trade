@@ -126,7 +126,7 @@ function sendTold(): boolean {
 const toldLine = (org: string) => { const p = planOf(org); return p ? `${p.tone} | ${p.title}${p.primary ? ` ▶ ${act(p.primary)}` : ""}` : "(no step)"; };
 const isDo = (org: string) => { const p = planOf(org); return !!p && (p.tone === "do" || p.tone === "fix"); };
 const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo", onBoard: iso(ETD), eta: iso(ETA),
-  goods: s.lines.map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234567", seal: "SL0042" }] });
+  goods: s.lines.map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })), containers: [{ no: "TCLU1234568", seal: "SL0042" }] });
 
 /**
  * The eBL, as the parties work it in Sila: the supplier names the line (where the bill is its own), the line or the

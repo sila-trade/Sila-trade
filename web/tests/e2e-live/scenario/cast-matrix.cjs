@@ -32,7 +32,7 @@ const FISH = {
   supplier: supplier({ name: "Ittica Tirrena S.p.A.", email: "export@itticatirrena.example", country: "IT", contact: "Marco Bellini", addr: ["Via del Porto 14", "19126 La Spezia, Italy"], reg: "IT 01893450114",
     bank: { name: "Banca Ligure di Commercio, La Spezia", bic: "BLCOITM1", account: "IT60 X054 2811 1010 0000 0123 456" } }),
   forwarder: { name: "Spezia Ocean Logistics S.r.l.", email: "docs@speziaocean.example", country: "IT", contact: "Giulia Ferri", role: "Documentation", color: "#16506b", addr: ["Molo Garibaldi 3", "19121 La Spezia, Italy"], reg: "IT 01477820117" },
-  pol: "La Spezia", place: "La Spezia", vessel: "MSC ARIANE", voyage: "AR642E", container: "MSCU8412207", seal: "IT4471802", bl: "SOL26SPZ0418",
+  pol: "La Spezia", place: "La Spezia", vessel: "MSC ARIANE", voyage: "AR642E", container: "MSCU8412206", seal: "IT4471802", bl: "SOL26SPZ0418",
   lines: [
     { desc: "Frozen sea bass fillets, skin on, IQF, 10 kg cartons", hs: "030489900000", qty: 12000, unit: "kg", price: 9.4, origin: "IT", packages: 1200, net: 12000, gross: 13080, batch: "IT-SB-2609-22", producedDays: -12, expiresDays: 540 },
     { desc: "Oscietra caviar, farmed Acipenser gueldenstaedtii, 50 g tins", hs: "160431000000", qty: 40, unit: "kg", price: 1650, origin: "IT", packages: 8, net: 40, gross: 62, batch: "IT-CV-2609-03", producedDays: -20, expiresDays: 120 },
@@ -48,7 +48,7 @@ const TECH = {
   supplier: supplier({ name: "Shenzhen Huaxin Digital Technology Co., Ltd.", email: "export@huaxindigital.example", country: "CN", contact: "Zhang Wei", addr: ["Building 6, Bao'an Tech Park", "Shenzhen, Guangdong 518101, China"], reg: "91440300MA5EQ2K81R",
     bank: { name: "South China Merchants Bank, Shenzhen branch", bic: "SCMBCNSZ", account: "7559 1234 5678 0012" } }),
   forwarder: { name: "Gulf Crescent Freight W.L.L.", email: "ops@gulfcrescent.example", country: "KW", contact: "Yousef Al-Banna", role: "Operations manager", color: "#24526e", addr: ["Shuwaikh Port Road, Building 31", "Kuwait"], reg: "CR 455901" },
-  pol: "Shekou, Shenzhen", place: "Shenzhen", vessel: "OOCL BRISBANE", voyage: "061W", container: "OOLU7720418", seal: "CN8812041", bl: "GCF26SZX0631", booking: "GCF-BK-0631",
+  pol: "Shekou, Shenzhen", place: "Shenzhen", vessel: "OOCL BRISBANE", voyage: "061W", container: "OOLU7720416", seal: "CN8812041", bl: "GCF26SZX0631", booking: "GCF-BK-0631",
   lines: [
     { desc: "Laptop computer, 14 inch, Core i5, 16 GB, 512 GB SSD", hs: "847130000002", qty: 500, unit: "pcs", price: 389, origin: "CN", model: "HX-BOOK-14I5", packages: 100, net: 900, gross: 1150 },
     { desc: "Split air conditioner, 18,000 BTU, R32, inverter", hs: "841510109999", qty: 200, unit: "set", price: 61, origin: "CN", model: "HX-AC-18R32", packages: 400, net: 7600, gross: 8800 },
@@ -66,7 +66,7 @@ const PESTICIDE = {
   key: "pesticide", goods: "Agricultural fungicide", importer: RIMAL, payment: /open account/i, bill: /^Sea waybill/, mode: /^Sea$/, incoterm: "CIF Shuwaikh", currency: "EUR", post: "shuwaikh",
   supplier: supplier({ name: "Rheinland Agrochemie GmbH", email: "export@rheinlandagro.example", country: "DE", contact: "Stefan Krause", addr: ["Chemiepark Knapsack, Building 412", "50354 Hürth, Germany"], reg: "HRB 77120 (Amtsgericht Köln)",
     bank: { name: "Rheinische Handelsbank AG, Cologne", bic: "RHHBDEFF", account: "DE65 3704 0044 0532 0177 00" } }),
-  pol: "Hamburg", place: "Hamburg", vessel: "HAPAG BERLIN EXPRESS", voyage: "024E", container: "HLXU6610238", seal: "DE5520419", bl: "HLCUHAM260418",
+  pol: "Hamburg", place: "Hamburg", vessel: "HAPAG BERLIN EXPRESS", voyage: "024E", container: "HLXU6610234", seal: "DE5520419", bl: "HLCUHAM260418",
   lines: [{ desc: "Fungicide, azoxystrobin 250 g/L SC, 20 L drums", hs: "380892900000", qty: 8000, unit: "L", price: 14.2, origin: "DE", packages: 400, net: 8800, gross: 9520 }],
   certs: { permit: "PAAF-PIP-26-31877", epa: "EPA-CHM-26-2207", sds: "RAC-SDS-AZX250-v7", coa: "RAC-COA-26-55102", ins: "ALZ-MC-26-881204" },
 };
@@ -87,7 +87,7 @@ const SHEEP = {
 
 /** M5: medicines from Jordan by air, paid in advance, CPT */
 const MEDICINE = {
-  key: "medicine", goods: "Antibiotic tablets", importer: SHIFA, payment: /^Advance payment/, mode: /^Air$/, incoterm: "CPT Kuwait Airport", currency: "USD", post: "airport",
+  key: "medicine", goods: "Antibiotic tablets", importer: SHIFA, payment: /^Advance payment/, mode: /^Air$/, incoterm: "CPT Kuwait Airport", currency: "USD", post: "airport", etdDays: 0,
   supplier: supplier({ name: "Levant Pharma Manufacturing Co.", email: "export@levantpharma.example", country: "JO", contact: "Rami Haddad", addr: ["Sahab Industrial Estate, Street 4", "Amman 11512, Jordan"], reg: "JO-CCD-118204",
     bank: { name: "Amman Commercial Bank, Sahab branch", bic: "ACBKJOAX", account: "JO68 ACBK 0010 0000 0001 2345 6789 01" } }),
   forwarder: { name: "Petra Air Cargo Services", email: "air@petracargo.example", country: "JO", contact: "Lina Khoury", role: "Air export", color: "#6a3d2a", addr: ["Queen Alia Airport Cargo Village, Unit 14", "Amman, Jordan"], reg: "JO-CCD-220917" },
@@ -120,7 +120,7 @@ const CHICKEN = {
   supplier: supplier({ name: "Avícola Serra Gaúcha Ltda.", email: "export@avicolaserra.example", country: "BR", contact: "Fernanda Souza", addr: ["Rodovia BR-116, km 142", "Caxias do Sul, RS 95010-000, Brazil"], reg: "CNPJ 08.415.229/0001-77",
     bank: { name: "Banco Gaúcho de Comércio, Caxias do Sul", bic: "BGCOBRRS", account: "BR15 0000 0000 0000 1093 2840 814P2" } }),
   forwarder: { name: "Itajaí Reefer Logistics Ltda.", email: "docs@itajaireefer.example", country: "BR", contact: "Paulo Mendes", role: "Documentation", color: "#1d5f3b", addr: ["Rua Blumenau 880", "Itajaí, SC 88305-101, Brazil"], reg: "CNPJ 12.553.880/0001-40" },
-  pol: "Itajaí", place: "Itajaí", vessel: "CMA CGM AMAZONIA", voyage: "0ME3RW", container: "CGMU5520873", seal: "BR7720411", bl: "IRL26ITJ0882",
+  pol: "Itajaí", place: "Itajaí", vessel: "CMA CGM AMAZONIA", voyage: "0ME3RW", container: "CGMU5520878", seal: "BR7720411", bl: "IRL26ITJ0882",
   lines: [{ desc: "Frozen chicken breasts, boneless, skinless, 2 kg bags, 12 kg cartons", hs: "020714000015", qty: 26000, unit: "kg", price: 2.65, origin: "BR", packages: 2166, net: 26000, gross: 27300, batch: "ASG-FB-2609-88", producedDays: -18, expiresDays: 345 }],
   collection: { bank: C.BANKS.dasman },
   certs: { health: "MAPA-CSI-26-118804", healthRef: "SIGSIF-118804-BR", halal: "FAMBRAS-HC-26-30418", temp: "IRL-REEFER-0882" },
@@ -132,7 +132,7 @@ const PEPPER = {
   supplier: supplier({ name: "Guntur Spice Mills Pvt. Ltd.", email: "export@gunturspice.example", country: "IN", contact: "Srinivas Rao", addr: ["Plot 44, Spices Park", "Guntur, Andhra Pradesh 522019, India"], reg: "U15490AP2008PTC058214",
     bank: { name: "Andhra Traders Bank, Guntur", bic: "ATBKINBB", account: "6012 0045 8812 03" } }),
   forwarder: { name: "Coromandel Shipping Services Pvt. Ltd.", email: "docs@coromandelship.example", country: "IN", contact: "Lakshmi Iyer", role: "Documentation", color: "#7a2f1f", addr: ["Harbour Road 12", "Chennai 600001, India"], reg: "U63010TN2012PTC086551" },
-  pol: "Chennai", place: "Chennai", vessel: "X-PRESS ANNAPURNA", voyage: "26011W", container: "XPSU2210447", seal: "IN4418812", bl: "CSS26MAA0447",
+  pol: "Chennai", place: "Chennai", vessel: "X-PRESS ANNAPURNA", voyage: "26011W", container: "XPSU2210442", seal: "IN4418812", bl: "CSS26MAA0447",
   lines: [{ desc: "Ground red chilli pepper, Teja S17, 25 kg bags", hs: "090422000000", qty: 15000, unit: "kg", price: 3.85, origin: "IN", packages: 600, net: 15000, gross: 15360, batch: "GSM-RC-2609-55", producedDays: -30, expiresDays: 520 }],
   certs: { health: "SBI-HC-26-55120", healthRef: "SBI-55120-GNT", coa: "EIA-COA-26-30477" },
 };
@@ -143,7 +143,7 @@ const FRIDGES = {
   key: "fridges", goods: "Household refrigerators", importer: C.FANAR, payment: /Letter of credit/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "CIF Shuwaikh", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Ege Beyaz Eşya Sanayi A.Ş.", email: "export@egebeyaz.example", country: "TR", contact: "Mehmet Yılmaz", addr: ["Atatürk Organize Sanayi Bölgesi, 10007 Sk. No: 8", "35620 Çiğli, İzmir, Turkey"], reg: "Izmir Trade Registry 188204",
     bank: { name: "Ege Ticaret Bankası A.Ş., İzmir", bic: "ETBKTRIS", account: "TR33 0006 1005 1978 6457 8413 26" } }),
-  pol: "Izmir (Alsancak)", place: "Izmir", vessel: "ASCL AEGEAN", voyage: "26E14", container: "ASCU4471108", seal: "TR5520871",
+  pol: "Izmir (Alsancak)", place: "Izmir", vessel: "ASCL AEGEAN", voyage: "26E14", container: "ASCU4471105", seal: "TR5520871",
   lines: [{ desc: "Refrigerator, two doors, 450 L, R600a, A++", hs: "841821000000", qty: 220, unit: "pcs", price: 268, origin: "TR", model: "EBE-NF450", packages: 220, net: 14300, gross: 15620 }],
   lc: { ref: "DB-ILC-26-007455", bank: C.BANKS.dasman, latestDays: 14, expiryDays: 45 },
   certs: { gmark: "GSO-GTC-26-220418", epa: "EPA-ODS-26-1240", ins: "ANA-MC-26-55120" },

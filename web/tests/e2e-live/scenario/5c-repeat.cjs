@@ -11,7 +11,7 @@ const C = require("./cast.cjs");
 stage("repeat", async (k) => {
   const { ok, ctx, day, until, signHere, main, go, shot, seen, mail } = k;
   const F = flows(k);
-  const f = { ...C.RICE, vessel: "GULF CRESCENT", voyage: "212W", container: "WCFU7720418", seal: "IN8821177", bl: "WCFF2610214", booking: "WCFF-BK-0214", marks: "AL-SANABEL / KWI / SF2" };
+  const f = { ...C.RICE, vessel: "GULF CRESCENT", voyage: "212W", container: "WCFU7720415", seal: "IN8821177", bl: "WCFF2610214", booking: "WCFF-BK-0214", marks: "AL-SANABEL / KWI / SF2" };
   const col = await k.as(C.SANABEL.colleague.email, /\/trade\//);
   const imp = await k.as(C.SANABEL.personEmail, /\/trade\//);
 

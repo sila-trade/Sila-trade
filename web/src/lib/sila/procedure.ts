@@ -236,12 +236,17 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
         : c.detail.ar));
     }
     // and one a check asked its sender to correct for any other difference: the broker may approve without it
-    for (const it of flaggedOpen(st, s, a.org)) {
+    const asked = flaggedOpen(st, s, a.org);
+    for (const it of asked) {
       if (plain.some((c) => !!it.doc && c.docs.includes(it.doc))) continue;
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
       const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
       out.push(flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`));
     }
+    // a reference the declaration carries that fails its own check digit (the air waybill's, a container's): keyed into
+    // MicroClear as it stands it won't match the carrier's manifest, so the licensed broker sees it before signing
+    for (const c of s.checks.filter((x) => x.key === "references" && x.state === "warn"))
+      if (!asked.some((it) => !!it.doc && c.docs.includes(it.doc))) out.push(flag("flagged", c.detail.en, c.detail.ar));
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
