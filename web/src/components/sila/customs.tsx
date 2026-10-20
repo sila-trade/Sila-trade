@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
+import { docOf, exportGaps, goodsLines, isDeclared, land, landIn, originClaim, progress, stage } from "@/lib/sila/engine";
 import { forAgency, outcomeName, pathName } from "@/lib/sila/agency";
 import type { Bi } from "@/lib/i18n";
 import { clock } from "@/lib/sila/env";
@@ -182,7 +182,7 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
-      <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines ?? [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
+      <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={dutyEstimate(inv.lines?.length ? goodsLines(st, s) : [], { currency: inv.currency ?? s.currency }, valueUplift(v))} /></div>
       {review && (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
           <h3 className="font-medium text-fg">{tx("What Sila compared it with", "ما قارنته صلة به")}</h3>

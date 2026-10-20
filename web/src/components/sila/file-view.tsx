@@ -25,7 +25,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, goodsLines, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -335,9 +335,10 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   // the letter of credit, as its copy in the file states it
   const credit = creditOf(me.st, s);
-  // the duty estimate from the supplier's invoice, until MicroClear's figure is in
-  const invLines = docOf(me.st, s, "INV")?.lines ?? [];
-  const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }, valueUplift(customsValue(me.st, s))) : undefined;
+  // the duty estimate from the supplier's invoice, on the goods as the file classifies them, until MicroClear's figure is in
+  const invLines = docOf(me.st, s, "INV")?.lines?.length ? goodsLines(me.st, s) : [];
+  const cv = customsValue(me.st, s);
+  const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }, valueUplift(cv)) : undefined;
   // duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without
   const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
   const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
@@ -379,7 +380,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? (cv.dutyInPrice ? tx(`about ${fils(est.kwd)}, paid by the supplier under DDP`, `نحو ${fils(est.kwd)}، يدفعها المورد بموجب DDP`) : tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">

@@ -135,6 +135,27 @@ describe("the value customs charges duty on", () => {
   });
 });
 
+describe("every Incoterms rule, by any transport", () => {
+  it("CPT and CIP by sea: the freight in the price, and under CIP the insurance the supplier certifies", () => {
+    const cip = open("CIP Shuwaikh Port");
+    invoice(cip, "CIP Shuwaikh Port");
+    const v = customsValue(st, file(cip));
+    expect([v.freight.state, v.insurance.state]).toEqual(["included", "included"]);
+    expect(item(cip, "INSCERT")?.owner).toBe("ningbo");
+    expect(item(cip, "FREIGHT")).toBeUndefined();
+  });
+
+  it("DDP: everything in the price, and the value says the duty in it isn't the customs value's", () => {
+    const id = open("DDP Shuwaikh Port");
+    invoice(id, "DDP Shuwaikh Port");
+    const v = customsValue(st, file(id));
+    expect([v.freight.state, v.insurance.state]).toEqual(["included", "included"]);
+    expect(v.dutyInPrice).toBe(true);
+    expect(item(id, "FREIGHT")).toBeUndefined();
+    expect(customsValue(st, file(open("DAP Shuwaikh Port"))).dutyInPrice).toBeUndefined();
+  });
+});
+
 describe("the importer's release", () => {
   it("sends what came in with one signature, each document to the parties that use it", () => {
     const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });

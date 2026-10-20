@@ -1,4 +1,4 @@
-import { incotermOf, insuranceInPrice, sellerCarries } from "./catalog";
+import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
 import { docOf } from "./engine";
 import { hasRate, toKwd } from "./tariff";
 import type { Doc, Shipment, State } from "./types";
@@ -24,6 +24,12 @@ export type CustomsValue = {
   complete: boolean;
   /** every amount is in a currency Sila has a rate for */
   rated: boolean;
+  /**
+   * The price is delivered duty paid (DDP): it includes Kuwait's duty and the costs after import, which the customs value
+   * leaves out where the invoice shows them apart (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow).
+   * Sila takes the price as it stands and says so: it doesn't work the duty out of it.
+   */
+  dutyInPrice?: true;
 };
 
 
@@ -66,7 +72,8 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
   const freight = part(sellerCarries(rule), fr, fr?.total, true);
   const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false);
-  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated };
+  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated,
+    ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}) };
 }
 
 /** How much the freight and insurance add to the invoice's value: what each line's duty is multiplied by, apportioned by value. */

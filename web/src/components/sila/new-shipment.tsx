@@ -9,7 +9,7 @@ import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
 import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
-import { INCOTERM_RULES, INCOTERMS } from "@/lib/sila/incoterms";
+import { INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -27,34 +27,43 @@ const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
   { k: "sea", icon: Ship, name: b("Sea", "بحري") }, { k: "air", icon: Plane, name: b("Air", "جوي") }, { k: "land", icon: Truck, name: b("Road", "بري") },
 ];
 /**
- * The Incoterms 2020 rules for the way the goods travel (the sea rules only by sea), each in a line, by who books and
- * pays the main transport: the importer under E and F terms, the supplier under C and D terms. DDP isn't offered: the
- * importer opening the file clears the goods itself.
+ * Every Incoterms 2020 rule, whatever the way the goods travel, each in a line, by who books and pays the main
+ * transport: the importer under E and F terms, the supplier under C and D terms. A sea rule chosen for air or road
+ * says so, and names the rule ICC gives for that transport; the contract still decides.
  */
 const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن البحري"), air: b("air freight", "الشحن الجوي"), land: b("trucking", "النقل البري") };
+const BY: Record<Mode, Bi> = { sea: b("sea", "البحري"), air: b("air transport", "النقل الجوي"), land: b("road transport", "النقل البري") };
 const home = landIn(HOME.country);
-const HINTS: Partial<Record<(typeof INCOTERMS)[number], (m: Mode) => Bi>> = {
+/** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
+const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
+  : b(`${h.en}. A sea rule: ${instead} fits ${BY[m].en}`, `${h.ar}. قاعدة للنقل البحري، وتناسب ${instead} ${BY[m].ar}`);
+const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
   EXW: () => b("You collect the goods at the supplier's premises", "تستلم البضاعة من مقر المورد"),
   FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنك في بلده")
     : m === "air" ? b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنك أو شركة الطيران")
       : b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارها"),
-  FAS: () => b("The supplier places the goods alongside the ship you book", "يضع المورد البضاعة بجانب السفينة التي تحجزها"),
-  FOB: () => b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزها"),
-  CFR: () => b(`The supplier pays the sea freight to ${home.en}; you insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar}، وتؤمّن أنت البضاعة`),
-  CIF: () => b(`The supplier pays the sea freight and the insurance to ${home.en}`, `يدفع المورد الشحن البحري والتأمين حتى ${home.ar}`),
-  CPT: (m) => b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّن أنت البضاعة`),
-  CIP: (m) => b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`),
+  FAS: (m) => seaRule(m, m === "sea" ? b("The supplier places the goods alongside the ship you book", "يضع المورد البضاعة بجانب السفينة التي تحجزها")
+    : b("The supplier places the goods alongside the transport you book", "يضع المورد البضاعة بجانب النقل الذي تحجزه"), "FCA"),
+  FOB: (m) => seaRule(m, m === "sea" ? b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزها")
+    : b("The supplier loads the goods on the transport you book", "يحمّل المورد البضاعة على النقل الذي تحجزه"), "FCA"),
+  CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّن أنت البضاعة`), "CPT"),
+  CIF: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`), "CIP"),
+  // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
+  CPT: (m) => m === "sea" ? b(`The supplier pays the sea freight to ${home.en}, handing the goods to the carrier at its terminal; you insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar} ويسلّم البضاعة للناقل في محطته، وتؤمّن أنت البضاعة`)
+    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}; you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّن أنت البضاعة`),
+  CIP: (m) => m === "sea" ? b(`The supplier pays the sea freight and the insurance to ${home.en}, handing the goods to the carrier at its terminal`, `يدفع المورد الشحن البحري والتأمين حتى ${home.ar} ويسلّم البضاعة للناقل في محطته`)
+    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`),
   DAP: () => b(`The supplier delivers to ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar}، وتخلّصها أنت جمركياً`),
   DPU: () => b(`The supplier delivers and unloads the goods in ${home.en}; you clear customs`, `يسلّم المورد البضاعة في ${home.ar} ويفرّغها، وتخلّصها أنت جمركياً`),
+  DDP: () => b(`The supplier delivers to ${home.en}, cleared and with the duty paid`, `يسلّم المورد البضاعة في ${home.ar} مخلّصة ومدفوعة الرسوم`),
 };
-/** The rules a file by this mode may be opened on, in the table's order (CPT and CIP aren't offered by sea, where CFR and CIF are the ones used). */
-const termsFor = (m: Mode) => INCOTERMS.filter((r) => !INCOTERM_RULES[r].sellerClears && (m === "sea" ? !["CPT", "CIP"].includes(r) : !INCOTERM_RULES[r].seaOnly) && HINTS[r])
-  .map((k) => ({ k: k as string, hint: HINTS[k]!(m) }));
+/** The rules a file may be opened on, in the table's order: all of them, by any transport. */
+const termsFor = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));
 /** A term's hint as a broker reads it, opening the file for a client: the client books, insures and has the forwarder. */
 const clientVoice = (h: Bi): Bi => ({
-  en: h.en.replace("You collect", "The client collects").replace("your forwarder", "the client's forwarder").replace("the ship you book", "the ship the client books")
+  en: h.en.replace("You collect", "The client collects").replace("your forwarder", "the client's forwarder").replace("the ship you book", "the ship the client books").replace("the transport you book", "the transport the client books")
     .replace("you insure", "the client insures").replace("you clear customs", "you clear customs for the client").replace("your trucking company", "the client's trucking company"),
-  ar: h.ar.replace("تستلم البضاعة", "يستلم العميل البضاعة").replace("لوكيل شحنك", "لوكيل شحن العميل").replace("التي تحجزها", "التي يحجزها العميل")
+  ar: h.ar.replace("تستلم البضاعة", "يستلم العميل البضاعة").replace("لوكيل شحنك", "لوكيل شحن العميل").replace("التي تحجزها", "التي يحجزها العميل").replace("الذي تحجزه", "الذي يحجزه العميل")
     .replace("وتؤمّن أنت البضاعة", "ويؤمّن العميل البضاعة").replace("وتخلّصها أنت جمركياً", "وتخلّصها أنت جمركياً للعميل").replace("التي تختارها", "التي يختارها العميل"),
 });
 /** E and F terms: the importer books the main transport. */
@@ -317,6 +326,9 @@ function Wizard() {
   if (incoterm) means.push(youBook(incoterm)
     ? forBroker ? tx("The client books and pays the main transport. Name its forwarder on the next step if it has one.", "يحجز العميل النقل الرئيسي ويدفعه. اذكر وكيل شحنه في الخطوة التالية إن وُجد.")
     : tx("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجز أنت النقل الرئيسي وتدفعه. اذكر وكيل شحنك في الخطوة التالية إن وُجد.")
+    : incoterm === "DDP" ? forBroker
+      ? tx(`${supplier} books and pays the transport to Kuwait, the duty and the clearance; you still file the declaration, in the client's name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ وتقدّم أنت البيان باسم العميل.`)
+      : tx(`${supplier} books and pays the transport to Kuwait, the duty and the clearance; your broker still files the declaration, in your name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ ويقدّم مخلّصك البيان باسمك.`)
     : tx(`${supplier} books and pays the transport to Kuwait${incoterm === "CIF" || incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه${incoterm === "CIF" || incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
   if (f.payment === "lc") means.push(forBroker ? tx("The supplier's proforma invoice comes first; the client's bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنك العميل الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع.") : tx("The supplier's proforma invoice comes first; your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنكك الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
   else if (f.payment === "cad" && f.collection === "da") means.push(forBroker ? tx("The documents come through the banks: the client's bank presents them to the client, and hands them over when it accepts the draft.", "تصل المستندات عبر البنوك: يقدّمها بنك العميل إليه ويسلّمها عند قبوله الكمبيالة.") : tx("The documents come through the banks: your bank presents them to you, and hands them over when you accept the draft.", "تصل المستندات عبر البنوك: يقدّمها بنكك إليك ويسلّمها عند قبولك الكمبيالة."));
