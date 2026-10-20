@@ -11,7 +11,8 @@ stage("matrix", async (k) => {
   const X = matrix(k);
   const want = (process.env.MATRIX || M.FILES.map((f) => f.key).join(",")).split(",");
   let n = 1;
-  for (const f of M.FILES) {
+  // (the files that cover the remaining terms and bills run when named)
+  for (const f of [...M.FILES, ...M.MORE]) {
     if (!want.includes(f.key)) { n++; continue; }
     try { await X.run(f, n); } catch (e) { k.ok(false, `${f.key}: stopped: ${e.message.split("\n")[0]}`); console.error((e.stack ?? "").split("\n").filter((l) => /e2e-live/.test(l)).slice(0, 4).join("\n")); }
     n++;

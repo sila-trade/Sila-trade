@@ -162,4 +162,87 @@ const SUNSCREEN = {
 
 const FILES = [FISH, TECH, PESTICIDE, SHEEP, MEDICINE, PRODUCE, CHICKEN, PEPPER, FRIDGES, SUNSCREEN];
 
-module.exports = { AGENCIES, RIMAL, SHIFA, FISH, TECH, PESTICIDE, SHEEP, MEDICINE, PRODUCE, CHICKEN, PEPPER, FRIDGES, SUNSCREEN, FILES };
+// ---------------------------------------------------------------- the terms and bills the ten leave out (MATRIX=<key>)
+
+/** M11: office chairs from China by sea, open account, ex works: the importer's forwarder collects them at the
+ * factory and ships them on a straight bill naming Rawabi, surrendered at origin (a telex release) */
+const CHAIRS = {
+  key: "chairs", goods: "Office swivel chairs", importer: C.RAWABI, payment: /open account/i, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "EXW Foshan", currency: "USD", post: "shuwaikh", originals: "telex",
+  supplier: supplier({ name: "Foshan Shunde Meiya Seating Co., Ltd.", email: "export@meiyaseating.example", country: "CN", contact: "Huang Li", addr: ["No. 8 Longzhou Road, Longjiang Town", "Shunde, Foshan, Guangdong 528318, China"], reg: "91440606MA4UQ7X21K",
+    bank: { name: "Pearl River Commercial Bank, Shunde branch", bic: "PRCBCNGS", account: "4400 1234 5678 9012" } }),
+  forwarder: { name: "Al-Bahar Freight Services W.L.L.", email: "ops@albaharfreight.example", country: "KW", contact: "Nasser Al-Enezi", role: "Operations manager", color: "#1f4e79", addr: ["Shuwaikh Port Road, Building 12", "Kuwait"], reg: "CR 461207" },
+  pol: "Nansha, Guangzhou", place: "Foshan", vessel: "COSCO SHIPPING ROSE", voyage: "072W", container: "CSNU6620415", seal: "CN4471209", bl: "ABF26NSA0731",
+  lines: [{ desc: "Office swivel chair, mesh back, adjustable height, nylon five-star base", hs: "940139000000", qty: 600, unit: "pcs", price: 38.5, origin: "CN", packages: 600, net: 7800, gross: 9000 }],
+};
+
+/** M12: distribution transformers from Turkey, free alongside ship at Mersin, break bulk, under a letter of credit;
+ * the broker opens the file for its client */
+const TRANSFORMERS = {
+  key: "transformers", goods: "Distribution transformers", importer: C.FANAR, payment: /Letter of credit/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "FAS Mersin", currency: "EUR", post: "shuwaikh",
+  supplier: supplier({ name: "Anadolu Trafo Elektrik Sanayi A.Ş.", email: "export@anadolutrafo.example", country: "TR", contact: "Burak Demir", addr: ["Ankara Sincan Organize Sanayi Bölgesi, 2. Cadde No: 14", "06935 Sincan, Ankara, Turkey"], reg: "Ankara Trade Registry 220417",
+    bank: { name: "Anadolu Ticaret Bankası A.Ş., Ankara", bic: "ATBKTRIS", account: "TR12 0006 4000 0011 2345 6789 01" } }),
+  forwarder: { name: "Gulf Heavylift Logistics W.L.L.", email: "projects@gulfheavylift.example", country: "KW", contact: "Khaled Al-Saeed", role: "Project cargo", color: "#5a3e1b", addr: ["Shuwaikh Port, Gate 4, Office 21", "Kuwait"], reg: "CR 457730" },
+  pol: "Mersin", place: "Mersin", vessel: "BBC MERSIN", voyage: "26-07", bl: "GHL26MER0207",
+  lines: [{ desc: "Oil-immersed distribution transformer, 1,000 kVA, 11/0.433 kV", hs: "850422000000", qty: 6, unit: "pcs", price: 18400, origin: "TR", model: "AT-ONAN-1000", packages: 6, net: 15600, gross: 16800 }],
+  lc: { ref: "DB-ILC-26-007488", bank: C.BANKS.dasman, latestDays: 14, expiryDays: 45 },
+};
+
+/** M13: blood glucose test strips from Germany by air under a letter of credit, carriage and insurance paid (CIP) */
+const STRIPS = {
+  key: "strips", goods: "Blood glucose test strips", importer: SHIFA, payment: /Letter of credit/, mode: /^Air$/, incoterm: "CIP Kuwait Airport", currency: "EUR", post: "airport",
+  supplier: supplier({ name: "Rhein-Diagnostik GmbH", email: "export@rheindiagnostik.example", country: "DE", contact: "Anna Schneider", addr: ["Industriestraße 40", "68169 Mannheim, Germany"], reg: "HRB 718204 (Amtsgericht Mannheim)",
+    bank: { name: "Kurpfälzische Handelsbank AG, Mannheim", bic: "KPHBDEMM", account: "DE44 6705 0505 0038 1277 00" } }),
+  forwarder: { name: "Main Air Cargo GmbH", email: "export@mainaircargo.example", country: "DE", contact: "Tobias Wolf", role: "Air export", color: "#3a4a6b", addr: ["Cargo City Süd, Building 532", "60549 Frankfurt am Main, Germany"], reg: "HRB 99120 (Amtsgericht Frankfurt)" },
+  pol: "Frankfurt (FRA)", place: "Frankfurt", flight: "LH 8226", awb: "020-55128846",
+  lines: [{ desc: "Blood glucose test strips, 50 strips per vial", hs: "382219900000", qty: 40000, unit: "pack", price: 4.8, origin: "DE", packages: 200, net: 1200, gross: 1450, batch: "RD-GS-2609-12", producedDays: -30, expiresDays: 540 }],
+  lc: { ref: "DB-ILC-26-007512", bank: C.BANKS.dasman, latestDays: 10, expiryDays: 30 },
+  certs: { coa: "RD-COA-26-1209", ins: "MRV-AC-26-44120" },
+};
+
+/** M14: bottled water from the UAE by road, open account, delivered at place unloaded (DPU) at the importer's store */
+const WATER = {
+  key: "water", goods: "Bottled mineral water", importer: C.SANABEL, payment: /open account/i, mode: /^(Land|Road)/, incoterm: "DPU Shuwaikh Industrial", currency: "AED", post: "nuwaiseeb", etdDays: -2,
+  supplier: supplier({ name: "Ras Al Khaimah Springs Water Co. LLC", email: "export@rakspringswater.example", country: "AE", contact: "Khalid Al Shehhi", addr: ["Al Hamra Industrial Zone, Plot 22", "Ras Al Khaimah, United Arab Emirates"], reg: "RAK-CR 30417",
+    bank: { name: "Emirates Northern Bank, Ras Al Khaimah", bic: "ENBKAEAR", account: "AE07 0331 2345 6789 0123 456" } }),
+  forwarder: { name: "Al Jazira Road Freight LLC", email: "dispatch@aljazirafreight.example", country: "AE", contact: "Rashid Al Ketbi", role: "Dispatch", color: "#2f5d50", addr: ["Truck Terminal 3, Al Ghail", "Ras Al Khaimah, United Arab Emirates"], reg: "RAK-CR 28812" },
+  pol: "Ras Al Khaimah", place: "Ras Al Khaimah", truck: "RAK 3 44120", cmr: "AJR-CMR-26-30417",
+  lines: [{ desc: "Natural mineral water, 500 ml PET bottles, 24 per carton", hs: "220110100001", qty: 4000, unit: "carton", price: 9.5, origin: "AE", packages: 4000, net: 48000, gross: 50400, batch: "RAKS-MW-2610-05", producedDays: -6, expiresDays: 360 }],
+  certs: { health: "RAKM-HC-26-2210", healthRef: "RAKM-2210-HC", coo: "RAKCCI-GCC-26-55102" },
+};
+
+/** M15: eau de parfum from France by air, paid in advance, delivered duty paid (DDP) */
+const PERFUME = {
+  key: "perfume", goods: "Eau de parfum", importer: SHIFA, payment: /^Advance payment/, mode: /^Air$/, incoterm: "DDP Kuwait City", currency: "EUR", post: "airport", etdDays: 0,
+  supplier: supplier({ name: "Parfums de Grasse SARL", email: "export@parfumsdegrasse.example", country: "FR", contact: "Sophie Laurent", addr: ["18 Route de Cannes", "06130 Grasse, France"], reg: "RCS Grasse 502 118 204",
+    bank: { name: "Banque Azuréenne de Commerce, Grasse", bic: "BAZCFRPP", account: "FR76 3008 7334 0012 3456 7890 112" } }),
+  forwarder: { name: "Riviera Air Fret SAS", email: "export@rivieraairfret.example", country: "FR", contact: "Julien Morel", role: "Air export", color: "#5b3a6e", addr: ["Zone de Fret, Bâtiment 3", "06200 Nice, France"], reg: "RCS Nice 811 220 417" },
+  pol: "Paris (CDG)", place: "Grasse", flight: "EK 9442", awb: "176-44188200",
+  lines: [{ desc: "Eau de parfum, 100 ml spray bottles", hs: "330300100001", qty: 6000, unit: "pcs", price: 21.5, origin: "FR", packages: 125, net: 1260, gross: 1480, batch: "PDG-EDP-2609-08", producedDays: -40, expiresDays: 1080 }],
+  certs: { coa: "PDG-COA-26-0908" },
+};
+
+/** M16: olive oil from Jordan by road under a documentary collection, documents against acceptance (CPT) */
+const OLIVEOIL = {
+  key: "oliveoil", goods: "Extra virgin olive oil", importer: C.SANABEL, payment: /^Documentary collection/, mode: /^(Land|Road)/, incoterm: "CPT Nuwaiseeb", currency: "USD", post: "nuwaiseeb", etdDays: -3,
+  supplier: supplier({ name: "Ajloun Olive Presses Co.", email: "export@ajlounolive.example", country: "JO", contact: "Omar Al-Momani", addr: ["Anjara Road, Industrial Area", "Ajloun 26810, Jordan"], reg: "JO-CCD-301877",
+    bank: { name: "Jordan Northern Bank, Irbid", bic: "JNBKJOAX", account: "JO32 JNBK 0020 0000 0003 1877 0000 01" } }),
+  forwarder: { name: "Ramtha Overland Transport Co.", email: "dispatch@ramthaoverland.example", country: "JO", contact: "Hani Al-Zoubi", role: "Dispatch", color: "#56602a", addr: ["Ramtha Free Zone Road", "Ramtha, Jordan"], reg: "JO-CCD-288120" },
+  pol: "Ajloun", place: "Ajloun", truck: "JO 41-28817", cmr: "ROT-CMR-26-11872",
+  lines: [{ desc: "Extra virgin olive oil, 1 L glass bottles, 12 per carton", hs: "150920000000", qty: 14400, unit: "L", price: 6.2, origin: "JO", packages: 1200, net: 13200, gross: 19800, batch: "AOP-EV-2610-03", producedDays: -20, expiresDays: 540 }],
+  collection: { bank: C.BANKS.sharq, tenorDays: 60, da: true },
+  certs: { health: "JFDA-HC-26-41187", healthRef: "JFDA-41187-AJ", coo: "ACI-AO-26-77120" },
+};
+
+/** M17: camera drones from China by air, open account, CPT: restricted goods the Ministry of Interior approves */
+const DRONES = {
+  key: "drones", goods: "Camera drones", importer: C.RAWABI, payment: /open account/i, mode: /^Air$/, incoterm: "CPT Kuwait Airport", currency: "USD", post: "airport", etdDays: 0,
+  supplier: supplier({ name: "Shenzhen Skyward Robotics Co., Ltd.", email: "export@skywardrobotics.example", country: "CN", contact: "Li Na", addr: ["Floor 9, Building B, Nanshan iPark", "Shenzhen, Guangdong 518057, China"], reg: "91440300MA5FT8L22X",
+    bank: { name: "South China Merchants Bank, Nanshan branch", bic: "SCMBCNSZ", account: "7559 8812 0417 3301" } }),
+  forwarder: { name: "Bao'an Air Logistics Co., Ltd.", email: "air@baoanairlog.example", country: "CN", contact: "Wang Fang", role: "Air export", color: "#7a2e2e", addr: ["Shenzhen Airport Logistics Park, Block 6", "Shenzhen, Guangdong 518128, China"], reg: "91440300MA5DK4R13P" },
+  pol: "Shenzhen (SZX)", place: "Shenzhen", flight: "EK 9881", awb: "176-39205773",
+  lines: [{ desc: "Quadcopter drone with 4K camera, 249 g, with remote controller", hs: "880621100000", qty: 300, unit: "pcs", price: 265, origin: "CN", model: "SKW-MINI4K", packages: 50, net: 210, gross: 380 }],
+};
+
+const MORE = [CHAIRS, TRANSFORMERS, STRIPS, WATER, PERFUME, OLIVEOIL, DRONES];
+
+module.exports = { AGENCIES, RIMAL, SHIFA, FISH, TECH, PESTICIDE, SHEEP, MEDICINE, PRODUCE, CHICKEN, PEPPER, FRIDGES, SUNSCREEN, FILES, MORE };

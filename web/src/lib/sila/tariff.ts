@@ -161,12 +161,16 @@ const TRADE_NAMES: Record<string, string[]> = {
   chilli: ["09042"], chili: ["09042"], chillies: ["09042"], paprika: ["09042"], cayenne: ["09042"],
   // swine's meat by its trade names (the tariff says "swine", and "pork" taken for a slip of "cork" finds stoppers)
   pork: ["0203", "020630", "020641", "020649", "02101", "160241", "160242", "160249"], bacon: ["021012"],
+  // seats by the names they're sold under (the tariff's 9401 says "seats"; its swivel seats, 9401.3, carry no words)
+  chair: ["9401"], chairs: ["9401"], sofa: ["940161", "940171"], sofas: ["940161", "940171"], swivel: ["94013"],
 };
 /** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
 const TRADE_PHRASES: Record<string, string[]> = {
   "porcelain tiles": ["690721"], "porcelain tile": ["690721"], "vitrified tiles": ["690721"], "ceramic tiles": ["6907"], "ceramic tile": ["6907"],
   "floor tiles": ["6907"], "wall tiles": ["6907"],
   "red pepper": ["09042"], "hot pepper": ["09042"], "chilli pepper": ["09042"], "chili pepper": ["09042"],
+  // office and swivel chairs are swivel seats with variable height adjustment (9401.31 of wood, 9401.39 other)
+  "office chair": ["94013"], "office chairs": ["94013"], "swivel chair": ["94013"], "swivel chairs": ["94013"],
 };
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);

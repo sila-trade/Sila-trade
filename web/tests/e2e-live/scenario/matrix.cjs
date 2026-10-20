@@ -105,7 +105,9 @@ function matrix(k) {
     add(/certificate of origin|Certificate of origin/, { pdf: () => C.origin(g, { number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, date: D.cert, chamber: `${sup.country} Chamber of Commerce`, issuedIn: sup.country, form: cooForm }),
       fill: () => all(fields({ number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, issuingBody: `${sup.country} Chamber of Commerce`, date: D.cert, form: cooForm, issuedIn: sup.country }),
         async (p) => { if (cooForm === "gcc") await p.getByText("as the producer", { exact: false }).click().catch(() => {}); }, lineFields(g.lines, "origin")) });
-    add(/^Bill of lading|^Sea waybill/, transport("Bill of lading", f.bl ?? `${f.key.toUpperCase()}-BL-${R.n}`));
+    // a paper bill surrendered at origin (a telex release) says so as it is sent
+    const surrendered = (t) => ({ ...t, fill: (v) => all(t.fill(v), async (p) => { if (f.originals && await p.locator("#sub-orig").count()) await p.selectOption("#sub-orig", f.originals); }) });
+    add(/^Bill of lading|^Sea waybill/, surrendered(transport("Bill of lading", f.bl ?? `${f.key.toUpperCase()}-BL-${R.n}`)));
     add(/^Air waybill/, transport("Air waybill", f.awb ?? `${f.key.toUpperCase()}-AWB-${R.n}`));
     add(/consignment note|CMR/, { pdf: (v) => transport("CMR international consignment note", f.cmr, { consignee: d.cmrConsignee && v === 1 ? d.cmrConsignee : imp.name }).pdf(),
       fill: (v) => all(fields({ number: f.cmr, date: D.etd, plate: f.truck, packages: totalPk, grossKg: totalKg }), consignee(d.cmrConsignee && v === 1 ? "__other" : imp.name)) });

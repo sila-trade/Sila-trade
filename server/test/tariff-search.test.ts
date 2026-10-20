@@ -37,6 +37,12 @@ describe("the tariff search", () => {
     expect(codes("antibiotic tablets")[0]).toMatch(/^300420/);
     expect(codes("ground red pepper").every((c) => c.startsWith("09042"))).toBe(true);
   });
+
+  it("finds seats by the names they are sold under", () => {
+    // swivel seats with height adjustment (9401.3) carry no words of their own in the tariff
+    expect(codes("office chairs").every((c) => c.startsWith("94013"))).toBe(true);
+    expect(codes("chairs").every((c) => c.startsWith("9401"))).toBe(true);
+  });
 });
 
 describe("the approvals a file's goods need", () => {
