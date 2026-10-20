@@ -85,7 +85,7 @@ export const GROUPS: Group[] = [
       VET,
       LABEL,
     ], inspect: [], sources: [] },
-  { id: "fish", agency: "pafn", scheme: "food", hs: ["0302", "0303", "0304", "0305", "0306", "0307", "0308", "1604", "1605"], goods: b("Fish and seafood", "الأسماك والمأكولات البحرية"),
+  { id: "fish", agency: "pafn", scheme: "food", hs: ["0302", "0303", "0304", "0305", "0306", "0307", "0308", "0309", "1604", "1605"], goods: b("Fish and seafood", "الأسماك والمأكولات البحرية"),
     tests: [
       test(b("Histamine, in tuna, mackerel, sardines and the other fish that form it", "الهستامين في التونة والماكريل والسردين وغيرها من الأسماك التي يتكون فيها"), r6("2.1"), gso("1753", "1861")),
       METALS(b("Mercury, cadmium and lead", "الزئبق والكادميوم والرصاص")),

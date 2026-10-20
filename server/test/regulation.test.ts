@@ -5,7 +5,7 @@ import { COMMANDS } from "@core/actions";
 import { DOC, RULES } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { BODY_BY_KGAC, bodyShort, citeText } from "@core/law";
-import { askedBy, fileMeets, GOODS_RULE_ORDER, readsLines, REQUIREMENTS, type FileFacts, type TariffLine } from "@core/regulation";
+import { askedBy, fileMeets, GOODS_RULE_ORDER, GROUPS, meets, readsLines, REQUIREMENTS, type FileFacts, type TariffLine } from "@core/regulation";
 import { CHEMICAL_PRODUCTS, COLD_CHAIN, FISH_SHRIMP, LIVE_ANIMALS, NATURAL_FERTILISERS, onList } from "@core/regulation/lists";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -16,13 +16,30 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // for its document on the lines its law covers and no others. The table of what each rule asks, line by line, is
 // docs/build/REQUIREMENTS-TABLE.md: it is rebuilt here, and a change to it fails until reviewed (vitest -u).
 
-const tariff = JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/kw-tariff.json"), "utf8")) as { lines: [string, string, string, number, number, number[], number[], string, number][]; decrees: string[] };
+const tariff = JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/kw-tariff.json"), "utf8")) as { lines: [string, string, string, number, number, number[], number[], string, number][]; decrees: string[]; added?: Record<string, string> };
 const LINES: (TariffLine & { desc: string })[] = tariff.lines.map((l) => ({ code: l[0], desc: l[1], agencies: l[5], prohibited: l[6], ...(l[8] >= 0 ? { decree: tariff.decrees[l[8]] } : {}) }));
 const goods = RULES.filter((r) => r.layer === "goods");
 const OUTSIDE: FileFacts = { originGroup: "other", mode: "sea" };
 const GCC_LAND: FileFacts = { originGroup: "gcc", mode: "land" };
 const hits = (id: string, facts: FileFacts = OUTSIDE) => { const r = goods.find((x) => x.id === id)!; return LINES.filter((l) => fileMeets(r.when.trigger!, [l], facts) === true); };
 const has = (l: TariffLine, ...a: number[]) => l.agencies.some((x) => a.includes(x));
+
+describe("the lines taken from the GCC tariff (HS 2022 goods Kuwait's copy lacked)", () => {
+  // each carries the agencies of the Kuwaiti line that held its goods before HS 2022, so it must bring in what that
+  // line brings in: the same requirements and the same agency tests (research/15_TARIFF_CHECKS.md)
+  const at = (code: string) => LINES.find((l) => l.code === code)!;
+  const fired = (l: TariffLine) => REQUIREMENTS.filter((r) => !("always" in r.when) && meets(r.when, l, OUTSIDE) === true).map((r) => r.id).sort();
+  const tested = (code: string) => GROUPS.filter((g) => onList(g.hs, code)).map((g) => g.id).sort();
+  it("bring in what the line they came from brings in", () => {
+    const added = Object.entries(tariff.added ?? {});
+    expect(added.length).toBeGreaterThan(0);
+    for (const [code, like] of added) {
+      expect(at(code), code).toBeTruthy();
+      expect(fired(at(code)), `${code} as ${like}`).toEqual(fired(at(like)));
+      expect(tested(code), `${code} as ${like}`).toEqual(tested(like));
+    }
+  });
+});
 
 describe("the registry builds the goods rules", () => {
   it("every goods rule comes from requirements, asks their document, and is listed in order", () => {

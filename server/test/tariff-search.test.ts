@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { approvalsOf, searchTariff } from "@core/tariff";
+import { approvalsOf, lineName, lineOf, linesUnder, searchTariff } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Finding the goods by the names traders use: a word the tariff has is taken as written, never as a slip of a trade
@@ -12,6 +12,14 @@ describe("the tariff search", () => {
   it("takes the tariff's own word as written", () => {
     expect(codes("tiles").some((c) => c.startsWith("4011"))).toBe(false);
     expect(codes("tyres").every((c) => c.startsWith("4011"))).toBe(true);
+  });
+
+  it("finds HS 2022's goods by their trade names", () => {
+    expect(codes("3d printer").every((c) => c.startsWith("8485"))).toBe(true);
+    expect(codes("vape").some((c) => c.startsWith("240412"))).toBe(true);
+    expect(codes("vape").some((c) => c.startsWith("1205"))).toBe(false);
+    expect(codes("fish meal")[0]).toBe("030910000000");
+    expect(codes("nicotine pouches")[0]).toBe("240491300000");
   });
 
   it("finds a trade phrase's line", () => {
@@ -57,5 +65,20 @@ describe("the approvals a file's goods need", () => {
     expect(a).toHaveLength(1);
     expect(a[0].en).toBe("Public Authority for Agriculture Affairs and Fish Resources (PAAF), Animal Health Department and Plant Resources Sector");
     expect(a[0].ar).toContain(" و");
+  });
+});
+
+describe("the tariff's line names", () => {
+  it("say what every line is: none reads only \"Other\" in English or Arabic", () => {
+    const all = [...Array(97)].flatMap((_, i) => linesUnder(String(i + 1).padStart(2, "0"), 5000));
+    expect(all.length).toBeGreaterThan(13_000);
+    const bare = all.filter((l) => { const n = lineName(l); return /^others?\.?$/i.test(n.en.trim()) || ["غيرها", "غيره"].includes(n.ar.trim()); });
+    expect(bare.map((l) => l.code)).toEqual([]);
+  });
+
+  it("a line named only \"Other\" reads as the GCC tariff's whole description, or under the level that names it", () => {
+    expect(lineName(lineOf("940139000000")!).en).toBe("Other of swivel seats with variable height adjustment, excluding of wood");
+    expect(lineName(lineOf("761699990000")!).en).toBe("Other articles of aluminium");
+    expect(lineName(lineOf("030359900000")!).ar).toMatch(/^اسماك مجمدة.*: غيرها$/);
   });
 });

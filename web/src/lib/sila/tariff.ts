@@ -175,6 +175,9 @@ const TRADE_NAMES: Record<string, string[]> = {
   pork: ["0203", "020630", "020641", "020649", "02101", "160241", "160242", "160249"], bacon: ["021012"],
   // seats by the names they're sold under (the tariff's 9401 says "seats"; its swivel seats, 9401.3, carry no words)
   chair: ["9401"], chairs: ["9401"], sofa: ["940161", "940171"], sofas: ["940161", "940171"], swivel: ["94013"],
+  // vapes: disposable e-cigarettes and their liquids (2404.12, HS 2022), and the refillable devices (8543.40)
+  vape: ["240412", "854340"], vapes: ["240412", "854340"], vaping: ["240412", "854340"], eliquid: ["240412", "240419"],
+  mdf: ["44111"],
 };
 /** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
 const TRADE_PHRASES: Record<string, string[]> = {
@@ -185,6 +188,9 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "office chair": ["94013"], "office chairs": ["94013"], "swivel chair": ["94013"], "swivel chairs": ["94013"],
   // test strips (blood glucose, urine) are diagnostic reagents on a backing, 3822.19
   "test strips": ["382219"], "test strip": ["382219"], "glucose strips": ["382219"], "reagent strips": ["382219"], "diagnostic strips": ["382219"],
+  // 3D printers are machines for additive manufacturing (84.85, HS 2022); e-liquids are nicotine products for inhalation
+  "3d printer": ["8485"], "3d printers": ["8485"], "3d printing": ["8485"],
+  "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
 };
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
@@ -305,7 +311,7 @@ export function headingsIn(chapter: string): { code: string; name: Bi; lines: nu
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
-  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x);
+  const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
   const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
     && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
@@ -330,10 +336,12 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   const thinAr = (x: string) => x.replace(/^(غيرها|غيره|أخرى|أخر)(\s+من)?[\s،,:]*/, "").split(/\s+/).filter((w) => w.length > 1).length < 3;
   // a line taken from the GCC tariff is named by its whole description already
   if (l.like) en = whole(d);
-  else if (vague(d) && thin(d) && l.full?.en) en = whole(l.full.en);
+  else if (vague(d) && thin(d) && l.full?.en && !thin(whole(l.full.en))) en = whole(l.full.en);
   else if (vague(d)) {
-    // the nearest level above that says what the goods are: the subheading, its group, or the heading
-    const ctx = [l.sub, l.group, underHeading ? undefined : l.heading.en].filter((x): x is string => !!x).map(first).find((c) => !vague(c) && letters(c) !== letters(d));
+    // the nearest level above that says what the goods are: the subheading, its group, or the heading; where each
+    // starts "Other" too ("Other articles of aluminium"), the nearest with words of its own
+    const levels = [l.sub, l.group, underHeading ? undefined : l.heading.en].filter((x): x is string => !!x).map(first).filter((c) => letters(c) !== letters(d));
+    const ctx = levels.find((c) => !vague(c)) ?? (thin(d) ? levels.find((c) => c.replace(/^others?\b[,:\s]*/i, "").trim()) : undefined);
     en = !ctx ? d || first(l.heading.en) : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
   } else {
     // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
@@ -344,8 +352,9 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   const a = l.desc.ar.trim(), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
   // an Arabic name that says little ("غيرها", "مجففة") reads as the GCC tariff's whole description where there is one
   if (l.like && a) return { en, ar: whole(a, true) };
-  if (l.full?.ar && (!a || thinAr(a))) return { en, ar: whole(l.full.ar, true) };
-  return { en, ar: !a ? h : !underHeading && a.length < 24 && h && !h.includes(a) ? `${h}: ${a}` : a };
+  if (l.full?.ar && (!a || thinAr(a)) && !thinAr(whole(l.full.ar, true))) return { en, ar: whole(l.full.ar, true) };
+  // "غيرها" under a heading that has the word inside another ("وغيرها") still takes the heading
+  return { en, ar: !a ? h : !underHeading && a.length < 24 && h && (thinAr(a) || !h.includes(a)) ? `${h}: ${a}` : a };
 }
 
 /**
