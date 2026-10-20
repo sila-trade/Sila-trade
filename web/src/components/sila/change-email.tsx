@@ -10,6 +10,7 @@ import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
 import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
+import { heldBack } from "@/lib/sila/bank";
 import type { Org, Shipment } from "@/lib/sila/types";
 import { owns } from "@/lib/i18n";
 
@@ -88,7 +89,8 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   if (org.member || !org.email) return null;
   const may = canChangeEmail(me.st, me.actor, org.id);
   // once corrected, what went to the old address goes again only when asked: this shipment's request, or the invitation
-  const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i)).map((i) => i.key) : [];
+  // (what waits for the proforma, the credit or the payment in advance is asked when its time comes, not again now)
+  const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i) && !heldBack(me.st, s, i)).map((i) => i.key) : [];
   const invite = org.kind === "broker" && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
   const again = s && owed.length ? { label: tx("Send the request again", "أرسل الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
     : invite ? { label: tx("Send the invitation again", "أرسل الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;

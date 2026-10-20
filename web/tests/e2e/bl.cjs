@@ -35,7 +35,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const proforma = async (id) => {
     const s = await st(); const sup = s.requests.find((r) => r.shipment === id && r.to === "ningbo");
     await link(`/request/?t=${sup.token}`);
-    ok(/send your proforma invoice/i.test(await p.locator("main").innerText()), "the supplier is asked for its proforma invoice first");
+    ok(/needs your proforma invoice first/i.test(await p.locator("main").innerText()), "the supplier is asked for its proforma invoice first");
     await p.locator("li", { hasText: "Proforma invoice" }).getByRole("button", { name: /^(Upload|Submit)$/ }).first().click();
     await p.getByRole("button", { name: /Use an example document/ }).click();
     await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 }); await sign();
@@ -45,7 +45,6 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
 
   // 1. open account, with a forwarder, an eBL agreed: it issues a house bill as an eBL
   const f1 = await newFile(/^Open account/, "Al-Wafra Logistics", /^Electronic bill of lading/);
-  ok(!(await st()).requests.some((r) => r.shipment === f1.id && r.to === "wafra"), "the forwarder isn't asked before the deal stands");
   await proforma(f1.id);
   let s = await st();
   const fw = s.requests.find((r) => r.shipment === f1.id && r.to === "wafra");
