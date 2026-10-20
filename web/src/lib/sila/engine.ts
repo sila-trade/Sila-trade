@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, owns } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
@@ -549,13 +549,24 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, ds: Doc[]): Bi {
 }
 
 /**
+ * The measures in force on a file's goods: an agency's in its own system, or a ban a body put in its circular that
+ * Sila's reviewer recorded; each on its product, from its origin (or that supplier), on the invoice's lines once it is
+ * in, the file's until then.
+ */
+export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
+  const lines = docOf(st, s, "INV")?.lines ?? s.lines;
+  return (st.measures ?? []).filter((m) => !m.lifted && (!m.exporter || m.exporter === s.exporter)
+    && lines.some((l) => l.hs.replace(/\D/g, "").startsWith(m.hs) && (!m.country || m.country === (l.origin || s.origin.country))));
+}
+
+/**
  * The prohibitions the requirements set on a file's goods (regulation/requirements.ts, kind "prohibition") on the lines
  * the tariff doesn't already bar: one with an age limit, decided on the invoice's year of manufacture for each line
  * (MOCI Resolution 59/2010); the others turn on what the file doesn't say (the species, whether the goods are treated or
  * modified, who imports them), so they stand as conditions on the goods, each with its instrument. The file's own codes
  * bring them in from the start; the decision on them stays with the body that applies them.
  */
-function lawBars(s: Shipment, inv?: Doc): Check[] {
+function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measures">>, s: Shipment, inv?: Doc): Check[] {
   const kw = s.lines.map((l) => lineOf(l.hs)).filter((l): l is KwLine => !!l && !l.prohibited.length);
   const facts = factsOf(s);
   const out: Check[] = [], conditions: Requirement[] = [];
@@ -580,6 +591,13 @@ function lawBars(s: Shipment, inv?: Doc): Check[] {
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: b(`The invoice gives no year of manufacture for line ${num(unknown)}`, `لا تذكر الفاتورة سنة الصنع للبند ${num(unknown)}`) }
         : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: b(`Made in ${made(lines)}: within ${max} years of ${by} (${law.en})`, `صُنعت في ${made(lines)}: ضمن ${max} سنوات من ${by} (${law.ar})`) });
+  }
+  // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
+  const bans = measuresOn(st, s).filter((m) => m.action === "ban");
+  if (bans.length) {
+    const said = bans.map((m) => { const o = st.orgs[m.org]?.short ?? b("An agency", "جهة"), p = lowerFirst(m.product.en), where = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : b("any country", "أي بلد");
+      return b(`${o.en} ${m.ref}: imports of ${p} from ${where.en} are suspended (${m.hazard.en}).`, `${o.ar} ${m.ref}: استيراد ${m.product.ar} من ${where.ar} موقوف (${m.hazard.ar}).`); });
+    out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
     detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
@@ -633,7 +651,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of
   //     manufacture; a bar that turns on what Sila can't read from the file, as a condition every party sees
-  checks.push(...lawBars(s, inv));
+  checks.push(...lawBars(st, s, inv));
   // 3. invoice arithmetic
   if (!inv) checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   else {
@@ -981,8 +999,8 @@ export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
 export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.from ?? s.origin.country);
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
-/** Goods of Israeli origin may not enter Kuwait (Law 21 of 1964 on the boycott of Israel). */
-const BOYCOTT = ["IL"];
+/** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
+const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
 const joinBi = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
   ar: xs.map((x) => x.ar).join(" و"),
@@ -1096,8 +1114,10 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const label = b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة");
   const coo = docOf(st, s, "COO");
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
-  const banned = [...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].some((l) => BOYCOTT.includes(l.origin));
-  if (banned) return { key: "origin", label, state: "fail", detail: b("Goods of Israeli origin can't be imported into Kuwait (Law 21 of 1964 on the boycott of Israel)", "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت (القانون رقم 21 لسنة 1964 بشأن مقاطعة إسرائيل)"), docs: [] };
+  const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
+  const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
+  if (barred) return { key: "origin", label, state: "fail", docs: [],
+    detail: b(`${barred.r.what.en} (${citeText(barred.r.cite).en})`, `${barred.r.what.ar} (${citeText(barred.r.cite).ar})`) };
   if (!inv || !coo) return { key: "origin", label, state: "pending", docs: [],
     detail: !inv && !coo ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : !coo ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
   // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"

@@ -381,6 +381,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
   }).strict()), () => ({ orgs: [OPERATOR] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
+  // a body's ban from its circular, recorded by Sila's reviewer: every open file reads it, so every one is loaded
+  publishBan: spec(t(z.object({
+    body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
+    hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
+  }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
+  liftBan: spec(t(id, text(80)), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

@@ -172,7 +172,7 @@ export const GROUPS: Group[] = [
       { what: b("Breaking strength and modulus of rupture", "قوة الكسر ومعامل الانكسار"), basis: "ISO 10545-4" },
       { what: b("Abrasion resistance: surface for glazed tiles, deep for unglazed", "مقاومة التآكل: السطحي للبلاط المزجج، والعميق لغير المزجج"), basis: "ISO 10545-7 · -6" },
     ], inspect: [b("Each box marked with the maker, origin, group, grade and size", "كل صندوق معلَّم بالصانع والمنشأ والمجموعة والدرجة والمقاس"), MARKED], sources: [SRC.iso13006, SRC.kucas] },
-  { id: "steel", agency: "pai", scheme: "kucas", hs: ["7213", "7214", "7215", "7216", "7228"], goods: b("Steel bars and sections", "قضبان ومقاطع الحديد"),
+  { id: "steel", agency: "pai", scheme: "kucas", hs: ["7213", "7214", "7215"], goods: b("Steel bars and rods", "قضبان وأسياخ الحديد"),
     tests: [
       { what: b("Chemical composition against the grade", "التركيب الكيميائي مقابل الرتبة"), basis: "Mill certificate" },
       { what: b("Yield and tensile strength, elongation; bend test for reinforcing bars", "حد الخضوع ومقاومة الشد والاستطالة، واختبار الثني لقضبان التسليح"), basis: "Mill certificate" },

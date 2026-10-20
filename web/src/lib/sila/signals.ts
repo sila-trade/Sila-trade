@@ -118,6 +118,8 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const c of s.checks) {
     // (a duty-free origin sold out of a free zone is worth a check even when the check only warns)
     if (c.state !== "fail" && !(c.state === "warn" && c.key === "origin")) continue;
+    // (a ban is told below, measure by measure, with the body that decided it)
+    if (c.key === "measures") continue;
     // (an origin flag is the duty-free claim's, or goods no certificate of origin covers)
     const found = c.key === "origin" ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;

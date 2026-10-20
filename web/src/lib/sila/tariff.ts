@@ -328,7 +328,8 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   // level's first clause, then the line's own words
   const whole = (x: string, arabic = false) => {
     const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
-    const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
+    // (without the brackets that only point at the lines beside it: "(excluding high speed and silicon-manganese steel)")
+    const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/\s*\((excluding|other than|except)\b[^)]*\)?/gi, "").replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
     const own = clip(parts[parts.length - 1], 70);
     return parts.length > 1 ? `${top}: ${arabic ? own : lower(own)}` : top;
   };
@@ -455,8 +456,9 @@ export function goodsName(kw: KwLine[]): Bi {
   const fromHeading = (l: KwLine, en: string): { en: string; ar: string; item?: string } => {
     // (a part names the goods where it opens with the name, past a state: "dried or crushed or ground fruits of the
     // genus Capsicum" for "Fruit of the genus Capsicum", but not "light-emitting diodes" for "Diodes")
-    const own = bare(en.replace(/…$/, ""));
-    const has = (x: string) => own.length > 2 && bare(x.replace(/^((fresh|dried|frozen|chilled|crushed|ground|whole)(,|\s+or|\s+and)?\s+)+/i, "")).startsWith(own);
+    const states = /^((fresh|dried|frozen|chilled|crushed|ground|whole)(,|\s+or|\s+and)?\s+)+/i;
+    const own = bare(en.replace(/…$/, "").replace(states, ""));
+    const has = (x: string) => own.length > 2 && bare(x.replace(states, "")).startsWith(own);
     let be = l.heading.en, ba = l.heading.ar;
     const arSeg = ba.split(/؛\s*/).filter(Boolean);
     if (arSeg.length > 1) {
@@ -469,7 +471,7 @@ export function goodsName(kw: KwLine[]): Bi {
     const ei = enSplit(be.replace(/\.\s*$/, ""), /,\s*|\s+and\s+/).filter((x) => !/^(fresh|dried|frozen|chilled|whether|not |other than|excluding|including|concentrated|containing|cooked|raw|put up|in )/.test(x));
     const ai = arItems(ba.replace(/[.،]\s*$/, "")).filter((x) => !/^(إن|ان|سواء|عدا|باستثناء|بما|لا )/.test(x));
     // (the name is the item itself, "Turmeric (curcuma)" of "…, turmeric (curcuma), …", not words found in it)
-    const k = ei.findIndex((x) => bare(x) === bare(en.replace(/…$/, "")));
+    const k = ei.findIndex((x) => bare(x) === own);
     // (the two lists in step: as long, or the Arabic one longer where "and other spices" reads "وبهارات وتوابل أخر"; an
     // item that only qualifies, "إن كانت مجففة", names nothing)
     const inStep = ei.length === ai.length || (ai.length === ei.length + 1 && /^other\b/i.test(ei[ei.length - 1]) && k < ei.length - 1);
@@ -497,15 +499,24 @@ export function goodsName(kw: KwLine[]): Bi {
     const n = lineName(l);
     // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
     const a = l.desc.ar.trim().replace(/^من\s+(?=\S{3,})/, "");
-    const en = sentence(short(n.en));
+    const said = sentence(short(n.en));
+    // "Other" and "other than …" are about the lines beside it, not the goods: "Other dried dates other than pressed or
+    // fresh" is "Dried dates"; a state it may or may not be in goes too ("Ginger weither crushed or ground", the GCC
+    // copy's spelling)
+    const en = said.replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?\s+([a-z])/i, (_, c: string) => c.toUpperCase());
     // the Arabic from the heading where the line's own words only qualify ("غيرها") or give a state ("مجففة، غير
-    // مجروشة ولا مسحوقة" for dried chillies)
-    const up = arVague(a) || arState(a) ? fromHeading(l, en) : undefined;
+    // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
+    const vagueAr = arVague(a) || arState(a);
+    const byWords = vagueAr ? fromHeading(l, said) : undefined;
+    // (the second only in a heading that is one list, "Dates, figs, pineapples…": where its parts are set apart by "؛", the
+    // Arabic parts don't always run in the English order)
+    const again = byWords && !byWords.item && byWords.ar === l.heading.ar && en !== said && !l.heading.ar.includes("؛") ? fromHeading(l, en) : undefined;
+    const up = again?.item ? again : byWords;
     if (up?.item) return { en, ar: short(up.item) };
     // the English named by the first item of the list the Arabic comes from
     const from = up ? up.en : l.desc.en;
     const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
-    const first = /,/.test(from) && en.toLowerCase() === head(from) ? 1 + (en.match(/ and /g) ?? []).length : 0;
+    const first = /,/.test(from) && said.toLowerCase() === head(from) ? 1 + (said.match(/ and /g) ?? []).length : 0;
     return { en, ar: short(asEnglish(up ? up.ar : a, en), first) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")

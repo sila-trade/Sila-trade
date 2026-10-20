@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
-import { docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
+import { docOf, isDeclared, landIn, measuresOn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
@@ -276,12 +276,8 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
     : b(`Every consignment of ${p.en} from ${where.en} is sampled for ${m.hazard.en}`, `تُسحب عينات من كل شحنة ${p.ar} من ${where.ar} لفحص ${m.hazard.ar}`);
 }
 
-/** The measures in force on a file's goods: their product, from their origin (or that supplier). */
-export function measuresFor(st: Pick<State, "docs" | "measures">, s: Shipment, org?: string): Measure[] {
-  const lines = linesOf(st, s);
-  return (st.measures ?? []).filter((m) => !m.lifted && (!org || m.org === org) && (!m.exporter || m.exporter === s.exporter)
-    && lines.some((l) => hs6(l.hs).startsWith(m.hs) && (!m.country || m.country === l.origin)));
-}
+/** The measures in force on a file's goods (engine.ts measuresOn), of one agency where named. */
+export const measuresFor = (st: Pick<State, "docs" | "measures">, s: Shipment, org?: string): Measure[] => measuresOn(st, s).filter((m) => !org || m.org === org);
 
 // ------------------------------------------------------------------ PAI: the KUCAS class
 

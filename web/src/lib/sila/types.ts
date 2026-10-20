@@ -962,8 +962,8 @@ export type RegChange = {
   more?: number;
   /** a document whose text isn't read: its file changed */
   file?: true;
-  state: "open" | "no_change" | "rules_changed";
-  decided?: { by: string; at: string; note: string; rules: string[] };
+  state: "open" | "no_change" | "rules_changed" | "measure";
+  decided?: { by: string; at: string; note: string; rules: string[]; measures?: string[] };
 };
 
 /** A government source the regulation watcher reads, and how it stood at its last check. */
@@ -1090,6 +1090,9 @@ export type BankAct = {
 export type Measure = {
   id: string; org: string; ref: string; hs: string; product: Bi; country?: string; exporter?: string;
   action: "ban" | "test"; hazard: Bi; since: string; by: string; lifted?: { by: string; at: string };
+  /** a measure the body took in its own circular, which Sila's reviewer recorded with the circular's reference: where
+   * it is published, and the change at a source it was found in */
+  circular?: { url?: string; change?: string };
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */

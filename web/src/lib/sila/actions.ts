@@ -3,7 +3,8 @@ import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
-import { barredBy, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
+import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
+import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
@@ -4717,6 +4718,56 @@ export function liftMeasure(st: State, a: Actor, id: string) {
   audit(st, a, "agency", b(`Lifted measure ${m.ref}`, `رفع الإجراء ${m.ref}`));
 }
 
+/**
+ * A ban a body put in its own circular (KGAC's on poultry from countries with avian influenza, an agency's on a
+ * product), which Sila's reviewer records with the circular's reference: a measure on each code from each country it
+ * names, so every open file with those goods from there shows it, with the reference, to its parties and to customs.
+ * The ban is the body's: Sila records it, and lifts it when the body does. Found in a change at a source, the change is
+ * reviewed by it.
+ */
+export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[] }) {
+  need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
+  need(isGov(st, c.body) && !!st.orgs[c.body], "no_body", "Name the body that issued the circular", "سمِّ الجهة التي أصدرت التعميم");
+  need(c.ref.trim(), "no_reference", "Give the circular's number", "أدخل رقم التعميم");
+  need(c.product.en.trim() && c.hazard.en.trim(), "no_text", "Say what the ban covers and why, as the circular does", "اذكر ما يشمله الحظر وسببه كما في التعميم");
+  const hs = [...new Set(c.hs.map((x) => x.replace(/\D/g, "")))];
+  need(hs.length && hs.every((x) => [2, 4, 6, 8, 10, 12].includes(x.length) && (!tariffReady() || linesUnder(x, 1).length > 0)), "hs_not_in_tariff", "Give the codes the circular covers, each one that Kuwait's tariff has lines under", "أدخل الرموز التي يشملها التعميم، وكل منها تندرج تحته بنود في التعرفة الكويتية");
+  const countries = [...new Set(c.countries)];
+  need(countries.every((x) => !!COUNTRY[x]), "no_country", "A country the circular names isn't one Sila knows", "دولة ذكرها التعميم ليست من الدول المعروفة");
+  const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
+  need(!c.change || change?.state === "open", "already_decided", "The change is already reviewed", "رُوجع التغيير بالفعل");
+  const since = c.issued ? new Date(c.issued).toISOString() : now();
+  const made: Measure[] = hs.flatMap((code) => (countries.length ? countries : [undefined]).map((country) => ({
+    id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: "ban" as const, hazard: c.hazard, since, by: a.person,
+    circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) },
+  })));
+  st.measures = [...(st.measures ?? []), ...made];
+  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${st.orgs[c.body].short.en} ${c.ref.trim()}`, rules: [], measures: made.map((m) => m.id) }; }
+  const o = st.orgs[c.body];
+  // every open file whose goods it covers: on its history, to its importer and broker, and its checks run again
+  for (const s of filesUnder(st, hs, countries)) {
+    const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
+    if (!hit.length) continue;
+    const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
+    addEvent(s, now(), b(`${o.short.en} ${c.ref.trim()}: ${what.en}`, `${o.short.ar} ${c.ref.trim()}: ${what.ar}`), o.short, "gov");
+    tellImporter(st, s, b(`${o.short.en} ${c.ref.trim()} · ${s.id}`, `${o.short.ar} ${c.ref.trim()} · ${s.id}`), what, "update");
+    recheck(st, s);
+  }
+  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: a ban on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}`, `سجّل ${o.short.ar} ${c.ref.trim()}: حظر على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}`));
+  return made.map((m) => m.id);
+}
+
+/** The body lifted the ban of its circular: Sila's reviewer records it, and the files it covered are checked again. */
+export function liftBan(st: State, a: Actor, body: string, ref: string) {
+  need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
+  const ms = (st.measures ?? []).filter((m) => m.circular && m.org === body && m.ref === ref && !m.lifted);
+  need(ms.length, "no_measure", "No ban of that circular is in force", "لا يوجد حظر سارٍ لهذا التعميم");
+  const files = st.shipments.filter((s) => measuresFor(st, s).some((m) => ms.includes(m)));
+  for (const m of ms) m.lifted = { by: a.person, at: now() };
+  for (const s of files) recheck(st, s);
+  audit(st, a, "admin", b(`Recorded that ${st.orgs[body]?.short.en ?? body} lifted ${ref}`, `سجّل رفع ${st.orgs[body]?.short.ar ?? body} للتعميم ${ref}`));
+}
+
 // ------------------------------------------------------------------ verification of foreign companies
 
 /**
@@ -5539,7 +5590,7 @@ const RAW = {
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
   recordOutcome, addMeasure, liftMeasure, decideAlert, checkByHand, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange, setDistribution, giveKyb, kybCarried,
+  regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried,
 } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */

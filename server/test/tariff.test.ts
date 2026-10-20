@@ -119,7 +119,7 @@ describe("the goods are their lines in Kuwait's tariff", () => {
   it("names the goods and decides their kind from the tariff, whatever the browser sends", async () => {
     const id = (await run(IMP, "createShipment", [{ ...base, goods: { en: "Tyres", ar: "إطارات" }, category: "general", codes: ["040120910000", "080410290000"] }])).result as string;
     const s = await fileOf(id);
-    expect(s.goods.en).toBe("Long life milk and dates");
+    expect(s.goods.en).toBe("Long life milk and dried dates");
     expect(s.goods.ar).not.toBe(s.goods.en);
     expect(s.category).toBe("food");
     expect(s.lines.map((l) => l.hs)).toEqual(["040120910000", "080410290000"]);
@@ -153,14 +153,17 @@ describe("the goods are their lines in Kuwait's tariff", () => {
 
 describe("lines shown together read apart", () => {
   it("a name the tariff repeats under one heading takes its subheading's words", () => {
-    expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Rods of high-speed steel", "Sticks of high-speed steel", "Rods of silico-manganese steel", "Sticks of silico-manganese steel", "Other"]);
+    // (in the WCO's HS 2022 words; the line the copy names "Other" by the GCC tariff's description, without the brackets that
+    // point at the lines beside it)
+    expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Rods of high speed steel", "Sticks of high speed steel", "Rods of silico-manganese steel", "Sticks of silico-manganese steel", "Bars and rods, hot-rolled, in irregularly wound coils, of other alloy steel"]);
     expect(namesOf(linesUnder("1006"), true).map((n) => n.en)).toContain("Broken rice");
   });
   it("a file's goods read as words in a sentence, though the tariff writes some lines in title case", () => {
     expect(goodsName(tariffLines([{ hs: "901819200004" }, { hs: "901819100001" }])!).en).toBe("Stethoscope and blood pressure monitors");
   });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
-    expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490109999" }])!)).toEqual({ en: "Dates and sugar confectionery (including white chocolate)", ar: "تمر ومصنوعات سكرية (بما فيها الشوكلاته البيضاء)" });
+    // ("Other dried dates other than pressed or fresh" is "Dried dates": the "other" is about the lines beside it)
+    expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490909999" }])!)).toEqual({ en: "Dried dates and sugar confectionery (including white chocolate)", ar: "تمر ومصنوعات سكرية (بما فيها الشوكلاته البيضاء)" });
     // figs are the heading's second item ("Dates, figs, …"): the Arabic list's second, not "تمر"
     expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("تين");
     expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة");

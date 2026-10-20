@@ -1,0 +1,151 @@
+"use client";
+import { useMemo, useState } from "react";
+import { useT } from "@/components/i18n-provider";
+import { useTx } from "@/components/sila/bits";
+import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
+import { fmtDate, kwDay } from "@/lib/format";
+import { COUNTRY } from "@/lib/sila/catalog";
+import { clock } from "@/lib/sila/env";
+import { isGov } from "@/lib/sila/gov";
+import { authorityOf, type BodyId, bodyShort } from "@/lib/sila/law";
+import { REQUIREMENT } from "@/lib/sila/regulation";
+import { filesUnder, impactOf } from "@/lib/sila/regulation/impact";
+import { useMe } from "@/lib/sila/me";
+import { liftBan, publishBan } from "@/lib/sila/store";
+import { dotted } from "@/lib/sila/tariff";
+import type { Measure, RegChange, State } from "@/lib/sila/types";
+
+// A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
+// (the codes and goods it names, the countries, the requirements and the open files), the ban the reviewer records from
+// it with the body's reference, and the bans in force, lifted when the body lifts them.
+
+const country = (cc: string) => COUNTRY[cc] ?? { en: cc, ar: cc };
+
+/** What a text touches, as the fixed rules read it. */
+export function ImpactOf({ st, text }: { st: State; text: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const x = useMemo(() => impactOf(st, text), [st, text]);
+  const none = !x.codes.length && !x.goods.length && !x.countries.length;
+  if (none) return <p className="text-[12.5px] text-muted">{tx("It names no tariff code, goods or country Sila can read.", "لا يذكر رمزاً في التعرفة ولا بضاعة ولا دولة تقرؤها صلة.")}</p>;
+  const row = (head: string, body: React.ReactNode) => <div className="grid gap-1 sm:grid-cols-[10rem_1fr]"><dt className="text-faint">{head}</dt><dd>{body}</dd></div>;
+  return (
+    <dl className="space-y-1.5 text-[12.5px]">
+      {x.codes.length > 0 && row(tx("Codes", "الرموز"), x.codes.map((c) => <span key={c.code} className="me-3 inline-block"><span className="ltr font-mono">{dotted(c.code)}</span> {L(c.name)} <span className="text-faint">({c.lines})</span></span>))}
+      {x.goods.length > 0 && row(tx("Goods named", "البضائع المذكورة"), x.goods.map((g) => L(g.name)).join(tx(", ", "، ")))}
+      {x.countries.length > 0 && row(tx("Countries", "الدول"), x.countries.map((c) => L(country(c))).join(tx(", ", "، ")))}
+      {row(tx("Requirements", "المتطلبات"), x.requirements.length ? byBody(x.requirements).map(([body, n]) => `${L(bodyShort(body))} (${n})`).join(tx(", ", "، ")) : tx("None", "لا شيء"))}
+      {row(tx("Open files", "الملفات المفتوحة"), x.files.length ? x.files.join(", ") : tx("None", "لا شيء"))}
+    </dl>
+  );
+}
+
+/** Requirements by the authority they belong to, the most first: "PAFN (6), KGAC (2)". */
+const byBody = (ids: string[]): [BodyId, number][] => {
+  const n = new Map<BodyId, number>();
+  for (const id of ids) { const a = authorityOf(REQUIREMENT[id].body) as BodyId; n.set(a, (n.get(a) ?? 0) + 1); }
+  return [...n].sort((p, q) => q[1] - p[1]);
+};
+
+/** The ban the reviewer records from a circular: the body, its number and date, what it covers and why, the codes and countries. */
+export function BanForm({ st, open, onClose, text, change }: { st: State; open: boolean; onClose: () => void; text: string; change?: RegChange }) {
+  const me = useMe();
+  const { L } = useT();
+  const tx = useTx();
+  const x = useMemo(() => impactOf(st, text), [st, text]);
+  const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
+  const [f, setF] = useState(() => ({ body: "kgac", ref: "", issued: kwDay(clock()), url: change?.url ?? "", productEn: "", productAr: "", hazardEn: "", hazardAr: "",
+    hs: [...new Set([...x.codes.map((c) => c.code), ...x.goods.flatMap((g) => g.codes)])].join(", "), countries: x.countries }));
+  const hs = f.hs.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
+  const reaches = filesUnder(st, hs, f.countries).length;
+  const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0;
+  const save = () => {
+    if (!me) return;
+    publishBan(me.actor, { body: f.body, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
+      product: { en: f.productEn.trim(), ar: f.productAr.trim() || f.productEn.trim() }, hazard: { en: f.hazardEn.trim(), ar: f.hazardAr.trim() || f.hazardEn.trim() }, hs, countries: f.countries });
+    onClose();
+  };
+  const input = (id: string, lab: string, k: keyof typeof f, ltr = false) => (
+    <div><label htmlFor={id} className={label}>{lab}</label><input id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
+  );
+  return (
+    <Modal open={open} onClose={onClose} wide title={tx("Record the body's ban", "تسجيل حظر الجهة")}
+      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record it", "سجّله")}</button></>}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label htmlFor="ban-body" className={label}>{tx("Issued by", "الجهة المصدرة")}</label>
+          <select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</select></div>
+        {input("ban-ref", tx("Circular number", "رقم التعميم"), "ref")}
+        <div><label htmlFor="ban-issued" className={label}>{tx("Dated", "بتاريخ")}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
+        {input("ban-url", tx("Where it is published", "مكان نشره"), "url", true)}
+        {input("ban-product", tx("Goods it bars, in English", "البضاعة المحظورة بالإنجليزية"), "productEn")}
+        {input("ban-product-ar", tx("Goods it bars, in Arabic", "البضاعة المحظورة بالعربية"), "productAr")}
+        {input("ban-hazard", tx("Why, in English", "السبب بالإنجليزية"), "hazardEn")}
+        {input("ban-hazard-ar", tx("Why, in Arabic", "السبب بالعربية"), "hazardAr")}
+        <div className="sm:col-span-2">{input("ban-hs", tx("Tariff codes it covers", "رموز التعرفة المشمولة"), "hs", true)}</div>
+      </div>
+      <fieldset className="mt-3">
+        <legend className={label}>{tx("Countries it names", "الدول المذكورة فيه")}</legend>
+        <select aria-label={tx("Add a country", "أضف دولة")} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
+          <option value="">{tx("Add a country", "أضف دولة")}</option>
+          {Object.entries(COUNTRY).sort((a, b) => L(a[1]).localeCompare(L(b[1]))).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
+        </select>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={tx(`Remove ${country(cc).en}`, `إزالة ${country(cc).ar}`)}>{L(country(cc))} ×</button>)}
+        </div>
+        {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: the ban covers the goods from any country.", "لا شيء: يشمل الحظر البضاعة من أي بلد.")}</p>}
+      </fieldset>
+      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the ban, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الحظر ويُبلَّغ مستورده ومخلّصه.") : tx(`${reaches} open files have these goods: each shows the ban, and their importers and brokers are told.`, `${reaches} من الملفات المفتوحة فيها هذه البضاعة: يظهر الحظر في كل منها ويُبلَّغ المستوردون والمخلّصون.`)}</p>
+    </Modal>
+  );
+}
+
+/** A circular a reviewer pastes, what it touches, and the bans recorded from circulars that are in force. */
+export function Circulars({ st }: { st: State }) {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [text, setText] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [recording, setRecording] = useState(false);
+  if (!me) return null;
+  // one line per circular: its body and number, with what it covers
+  const byRef = new Map<string, Measure[]>();
+  for (const m of (st.measures ?? []).filter((x) => x.circular && !x.lifted)) byRef.set(`${m.org}|${m.ref}`, [...(byRef.get(`${m.org}|${m.ref}`) ?? []), m]);
+  const close = () => { setChecking(false); setText(""); };
+  return (
+    <Card>
+      <CardHeader title={tx("Bans from circulars", "الحظر الوارد في التعاميم")} count={byRef.size}
+        action={<button onClick={() => setChecking(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Check a circular", "افحص تعميماً")}</button>} />
+      {byRef.size === 0 ? <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None in force.", "لا يوجد حظر سارٍ.")}</p> : (
+        <ul className="divide-y divide-line">
+          {[...byRef.values()].map((ms) => {
+            const m = ms[0], o = st.orgs[m.org];
+            const codes = [...new Set(ms.map((x) => x.hs))], lands = [...new Set(ms.map((x) => x.country).filter((c): c is string => !!c))];
+            return (
+              <li key={`${m.org}|${m.ref}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
+                <div className="min-w-0 flex-1 basis-72 text-[12.5px]">
+                  <div className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</div>
+                  <div className="mt-0.5 text-muted">{L(m.product)} · {L(m.hazard)} · {fmtDate(m.since, lang)}</div>
+                  <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(tx(", ", "، "))}` : ""}</div>
+                </div>
+                <button onClick={() => liftBan(me.actor, m.org, m.ref)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Modal open={checking} onClose={close} wide title={tx("Check a circular", "افحص تعميماً")}
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button><button disabled={!text.trim()} onClick={() => setRecording(true)} className={btn.primary}>{tx("Record a ban from it", "سجّل حظراً منه")}</button></>}>
+        <label htmlFor="circ-text" className={label}>{tx("The circular's text", "نص التعميم")}</label>
+        <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
+        {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}
+      </Modal>
+      {recording && <BanFormFor st={st} text={text} onClose={() => { setRecording(false); close(); }} />}
+    </Card>
+  );
+}
+
+/** The ban form, opened for a text (and the change it was found in). */
+export function BanFormFor({ st, text, change, onClose }: { st: State; text: string; change?: RegChange; onClose: () => void }) {
+  return <BanForm st={st} open onClose={onClose} text={text} change={change} />;
+}

@@ -15,9 +15,40 @@ under the GCC tariff, its circulars) answer only from Kuwait; the sources below 
 | 292429000000 overlapped the six lines that divide 2924.29; 780423999999 sits under a subheading HS 2022 hasn't | Retired (`RETIRED`) |
 | Cubic metres twice in the units; four units named in Arabic only, patched separately in `filing.ts` | One unit list, English and Arabic, in the data; the patch removed |
 | 362 subheadings without a name, every subheading named from HS 2017 | The WCO's HS 2022 names; no line reads only "Other" |
+| A file's goods named by the GCC descriptions read "Long life milk and other dried dates other than pressed or fresh", the Arabic the heading's whole list of fruits | The name leaves out "Other" and "other than…", which are about the lines beside it (610 lines read shorter: "Dried dates"); the Arabic takes the heading's item for it ("تمر"); a description's brackets that point at other subheadings ("excluding high speed steel") are dropped |
+| Pesticides of 3808.52 and 3808.59 (the Rotterdam and Stockholm substances of Subheading Note 1 to Chapter 38) went only to PAAF and the Ministry of Health | The Environment Public Authority's chemical safety added, as KGAC does for the same substances elsewhere; a requirement bars those the conventions list (Laws 11/2006 and 12/2006, Customs Instruction 12/2008). 3808.61 to .69, the WHO-recommended public-health insecticides, stay as they are |
+| Asbestos articles of 6812.91 and 6812.99 (seven lines) were unmarked while every other asbestos line is barred | Barred, citing Ministerial Decree 26/1995; a file can't open for them |
+| Worked ivory (9601.10, 6602.00.10.0006, 8211.91.20, 9606.10.00.0002) | The Environment Protection Law's bar on trade in CITES species (Law 42/2014, Art. 101) stands on the file as a condition, and PAAF's CITES documents for the species the appendices list |
+| Fireworks (36.04) carried no agency | The Ministry of Interior, whose security approvals fireworks need |
+| Used vehicles: the age limit wasn't in the workflow | The invoice states each vehicle's year of manufacture (the law asks it; Autofill reads it); the age check fails a vehicle more than ten years past it, counted to the year of arrival, naming MOCI Resolution 59/2010, Art. 2 and the ministry's exemption |
+| Tobacco and nicotine products | Ministry of Health Decision 237/2026's registration from 1 January 2027, by the day the goods arrive |
+| Bans by origin (poultry from a country with avian influenza) had no place in Sila | Triggers read the country of origin. Sila's admin checks what a watched change or a pasted circular touches, by fixed rules (the codes, goods and countries it names; the requirements and the open files under them), and records the body's ban with its reference; every open file with those goods from there shows it to its parties and to customs, and it goes when the body lifts it. PAFN's news page joined the watched sources |
 
-The corpus itself is consistent: 77 instruments, 92 requirements and 17 test groups, no duplicate ids, and each of the
-297 citations points at an article the corpus holds.
+The boycott of Israel (Law 21/1964) moved from a constant in the engine into the registry, as a prohibition on a
+country.
+
+## The corpus audit (20 October 2026)
+
+Every list, requirement, test group, watched source, tariff mark and printed citation was checked mechanically; the
+checks now run as tests (`server/test/law-corpus.test.ts`, "the registry's connections"). Found and fixed:
+
+- **The safety data sheet** was asked, as the Environment Public Authority's, on 11 lines it doesn't release (six
+  detonators and fuses the Ministry of Interior releases, five chemicals only the Chemical Weapons Convention committee
+  does). It now fires on the authority's own lines.
+- **The document guide restated the law by hand**, and drifted: the plant and animal import permits and the
+  veterinary certificate cited fewer articles than the rules apply, and the ground-pepper certificate read "a
+  laboratory's analysis" where PAFN's list asks for an original certificate from the country of origin. An explainer
+  for one requirement now takes its citation from that requirement; the rest are checked against the held texts.
+- **Steel bars**: the test group named sections and alloy bars (72.16, 72.28) that KGAC routes to no agency; it now
+  covers the bars and rods PAI releases (72.13 to 72.15).
+- **Dates**: three new instruments carried a placeholder date (1 January of their year) and one an approximate one;
+  removed until the texts are read.
+
+Holds together: 85 instruments (36 held article by article), 100 requirements, 17 test groups; every code under a
+tariff line, every requirement that reads the goods firing on some line, no duplicate ids, every text in Arabic too.
+The one superseded instrument cited, the GCC Unified Economic Agreement of 1981, is cited for its national-product rule
+(Art. 3), which the customs union still follows. 24 instruments no rule cites are the library the corpus page shows
+(electronic transactions, data protection, payments, the ICC rules, the eBL standards).
 
 ## Not held yet
 
@@ -26,14 +57,12 @@ export (Legal Affairs Office, 18 items, 5 April 2012: subsidised foodstuffs and 
 in PAAF's closed seasons, female livestock, subsidised fodder, state property, Iraqi cultural property, narcotics,
 radioactive contamination, persistent organic pollutants, date-palm offshoots to Yemen) is kept for then.
 
-| # | Gap | Finding | Recommended |
-|---|---|---|---|
-| 1 | Bans by origin (poultry from countries with avian influenza, meat where anthrax is reported) | KGAC's circulars, from Kuwait only; the watcher has the source (`kgac-circulars`) but needs a runner in Kuwait or `REGULATION_MIRROR`. Triggers know origin groups (GCC, Arab, other), not countries | An origin-country trigger; an admin "check impact" on each watched change or pasted circular (fixed rules: HS codes and country names found in the text, matched to tariff lines, requirements and open files); the admin publishes the ban with the circular's number and dates; files carry it as a flag citing the circular. WOAH's outbreak notices as an early signal to the admin only |
-| 2 | Pesticides of 3808.52 and 3808.59 (the substances of Subheading Note 1 to Chapter 38: the Rotterdam and Stockholm lists) | Kuwait is party to both (Laws 11/2006 and 12/2006); Customs Instruction 12/2008 bars importing and exporting persistent organic pollutants. KGAC routes the same substances as chemicals (29.03, 29.10, 29.14) and as mixtures (38.24.81 to .89) to the Environment Public Authority's chemical safety; these two lines go only to PAAF and the Ministry of Health. 3808.61 to .69 are the WHO-recommended public-health insecticides (deltamethrin, malathion and others) and stay as they are | Add the Environment Public Authority (chemical safety) to 3808.52 and 3808.59, as KGAC does for the same substances elsewhere |
-| 3 | Asbestos articles of 6812.91 and 6812.99 (seven lines) | KGAC bars every other asbestos line (2524, 6811.40, 6812.80, 6813.20). Ministerial Decree 26 of 1995 bars asbestos and every product made with it | Bar the seven lines like 6812.80, citing Decree 26/1995 |
-| 4 | Worked ivory (9601.10, 6602.00.10.0006, 8211.91.20, 9606.10.00.0002) | Raw ivory (0507.10) is barred; Kuwait is a CITES party and PAAF issues its permits. Pre-Convention ivory and unlisted species move lawfully with papers | A CITES requirement on the four lines for the species the appendices list, as `vet-cites` does for animals |
-| 5 | Fireworks (36.04) | No agency on the three lines, while explosives (36.02, 36.03) go to the Ministry of Interior, whose security approval fireworks need to be imported, stored and used | The Ministry of Interior on 3604.10 and 3604.90 |
-| 6 | Used vehicles | The age limit is the Ministry of Commerce and Industry's. Sources differ (five years in older guides, ten in the newest: the US Commercial Service, April 2026, and the ministry's temporary import licence, which refers older vehicles to its committee). The tariff's model-year lines carry PAI only, and the file holds no manufacturing year | A note on the used-vehicle lines: over ten years from manufacture needs the ministry's approval; a check on the manufacturing year once the file holds it |
+- **KGAC's circulars** answer only from Kuwait: the watcher has the source (`kgac-circulars`) and reads it once it runs
+  in Kuwait or through `REGULATION_MIRROR`. Until then the admin pastes a circular to check its impact.
+- **WOAH's outbreak notices**, as an early signal to the admin only, aren't connected.
+- **Texts cited, not held**: the decree on asbestos, the vehicle resolution, Customs Instruction 12/2008, the
+  Ministry of Interior's fireworks decision and the Ministry of Health's decision come from their published reports
+  (FAOLEX, the press). Each is held once its text is read.
 
 Closed without a change:
 - Gambling equipment (9504.30, 9504.40, 9504.90). Gambling is a crime in Kuwait, but the lines also hold arcade
@@ -43,7 +72,4 @@ Closed without a change:
   The mark is KGAC's and shows as KGAC's; the reason is a question for KGAC.
 - Instruments behind the bars already marked (Penal Code Art. 206 on alcohol, the narcotics, psychotropics and weapons
   laws). The marks bar the lines; a text is held only where a requirement cites it.
-
-E-cigarettes and nicotine products: Ministry of Health Decision 237/2026, in force from 1 January 2027, allows tobacco
-and nicotine products only once registered with the Ministry. Sila's nicotine lines already need the Ministry's
-approval; KGAC's bar on refillable e-cigarette devices (8543.40.10) stays until KGAC changes it.
+- KGAC's bar on refillable e-cigarette devices (8543.40.10) stays until KGAC changes it.

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, TabBar, Tabs } from "@/components/ui";
 import { RegChanges, RegSources } from "@/components/sila/regulation";
+import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
 import { LIVE } from "@/lib/mode";
 import { useTx } from "@/components/sila/bits";
@@ -72,8 +73,8 @@ export default function Rules() {
       <RegChanges st={st} />
       <div className="mb-4"><Tabs value={view} onChange={setView} label={tx("Document rules", "قواعد المستندات")}
         items={[{ value: "rules", label: tx("Rules", "القواعد"), count: st.rules.length }, { value: "law", label: tx("Law", "التشريعات") },
-          ...(LIVE ? [{ value: "sources" as const, label: tx("Sources", "المصادر"), count: st.regulation?.sources.length ?? 0 }] : [])]} /></div>
-      {view === "sources" && <RegSources st={st} />}
+          { value: "sources" as const, label: tx("Sources", "المصادر"), count: st.regulation?.sources.length ?? 0 }]} /></div>
+      {view === "sources" && <div className="space-y-6"><Circulars st={st} />{LIVE && <RegSources st={st} />}</div>}
       {view === "law" && <LawCorpus />}
       {view === "rules" && <>
       <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={layer} onChange={setLayer}

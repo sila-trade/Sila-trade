@@ -63,6 +63,16 @@ const BASE: Source[] = [
     until: /^(Social Media|التواصل الاجتماع[يى])$/,
   },
   {
+    id: "pafn-news",
+    publisher: { en: "Public Authority for Food and Nutrition", ar: "الهيئة العامة للغذاء والتغذية" },
+    title: { en: "News: food warnings, precautionary recalls and bans", ar: "الأخبار: التحذيرات الغذائية والسحب الاحترازي والحظر" },
+    url: "https://www.pafn.gov.kw/AR/News",
+    rules: ["G-HEALTH"],
+    // the list runs from the search box's clear button to the footer's social media heading
+    from: /^مسح$/,
+    until: /^التواصل الاجتماع[يى]$/,
+  },
+  {
     id: "ita-kuwait-import",
     publisher: { en: "US International Trade Administration", ar: "إدارة التجارة الدولية الأمريكية" },
     title: { en: "Kuwait: import requirements and documentation", ar: "الكويت: متطلبات الاستيراد ومستنداته" },

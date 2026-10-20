@@ -87,6 +87,18 @@ describe("a file's goods against the law's bars", () => {
   });
 });
 
+describe("the origins the law bars", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+
+  it("come from the registry: goods of Israeli origin fail the origin check, naming the boycott law; other origins don't", () => {
+    const c = check(open(["940542000000"], "IL"), "origin")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toContain("Boycott Law 21/1964");
+    expect(check(open(["940542000000"], "CN"), "origin")!.state).not.toBe("fail");
+  });
+});
+
 describe("the triggers on the goods' country and the day an instrument comes into force", () => {
   it("read the file's country of origin and the day the goods arrive", () => {
     expect(meets({ country: ["CN", "VN"] }, undefined, { origin: "CN" })).toBe(true);

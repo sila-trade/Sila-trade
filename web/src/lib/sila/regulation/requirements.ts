@@ -115,6 +115,8 @@ export const REQUIREMENTS: Requirement[] = [
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: ccl("24") } }),
   R("gcc-origin", "kgac", { origin: "gcc" }, "origin", b("Goods of national origin of a GCC State are exempt from duty. A manufactured product counts as national when the value added in the GCC is at least 40% of its final value and GCC citizens own at least 51% of the producing plant, and it comes with a certificate of origin authenticated by the producing State's competent government agency", "تُعفى منتجات دول المجلس الوطنية من الرسوم، ويُعد المنتج المصنع وطنياً إذا لم تقل القيمة المضافة في دول المجلس عن 40% من قيمته النهائية ولم تقل حصة مواطني دول المجلس في ملكية المصنع المنتج عن 51%، وكان مصحوباً بشهادة منشأ مصدقة من الجهة الحكومية المختصة في الدولة المنتجة"),
     "with-documents", [...cite("gcc-uea-1981", "1", "2", "3"), ...ccl("25")], "text", { doc: "COO", by: "exporter", unmet: { what: b("The goods pay the common external tariff's duty", "تخضع البضاعة للرسوم الجمركية للتعرفة الموحدة"), cite: tariff } }),
+  R("boycott", "kgac", { country: ["IL"] }, "prohibition", b("Goods of Israeli origin may not be imported into Kuwait", "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت"), "before-import", cite("kw-law-21-1964"), "secondary",
+    { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-law-21-1964") } }),
   R("free-zone", "kgac", { origin: "gcc" }, "origin", b("Goods taken out of a free zone are treated as foreign goods, even when made there", "تعامل البضائع الخارجة من المناطق الحرة معاملة البضائع الأجنبية، ولو صنعت فيها"), "with-documents", ccl("85", "88"), "text"),
 
   // ---------------------------------------------------------------- imported food (PAFN, KGAC agency 2)
@@ -254,7 +256,7 @@ export const REQUIREMENTS: Requirement[] = [
   R("cites-ivory", "paaf", { hs: IVORY }, "document", b("CITES permits or certificates for ivory of the species the convention lists, from the CITES authority of the exporting country", "تصاريح أو شهادات سايتس للعاج من الأنواع المدرجة بالاتفاقية، من سلطة سايتس في البلد المصدر"), "with-documents", cite("cites-1973"), "secondary",
     { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
   // the safety data sheet: the trade's own document for chemicals, which the importer and EPA's chemical safety desk work from
-  R("sds", "epa-chem", { kgac: [30, 32, 81, 88] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
+  R("sds", "epa-chem", { kgac: [30, 32] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
     ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
       note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") } }),
 
