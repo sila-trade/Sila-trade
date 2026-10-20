@@ -170,7 +170,10 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
       {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }}
           title={send?.title ?? tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
-          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : [])]
+          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : []),
+            // a bank's request: what it asks, and by when, as signed
+            ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: tx("Amount", "المبلغ"), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),
+            ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: tx("By", "بحلول"), value: fmtDate(entered.validUntil, lang) }] : [])]
             : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
           confirmLabel={send ? tx("Sign and send", "وقّع وأرسل") : tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { const out = LIVE && entered ? entryOut(entered) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />

@@ -16,7 +16,6 @@ import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
 import { canAnswerCollection } from "@/lib/sila/policy";
 import { examineBy, bankOpen, nextActs } from "@/lib/sila/bank";
-import { bankSpace } from "@/lib/sila/view";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -76,17 +75,17 @@ export function BankDesk({ me }: { me: Me }) {
     // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
     const by = set && examineBy(set);
     if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
-      : set.acts?.length ? tx(`Record your next step on ${set.id}`, `سجّلوا خطوتكم التالية على ${set.id}`)
+      : set.acts?.length ? tx(`Record your next step on the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}`)
       // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
-      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx(`Add your company's papers: the eBL for ${set.id} reaches you once Sila has verified you`, `أضيفوا أوراق شركتكم: تصلكم البوليصة الإلكترونية لـ${set.id} بعد أن توثّقكم صلة`))
-      : !set.received ? tx(`Record the originals of ${set.id} when they reach you`, `سجّلوا استلام أصول ${set.id} عند وصولها`)
+      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: تصلكم البوليصة الإلكترونية بعد أن توثّقكم صلة"))
+      : !set.received ? tx(`Record the originals presented ${fmtDate(set.presentedAt ?? set.at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")} عند وصولها`)
       : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
-      : tx(`Examine the documents presented in ${set.id}${by ? ` by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة في ${set.id}${by ? ` بحلول ${fmtDate(by, "ar")}` : ""}`);
+      : tx(`Examine the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}${by ? `, by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}${by ? `، بحلول ${fmtDate(by, "ar")}` : ""}`);
     // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
     if (s.bankHold?.bank === org && !s.bankHold.released) return tx(`Give your release of the goods to ${nm(s.importer)}`, `أعطوا إفراجكم عن البضاعة إلى ${nm(s.importer)}`);
   };
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
-    .map((s) => ({ s, now: todo(s), token: bankSpace(st, s, org)?.token }))
+    .map((s) => ({ s, now: todo(s) }))
     .sort((a, b) => Number(!!b.now) - Number(!!a.now));
   const clients = [...new Set(files.map((f) => clientOf(f.s, org)))]
     .map((c) => ({ c, files: files.filter((f) => clientOf(f.s, org) === c) }))
@@ -100,7 +99,7 @@ export function BankDesk({ me }: { me: Me }) {
           <Card key={c}>
             <CardHeader title={nm(c)} count={files.length} sub={n ? tx(`${n} to act on`, `${n} بانتظار إجرائكم`) : undefined} />
             <ul className="divide-y divide-line">
-              {files.map(({ s, now, token }) => (
+              {files.map(({ s, now }) => (
                 <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
                   <div className="min-w-0 flex-1 basis-60">
                     <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
@@ -108,7 +107,7 @@ export function BankDesk({ me }: { me: Me }) {
                     {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
                     <BankFacts s={s} me={me} />
                   </div>
-                  {token && <Link href={`/request/?t=${token}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>}
+                  <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}</Link>
                 </li>
               ))}
             </ul>
@@ -155,8 +154,8 @@ export function TitlesDesk({ me }: { me: Me }) {
                   <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.billKind === "ebl" ? tx(" · eBL", " · بوليصة إلكترونية") : ""}{s.bl?.state && !s.bl.doc ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
                 </div>
                 {token && (s.billKind === "ebl"
-                  ? <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا البوليصة") : tx("Issue the eBL", "أصدروا البوليصة")}</Link>
-                  : <Link href={`/request/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Upload it", "ارفعوها")}</Link>)}
+                  ? <Link href={`/trade/bl/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا البوليصة") : tx("Issue the eBL", "أصدروا البوليصة")}</Link>
+                  : <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Upload it", "ارفعوها")}</Link>)}
               </li>
             ))}
           </ul>

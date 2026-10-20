@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, containerOk, countryIn, dateIn, readRows, readWithRules } from "../src/reader/rules";
+import { amountIn, awbOk, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules } from "../src/reader/rules";
 import { callsIn } from "../src/reader/fields";
 import { linesOf, type Word } from "../src/reader/text";
 
@@ -156,6 +156,18 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r).toMatchObject({ number: { value: "DB-ILC-26-007455" }, rules: { value: "EUCP LATEST VERSION" }, amendment: { value: "2" } });
   });
 
+  it("a credit's documents clause wrapped mid-phrase: the document on both lines is still read", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Sila Test Bank", size: 14 },
+      ...row(100, [[48, "Documentary credit no."], [250, "Date"]]),
+      ...row(114, [[48, "DB-ILC-26-007512"], [250, "2026-10-10"]]),
+      ...row(150, [[48, "Documents required: signed commercial invoice in 3 originals; packing list; GCC certificate of origin; health"]]),
+      ...row(164, [[48, "certificate; CMR road consignment note consigned to the applicant, marked freight prepaid."]]),
+    ]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(callsIn(String(r.calls?.value))).toEqual(["INV", "PL", "COO", "HEALTH", "CMR"]);
+  });
+
   it("the documents a credit calls for, in the plural it prints them: a full set of bills of lading, certificates of origin", () => {
     expect(callsIn("signed commercial invoice in 3 originals; packing list; certificates of origin; full set of clean on board electronic bills of lading made out to the order of the issuing bank; insurance certificate for 110% of the CIF value"))
       .toEqual(["INV", "PL", "COO", "BL", "INSCERT"]);
@@ -281,6 +293,41 @@ describe("a document's fields and goods, read where they are printed", () => {
     ]);
     const { reading: r } = await readWithRules("BANKADV", bytes);
     expect(r).toMatchObject({ number: { value: "STB-IC-26-00418" }, currency: { value: "USD" }, total: { value: 206700, confidence: 0.6 } });
+  });
+
+  it("a certificate's issuer from its letterhead, whatever its case, never from a sentence of its text", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "RO veterinary authority", size: 14 },
+      ...row(80, [[48, "Veterinary health certificate"]]),
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "ANSVSA-VC-26-30418"], [250, "2026-10-05"]]),
+      ...row(140, [[48, "feed pellets of vegetable origin, 50 kg bags, for export to Al-Rimal Livestock and Agro Supplies Co., Kuwait."]]),
+    ]);
+    const { reading: r } = await readWithRules("VET", bytes);
+    expect(r.issuingBody?.value).toBe("RO veterinary authority");
+  });
+
+  it("a CMR's number under its full title (\"CMR consignment note no.\")", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Najd Overland Transport Co.", size: 14 },
+      ...row(100, [[48, "CMR consignment note no."], [250, "Date"]]),
+      ...row(114, [[48, "NOT-CMR-26-45210"], [250, "2026-10-20"]]),
+    ]);
+    const { reading: r } = await readWithRules("CMR", bytes);
+    expect(r.number?.value).toBe("NOT-CMR-26-45210");
+  });
+
+  it("a bank's request for payment: the day to pay by, as its text states it", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Sila Test Bank, Trade Finance", size: 14 },
+      ...row(100, [[48, "Reference"], [250, "Date"]]),
+      ...row(114, [[48, "STB-TF-26-88455"], [250, "2026-10-20"]]),
+      ...row(150, [[48, "Under our credit we have received documents for USD 58,960.00 and honoured them. Please arrange payment"]]),
+      ...row(164, [[48, "of USD 58,960.00 plus our charges of KWD 38.500 by 25 Oct 2026, against which we release the documents to you."]]),
+    ]);
+    const { reading: r } = await readWithRules("BANKADV", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-TF-26-88455" }, currency: { value: "USD" }, total: { value: 58960 }, validUntil: { value: "2026-10-25" } });
+    expect(payByIn("Please pay USD 68,900.00 through us within 3 working days to take them up.")).toBeUndefined();
   });
 
   it("labels run together on one line: each read with its own value", async () => {

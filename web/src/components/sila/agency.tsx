@@ -249,6 +249,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       meta: <>
         <span className="block font-medium text-fg">{L(pathName(me.org, side.plan.path))}</span>
         <span className="block">{side.booked && <>{L(BOOKING[side.booked.kind])} {tx("on", "في")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
+        {/* the arrival moved past the day planned: the goods aren't there on it */}
+        {before && side.booked && s.eta && kwDayOf(side.booked.on) < kwDayOf(s.eta) && <span className="block font-medium text-warn">{tx(`The goods now arrive on ${fmtDate(s.eta, "en")}, after this day.`, `تصل البضاعة الآن في ${fmtDate(s.eta, "ar")}، بعد هذا اليوم.`)}</span>}
         {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّر الخطة")}</button>}
       </>,
     } : before && (side?.checked || editingPlan || !ahead) ? {
@@ -377,7 +379,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
       </fieldset>
       {booking && (
         <div className="flex flex-wrap items-end gap-2">
-          <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+          <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} min={s.eta ? kwDayOf(s.eta) : undefined} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
           <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{tx("Where", "المكان")}</label>
             <select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</select></div>
         </div>

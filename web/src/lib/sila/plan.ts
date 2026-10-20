@@ -288,7 +288,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const said = atBank.drawee;
       if (said?.pay) return { tone: "wait", title: tx(`${bankName} releases the documents to you`, `يفرج ${bankName} عن المستندات إليك`), body: tx(`${paid(said)}. The bank releases the documents${goodsToo} to you and records it here.`, `${paid(said)}. ويفرج البنك عن المستندات${goodsToo} إليك ويسجّل ذلك هنا.`), primary: openDocs, secondary: message(s.bank) };
       if (!adv) return noAdvice;
-      return { tone: "do", title: tx(`Settle ${adviceTotal(adv)} with ${bankName}`, `سوِّ ${adviceTotal(adv)} مع ${bankName}`), body: `${tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${L(adviceLine(adv, bankBi))} ${tx("Then mark it settled on the request.", "ثم علّمه مسوّى في الطلب.")}`, primary: { ...openDocs, label: tx("Open the request", "افتح الطلب") }, secondary: message(s.bank) };
+      return { tone: "do", title: tx(`Settle ${adviceTotal(adv)} with ${bankName}`, `سوِّ ${adviceTotal(adv)} مع ${bankName}`), body: `${atBank.acts?.some((x) => x.kind === "discrepant") ? tx(`${bankName} accepted your waiver and honours the documents under the credit${ref}. `, `قبل ${bankName} تنازلك ويسدّد قيمة المستندات بموجب الاعتماد${ref}. `) : tx(`The documents comply${ref}: ${bankName} honours them under the credit. `, `المستندات مطابقة${ref}: يسدّد ${bankName} قيمتها بموجب الاعتماد. `)}${L(adviceLine(adv, bankBi))} ${tx("Then mark it settled on the request.", "ثم علّمه مسوّى في الطلب.")}`, primary: { ...openDocs, label: tx("Open the request", "افتح الطلب") }, secondary: message(s.bank) };
     }
     // against acceptance: the accepted draft falls due; the importer pays it at the bank then (a week ahead, it is its step)
     if (owesDraft) {
@@ -332,6 +332,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // everything waiting, in one act: each document to the parties that use it (first: the broker and customs work
     // from them, and the post counts its notice from them; the bank's settlement follows). A declared file sends nothing
     const group = isClosed(s) ? undefined : releasePlan(st, s);
+    // the bank's refusal held for the applicant's answer (UCP 600 Art. 16 (b)), or a collection ended at the bank: the
+    // bank waits on it, so it leads the documents still to send on
+    { const p = group ? bankPlan() : undefined; if (p?.tone === "fix") return p; }
     if (group) {
       const docs = group.docs.map((id) => st.docs[id]);
       const same = group.plan.every((x) => x.to.length === group.to.length);
@@ -349,11 +352,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         return [use.length ? tx(`${label(use)} ${use.length > 1 ? "use" : "uses"} ${them}.`, `يستخدمها ${label(use)}.`) : "",
           had.length ? tx(`${label(had)} ${had.length > 1 ? "have" : "has"} the earlier version, which this replaces.`, `لدى ${label(had)} النسخة السابقة، وهذه تحل محلها.`) : ""].filter(Boolean).join(" ");
       };
+      // what the bank asks of it next, with its date, so a dated payment isn't hidden behind a one-click send
+      const next = bankPlan(), by = atBank?.advice?.payBy;
+      const then = next?.tone === "do" ? tx(` Then ${lowerFirst(next.title)}${by && !next.title.includes(day(by, "en")) ? ` by ${day(by, "en")}` : ""}.`, ` ثم ${next.title}${by && !next.title.includes(day(by, "ar")) ? ` بحلول ${day(by, "ar")}` : ""}.`) : "";
       return {
         tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(docOn(s, docs[0].type)))} on`, `أرسل ${L(docOn(s, docs[0].type))}`) : tx(`Send ${docs.length} documents on`, `أرسل ${arDocsOf(docs.length, true)}`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
           ? sendTo(to, them)
-          : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
+          : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}${then}`,
         primary: { kind: "send", label: tx("Send", "أرسل") }, secondary: { kind: "release", label: tx("Choose documents", "اختر المستندات") }, help: "release",
       };
     }
@@ -1004,10 +1010,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // under a credit, the seller's documents follow its dates: the last day to present, and a sailing after its latest
     // shipment date, which only an amendment cures (UCP 600 Art. 14(c), 20)
     const credit = me.org.id === s.exporter && s.payment === "lc" && creditConfirmed(st, s) ? creditOf(st, s) : undefined;
-    const lateShip = credit?.latestShipment && s.etd && kwDay(s.etd) > kwDay(credit.latestShipment)
-      ? tx(` The goods are due to ship on ${day(s.etd, "en")}, after the credit's latest shipment date (${day(credit.latestShipment, "en")}): ask ${name(s.importer)} for an amendment.`, ` موعد شحن البضاعة ${day(s.etd, "ar")}، بعد آخر موعد للشحن في الاعتماد (${day(credit.latestShipment, "ar")}): اطلب من ${name(s.importer)} تعديله.`) : "";
     // before it ships, the beneficiary checks it can meet the credit's terms, and asks the buyer for an amendment if not
     const shipped = s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc);
+    const lateShip = credit?.latestShipment && s.etd && kwDay(s.etd) > kwDay(credit.latestShipment)
+      ? tx(` The goods are due to ship on ${day(s.etd, "en")}, after the credit's latest shipment date (${day(credit.latestShipment, "en")}): ask ${name(s.importer)} for an amendment.`, ` موعد شحن البضاعة ${day(s.etd, "ar")}، بعد آخر موعد للشحن في الاعتماد (${day(credit.latestShipment, "ar")}): اطلب من ${name(s.importer)} تعديله.`)
+      : credit?.latestShipment && !shipped && kwDay(credit.latestShipment) < kwDay(new Date(now).toISOString())
+        ? tx(` The credit's latest shipment date (${day(credit.latestShipment, "en")}) has passed: ask ${name(s.importer)} for an amendment before you ship.`, ` مضى آخر موعد للشحن في الاعتماد (${day(credit.latestShipment, "ar")}): اطلب من ${name(s.importer)} تعديله قبل الشحن.`) : "";
     const creditBy = credit && presentLast ? `${tx(` Present under credit ${credit.ref} by ${day(presentLast, "en")}${credit.expiry ? `; it expires ${day(credit.expiry, "en")}` : ""}.`, ` يُقدَّم بموجب الاعتماد ${credit.ref} بحلول ${day(presentLast, "ar")}${credit.expiry ? `؛ وينتهي في ${day(credit.expiry, "ar")}` : ""}.`)}${shipped ? "" : tx(` Check you can meet its terms before you ship; if not, ask ${name(s.importer)} for an amendment.`, ` تأكّد قبل الشحن أنك تستوفي شروطه، وإلا فاطلب من ${name(s.importer)} تعديله.`)}` : "";
     // the delivery order is issued when the consignee (or its broker) collects it, against the bill and the charges: no
     // date to keep, the goods having arrived
@@ -1151,7 +1159,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const toPresent = me.org.id === s.exporter && s.bank ? presentationDue(st, s, new Date(now).toISOString()) : undefined;
   if (toPresent) return toPresent.held.length ? {
     tone: "fix", title: tx(`Sila's check found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before ${bankName}`, `وجد فحص صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل ${bankName}`),
-    body: `${toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail)}`).join(tx("; ", "؛ "))}. ${toPresent.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bankName}, or present them as they are: the bank decides.`, `بعد تعديل الاعتماد تُرسل إلى ${bankName}، أو قدّمها كما هي: والقرار للبنك.`) : tx(`Correct the document and they go to ${bankName} as corrected, or present them as they are: the bank decides.`, `صحّح المستند فتُرسل إلى ${bankName} مصحّحة، أو قدّمها كما هي: والقرار للبنك.`)}`,
+    body: `${toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail)}`).join(tx("; ", "؛ "))}. ${toPresent.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bankName}, or present them as they are: the bank decides.`, `بعد تعديل الاعتماد تُرسل إلى ${bankName}، أو قدّمها كما هي: والقرار للبنك.`) : toPresent.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${name(s.importer)} to have the credit amended for the rest; then they go to ${bankName}. Or present them as they are: the bank decides.`, `صحّح المستند، واطلب من ${name(s.importer)} تعديل الاعتماد في الباقي؛ ثم تُرسل إلى ${bankName}. أو قدّمها كما هي: والقرار للبنك.`) : tx(`Correct the document and they go to ${bankName} as corrected, or present them as they are: the bank decides.`, `صحّح المستند فتُرسل إلى ${bankName} مصحّحة، أو قدّمها كما هي: والقرار للبنك.`)}`,
     primary: { kind: "link", href: "#bank", label: tx("Review and decide", "راجع وقرّر") }, secondary: message(s.importer),
   } : {
     tone: "do", title: tx(`Present your documents to ${bankName}`, `قدّم مستنداتك إلى ${bankName}`),

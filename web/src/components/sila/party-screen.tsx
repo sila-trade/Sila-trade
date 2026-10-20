@@ -80,10 +80,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const elsewhere = !seat && !!session?.org && !!req && session.org !== req.to && session.ws !== "admin";
   const preview = elsewhere && !inSandbox();
   useEffect(() => { if (req && !req.opened && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
-  // a supplier, forwarder, shipping line or shipping agent with an account works in it: its link signs in there and
+  // a supplier, forwarder, shipping line, shipping agent or bank with an account works in it: its link signs in there and
   // opens the file in the account, at its seat at the company (the request's e-mails since its account went to its
   // people, with the file's address)
-  const inAccount = LIVE && !seat && !!org?.member && (org.kind === "trading" || org.kind === "carrier");
+  const inAccount = LIVE && !seat && !!org?.member && (org.kind === "trading" || org.kind === "carrier" || org.kind === "bank");
   const mine = inAccount && session ? currentMe()?.seats.find((x) => x.org === org!.id) : undefined;
   useEffect(() => {
     if (!mine || !s) return;
@@ -145,7 +145,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // the collecting bank's page is its step list, which says where the collection stands
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
   const bankLead = !bank || collecting ? "" : due && decided
-    ? `${tx(`${owns(seller)} ${due.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, decided.kind).en)}.`, `مستندات ${seller} (${arDocs(due.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, decided.kind).ar}.`)} ${decided.kind === "discrepant"
+    ? `${tx(`${owns(seller)} ${due.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, decided.kind, due.acts).en)}.`, `مستندات ${seller} (${arDocs(due.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, decided.kind, due.acts).ar}.`)} ${decided.kind === "discrepant"
       ? tx(`${buyer} answers whether it waives the discrepancies; the decision on the documents stays yours.`, `تجيب ${buyer} إن كانت تتنازل عن أوجه عدم المطابقة، ويبقى القرار في المستندات لكم.`)
       : due.drawee?.pay
       ? tx(`${buyer} marked your request settled on ${fmtDate(due.drawee.on ?? due.drawee.at, "en")}: release the documents to it.`, `علّمت ${buyer} طلبكم مسوّى في ${fmtDate(due.drawee.on ?? due.drawee.at, "ar")}: أفرجوا عن المستندات إليها.`)
@@ -154,8 +154,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
     : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
     : closed && closedAct
-    ? tx(`${owns(seller)} ${closed.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, closedAct.kind).en)}, ${fmtDate(closedAct.at, "en")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. Your part on this file is done.`,
-      `مستندات ${seller} (${arDocs(closed.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, closedAct.kind).ar}، ${fmtDate(closedAct.at, "ar")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. انتهى دوركم في هذا الملف.`)
+    ? tx(`${owns(seller)} ${closed.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, closedAct.kind, closed.acts).en)}, ${fmtDate(closedAct.at, "en")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. Your part on this file is done.`,
+      `مستندات ${seller} (${arDocs(closed.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, closedAct.kind, closed.acts).ar}، ${fmtDate(closedAct.at, "ar")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. انتهى دوركم في هذا الملف.`)
     : org.id === s.sellerBank && org.id !== s.bank
     ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
     // asked to issue: by whom, when, for how much and for whom; then what is still out, or the choice before it
@@ -294,7 +294,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
       {bank && !collecting && <ComingToBank s={s} me={me} />}
-      {collecting ? <CollectionSteps s={s} me={me} token={token} /> : bank && <PresentedToYou s={s} me={me} token={token} />}
+      {collecting ? <CollectionSteps s={s} me={me} token={seat ? undefined : token} /> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
       {/* the goods consigned to the bank: released after the documents, never before them on the page */}
       {bank && <GoodsAtBank s={s} me={me} />}
       {/* the shipper checks the draft eBL before it is issued */}
@@ -323,7 +323,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
       {/* paid in advance: the seller confirms the money reached it, then ships */}
       {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
-      {presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
+      {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
@@ -371,7 +371,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
                   : isOpen(it) && <ItemBadge it={it} quiet />}
                 {/* the line or forwarder issues an eBL in Sila, and amends there a bill it issued in Sila */}
-                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} token={token} />
+                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
@@ -380,7 +380,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   </span>
                   // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
                   : it.type === "LC" && bank && it.owner === org.id ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
-                  // refused, or returned, by the bank under the credit: a corrected version is presented again
+                  // refused, or returned, by the bank under the credit, or held by Sila's check before it: a corrected version
                   : s.payment === "lc" && it.doc && !submitBlockers(st, s, { org: org.id, person: person.id }, it).some((x) => !x.flag) ? <button onClick={() => setKey(it.key)} className={cx(btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>
                   : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
@@ -421,7 +421,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
       {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
       <ReleasedToYou s={s} me={me} />
-      {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
+      {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
       <PartyMessages s={s} me={me} asker={req.from} />
       {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
       {/* (while it is being verified, the verification card above says where it stands: one card, not two) */}
@@ -677,6 +677,8 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
                         <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                         <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرتها ${by} · `) : ""}{fmtDate(at, lang)}</span>
                         {d.type === "LC" && amendmentNote(d) && <span className="block text-[12px] text-muted">{L(amendmentNote(d, me.org.id === s.exporter)!)}</span>}
+                        {/* sent back to its sender for correction: this copy is the one being put right */}
+                        {s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") && <span className="block text-[12px] font-medium text-warn">{tx(`Returned to ${name(d.submittedBy)} for correction`, `أُعيد إلى ${name(d.submittedBy)} للتصحيح`)}</span>}
                         {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
                         {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
                       </span>
@@ -793,11 +795,11 @@ function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }
 const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 /** The issuer's way into the eBL, and where it stands: started, with the shipper, approved, or being amended. */
-function BlAction({ s, token }: { s: Shipment; token: string }) {
+function BlAction({ s, href }: { s: Shipment; href: string }) {
   const tx = useTx();
   const state = s.bl?.state;
   if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the eBL in Sila", "أصدروا البوليصة الإلكترونية في صلة")
+  return <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the eBL in Sila", "أصدروا البوليصة الإلكترونية في صلة")
     : s.bl.doc ? (state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Amend it", "عدّلوها"))
     : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
 }

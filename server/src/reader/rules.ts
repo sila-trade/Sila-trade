@@ -106,7 +106,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb)$/,
+  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
@@ -516,8 +516,17 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   const reading = readRows(kind, lines, generic ? GENERIC_NO : undefined, EXTRA[type]);
+  // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
+  if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(0.8, v.conf)); }
   // (and what the type states beyond them: a delivery order's free time)
   return { reading: generic ? Object.fromEntries(Object.entries(reading).filter(([k]) => k === "number" || k === "date" || (EXTRA[type] ?? []).includes(k as never))) as Reading : reading, ms: Date.now() - started };
+}
+
+/** The day a bank's request asks to be paid (or its draft accepted) by, as its text states it: "Please arrange payment of
+ * USD 58,960.00 plus our charges by 25 Oct 2026". (A period within days, "within 3 working days", the bank confirms.) */
+export function payByIn(text: string): Found | undefined {
+  const m = /\b(?:pay|payment|settle|settlement|remit|accept|acceptance)\b(?:[^.]|\.(?=\d)){0,160}?\b(?:by|before|not later than|no later than|on or before)\s+([^;\n]{6,30})/i.exec(text.replace(/\s+/g, " "));
+  return m ? dateIn(m[1]) : undefined;
 }
 
 /** The labels any document prints its own number under: "D/O no.", "Reference no.", "Order number". */
@@ -699,11 +708,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const w = s.split(/\s+/).filter((x) => /^\p{L}{3,}/u.test(x));
       return w.length > 0 && w.filter((x) => /^\p{Lu}/u.test(x)).length / w.length >= 0.6 && !/^(issued|certified|under|in accordance|pursuant)\b/i.test(s);
     };
-    const issuer = (c: { s: string }) => AUTHORITY.test(c.s) && nameLike(c.s) && !/[:：]/.test(c.s) && !known(c.s);
+    // (a letterhead's first lines are a name whatever their case: "RO veterinary authority")
+    const short = (s: string) => s.trim().split(/\s+/).length <= 6 && !/^(issued|certified|under|in accordance|pursuant)\b/i.test(s);
+    const issuer = (c: { s: string }, i = 9) => AUTHORITY.test(c.s) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
     const top = rows.slice(0, 6);
-    const at = top.findIndex((x) => x.cells.some(issuer));
+    const at = top.findIndex((x, i) => x.cells.some((c) => issuer(c, i)));
     if (at >= 0) {
-      const c = top[at].cells.find(issuer)!;
+      const c = top[at].cells.find((x) => issuer(x, at))!;
       const on = /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
       // (a chamber's own initials, "IHK", "CCI", are its name)
@@ -719,14 +730,16 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   };
   const PARTY = /^(applicant|beneficiary|consignee|buyer|buyer \/ consignee|notify|notify party|sold to|bill to|ship to|importer|for account of)$/;
   const party = (c: Cell) => rows.some((row, i) => row.cells.includes(c) && rows.slice(Math.max(0, i - 2), i).some((up) => up.cells.some((u) => overlap(u, c) > 0 && PARTY.test(key(u.s)))));
+  // a name starts with a capital or a digit and isn't a sentence of the document's text ("feed pellets ..., for export to X Co.")
+  const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90;
   if (asked("issuingBody") && !r.issuingBody) {
     const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber)\b/i;
     // a heading that only says "Company" is a label, not a name
-    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c));
+    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && nameCell(c) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c));
     if (named) put("issuingBody", unmark(named.s), Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
-    const head = rows.slice(0, 4).flatMap((x) => x.cells).find((c) => c.s.length >= 6 && /\p{L}{3}/u.test(c.s) && !/@|^(page|www\.)/i.test(c.s) && !/[:：]/.test(c.s) && !known(c.s));
+    const head = rows.slice(0, 4).flatMap((x) => x.cells).find((c) => c.s.length >= 6 && nameCell(c) && /\p{L}{3}/u.test(c.s) && !/@|^(page|www\.)/i.test(c.s) && !/[:：]/.test(c.s) && !known(c.s));
     if (head) put("issuingBody", unmark(head.s), Math.min(0.7, head.c));
   }
   if (asked("container")) {
@@ -856,7 +869,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       for (let i = at + 1; i < rows.length && rows[i].page === rows[at].page && got.length < 20; i++) {
         if (rows[i - 1].y - rows[i].y > 4 * Math.max(rows[i].h, rows[i - 1].h)) break;
         if (/^(47a|additional conditions|charges|period for presentation|this credit is subject)\b/i.test(rows[i].text.trim())) break;
-        got.push(rows[i].text);
+        // a line the clause wrapped mid-phrase ("… health" over "certificate; CMR …") runs on; any other is its own item
+        const t = rows[i].text;
+        if (got.length && /^\p{Ll}/u.test(t.trim()) && !/[;.:]\s*$/.test(got[got.length - 1])) got[got.length - 1] += ` ${t.trim()}`;
+        else got.push(t);
       }
       if (got.length) put("calls", got.join("; "), 0.9);
     }

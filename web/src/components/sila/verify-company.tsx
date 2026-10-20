@@ -12,7 +12,7 @@ import { giveKyb } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useNow, useTx } from "./bits";
 import { KybChecks } from "./kyb";
 import { owns } from "@/lib/i18n";
 
@@ -33,6 +33,7 @@ export const asksVerify = (st: Me["st"], o: Me["org"]) => !!o.kyb && kybStatus(o
 export function VerifyCompany({ me, className, onLink, footer }: { me: Me; className?: string; onLink?: boolean; footer?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
+  const now = useNow();
   // a link's party is a company, addressed as one; in its workspace, the person
   const ta = (en: string, plural: string, one: string) => tx(en, onLink ? plural : one);
   const o = me.org;
@@ -103,6 +104,8 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
               <div><label htmlFor="vc-auth" className={label}>{tx("Registry that keeps it", "الجهة التي تحفظ السجل")}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
               <div><label htmlFor="vc-issued" className={label}>{tx("Issued on", "تاريخ الإصدار")}</label><input id="vc-issued" type="date" value={f.issued} onChange={(e) => set({ issued: e.target.value })} className={field} /></div>
             </div>
+            {/* older than six months, as Sila's review counts it (183 days): said here, where a recent one can still be given */}
+            {f.issued && now - Date.parse(f.issued) > 183 * 86_400_000 && <p role="status" className="mt-2 text-[12.5px] text-warn">{ta("This extract was issued more than six months ago: give a recent one.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّم مستخرجاً حديثاً.")}</p>}
           </fieldset>
           <fieldset>
             <legend className="mb-2 font-medium">{tx("Who signs for the company", "المفوض بالتوقيع عن الشركة")}</legend>

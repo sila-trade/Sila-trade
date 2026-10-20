@@ -7,7 +7,7 @@ import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady 
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDecides, agencyFiles, agencyScope, bodyOf, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDecides, agencyFiles, agencyScope, bodyOf, BOOKING, deciders, bookingKind, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, bodyShort, numbersOf } from "./law";
 import { closerMatch, KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -782,9 +782,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(issued === undefined || (Number.isInteger(issued) && issued >= 1 && issued <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
   // the transport document's sailing moves every deadline on the file
   if (confirmed?.dates && (confirmed.dates.etd !== s.etd || (confirmed.dates.eta && confirmed.dates.eta !== s.eta))) {
+    const was = s.eta;
     s.etd = confirmed.dates.etd; if (confirmed.dates.eta) s.eta = confirmed.dates.eta;
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
     paymentDates(st, s);
+    agenciesOnArrival(st, s, was);
   }
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
@@ -1524,7 +1526,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the amended dates and count of originals are the file's from now on
-    billDates(s, bl); paymentDates(st, s);
+    { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
     if (s.originals && bl.originals) s.originals.issued = bl.originals;
     addEvent(s, t, b(`${upperFirst(billOn(s).en)} ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
     tellParties(st, s, a.org, b(`${upperFirst(billOn(s).en)} amended · ${s.id}`, `عُدّلت ${billOn(s).ar} · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`), "bill_of_lading");
@@ -1552,7 +1554,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
-  billDates(s, bl); paymentDates(st, s);
+  { const was = s.eta; billDates(s, bl); paymentDates(st, s); agenciesOnArrival(st, s, was); }
   // paper travels as originals, by courier or through the banks, or is surrendered at origin (a telex release); an
   // eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: originals ?? (s.payment === "cad" || s.payment === "lc" ? "bank" : "courier"), ...(bl.originals ? { issued: bl.originals } : {}) } : undefined;
@@ -1806,6 +1808,21 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
 }
 
 /**
+ * An agency that planned its check for a day hears a new arrival date on its desk (no e-mail to agencies): the goods now
+ * come after that day, or wait for it. The plan stays the agency's to change.
+ */
+function agenciesOnArrival(st: State, s: Shipment, was?: string) {
+  const eta = s.eta;
+  if (!eta || !was || kwDay(was) === kwDay(eta)) return;
+  for (const [o, side] of Object.entries(s.agencies ?? {})) if (side.booked && !side.outcome) {
+    const k = BOOKING[side.booked.kind], late = kwDay(side.booked.on) < kwDay(eta), on = b(fmtDate(eta, "en"), fmtDate(eta, "ar")), then = b(fmtDate(side.booked.on, "en"), fmtDate(side.booked.on, "ar"));
+    notify(st, wsOf(st, o), o, late ? b(`The goods now arrive after your planned ${lowerFirst(k.en)}`, `تصل البضاعة بعد موعد ${k.ar} المخطط`) : b(`New arrival date: ${on.en}`, `موعد وصول جديد: ${on.ar}`),
+      late ? b(`Arriving ${on.en}; your ${lowerFirst(k.en)} was planned for ${then.en}. Change the plan on the file.`, `الوصول ${on.ar}، وكان موعد ${k.ar} ${then.ar}. غيّروا الخطة في الملف.`)
+        : b(`Your ${lowerFirst(k.en)} stays planned for ${then.en} unless you change it on the file.`, `يبقى موعد ${k.ar} ${then.ar} ما لم تغيّروه في الملف.`), fileHref(wsOf(st, o), s.id));
+  }
+}
+
+/**
  * New dates for the goods (the supplier confirmed the sailing, the carrier moved the arrival): every deadline that
  * hangs off them moves too, and everyone on the file hears about it.
  */
@@ -1831,6 +1848,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   );
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), what, "update");
+  agenciesOnArrival(st, s, was.eta);
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
 }
 
@@ -2639,7 +2657,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const t = now();
   // examined after the five banking days the rules give it: a fact on the file, not Sila's to judge (UCP 600 Art. 14 b, 16 f)
   const by = examineBy(set);
-  if ((kind === "complying" || kind === "discrepant") && by && kwDay(t) > kwDay(by))
+  if ((kind === "complying" || kind === "discrepant") && !set.acts?.length && by && kwDay(t) > kwDay(by))
     goneAhead(st, s, a, "bank:examined", [flag("examined_late", `Examined after ${fmtDate(by, "en")}, the fifth banking day after the originals were received`, `فُحصت بعد ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد استلام الأصول`)], "banks");
   // the maturity is the bank's to record; one that differs from the tenor the seller's instruction gives is flagged
   const tenorDue = kind === "accepted" ? maturityFrom(st, s, t) : undefined;
@@ -2651,7 +2669,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(returned.length ? { docs: returned.map((i) => i.doc!) } : {}),
     ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity } : {}),
   }];
-  const what = actName(s, kind), bank = orgName(st, a.org);
+  const what = actName(s, kind, set.acts), bank = orgName(st, a.org);
   // the documents returned (refused under a credit, or unpaid under a collection): the eBL among them goes back with
   // them, to whoever passed it to the bank, under the same reference (UCP 600 Art. 16(c)(iii)(b); URC 522 Art. 26)
   const title = kind === "returned" ? s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === a.org) : undefined;

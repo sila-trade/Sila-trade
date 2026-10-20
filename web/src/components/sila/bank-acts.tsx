@@ -15,6 +15,7 @@ import type { BankAct, BankActKind, BankSet, CollectionInstruction, Disposal, Do
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { bankSetHref } from "@/lib/sila/plan";
 import { useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
@@ -39,7 +40,7 @@ export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar"
     : lang === "en" ? "; originals not yet sent" : "؛ لم تُرسل الأصول بعد";
   if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
     : lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
-  return `${bank}: ${L(actName(s, last.kind))}${last.ref ? ` · ${last.ref}` : ""}`;
+  return `${bank}: ${L(actName(s, last.kind, set.acts))}${last.ref ? ` · ${last.ref}` : ""}`;
 }
 
 /**
@@ -61,6 +62,17 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   const advisedBy = set.advice?.ref ? (set.acts ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === set.advice!.ref) : -1;
   if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
+  // the applicant's answer to a refusal, in its place: after the act it answers, before what the bank did on it
+  const waiverAfter = set.waiver ? (set.acts ?? []).findLastIndex((x) => x.at <= set.waiver!.at) : -1;
+  const waiverLine = set.waiver && (
+    <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+      <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+      <div className="min-w-0 flex-1">
+        <div className="font-medium">{set.waiver.waive ? tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} waives the discrepancies`, `تتنازل ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`) : tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} doesn't waive the discrepancies`, `لا تتنازل ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`)}</div>
+        <div className="text-[12.5px] text-muted">{L(st.people[set.waiver.by]?.name ?? { en: "", ar: "" })} · {fmtDate(set.waiver.at, lang, true)}</div>
+      </div>
+    </li>
+  );
   return (
     <Card className="mb-6 print:hidden">
       <CardHeader title={tx("At the bank", "لدى البنك")}
@@ -94,7 +106,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليك للقبول") : tx("Presented to you for payment", "قُدّمت إليك للسداد") : L(actName(s, x.kind))}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليك للقبول") : tx("Presented to you for payment", "قُدّمت إليك للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
@@ -105,18 +117,11 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
               </div>
             </li>
             {seesAdvice && advisedBy === -1 && set.advice!.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.advice!.at) && <AdviceSent s={s} me={me} set={set} />}
+            {waiverAfter === i && waiverLine}
             {set.drawee && set.drawee.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.drawee.at) && <DraweeSaid s={s} me={me} set={set} />}
             {set.atMaturity && set.atMaturity.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.atMaturity.at) && <DraweeSaid s={s} me={me} set={set} due />}
           </Fragment>))}
-          {set.waiver && (
-            <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-              <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{set.waiver.waive ? tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} waives the discrepancies`, `تتنازل ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`) : tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} doesn't waive the discrepancies`, `لا تتنازل ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`)}</div>
-                <div className="text-[12.5px] text-muted">{L(st.people[set.waiver.by]?.name ?? { en: "", ar: "" })} · {fmtDate(set.waiver.at, lang, true)}</div>
-              </div>
-            </li>
-          )}
+          {set.waiver && waiverAfter === -1 && waiverLine}
           {set.replacedBy && (
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <FileStack className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -478,7 +483,9 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Bank", "البنك"), value: bank },
-          { label: tx("Refusal", "الرفض"), value: set.acts?.[set.acts.length - 1]?.ref ?? "", mono: true },
+          // what the applicant waives: the discrepancies as the bank's notice states them, and its reference
+          { label: tx("Discrepancies", "أوجه عدم المطابقة"), value: set.acts?.[set.acts.length - 1]?.note ?? "" },
+          ...(set.acts?.[set.acts.length - 1]?.ref ? [{ label: tx("Bank's reference", "مرجع البنك"), value: set.acts[set.acts.length - 1].ref!, mono: true }] : []),
           { label: tx("Your answer", "إجابتك"), value: waive ? tx("Waive the discrepancies", "التنازل عن أوجه عدم المطابقة") : tx("Don't waive", "عدم التنازل") },
         ]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")}
@@ -545,8 +552,8 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const ins = unpaidInstruction(set);
   const ok = (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
   const said = note.trim();
-  // the last day to examine the presentation (UCP 600 Art. 14 b)
-  const by = (pick === "complying" || pick === "discrepant") ? examineBy(set) : undefined;
+  // the last day to examine the presentation (UCP 600 Art. 14 b): before the bank's first decision on it
+  const by = (pick === "complying" || pick === "discrepant") && !set.acts?.length ? examineBy(set) : undefined;
   // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
   const st = me.st;
   const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
@@ -558,7 +565,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-            <input type="radio" name={`act-${set.id}`} checked={pick === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k))}
+            <input type="radio" name={`act-${set.id}`} checked={pick === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k, set.acts))}
           </label>
         ))}
       </div>
@@ -597,11 +604,11 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
       )}
       <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجع ووقّع")}</button>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", subject: s.id }}
-        title={tx(`${L(actName(s, pick))}: set ${set.id}`, `${L(actName(s, pick))}: المجموعة ${set.id}`)}
+        title={tx(`${L(actName(s, pick, set.acts))}: set ${set.id}`, `${L(actName(s, pick, set.acts))}: المجموعة ${set.id}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-          { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick)) },
+          { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick, set.acts)) },
           ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
@@ -615,7 +622,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
 }
 
 /** On the bank's link: the sets presented to it, the one thing it does here; or, the seller's bank, those that went through it. */
-export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: string }) {
+export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
@@ -631,7 +638,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
           const next = todo ? nextActs(s, x, me.st.bankSets) : [], deciding = next.includes("complying") || next.includes("discrepant");
           return (
             <li key={x.id}>
-              <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
+              <Link href={bankSetHref(me, s, x.id, token)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
                 <FileStack className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1">
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
@@ -819,7 +826,7 @@ const presentedBySila = (s: Shipment, set: BankSet) => !!set.auto || s.events.so
  * decline it), the seller's documents received, presented to the importer for payment (or acceptance), paid and the
  * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference.
  */
-export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: string }) {
+export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
@@ -874,7 +881,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
         <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
         <div>{presentedBySila(s, set) ? tx(`Sila sent them for ${sel} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in; ${sel} signed each.`, `أرسلتها صلة باسم ${sel} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّعت ${sel} كلاً منها.`)
           : tx(`${sel} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلتها ${sel} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`)}{" "}
-          <Link href={`/request/bank-set/?t=${token}&set=${set.id}`} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
+          <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{tx(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`)}</Link></div>
         {noHold && <div className="text-fg">{tx(`The ${lowerFirst(L(docOn(s, tr!.type)))} names ${imp} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${L(docOn(s, tr!.type))} ${imp} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`)}</div>}
       </div>,
       body: set ? (canReceiveOriginals(st, s, me.actor, set) ? <ReceiveOriginalsForm s={s} me={me} set={set} /> : undefined)
@@ -882,7 +889,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token: 
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
       hint: tx(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp}.`),
-      body: set && <><p className="text-muted">{tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says"} and marks it in Sila; you confirm it and release the documents. Or it refuses them with its reasons.`, `تصل ${imp} المستندات (${arDocs(set.docs.length)}) مع طلبكم. ${da ? "توقّع الكمبيالة لدى بنككم" : "وتسدّد عبر بنككم كما يذكر طلبكم"} وتعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو ترفضها مع أسبابها.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
+      body: set && <><p className="text-muted">{tx(`${imp} gets the ${set.docs.length} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila; you confirm it and release the documents. Or it refuses them with its reasons.`, `تصل ${imp} المستندات (${arDocs(set.docs.length)}) مع طلبكم. ${da ? "توقّع الكمبيالة لدى بنككم" : "وتسدّد عبر بنككم كما يذكر طلبكم"} وتعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو ترفضها مع أسبابها.`)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
     da ? { name: tx(`${owns(imp)} acceptance of the draft`, `قبول ${imp} للكمبيالة`), done: tx("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       state: act("accepted") ? "done" : tookOn && next.includes("accepted") ? "current" : ended ? "skipped" : "later",
       meta: line(act("accepted") ?? ended), hint: tx("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),

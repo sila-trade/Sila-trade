@@ -1,7 +1,8 @@
 import { fmtDate, fmtNum, kwDay } from "../format";
 import { answersCall } from "./bank";
 import { type Bi, lowerFirst, owns } from "../i18n";
-import { COUNTRY, docOn, MODE, POSTS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, POSTS } from "./catalog";
+import { clock } from "./env";
 import { bankDocsFor, creditDoc, docOf, paperOf } from "./engine";
 import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
@@ -132,10 +133,13 @@ export function creditAgainstApplication(st: Pick<State, "docs">, s: Shipment): 
   const term = termOf(st, s);
   if (d.incoterm?.trim()) rows.push({ k: b("Delivery terms", "شرط التسليم"), asked: b(term || "Not stated", term || "غير مذكور"), issued: b(d.incoterm.trim(), d.incoterm.trim()),
     ok: term ? incotermOf(d.incoterm).rule === incotermOf(term).rule : null });
-  // the latest shipment date: on or after the sailing the file plans; the expiry: on or after it
+  // the latest shipment date: on or after the sailing the file plans; the expiry: on or after it. One already past,
+  // with the goods not shipped, leaves the beneficiary nothing to ship under (UCP 600 Art. 6(d), 29)
   const latest = d.latestShipment, sail = s.etd;
-  rows.push({ k: b("Latest shipment date", "آخر موعد للشحن"), asked: sail ? b(`Sailing planned ${fmtDate(sail, "en")}`, `الشحن المخطط ${fmtDate(sail, "ar")}`) : b("Not stated", "غير مذكور"), issued: day(latest),
-    ok: !latest || !sail ? null : kwDay(latest) >= kwDay(sail) });
+  const shipped = s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc);
+  const passed = !!latest && !shipped && kwDay(latest) < kwDay(new Date(clock()).toISOString());
+  rows.push({ k: b("Latest shipment date", "آخر موعد للشحن"), asked: sail ? b(`Sailing planned ${fmtDate(sail, "en")}`, `الشحن المخطط ${fmtDate(sail, "ar")}`) : passed ? b("The goods haven't shipped yet", "لم تُشحن البضاعة بعد") : b("Not stated", "غير مذكور"), issued: passed ? b(`${fmtDate(latest, "en")}, already passed`, `${fmtDate(latest, "ar")}، وقد مضى`) : day(latest),
+    ok: passed ? false : !latest || !sail ? null : kwDay(latest) >= kwDay(sail) });
   rows.push({ k: b("Expiry", "انتهاء الصلاحية"), asked: latest ? b(`After the latest shipment date, ${fmtDate(latest, "en")}`, `بعد آخر موعد للشحن، ${fmtDate(latest, "ar")}`) : b("After the latest shipment date", "بعد آخر موعد للشحن"), issued: day(d.validUntil),
     ok: !d.validUntil || !latest ? null : kwDay(d.validUntil) >= kwDay(latest) });
   // an eBL is presented electronically, which a bank takes only under a credit subject to eUCP (field 40E)

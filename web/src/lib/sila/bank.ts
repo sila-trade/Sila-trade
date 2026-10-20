@@ -221,7 +221,8 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
  * on the day it was made. A check for the parties before they present: the bank examines the documents itself.
  */
 export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[];
-  /** settled on the credit (an amendment), not by correcting a document */
+  /** settled on the credit (an amendment: its amount, latest shipment date, expiry or presentation period), not by
+   * correcting a document */
   credit?: true };
 export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
   const k = creditOf(st, s);
@@ -251,10 +252,10 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
       ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
       : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(tr.date) <= kwDay(k.latestShipment), detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
   if (lc && k?.expiry) rows.push(presented
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
+    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [], credit: true }
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
   // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
   if (lc && k && s.billKind === "ebl") {
@@ -269,7 +270,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (lc && k && tr && presented) {
     const days = kwDays(presented, tr.date), n = k.presentationDays;
     rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
-      detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id] });
+      detail: b(`${docOn(s, tr.type, "short").en} dated ${day(tr.date)}; ${enDays(days)} later`, `${docOn(s, tr.type, "short").ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");
@@ -278,7 +279,8 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     : { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل"), docs: consignee?.docs ?? [] });
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));
-  const fails = s.checks.filter((c) => c.state === "fail" && c.key !== "consignee" && touches(c.docs));
+  // (the file's credit check is the rows above, said once)
+  const fails = s.checks.filter((c) => c.state === "fail" && c.key !== "consignee" && c.key !== "credit" && touches(c.docs));
   const pending = s.checks.some((c) => c.state === "pending");
   rows.push({ label: b("Documents agree with each other", "اتساق المستندات فيما بينها"), ok: fails.length ? false : pending ? null : true,
     detail: fails.length ? { en: fails.map((c) => c.detail.en).join("; "), ar: fails.map((c) => c.detail.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
@@ -415,7 +417,10 @@ export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bank
 }
 /** The day after which, without the seller's instruction, the bank may return the documents. */
 export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
-export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind): Bi => (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
+export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind }[]): Bi =>
+  // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
+  k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
+    : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined: honoured and released, or
@@ -424,7 +429,7 @@ export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActK
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
+export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"]; waiver?: BankSet["waiver"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too), and so is
   // one the bank declined the collection of
   const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
@@ -436,7 +441,12 @@ export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collect
   if (!done.length && !set.received) return [];
   if (s.payment === "lc") {
     if (done.some((k) => k === "released" || k === "returned")) return [];
-    return !done.length ? ["complying", "discrepant"] : done.includes("discrepant") ? (returning ? ["returned"] : ["released", "returned"]) : ["released"];
+    if (!done.length) return ["complying", "discrepant"];
+    // honoured (complying, or on the applicant's waiver): the documents go to the applicant as it reimburses the bank
+    if (done.includes("complying")) return ["released"];
+    if (returning) return ["returned"];
+    // refused and held: the applicant waived, so the bank honours if it accepts the waiver, or returns them (Art. 16 (b))
+    return set.waiver?.waive ? ["complying", "returned"] : ["released", "returned"];
   }
   if (s.payment === "cad") {
     if (done.some((k) => k === "remitted" || k === "returned")) return [];

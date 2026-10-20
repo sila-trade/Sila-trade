@@ -60,7 +60,7 @@ export function LocationPicker({ st, value, onChange, count }: { st: State; valu
   return (
     <label className="flex items-center gap-2 text-[12.5px] text-muted">
       <span className="shrink-0">{tx("Location", "الموقع")}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+      <select aria-label={tx("Location", "الموقع")} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
         <option value="all">{tx("All posts", "كل المراكز")} ({n(ALL_POSTS)})</option>
         {ALL_POSTS.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({n([p])})</option>)}
       </select>

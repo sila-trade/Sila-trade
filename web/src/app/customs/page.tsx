@@ -99,7 +99,7 @@ export default function CustomsDesk() {
           <LocationPicker st={st} value={post} onChange={setPost} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
             <span className="shrink-0">{tx("Arriving", "الوصول")}</span>
-            <select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+            <select aria-label={tx("Arriving", "الوصول")} value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
               <option value="all">{tx("Any date", "أي موعد")}</option>
               <option value="3">{tx("In the next 3 days", "خلال 3 أيام")}</option>
               <option value="7">{tx("In the next 7 days", "خلال 7 أيام")}</option>

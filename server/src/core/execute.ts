@@ -136,6 +136,10 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           work = structuredClone(pristine);
           const signer = typed ? work.people[caller.actor.person] : undefined;
           if (signer?.unnamed) { signer.name = { en: typed!, ar: typed! }; delete signer.unnamed; }
+          // another of the company's signatories signing on its contact's link: the act's history names who signed, and
+          // the contact keeps their own name
+          const contact = signer && !signer.unnamed && ![signer.name.en, signer.name.ar].some((n) => n.trim().toLowerCase() === typed!.toLowerCase()) ? signer.name : undefined;
+          if (contact) signer!.name = { en: typed!, ar: typed! };
           beginRun();
           try { result = withFileRef(ref, () => fn(work, caller.actor, ...args)); }
           catch (e) {
@@ -147,6 +151,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             if (outside) throw new HttpError(404, "not_found", `${outside.id} not found`);
             throw e;
           }
+          finally { const p = work.people[caller.actor.person]; if (contact && p) p.name = contact; }
           const missing = slice.missingNumbers(work);
           if (!missing.length || pass > 0) break;
           await slice.relatedNumbers(missing);

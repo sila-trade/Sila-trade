@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { outcomeName } from "./agency";
-import { heldForAdvance, heldForCredit } from "./bank";
+import { againstTerms, heldForAdvance, heldForCredit } from "./bank";
 import { bankReleasedAt, fromFiling, gateOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -77,7 +77,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // not the refusal named them: UCP 600 Art. 16)
   const refused = s.payment === "lc" && !!it.doc && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
     && x.docs.includes(it.doc!) && ["discrepant", "returned"].includes(x.acts?.at(-1)?.kind ?? ""));
-  if (!isOpen(it) && !amending && !refused) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  // (before they are presented, a document Sila's check against the credit holds them on is the sender's to correct: a
+  // new version takes its place, and they go to the bank once nothing holds them)
+  const toCorrect = s.payment === "lc" && !!it.doc && it.owner === a.org && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(it.doc!))
+    && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(it.doc!));
+  if (!isOpen(it) && !amending && !refused && !toCorrect) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder

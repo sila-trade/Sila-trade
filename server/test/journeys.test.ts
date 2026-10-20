@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
-import { dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
+import { actName, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -356,6 +356,22 @@ describe("the paths that go wrong", () => {
     expect(sets()[0].to).toBe("qibla");
     expect(planOf("ningbo")).toMatchObject({ tone: "do", title: "Send the originals to Qibla Bank" });
     upTo(presented);
+  });
+
+  it("credit refused and held for the waiver: the applicant waives, the bank honours on it, the applicant settles, then release", () => {
+    openFile("lc", "paper");
+    upTo(presented);
+    const set = sets()[0];
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "discrepant", "QB-W1", "Late shipment", [], { disposal: "waiver" });
+    // the applicant's answer leads its page over the documents still to send on
+    expect(planOf("gulf")?.primary?.label).toBe("Answer the refusal");
+    COMMANDS.answerWaiver(st, actor("gulf"), id, set.id, true);
+    // accepting the waiver is honouring the presentation (UCP 600 Art. 16 (b)); the bank may still return them
+    expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["complying", "returned"]);
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "complying", "QB-W2");
+    expect(actName(file(), "complying", sets()[0].acts).en).toBe("Honoured on the applicant's waiver");
+    expect(importerAsk(file(), sets()[0])).toBe("settle");
+    expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["released"]);
   });
 
   it("credit refused with notice of return: the waybill's issuer is asked, the bank returns them, nobody is told to settle", () => {

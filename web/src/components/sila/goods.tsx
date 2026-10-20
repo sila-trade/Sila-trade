@@ -2,6 +2,7 @@
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
+import { originClaim } from "@/lib/sila/engine";
 import { customsValue, valueUplift, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
@@ -85,6 +86,9 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const v = customsValue(me.st, s);
   const est = dutyEstimate(lines, { currency }, valueUplift(v));
   const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
+  // duty-free on a GCC or Arab origin only once its certificate backs the claim (as the file's key facts say it)
+  const claim = est.kwd === 0 ? originClaim(me.st, s) : undefined;
+  const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
   const broker = me.ws === "broker" && s.broker === me.org.id;
   const by = s.codes ? me.st.people[s.codes.by] : undefined;
   return (
@@ -111,6 +115,9 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <ValueAndDuty v={v} est={est} trader />
+        {unbacked > 0 && (claim!.state === "fail"
+          ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`The duty-free claim isn't met (${claim!.problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${claim!.problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)}</p>
+          : <p className="mt-1.5 text-muted">{tx(`None once the certificate of origin backs the duty-free claim; about ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fmtFils(unbacked, "ar")} دونها.`)}</p>)}
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

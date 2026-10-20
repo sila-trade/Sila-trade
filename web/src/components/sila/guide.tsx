@@ -97,7 +97,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     }
     // (the bank reading it is "you": its own acts need no name)
     const mine = me.org.id === s.bank;
-    if (act) return `${mine ? "" : `${bank}: `}${L(actName(s, act.kind))}${act.ref ? `${refIn(act.ref)}` : ""}`;
+    if (act) return `${mine ? "" : `${bank}: `}${L(actName(s, act.kind, last.acts))}${act.ref ? `${refIn(act.ref)}` : ""}`;
     const by = s.payment === "lc" ? examineBy(last) : undefined;
     return mine ? tx(`Presented to you on ${fmtDate(last.presentedAt!, "en")}${by ? `: you examine them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}${by ? `، وتفحصونها بحلول ${fmtDate(by, "ar")}` : ""}`)
       : tx(`Presented to ${bank} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`);

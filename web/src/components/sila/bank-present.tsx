@@ -66,6 +66,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   if (me.org.id !== s.exporter || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
   const lc = s.payment === "lc";
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
+  const buyerName = L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" });
   const set = presentedSet(me, s);
   const due = s.bank ? presentationDue(st, s, new Date(clock()).toISOString()) : undefined;
   const last = lc ? presentBy(st, s) : undefined;
@@ -101,6 +102,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
             {due.held.map((r, i) => <li key={i} className="flex items-start gap-2 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium">{L(r.label)}</span>: {L(r.detail)}</span></li>)}
           </ul>
           <p className="mt-2.5 text-muted">{due.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
+            : due.held.some((r) => r.credit) ? tx(`Correct the document, and ask ${buyerName} to have the credit amended for the rest; then they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند، واطلبوا من ${buyerName} تعديل الاعتماد في الباقي؛ ثم تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
             : tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
           {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{tx("Present them as they are", "قدّموها كما هي")}</button>}
         </div>

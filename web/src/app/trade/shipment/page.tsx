@@ -21,9 +21,9 @@ function Inner() {
   if (!me) return null;
   const s = me.st.shipments.find((x) => x.id === id && fileParties(x).includes(me.org.id));
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={tx("Shipment not found", "الشحنة غير موجودة")} sub={tx("It may belong to another company.", "قد تكون لشركة أخرى.")} action={<Link href="/trade/shipments/" className={btn.secondary}>{tx("All shipments", "كل الشحنات")}</Link>} /></Card>;
-  // a supplier, forwarder, shipping line or shipping agent in its account: what it is asked for on the file, the same
-  // screen as its link's
-  const asked = s.importer !== me.org.id && (me.org.kind === "trading" || me.org.kind === "carrier") ? me.st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.token) : [];
+  // a supplier, forwarder, shipping line, shipping agent or bank in its account: what it is asked for on the file, the
+  // same screen as its link's, signed as the person at the keys
+  const asked = s.importer !== me.org.id && (me.org.kind === "trading" || me.org.kind === "carrier" || me.org.kind === "bank") ? me.st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.token) : [];
   const req = asked.find((r) => r.state === "open") ?? asked.at(-1);
   if (req) return (
     <>
