@@ -29,7 +29,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Nhava Sheva Cargo Movers"); await col.fill("#fwd-email", "docs@nscargo.example"); await col.selectOption("#fwd-country", "IN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
+  await col.getByRole("button", { name: /^Open the file/ }).click();
+  // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+  if (await col.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(col, PW.colleague, /^Sign appointment/);
+  await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   // the broker takes the shipment on from its requests: each shipment is its to accept or decline
   await t.takeShipment(brk, fileId);

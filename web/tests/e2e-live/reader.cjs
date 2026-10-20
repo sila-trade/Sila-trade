@@ -1,7 +1,8 @@
-// The reader, live (research/21): a stand-in model answers like Anthropic's Messages API. A supplier states a packing
-// list from its file; Sila reads the file in the background and measures the reading against what was signed; Sila's
-// admin sees the type clear the bar and turns it onto forms; the next supplier presses Autofill, the form fills with
-// the uncertain field marked, and the supplier confirms and signs. Needs the app server with READER_PROVIDER=claude,
+// The reader, live (research/21): a stand-in model answers like Anthropic's Messages API. Every type starts on senders'
+// forms: a supplier presses Autofill, the form fills with the uncertain field marked, and it confirms, corrects and
+// signs; Sila measures the reading against what was signed. Sila's admin sets the type back to measuring only: the
+// next supplier's Autofill reads nothing onto the form, it types the fields, and the file is read in the background and
+// measured; then Sila turns the type onto forms again. Needs the app server with READER_PROVIDER=claude,
 // ANTHROPIC_BASE_URL=http://127.0.0.1:8098, READER_MIN=1 and READER_BAR=0.9.
 // BASE=http://localhost:8080 node tests/e2e-live/reader.cjs
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
@@ -49,62 +50,69 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
     await p.locator("#e-number").waitFor({ timeout: 30000 });
   };
 
-  // ---- Ningbo states its packing list; the reader is measured in the background (nothing shows on the form)
+  // ---- every type starts on senders' forms: Ningbo presses Autofill, the form fills with the uncertain field marked;
+  // it confirms, corrects that field and signs
   const nb = await page();
   fs.writeFileSync(path.join(OUT, "pl-nb.pdf"), PDF("packing list NB"));
+  next = { number: "NB-PL-0091", date: "2026-10-01", packages: 40, netKg: 900, grossKg: 1000, lines: [{ desc: "LED panel lights 600x600 mm, 40 W", hs: "940542000000", packages: [40, 0.55], netKg: 900, grossKg: 1000 }] };
   await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"), "chen.wei@everbright-light.cn");
   ok(await nb.locator("#e-number").inputValue() === "", "nothing is filled until the sender asks");
   await nb.getByRole("button", { name: "Autofill from the document" }).click();
-  await nb.getByText("Sila doesn't read this kind of document. Type its details.").waitFor({ timeout: 15000 });
-  ok(await nb.locator("#e-number").inputValue() === "", "a type still being measured: Autofill fills nothing and the sender types the fields");
-  await nb.fill("#e-number", "NB-PL-0091"); await nb.fill("#e-date", "2026-10-01");
-  const lines = await nb.locator("[id^=l][id$=-desc]").count();
-  // a line in the file's goods carries the file's code from the tariff, as the document prints it; it isn't asked again
-  const fileLines = (await (await nb.request.get(`${B}/api/state`)).json()).state.shipments.find((x) => x.id === "SF-26-0412")?.lines ?? [];
+  await nb.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
+  ok(await nb.locator("#e-number").inputValue() === "NB-PL-0091" && await nb.locator("#l0-grossKg").inputValue() === "1000", "Autofill fills the form with what Sila read");
+  ok(/1 is marked where Sila isn't sure/.test(await nb.locator("[role=dialog]").innerText()) && await nb.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
+  await nb.screenshot({ path: `${OUT}/reader-1-prefilled.png`, fullPage: true });
+  await nb.fill("#l0-packages", "42");
+  for (let i = 1; i < await nb.locator("[id^=l][id$=-desc]").count(); i++) await nb.getByRole("button", { name: `Remove line ${i + 1}` }).click().catch(() => {});
+  await nb.getByRole("button", { name: /Sign and send into the file/ }).click(); await nb.waitForTimeout(400);
+  await signHere(nb, nb.inAccount ? PW : "Chen Wei", /Sign and send/);
+  const signed = async (p, token, number) => { const end = Date.now() + 15000; let s; while (Date.now() < end) { s = (await (await p.request.get(`${B}/api/state`, { headers: p.inAccount ? {} : { "x-sila-link": token } })).json()).state; if (Object.values(s.docs).some((d) => d.number === number)) break; await p.waitForTimeout(500); } return Object.values(s.docs).find((d) => d.number === number); };
+  ok((await signed(nb, "t-0412", "NB-PL-0091"))?.lines?.[0]?.packages === 42, "what was signed is what the sender confirmed, not what was read");
+
+  // ---- Sila's admin sees the reading measured against what was signed, and sets the type back to measuring only
+  const adm = await page();
+  await kc.signIn(adm, "mariam@sila.kw", PW, /\/admin\/$/);
+  const measured = async (n) => { let x; const end = Date.now() + 30000; while (Date.now() < end) { x = (await (await adm.request.get(`${B}/api/reader/stats`)).json()).types?.find((t) => t.type === "PL"); if (x && x.documents >= n) break; await adm.waitForTimeout(800); } return x; };
+  let pl = await measured(1);
+  ok(asked.length === 1 && asked[0].messages[0].content[0].type === "document" && pl?.documents === 1 && pl.total > 0 && pl.agreed === pl.total - 1,
+    `the file was read once, at Autofill, and measured: ${pl?.agreed}/${pl?.total} fields as the sender signed them (the one it corrected counts against the reading)`);
+  await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
+  const row = adm.locator("li").filter({ hasText: "Packing list" });
+  ok(/1 documents/.test(await row.innerText()) && /On senders' forms/.test(await row.innerText()), "Admin › Reading documents shows the type's measure, on senders' forms");
+  await row.getByRole("button", { name: "Back to measuring only" }).click(); await adm.waitForTimeout(800);
+  ok(!/On senders' forms/.test(await row.innerText()) && await row.getByRole("button", { name: "Read onto forms" }).count() === 1, "Sila sets it back to measuring only");
+  await adm.screenshot({ path: `${OUT}/reader-2-admin.png`, fullPage: true });
+
+  // ---- measuring only: Izmir's Autofill fills nothing and it types the fields; the file is read in the background
+  // and measured against what it signed
+  const iz = await page();
+  fs.writeFileSync(path.join(OUT, "pl-iz.pdf"), PDF("packing list IZ"));
+  next = null;
+  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"), "export@izmirsteel.com.tr");
+  await iz.getByRole("button", { name: "Autofill from the document" }).click();
+  await iz.getByText("Sila doesn't read this kind of document. Type its details.").waitFor({ timeout: 15000 });
+  ok(await iz.locator("#e-number").inputValue() === "" && asked.length === 1, "a type measured only: Autofill reads nothing onto the form and the sender types the fields");
+  await iz.fill("#e-number", "IZ-PL-0042"); await iz.fill("#e-date", "2026-10-02");
+  const lines = await iz.locator("[id^=l][id$=-desc]").count();
+  const fileLines = (await (await iz.request.get(`${B}/api/state`, { headers: iz.inAccount ? {} : { "x-sila-link": "izm-7f3k2" } })).json()).state.shipments.flatMap((x) => x.lines ?? []);
   const typed = [];
   for (let i = 0; i < lines; i++) {
-    await nb.fill(`#l${i}-desc`, "LED panel lights 600x600 mm, 40 W"); const askCode = (await nb.locator(`#l${i}-hs`).count()) > 0; if (askCode) await nb.fill(`#l${i}-hs`, "940542000000");
-    await nb.fill(`#l${i}-packages`, String(40 + i)); await nb.fill(`#l${i}-netKg`, String(900 + i)); await nb.fill(`#l${i}-grossKg`, String(1000 + i));
-    typed.push({ desc: await nb.locator(`#l${i}-desc`).inputValue(), hs: askCode ? await nb.locator(`#l${i}-hs`).inputValue() : fileLines[i]?.hs, packages: 40 + i, netKg: 900 + i, grossKg: 1000 + i });
+    await iz.fill(`#l${i}-desc`, "Refrigerators, double door, 450L"); const askCode = (await iz.locator(`#l${i}-hs`).count()) > 0; if (askCode) await iz.fill(`#l${i}-hs`, "841821000000");
+    await iz.fill(`#l${i}-packages`, String(64 + i)); await iz.fill(`#l${i}-netKg`, String(3100 + i)); await iz.fill(`#l${i}-grossKg`, String(3400 + i));
+    typed.push({ desc: await iz.locator(`#l${i}-desc`).inputValue(), hs: askCode ? await iz.locator(`#l${i}-hs`).inputValue() : fileLines[i]?.hs, packages: 64 + i, netKg: 3100 + i, grossKg: 3400 + i });
   }
   // what the model will read from this file once it's signed: what the sender typed
   const sum = (k) => typed.reduce((n, l) => n + l[k], 0);
-  next = { number: "NB-PL-0091", date: "2026-10-01", packages: sum("packages"), netKg: sum("netKg"), grossKg: sum("grossKg"), lines: typed };
-  await nb.getByRole("button", { name: /Sign and send into the file/ }).click(); await nb.waitForTimeout(400);
-  await signHere(nb, nb.inAccount ? PW : "Chen Wei", /Sign and send/);
-
-  // ---- Sila's admin sees the type measured and cleared, and turns it onto forms
-  const adm = await page();
-  await kc.signIn(adm, "mariam@sila.kw", PW, /\/admin\/$/);
-  let stats; const end = Date.now() + 30000;
-  while (Date.now() < end) { stats = await (await adm.request.get(`${B}/api/reader/stats`)).json(); if (stats.types?.some((t) => t.type === "PL" && t.documents >= 1)) break; await adm.waitForTimeout(800); }
-  const pl = stats.types.find((t) => t.type === "PL");
-  ok(asked.length === 1 && asked[0].messages[0].content[0].type === "document" && pl?.documents === 1 && pl.agreed === pl.total && pl.cleared, `the file was read once and measured: ${pl?.agreed}/${pl?.total} fields as the sender signed them`);
-  await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
-  const row = adm.locator("li").filter({ hasText: "Packing list" });
-  ok(/1 documents/.test(await row.innerText()) && /100%/.test(await row.innerText()), "Admin › Reading documents shows the type's measure");
-  await row.getByRole("button", { name: "Read onto forms" }).click(); await adm.waitForTimeout(800);
-  ok(/On senders' forms/.test(await row.innerText()), "Sila turns it onto senders' forms");
-  await adm.screenshot({ path: `${OUT}/reader-1-admin.png`, fullPage: true });
-
-  // ---- Izmir presses Autofill: the form fills, the uncertain field is marked; it confirms, corrects and signs
-  const iz = await page();
-  fs.writeFileSync(path.join(OUT, "pl-iz.pdf"), PDF("packing list IZ"));
-  next = { number: "IZ-PL-0042", date: "2026-10-02", lines: [{ desc: "Refrigerators, double door, 450L", hs: "841821000000", packages: [64, 0.55], netKg: 3100, grossKg: 3400 }] };
-  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"), "export@izmirsteel.com.tr");
-  ok(await iz.locator("#e-number").inputValue() === "", "the form waits for the sender to ask");
-  await iz.getByRole("button", { name: "Autofill from the document" }).click();
-  await iz.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
-  ok(await iz.locator("#e-number").inputValue() === "IZ-PL-0042" && await iz.locator("#l0-grossKg").inputValue() === "3400", "Autofill fills the form with what Sila read");
-  ok(/1 is marked where Sila isn't sure/.test(await iz.locator("[role=dialog]").innerText()) && await iz.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
-  await iz.screenshot({ path: `${OUT}/reader-2-prefilled.png`, fullPage: true });
-  await iz.fill("#l0-packages", "66");
-  for (let i = 1; i < await iz.locator("[id^=l][id$=-desc]").count(); i++) await iz.getByRole("button", { name: `Remove line ${i + 1}` }).click().catch(() => {});
+  next = { number: "IZ-PL-0042", date: "2026-10-02", packages: sum("packages"), netKg: sum("netKg"), grossKg: sum("grossKg"), lines: typed };
   await iz.getByRole("button", { name: /Sign and send into the file/ }).click(); await iz.waitForTimeout(400);
   await signHere(iz, iz.inAccount ? PW : "Selin Kaya", /Sign and send/);
-  const st = await (async () => { const e2 = Date.now() + 15000; let s; while (Date.now() < e2) { s = (await (await iz.request.get(`${B}/api/state`, { headers: { "x-sila-link": "izm-7f3k2" } })).json()).state; if (Object.values(s.docs).some((d) => d.number === "IZ-PL-0042")) return s; await iz.waitForTimeout(400); } return s; })();
-  const doc = Object.values(st.docs).find((d) => d.number === "IZ-PL-0042");
-  ok(doc?.lines?.[0]?.packages === 66, `what was signed is what the sender confirmed, not what was read (${doc?.lines?.[0]?.packages} packages)`);
+  pl = await measured(2);
+  ok(asked.length === 2 && pl?.documents === 2, `signed, the file was read in the background and measured (${pl?.agreed}/${pl?.total} fields over ${pl?.documents} documents)`);
+
+  // ---- and Sila turns the type onto senders' forms again
+  await adm.goto(`${B}/admin/reviews/`); await adm.waitForTimeout(1200);
+  await row.getByRole("button", { name: "Read onto forms" }).click(); await adm.waitForTimeout(800);
+  ok(/On senders' forms/.test(await row.innerText()) && /2 documents/.test(await row.innerText()), "Sila turns it onto senders' forms again");
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));

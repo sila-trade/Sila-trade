@@ -41,7 +41,10 @@ let t;
   { const tick = col.getByRole("checkbox", { name: /Technical inspection report/ });
     if (!(await tick.isVisible().catch(() => false))) await col.getByRole("button", { name: /^Show$/ }).click().catch(() => {});
     await tick.check(); }
-  await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
+  await col.getByRole("button", { name: /^Open the file/ }).click();
+  // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+  if (await col.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(col, PW.colleague, /^Sign appointment/);
+  await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   // the broker takes the shipment on from its requests: each shipment is its to accept or decline
   await t.takeShipment(brk, fileId);
@@ -110,39 +113,22 @@ let t;
   const rel1 = await until(brk, (st) => supplierDocs.every((n) => Object.values(st.docs).some((d) => d.number === n)));
   ok(supplierDocs.every((n) => Object.values(rel1.docs).some((d) => d.number === n)), "the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed; the broker sees them");
 
-  // ================================================================ Part 3: the forwarder issues the bill of lading in Sila
+  // ================================================================ Part 3: the forwarder sends the bill of lading it issued on paper,
+  // from its link: to the order of the issuing bank, its agent at Shuwaikh named for the delivery order
   const fw = await page("forwarder"); fw.link = tok(fwd);
-  await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
-  const fill = await fw.getByRole("button", { name: /Fill in the form/ });
-  if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
-  // consolidated cargo from the freight station: the forwarder says it is part of a shared container
-  const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
-  if (await sharedBox.count() && !(await sharedBox.isChecked())) { await sharedBox.check(); await fw.waitForTimeout(300); }
-  const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-  for (const [id, v] of [["#bl-number", "OLKNB2604417"], ["#bl-booking", "OLK-BK-260417"], ["#bl-vessel", "MSC AURORA"], ["#bl-voyage", "FA642W"], ["#bl-p0", "240"], ["#bl-w0", "6860"], ["#bl-m0", "38.1"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Ningbo");
-  await fw.screenshot({ path: `${t.OUT}/everyone-3-bl-draft.png`, fullPage: true });
-  const toCheck = fw.getByRole("button", { name: /Send to Ningbo Brightway/ });
-  if (!(await toCheck.count()) || await toCheck.isDisabled()) ok(false, `the forwarder can't send the draft to the supplier: ${(await main(fw)).split("\n").slice(-6).join(" / ")} [fields: ${blIds.join(", ")}]`);
-  else { await toCheck.click(); await fw.waitForTimeout(1200); ok(true, "the forwarder drafts the bill of lading in Sila and sends it to the supplier to check"); }
-  // the supplier checks the draft on its link and approves it
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
-  const approve = sp.getByRole("button", { name: "Approve the draft" });
-  if (await approve.count()) { await approve.click(); await sp.waitForTimeout(1200); ok(true, "the supplier approves the draft"); }
-  else ok(false, `the supplier's link has no draft to approve: ${(await main(sp)).slice(0, 300)}`);
-  // a credit's bill travels on paper through the banks: the forwarder issues it on paper, signed
-  await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  ok(await fw.locator("input[name=bl-kind]").count() === 1, "the file asks for a paper bill of lading: the one form the forwarder is offered");
-  await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
-  // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
-  await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Ocean Link Kuwait Shipping Agencies"); await fw.fill("#bl-agent-email", "do@oceanlink-kw.example");
-  const issue = fw.getByRole("button", { name: /Sign and issue/ });
-  if (await issue.isEnabled()) { await issue.click(); await fw.waitForTimeout(400); await signHere(fw, "Li Ming"); }
-  else ok(false, `the forwarder can't issue: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
-  const issued = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return x?.bl?.state === "issued" && !!x.originals && x.checklist.find((i) => i.type === "BL")?.state === "checked"; }, 30000);
-  const s2 = issued.shipments.find((x) => x.id === fileId), bl = s2.bl?.doc ? issued.docs[s2.bl.doc] : undefined;
-  ok(s2.bl?.kind === "paper" && bl?.number === "OLKNB2604417" && s2.originals?.how === "bank" && s2.checklist.find((i) => i.type === "BL")?.state === "checked", `the bill of lading is issued on paper, its originals through the banks (${s2.bl?.kind}, ${bl?.number}, ${s2.originals?.how}, ${s2.checklist.find((i) => i.type === "BL")?.state})`);
-  await fw.screenshot({ path: `${t.OUT}/everyone-4-bl.png`, fullPage: true });
+  const bankOf = (await state(col)).shipments.find((x) => x.id === fileId)?.bank;
+  if (await openOnLink(fw, tok(fwd), "Bill of lading")) {
+    for (const [sel, v] of [["#e-number", "OLKNB2604417"], ["#e-date", day(0)], ["#e-vessel", "MSC AURORA"], ["#e-voyage", "FA642W"], ["#e-container", "OOLU7745120"], ["#e-packages", "240"], ["#e-grossKg", "6860"]]) if (await fw.locator(sel).count()) await fw.fill(sel, v);
+    if (await fw.locator("#e-pol").count() && !(await fw.locator("#e-pol").inputValue()).trim()) await t.pickPort(fw, "Ningbo").catch(() => {});
+    if (await fw.locator("#e-pod").count()) await fw.selectOption("#e-pod", "shuwaikh").catch(() => {});
+    if (await fw.locator("#e-consignee").count() && bankOf) await fw.selectOption("#e-consignee", bankOf).catch(() => {});
+    if (await fw.locator("#sail-agent").count()) { await fw.selectOption("#sail-agent", "__new"); await fw.fill("#sail-agent-name", "Ocean Link Kuwait Shipping Agencies"); await fw.fill("#sail-agent-email", "do@oceanlink-kw.example"); }
+    await fw.screenshot({ path: `${t.OUT}/everyone-3-bl.png`, fullPage: true });
+    ok(await send(fw, "Li Ming", "the bill of lading"), "the forwarder sends the bill of lading it issued on paper, signed");
+  } else ok(false, `the forwarder's link has no bill of lading: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
+  const issued = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return x?.checklist.find((i) => i.type === "BL")?.state === "checked" && !!x.originals; }, 30000);
+  const s2 = issued.shipments.find((x) => x.id === fileId), bl = issued.docs[s2.checklist.find((i) => i.type === "BL")?.doc];
+  ok(bl?.number === "OLKNB2604417" && s2.originals?.how === "bank" && s2.checklist.find((i) => i.type === "BL")?.state === "checked", `the bill of lading is on the file, its originals through the banks (${bl?.number}, originals ${s2.originals?.how})`);
 
   // ================================================================ Part 4: the documents the credit calls for reach the issuing bank as they come in,
   // and with the last of them they are presented to it in the seller's name: nothing for the importer to send

@@ -136,7 +136,10 @@ const out = [];
     if (!(await tick.isVisible().catch(() => false))) await imp.getByRole("button", { name: /^Show$/ }).click().catch(() => {});
     await tick.check(); }
   await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
-  await imp.getByRole("button", { name: /^Open the file/ }).click(); await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
+  await imp.getByRole("button", { name: /^Open the file/ }).click();
+  // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+  if (await imp.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(imp, IMP, /^Sign appointment/);
+  await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
   const fileId = new URL(imp.url()).searchParams.get("id");
   // the broker takes the shipment on from its requests: each shipment is its to accept or decline
   { const asked = await until(brk, (st) => (st.asked ?? []).some((x) => x.id === fileId));
