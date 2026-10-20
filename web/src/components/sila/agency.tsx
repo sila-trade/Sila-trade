@@ -215,7 +215,9 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
 
   // where the file stands for the agency, in one line
   const status = final ? tx(`${L(outcomeName(me.org, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
-    : !toDecide.length ? (o ? tx(`${L(outcomeName(me.org, o.kind))} (${o.ref}). The final outcome is decided in your system; you may record it here`, `${L(outcomeName(me.org, o.kind))} (${o.ref}). تُقرَّر النتيجة النهائية في نظامكم، ويمكنكم تسجيلها هنا`) : ((s.declaration.finalNo ?? s.declaration.tempNo) ? tx(`Filed in MicroClear as ${(s.declaration.finalNo ?? s.declaration.tempNo)}. The outcome is decided in your system; you may record it here`, `قُدّم في مايكروكلير برقم ${(s.declaration.finalNo ?? s.declaration.tempNo)}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا")))
+    // a release under undertaking or a re-test stands until the final outcome, even recorded before the goods arrived
+    : o ? tx(`${L(outcomeName(me.org, o.kind))} (${o.ref}). The final outcome is decided in your system; you may record it here`, `${L(outcomeName(me.org, o.kind))} (${o.ref}). تُقرَّر النتيجة النهائية في نظامكم، ويمكنكم تسجيلها هنا`)
+    : !toDecide.length ? (s.declaration.finalNo ?? s.declaration.tempNo) ? tx(`Filed in MicroClear as ${(s.declaration.finalNo ?? s.declaration.tempNo)}. The outcome is decided in your system; you may record it here`, `قُدّم في مايكروكلير برقم ${(s.declaration.finalNo ?? s.declaration.tempNo)}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`) : tx("Arrived. The outcome is decided in your system; you may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا")
     : before && sum.fail && unasked.length ? tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب تصحيحها قبل الوصول`)
     : before && owed.length ? tx(`Documents requested: waiting on ${owing}, due ${fmtDate(owed[0].dueAt!, "en")}`, `طُلبت المستندات: بانتظار ${owing}، الموعد ${fmtDate(owed[0].dueAt!, "ar")}`)
     : before && plans && !side?.plan ? (hasArrived(s, now) ? tx("To plan", "للتخطيط") : s.eta ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : tx("To plan before arrival", "للتخطيط قبل الوصول"))
@@ -268,7 +270,10 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       {o && <p className="text-muted">{L(outcomeName(me.org, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
       <OutcomeForm s={s} me={me} />
     </> }
-    : !stopping(toDecide).length ? { name: tx("Outcome", "النتيجة"), state: "later", hint: <EarlyOutcome s={s} me={me} open={flags(toDecide)} /> }
+    : !stopping(toDecide).length ? { name: tx("Outcome", "النتيجة"), state: "later", hint: <>
+      {o && <span className="block text-fg">{L(outcomeName(me.org, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</span>}
+      <EarlyOutcome s={s} me={me} open={flags(toDecide)} />
+    </> }
     : { name: tx("Outcome", "النتيجة"), state: "later", hint: L(toDecide[0].reason) },
   ];
   return (
@@ -654,7 +659,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       {refused && <p className="text-muted">{regimeOf(me.org)?.scheme === "food"
         ? tx(`A refusal goes on ${owns(exp.en)} record: two make its food high risk (Resolution 6/2023, Art. 6).`, `يُسجَّل الرفض في سجل ${exp.ar}: رفضان يجعلان أغذيته عالية الخطورة (القرار 6/2023، المادة 6).`)
         : tx(`A refusal goes on ${owns(exp.en)} record, shown on its next files.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية.`)}</p>}
-      <GoAhead disabled={!ready} open={open} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
+      <GoAhead disabled={!ready} open={open} listed={open.length > 0} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
     </div>
   );
 }

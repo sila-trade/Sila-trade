@@ -156,7 +156,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   s = await st();
   ok((s.orgs.jebel.refused ?? []).some((r) => r.ref === "PAI-RX-26-0712" && r.file === "SF-26-0377") && ship(s, "SF-26-0377").events.some((e) => /PAI recorded the outcome from its system: Refused/.test(e.action.en)), "fridges: the refusal on Jebel Ali's record and the file's history");
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377#customs");
-  ok(/Decided in Public Authority for Industry \(PAI\)'s system: Refused: re-export within 2 weeks · PAI-RX-26-0712/.test(await text()), "importer: the outcome with PAI's reference");
+  ok(/Public Authority for Industry \(PAI\)\s+Refused[\s\S]*Decided in its own system: re-export within 2 weeks · PAI-RX-26-0712/.test(await text()), "importer: the outcome with PAI's reference");
   } catch (e) { out.push("ERROR " + e.message.split("\n")[0]); await p.screenshot({ path: "origin-error.png", fullPage: true }); }
 
   console.log(out.join("\n")); console.log("errors:", errs.length ? errs.slice(0, 3).join(" | ") : "none");

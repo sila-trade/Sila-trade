@@ -356,6 +356,21 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Mutual Marine Assurance");
   });
 
+  it("a goods description wrapped onto the next row, its last word a kind of package (\"12 per\" over \"case\")", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Al-Qassim Farms Trading Co.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "LABAN-INV-26-1"], [250, "2026-10-14"]]),
+      ...row(160, [[45, "Description"], [290, "HS code"], [366, "Quantity"], [407, "Unit"], [499, "Amount (SAR)"]]),
+      ...row(180, [[45, "Long-life milk, full cream 3% fat, 1 L cartons, 12 per"], [290, "040120910000"], [366, "24,720"], [407, "kg"], [499, "113,712.00"]]),
+      ...row(191, [[45, "case"]]),
+      ...row(210, [[45, "Total DAP Nuwaiseeb"], [499, "113,712.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.lines?.map((l) => l.desc?.value)).toEqual(["Long-life milk, full cream 3% fat, 1 L cartons, 12 per case"]);
+    expect(r.total?.value).toBe(113712);
+  });
+
   it("a bank's papers by their own reference: \"Our reference\" on its request for payment, an MT103's \"Sender's reference\"", async () => {
     for (const [type, label, no] of [["BANKADV", "Our reference", "STB-IB-26-0715"], ["SETTLE", "Sender's reference", "STB-MT103-26-0790"]] as const) {
       const bytes = await pdf([

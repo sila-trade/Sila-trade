@@ -111,7 +111,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   t = await text();
   ok(/Health certificate covers the goods and their batches/.test(t) && /Export Inspection Council of India/.test(t), "turmeric file: health certificate checked against the batches, verifiable with EIC");
   // (PAFN decides on the filed declaration: until it is filed in MicroClear, an outcome its system gave early is recorded on demand)
-  ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /Arrived on \d+ Oct 2026/.test(t) && /Not filed in MicroClear yet: the decision is on the filed declaration/.test(t) && /Record it now/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; the goods are here, the outcome follows the filed declaration");
+  ok(/Samples for the lab; goods held until the results\s+Sampling on \d+ Oct 2026/.test(t) && /Arrived on \d+ Oct 2026/.test(t) && /Not filed in MicroClear yet: the decision is on the filed declaration/.test(t) && /Record it now/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned; the goods are here, the outcome follows the filed declaration");
   await page.goto(base + "/agency/file/?id=SF-26-0398#goods"); await page.waitForTimeout(600);
   ok(/High risk/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: the chillies are a first import, high risk");
 

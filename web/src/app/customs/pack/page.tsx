@@ -141,6 +141,8 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
   if (d.preparedAt) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
   if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
+  // the review closes with whichever came first: the declaration or the goods
+  else if (!r && declared && (!arrived || (!!d.approvedAt && !!s.eta && d.approvedAt < s.eta))) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), tx("Not reviewed before the declaration", "لم يُراجع قبل تقديم البيان")]);
   else if (!r && (arrived || declared)) rows.push([tx("Pre-arrival review", "المراجعة قبل الوصول"), tx("Not reviewed before arrival", "لم يُراجع قبل الوصول")]);
   return (
     <Card>

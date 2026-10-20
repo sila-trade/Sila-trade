@@ -375,6 +375,11 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     if (!body.length && row.cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 2)) continue;
     // a wide gap after the rows ends the table
     if (body.length && rows[r - 1].y - row.y > 5 * Math.max(row.h, rows[r - 1].h)) break;
+    // the description wrapped onto the row right under it ("…12 per" over "case"): it runs the line on, even when its word
+    // names a kind of package, as long as the row holds no figure
+    const last = body[body.length - 1];
+    if (last && desc && last === rows[r - 1] && row.cells.every((c) => !/\d/.test(c.s)) && last.y - row.y <= 1.6 * Math.max(row.h, last.h)
+      && row.cells.some((c) => colOf(cols, c)?.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc"))) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !/^total\b/i.test(row.cells[0].s)) break;
     // or one starting under a heading left of the description and running across it (a certificate's attestation under
