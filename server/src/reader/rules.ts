@@ -138,7 +138,8 @@ function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c:
       const next = rows[n].cells.find((x) => overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 4);
       // (another field's label under it ends it: "Place of delivery" under the place of taking over)
       if (!next || labelish(next.s) || rows[n].cells.length > rows[r].cells.length || !rows[n].cells.every((x) => rows[r].cells.some((y) => overlap(x, y) > 0))) break;
-      s = /[-/]$/.test(s) ? s + next.s : `${s} ${next.s}`;
+      // (a reference broken at its hyphen or slash joins up; a spaced slash keeps its space: "AL-SANABEL / KUWAIT /" over "CHICKEN")
+      s = /\S[-/]$/.test(s) ? s + next.s : `${s} ${next.s}`;
       sure = Math.min(sure, next.c);
     }
     return { s, c: sure, x0: c.x0 };

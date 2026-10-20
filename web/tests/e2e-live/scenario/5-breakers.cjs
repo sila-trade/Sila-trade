@@ -28,7 +28,7 @@ stage("breakers", async (k) => {
   ok(!!fanarId, "Al-Fanar is a client of the brokerage, from stage 1");
 
   // ---------------------------------------------------------------- the broker opens the file for its client
-  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers", ask: ["Technical inspection report"] });
+  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Documentary collection/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers", ask: ["Technical inspection report"] });
   const id = o.id; ctx.breakers = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
@@ -155,7 +155,7 @@ stage("breakers", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff and the Central Bank's euro rate (${est})`);
   await go(fan, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared/.test(await main(fan)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
+  ok(/Declared|Declaration approved/.test(await main(fan)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
 });

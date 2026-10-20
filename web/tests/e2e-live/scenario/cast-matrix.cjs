@@ -44,7 +44,7 @@ const FISH = {
 /** M2 (planted defects): laptops and split air conditioners from China by sea, documents against acceptance, the
  * importer's forwarder issuing its house eBL in Sila (FOB) */
 const TECH = {
-  key: "tech", goods: "Laptops and split air conditioners", importer: C.RAWABI, payment: /^Cash against documents/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "FOB Shenzhen", currency: "USD", post: "shuwaikh",
+  key: "tech", goods: "Laptops and split air conditioners", importer: C.RAWABI, payment: /^Documentary collection/, bill: /^Electronic bill of lading/, mode: /^Sea$/, incoterm: "FOB Shenzhen", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Shenzhen Huaxin Digital Technology Co., Ltd.", email: "export@huaxindigital.example", country: "CN", contact: "Zhang Wei", addr: ["Building 6, Bao'an Tech Park", "Shenzhen, Guangdong 518101, China"], reg: "91440300MA5EQ2K81R",
     bank: { name: "South China Merchants Bank, Shenzhen branch", bic: "SCMBCNSZ", account: "7559 1234 5678 0012" } }),
   forwarder: { name: "Gulf Crescent Freight W.L.L.", email: "ops@gulfcrescent.example", country: "KW", contact: "Yousef Al-Banna", role: "Operations manager", color: "#24526e", addr: ["Shuwaikh Port Road, Building 31", "Kuwait"], reg: "CR 455901" },
@@ -98,7 +98,7 @@ const MEDICINE = {
 
 /** M6 (planted defects): dates and tomatoes from Saudi Arabia by road, documents against payment, DAP Nuwaiseeb */
 const PRODUCE = {
-  key: "produce", goods: "Dates and fresh tomatoes", importer: C.SANABEL, payment: /^Cash against documents/, mode: /^(Land|Road)/, incoterm: "DAP Nuwaiseeb", currency: "SAR", post: "nuwaiseeb", etdDays: -2,
+  key: "produce", goods: "Dates and fresh tomatoes", importer: C.SANABEL, payment: /^Documentary collection/, mode: /^(Land|Road)/, incoterm: "DAP Nuwaiseeb", currency: "SAR", post: "nuwaiseeb", etdDays: -2,
   supplier: supplier({ name: "Al-Qassim Farms Trading Co.", email: "export@qassimfarms.example", country: "SA", contact: "Abdulrahman Al-Harbi", addr: ["King Abdulaziz Road, Industrial Area 2", "Buraydah, Al-Qassim, Saudi Arabia"], reg: "CR 1131052877",
     bank: { name: "Qassim National Bank, Buraydah", bic: "QNBKSARI", account: "SA44 2000 0001 2345 6789 1234" } }),
   forwarder: { name: "Najd Overland Transport Co.", email: "dispatch@najdoverland.example", country: "SA", contact: "Saud Al-Dossary", role: "Dispatch", color: "#4a5d23", addr: ["Truck Terminal, Exit 18", "Riyadh, Saudi Arabia"], reg: "CR 1010455821" },
@@ -116,11 +116,11 @@ const PRODUCE = {
 
 /** M7: frozen chicken from Brazil by sea, documents against payment, paper bill (CFR) */
 const CHICKEN = {
-  key: "chicken", goods: "Frozen chicken breasts", importer: C.SANABEL, payment: /^Cash against documents/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "CFR Shuwaikh", currency: "USD", post: "shuwaikh",
+  key: "chicken", goods: "Frozen chicken breasts", importer: C.SANABEL, payment: /^Documentary collection/, bill: /^Paper bill of lading/, mode: /^Sea$/, incoterm: "CFR Shuwaikh", currency: "USD", post: "shuwaikh",
   supplier: supplier({ name: "Avícola Serra Gaúcha Ltda.", email: "export@avicolaserra.example", country: "BR", contact: "Fernanda Souza", addr: ["Rodovia BR-116, km 142", "Caxias do Sul, RS 95010-000, Brazil"], reg: "CNPJ 08.415.229/0001-77",
     bank: { name: "Banco Gaúcho de Comércio, Caxias do Sul", bic: "BGCOBRRS", account: "BR15 0000 0000 0000 1093 2840 814P2" } }),
   forwarder: { name: "Itajaí Reefer Logistics Ltda.", email: "docs@itajaireefer.example", country: "BR", contact: "Paulo Mendes", role: "Documentation", color: "#1d5f3b", addr: ["Rua Blumenau 880", "Itajaí, SC 88305-101, Brazil"], reg: "CNPJ 12.553.880/0001-40" },
-  pol: "Itajaí", place: "Itajaí", vessel: "CMA CGM AMAZONIA", voyage: "0ME3RW", container: "CGMU5520878", seal: "BR7720411", bl: "IRL26ITJ0882",
+  pol: "Itajaí", place: "Itajaí", agent: "Shamiya Marine Agencies", vessel: "CMA CGM AMAZONIA", voyage: "0ME3RW", container: "CGMU5520878", seal: "BR7720411", bl: "IRL26ITJ0882",
   lines: [{ desc: "Frozen chicken breasts, boneless, skinless, 2 kg bags, 12 kg cartons", hs: "020714000015", qty: 26000, unit: "kg", price: 2.65, origin: "BR", packages: 2166, net: 26000, gross: 27300, batch: "ASG-FB-2609-88", producedDays: -18, expiresDays: 345 }],
   collection: { bank: C.BANKS.dasman },
   certs: { health: "MAPA-CSI-26-118804", healthRef: "SIGSIF-118804-BR", halal: "FAMBRAS-HC-26-30418", temp: "IRL-REEFER-0882" },

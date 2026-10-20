@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
-import { type Bi, arN, enDays } from "../i18n";
+import { type Bi, arN, enDays, lowerFirst } from "../i18n";
 import { docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
 import { agencyOwn } from "./gov";
@@ -166,7 +166,7 @@ export function agencyDecides(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     const out = d.org ? s.agencies?.[d.org.id]?.outcome : undefined;
     if (!out) return (d.org ? regimeOf(d.org) ?? OWN : OWN).decides({ short: d.name }, s);
     const what = outcomeName(d.org, out.kind);
-    return { en: `${d.name.en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
+    return { en: `${d.name.en} decided: ${lowerFirstBi(what).en} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " Under the undertaking the goods may not be sold or used until the results are in." : " The goods stay held until the results."}`, ar: `قرّرت ${d.name.ar}: ${what.ar} (${out.ref}).${finalOutcome(out.kind) ? "" : out.kind === "temporary" ? " وبموجب التعهد لا يجوز بيع البضاعة أو استعمالها حتى صدور النتائج." : " وتبقى البضاعة محتجزة حتى صدور النتائج."}` };
   });
   return { en: lines.map((x) => x.en).join(" "), ar: lines.map((x) => x.ar).join(" ") };
 }
@@ -528,7 +528,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefine
     const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
     const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
     const triggers: Reason[] = [];
-    for (const l of lines.filter((x) => !importedBefore(st, s, x))) triggers.push({ text: b(`First import of ${l.desc.en.toLowerCase()} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
+    for (const l of lines.filter((x) => !importedBefore(st, s, x))) triggers.push({ text: b(`First import of ${lowerFirst(l.desc.en)} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
     const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${failed.length} شحنات من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
     const typed = lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) }));

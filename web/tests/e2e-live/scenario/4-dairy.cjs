@@ -153,7 +153,7 @@ stage("dairy", async (k) => {
   const lab = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
   ok(!!F.fileOf(lab, id)?.agencies?.pafn?.outcome, `PAFN notes its lab result from its own system, with its reference (${F.fileOf(lab, id)?.agencies?.pafn?.outcome?.ref})`);
   await go(col, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
+  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
 

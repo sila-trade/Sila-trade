@@ -277,7 +277,7 @@ let t;
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
   // nothing more of the importer on Sila: the agencies' release (PAFN's, PAAF's) is decided in their own systems
-  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila|decides on the declaration in its own system/.test(await main(col)), "declared: nothing more asked of the importer; the agencies decide in their own systems");
+  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides on the declaration in its own system/.test(await main(col)), "declared: nothing more asked of the importer; the agencies decide in their own systems");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

@@ -37,7 +37,7 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await transport(p, "Foshan", { term: /^FOB/, payment: /Cash against documents/, forwarder: "Al-Wafra Logistics" });
+    await transport(p, "Foshan", { term: /^FOB/, payment: /Documentary collection/, forwarder: "Al-Wafra Logistics" });
     await p.getByRole("button", { name: "Continue" }).click();
     await shot("imp-new-step4");
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await signOpening(p); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");

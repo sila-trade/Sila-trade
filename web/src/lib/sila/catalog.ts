@@ -72,10 +72,14 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
-  declared: { label: b("Declared", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
+  declared: { label: b("Declaration approved", "اعتُمد البيان"), tone: "mark", hint: b("Approved by the licensed broker; filed in MicroClear from the declaration sheet", "اعتمده المخلّص المرخّص؛ ويُقدَّم في مايكروكلير من ورقة البيان") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready"];
+/** A stage by its name, the declaration's by what has happened: approved by the licensed broker until it is filed in
+ * MicroClear, declared once it is. */
+export const stageName = (s: Pick<Shipment, "declaration">, k: Stage): Bi =>
+  k === "declared" && s.declaration.state !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
 /** The archive: files declared (Sila's part done) or cancelled, kept as they are and out of the working lists. */
 export const ARCHIVED: Stage[] = ["declared", "cancelled"];
 
@@ -199,7 +203,8 @@ export const LAYER: Record<Layer, Bi> = {
 export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   { k: "advance", name: b("Advance payment", "الدفع المقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
   { k: "open", name: b("Open account", "الحساب المفتوح"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
-  { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
+  // (URC 522's name: against payment or against acceptance of a draft, chosen under it)
+  { k: "cad", name: b("Documentary collection", "التحصيل المستندي"), hint: b("You pay, or accept a draft, at your bank, which then hands you the shipping documents.", "تدفع لبنكك أو تقبل لديه كمبيالة، فيسلّمك مستندات الشحن.") },
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];
 
@@ -222,7 +227,7 @@ export const paymentOf = (s: { payment?: Payment; collection?: "dp" | "da" }) =>
 export const BILL_KINDS: { k: BlKind; name: Bi; hint: Bi }[] = [
   { k: "ebl", name: b("Electronic bill of lading (eBL)", "بوليصة شحن إلكترونية (eBL)"), hint: b("Issued and passed on in Sila, with nothing to courier. The supplier, the carrier and any banks it passes through register on Sila.", "تصدر وتنتقل في صلة دون بريد. ويسجّل في صلة المورد والناقل وأي بنك تمر عبره.") },
   { k: "paper", name: b("Paper bill of lading", "بوليصة شحن ورقية"), hint: b("The originals travel by courier or through the banks. Every party sends its documents from its link.", "تنتقل الأصول بالبريد السريع أو عبر البنوك، وترسل كل جهة مستنداتها من رابطها.") },
-  { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usually for goods already paid for.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً عادةً.") },
+  { k: "swb", name: b("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: b("No originals and no title: the goods are released to the named consignee. Usual when no bank holds the documents: paid in advance or on open account.", "لا أصول ولا ملكية: تُسلَّم البضاعة إلى المرسل إليه المسمّى. معتادة حين لا يحتفظ بنك بالمستندات: الدفع المقدّم أو الحساب المفتوح.") },
 ];
 
 /** The forms a file may ask for: an eBL, which the line or forwarder issues in Sila, or a paper bill or a sea waybill,

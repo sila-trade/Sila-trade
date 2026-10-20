@@ -4,7 +4,7 @@ import { spellOut } from "@/lib/sila/spell";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole } from "@/lib/sila/catalog";
+import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { gateOf, hasArrived, isDeclared, isLater, isOpen, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
@@ -101,7 +101,7 @@ export const byOf = (day: string) => (day ? homeAt(day, "09:00") : undefined);
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {
   const { L } = useT();
   const k = stage(s);
-  return <Badge tone={STAGE[k].tone} className={className}>{L(STAGE[k].label)}</Badge>;
+  return <Badge tone={STAGE[k].tone} className={className}>{L(stageName(s, k))}</Badge>;
 }
 
 /**
@@ -129,7 +129,7 @@ export function Journey({ s }: { s: Shipment }) {
     // the file when it states none)
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta), done: arrived },
     // (named as a step until it happens, so it never reads as a status the file hasn't reached)
-    { label: declared ? t("Declared", "اعتُمد البيان") : t("Declaration", "البيان الجمركي"), when: declared ? day(d.approvedAt ?? d.filedAt) : "", done: declared },
+    { label: !declared ? t("Declaration", "البيان الجمركي") : d.state === "approved" ? t("Approved", "اعتُمد") : t("Declared", "قُدّم"), when: declared ? day(d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : "", done: declared },
   ];
   const cur = steps.findIndex((x) => !x.done);
   return (

@@ -79,8 +79,24 @@ let answeredVersion = 0;
 const answeredSubs = new Set<() => void>();
 const subscribeAnswered = (f: () => void) => { answeredSubs.add(f); return () => { answeredSubs.delete(f); }; };
 
+/** A request link has no event stream (it holds no session): its page looks again while it's in view, and on return to it. */
+let linkPoll: ReturnType<typeof setInterval> | null = null;
+let lookAgain: (() => void) | null = null;
+function watchLink() {
+  if (linkPoll || typeof document === "undefined") return;
+  lookAgain = () => {
+    if (document.visibilityState !== "visible" || fetching) return;
+    fetching = true;
+    void refetch().catch(() => {}).finally(() => { fetching = false; });
+  };
+  linkPoll = setInterval(lookAgain, 20_000);
+  document.addEventListener("visibilitychange", lookAgain);
+  window.addEventListener("focus", lookAgain);
+}
+
 function listen() {
-  if (events || typeof EventSource === "undefined" || linkToken()) return;
+  if (linkToken()) { watchLink(); return; }
+  if (events || typeof EventSource === "undefined") return;
   // a header can't go with an event stream: the desk Sila's admin is viewing goes in the address
   events = new EventSource(preview() ? `/api/events?preview=${encodeURIComponent(preview()!.person)}` : "/api/events");
   // one refetch at a time, at most one every two seconds, and one more after it when something changed meanwhile
@@ -188,6 +204,9 @@ export function ensureState(force = false): Promise<void> {
 }
 
 export function resetLiveState() {
+  if (linkPoll) clearInterval(linkPoll);
+  if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
+  linkPoll = null; lookAgain = null;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
   wanted.clear(); answered.clear(); history = false; older = 0;
   subs.forEach((f) => f());

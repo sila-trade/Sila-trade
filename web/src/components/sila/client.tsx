@@ -15,6 +15,8 @@ const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "t
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
 /** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
 const DONE: Stage[] = ARCHIVED;
+/** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
+const past = (s: Shipment) => DONE.includes(stage(s)) && s.declaration.state !== "approved";
 const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
@@ -30,15 +32,15 @@ export function clientsOf(me: Me): Client[] {
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
-    return { id, files: mine, open: mine.filter((s) => !DONE.includes(stage(s))), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
+    return { id, files: mine, open: mine.filter((s) => !past(s)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
   const tx = useTx();
-  const open = files.filter((s) => !DONE.includes(stage(s)));
-  const done = files.filter((s) => DONE.includes(stage(s)));
+  const open = files.filter((s) => !past(s));
+  const done = files.filter(past);
   const [showDone, setShowDone] = useState(open.length === 0);
   return (
     <>

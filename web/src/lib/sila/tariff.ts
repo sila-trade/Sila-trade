@@ -285,8 +285,8 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   // its parent ("of a kind used for…")
   const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
-  const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple)\b/i.test(x)
-    && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
+  const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
+    && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
@@ -298,6 +298,11 @@ export function lineName(l: KwLine, underHeading = false): Bi {
     // the nearest level above that says what the goods are: the subheading, its group, or the heading
     const ctx = [l.sub, l.group, underHeading ? undefined : l.heading.en].filter((x): x is string => !!x).map(first).find((c) => !vague(c) && letters(c) !== letters(d));
     en = !ctx ? d || first(l.heading.en) : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
+  } else {
+    // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
+    // the species Gallus domesticus") follows it
+    const of = [l.sub, l.group].find((x): x is string => !!x && /^of\s/i.test(x));
+    if (of && d.split(/\s+/).length <= 3 && !letters(d).includes(letters(of.slice(3)))) en = `${d} ${lower(first(of))}`;
   }
   const a = l.desc.ar.trim(), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
   return { en, ar: !a ? h : !underHeading && a.length < 24 && h && !h.includes(a) ? `${h}: ${a}` : a };

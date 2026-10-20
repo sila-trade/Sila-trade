@@ -29,7 +29,7 @@ const signOpening = async (p) => { const d = p.getByRole("dialog", { name: /Revi
     await pickGoods(p, [DESKS]);
     await shot("2-goods");
     await cont.click();
-    await transport(p, "Foshan", { mode: ar ? /^بحري$/ : /^Sea$/, term: /CIF/, payment: ar ? /الدفع مقابل المستندات/ : /Cash against documents/ });
+    await transport(p, "Foshan", { mode: ar ? /^بحري$/ : /^Sea$/, term: /CIF/, payment: ar ? /التحصيل المستندي/ : /Documentary collection/ });
     await shot("3-transport");
     await cont.click();
     await shot("4-broker");

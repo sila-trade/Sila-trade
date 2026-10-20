@@ -81,7 +81,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     c = await card(); console.log("IMPORTER done:", c);
     // (PAI decides on the lamps in its own system: the card names it instead)
-    ok(/^Declared/.test(c) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(c) && !(await next(/./).count()), "declared: nothing more is asked of the importer");
+    ok(/^(Declared|Declaration approved)/.test(c) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(c) && !(await next(/./).count()), "declared: nothing more is asked of the importer");
     await shot("importer-done");
     // the overview drops it: Sila's part is done
     await p.goto(B + "/trade/", { waitUntil: "networkidle" });

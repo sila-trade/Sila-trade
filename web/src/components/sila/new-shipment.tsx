@@ -6,7 +6,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import { type Bi, arDocs, lowerFirst, owns } from "@/lib/i18n";
+import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERMS } from "@/lib/sila/incoterms";
@@ -312,12 +312,12 @@ function Wizard() {
     const exw = incoterm === "EXW" && (k === "cad" || k === "lc");
     const h = forBroker ? (k === "advance" ? tx("The client pays the supplier before the goods ship.", "يدفع العميل للمورد قبل شحن البضاعة.")
       : k === "open" ? tx("The client pays on agreed terms after the goods ship, such as 30 or 60 days.", "يدفع العميل بشروط متفق عليها بعد الشحن، كأن تكون 30 أو 60 يوماً.")
-      : k === "cad" ? tx("The client pays its bank, which then hands it the shipping documents.", "يدفع العميل لبنكه فيسلّمه مستندات الشحن.")
+      : k === "cad" ? tx("The supplier's bank sends the original documents to the client's bank; the client pays, or accepts a draft, there and gets them.", "يرسل بنك المورد المستندات الأصلية إلى بنك العميل، فيدفع العميل أو يقبل كمبيالة لديه ويستلمها.")
       : tx("The client's bank pays the supplier when its documents meet the credit's terms.", "يدفع بنك العميل للمورد عندما تطابق مستنداته شروط الاعتماد."))
       // the heading names the supplier: the options say "the supplier"
       : k === "advance" ? tx("You pay the supplier before the goods ship; they then send you the original documents.", "تدفع إلى المورد قبل شحن البضاعة، ثم يرسل إليك المستندات الأصلية.")
       : k === "open" ? tx("You pay the supplier an agreed time after the goods ship, such as 30 or 60 days; they send you the original documents.", "تدفع إلى المورد بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليك المستندات الأصلية.")
-      : k === "cad" ? tx("The supplier's bank sends the original documents to your bank; you pay your bank and it hands them to you.", "يرسل بنك المورد المستندات الأصلية إلى بنكك، فتدفع لبنكك ويسلّمها إليك.")
+      : k === "cad" ? tx("The supplier's bank sends the original documents to your bank; you pay, or accept a draft, there and it hands them to you.", "يرسل بنك المورد المستندات الأصلية إلى بنكك، فتدفع أو تقبل كمبيالة لديه ويسلّمها إليك.")
       : tx("Your bank opens a letter of credit; it pays the supplier once the documents match it, then hands them to you.", "يفتح بنكك اعتماداً مستندياً، فيدفع إلى المورد عندما تطابقه المستندات ثم يسلّمها إليك.");
     return exw ? `${h} ${forBroker ? tx("Unusual with EXW: the transport document is issued to the client's forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحن العميل لا للمورد.") : tx("Unusual with EXW: the transport document is issued to your forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحنك لا للمورد.")}` : h;
   };
@@ -328,9 +328,9 @@ function Wizard() {
     ? forBroker ? tx("The client books and pays the main transport. Name its forwarder on the next step if it has one.", "يحجز العميل النقل الرئيسي ويدفعه. اذكر وكيل شحنه في الخطوة التالية إن وُجد.")
     : tx("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجز أنت النقل الرئيسي وتدفعه. اذكر وكيل شحنك في الخطوة التالية إن وُجد.")
     : incoterm === "DDP" ? forBroker
-      ? tx(`${supplier} books and pays the transport to Kuwait, the duty and the clearance; you still file the declaration, in the client's name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ وتقدّم أنت البيان باسم العميل.`)
-      : tx(`${supplier} books and pays the transport to Kuwait, the duty and the clearance; your broker still files the declaration, in your name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ ويقدّم مخلّصك البيان باسمك.`)
-    : tx(`${supplier} books and pays the transport to Kuwait${incoterm === "CIF" || incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه${incoterm === "CIF" || incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
+      ? tx(`${upperFirst(supplier)} books and pays the transport to Kuwait, the duty and the clearance; you still file the declaration, in the client's name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ وتقدّم أنت البيان باسم العميل.`)
+      : tx(`${upperFirst(supplier)} books and pays the transport to Kuwait, the duty and the clearance; your broker still files the declaration, in your name.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص؛ ويقدّم مخلّصك البيان باسمك.`)
+    : tx(`${upperFirst(supplier)} books and pays the transport to Kuwait${incoterm === "CIF" || incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز ${supplier} النقل حتى الكويت ويدفعه${incoterm === "CIF" || incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
   if (f.payment === "lc") means.push(forBroker ? tx("The supplier's proforma invoice comes first; the client's bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنك العميل الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع.") : tx("The supplier's proforma invoice comes first; your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "تأتي فاتورة المورد المبدئية أولاً، ويصدر بنكك الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
   else if (f.payment === "cad" && f.collection === "da") means.push(forBroker ? tx("The documents come through the banks: the client's bank presents them to the client, and hands them over when it accepts the draft.", "تصل المستندات عبر البنوك: يقدّمها بنك العميل إليه ويسلّمها عند قبوله الكمبيالة.") : tx("The documents come through the banks: your bank presents them to you, and hands them over when you accept the draft.", "تصل المستندات عبر البنوك: يقدّمها بنكك إليك ويسلّمها عند قبولك الكمبيالة."));
   else if (f.payment === "cad") means.push(forBroker ? tx("The documents come through the banks: the client's bank presents them to the client, and hands them over when it pays.", "تصل المستندات عبر البنوك: يقدّمها بنك العميل إليه ويسلّمها عند الدفع.") : tx("The documents come through the banks: your bank presents them to you, and hands them over when you pay.", "تصل المستندات عبر البنوك: يقدّمها بنكك إليك ويسلّمها عند الدفع."));

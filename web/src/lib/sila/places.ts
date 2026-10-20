@@ -17,7 +17,11 @@ export function loadPlaces(country: string): Promise<Place[]> {
   const c = country.toUpperCase();
   if (lists.has(c)) return Promise.resolve(lists.get(c)!);
   if (!loading.has(c)) loading.set(c, fetch(`/data/locode/${c}.json`).then((r) => (r.ok ? (r.json() as Promise<Row[]>) : ([] as Row[]))).catch(() => [] as Row[]).then((rows: Row[]) => {
-    const list = rows.map(([code, name, fn, aliases]) => ({ code: `${c}${code}`, name, fn, ...(aliases ? { aliases } : {}) }));
+    // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
+    const list = rows.map(([code, raw, fn, aliases]) => {
+      const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), name = ex ? raw.slice(0, ex.index) : raw, also = [...(aliases ?? []), ...(ex ? [ex[1]] : [])];
+      return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}) };
+    });
     lists.set(c, list); version++; subs.forEach((f) => f());
     return list;
   }));

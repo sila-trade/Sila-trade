@@ -18,7 +18,7 @@ let t;
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Air$/ }).click();
   await col.getByRole("button", { name: /^FCA|^EXW|^FOB/ }).first().click().catch(() => {});
-  await col.getByRole("button", { name: /Cash against documents/ }).click();
+  await col.getByRole("button", { name: /Documentary collection/ }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Pearl River Air Logistics"); await col.fill("#fwd-email", "air@pearlriver.example"); await col.selectOption("#fwd-country", "CN");
@@ -226,7 +226,7 @@ let t;
   ok(/Routers/i.test(await main(officer)), "and the officer at Shuwaikh Port opens the airport's file too");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
-  ok(/Declared/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
+  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila|decides (on the declaration )?in its own system/.test(await main(col)), "by air: declared, nothing more asked");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

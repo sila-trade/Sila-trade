@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { CHECK_STATE, docOn, STAGE } from "@/lib/sila/catalog";
+import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments } from "@/lib/sila/store";
@@ -162,7 +162,7 @@ function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: Sta
   if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not sent to you", "غير مرسل إليك")}</span></p>;
   const a = docOf(st, s, "INV"), o = docOf(st, other, "INV");
   // narrow columns: names and stages wrap instead of running into each other
-  const stageText = (x: Shipment) => { const k = STAGE[stage(x)]; return <span className={cx("font-medium", k.tone === "bad" ? "text-bad" : k.tone === "ok" ? "text-ok" : k.tone === "warn" ? "text-warn" : k.tone === "mark" ? "text-mark" : k.tone === "info" ? "text-info" : "text-muted")}>{L(k.label)}</span>; };
+  const stageText = (x: Shipment) => { const k = STAGE[stage(x)]; return <span className={cx("font-medium", k.tone === "bad" ? "text-bad" : k.tone === "ok" ? "text-ok" : k.tone === "warn" ? "text-warn" : k.tone === "mark" ? "text-mark" : k.tone === "info" ? "text-info" : "text-muted")}>{L(stageName(x, stage(x)))}</span>; };
   const org = (id: string) => { const x = st.orgs[id]; return x ? <span className="inline-flex items-start gap-1.5"><Flag cc={x.country} /><span>{L(x.short)}</span></span> : "—"; };
   const rows: [React.ReactNode, React.ReactNode, React.ReactNode][] = [
     [tx("Goods", "البضاعة"), L(s.goods), L(other.goods)],

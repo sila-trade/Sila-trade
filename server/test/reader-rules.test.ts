@@ -112,6 +112,21 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.number?.value).toBe("TUVR-KR-KUCAS-26-31087");
   });
 
+  it("shipping marks running on under a spaced slash keep the space; a reference broken at its slash joins up", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Packing list", size: 14 },
+      ...row(100, [[48, "Packing list no."], [200, "Date"]]),
+      ...row(114, [[48, "ASG-PL-26/"], [200, "4 October 2026"]]),
+      ...row(126, [[48, "0882"]]),
+      ...row(160, [[48, "Shipping marks"]]),
+      ...row(174, [[48, "AL-SANABEL / KUWAIT /"]]),
+      ...row(186, [[48, "CHICKEN"]]),
+    ]);
+    const { reading: r } = await readWithRules("PL", bytes);
+    expect(r.number?.value).toBe("ASG-PL-26/0882");
+    expect(r.marks?.value).toBe("AL-SANABEL / KUWAIT / CHICKEN");
+  });
+
   it("a scan has no text to read: the sender types it", async () => {
     await expect(readWithRules("INV", Buffer.from("%PDF-1.4 a scan"))).rejects.toThrow(/no text to read/);
     await expect(readWithRules("INV", Buffer.from([0xff, 0xd8, 0xff]))).rejects.toThrow(/no text to read/);

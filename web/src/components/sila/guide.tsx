@@ -37,7 +37,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
-  const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
+  // (a party not named yet, the supplier of a file a broker opened, is no one to show)
+  const who = (st: Step) => st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنت") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
   const title = (st: Step) => L(stepTitle(s, st.key));
   // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
   const isBroker = me.org.id === s.broker;
@@ -127,8 +128,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   </div>
                   {/* who does it and, for a finished or later step, what's behind it: one line */}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
-                    {st.who.length > 0 && <span>{tx("By", "المسؤول:")} {who(st)}</span>}
-                    {st.who.length > 0 && st.items.length + (st.state === "done" ? 0 : 1) > 0 && <span aria-hidden className="text-faint">·</span>}
+                    {st.who.some(Boolean) && <span>{tx("By", "المسؤول:")} {who(st)}</span>}
+                    {st.who.some(Boolean) && st.items.length + (st.state === "done" ? 0 : 1) > 0 && <span aria-hidden className="text-faint">·</span>}
                     {st.state === "done" && st.items.length > 0 && (
                       <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
                         {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${arDocs(st.items.length)}، ${st.items.length === 1 ? "مقدّم" : "كلها مقدّمة"}`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
