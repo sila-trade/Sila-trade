@@ -224,9 +224,10 @@ function Wizard() {
     country
       ? { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنع في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) }
       : { key: "origin", title: tx("Where the goods are made", "بلد المنشأ"), empty: tx("Added when you say where the goods are made.", "تُضاف عند تحديد بلد المنشأ.") },
-    // one heading for every line's approvals: a shipment's lines can fall to several bodies (laptops and air conditioners)
-    { key: "goods", title: tx("Approvals for the goods", "موافقات البضاعة"),
-      empty: kindKnown ? tx("No approval needed for these goods.", "لا تحتاج هذه البضاعة إلى موافقة.") : tx("Added when you pick the goods.", "تُضاف عند اختيار البضاعة.") },
+    // one heading for what every line needs (permits, certificates, product papers such as the SDS): a shipment's lines
+    // can fall to several bodies (laptops and air conditioners)
+    { key: "goods", title: tx("For these goods", "لهذه البضاعة"),
+      empty: kindKnown ? tx("Nothing more for these goods.", "لا تحتاج هذه البضاعة إلى مستند آخر.") : tx("Added when you pick the goods.", "تُضاف عند اختيار البضاعة.") },
     mode
       ? { key: "mode", title: mode === "sea" ? tx("By sea", "بحراً") : mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") }
       : { key: "mode", title: tx("Transport documents", "مستندات النقل"), empty: tx("Added when you choose how the goods travel.", "تُضاف عند اختيار وسيلة النقل.") },

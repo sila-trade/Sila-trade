@@ -589,10 +589,10 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
             <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
               <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(govName(o))}{release && <span className="font-normal text-muted"> · {L(release.label)}</span>}</span>{status}</div>
               {ms.map((m) => <p key={m.id} className={cx("flex items-start gap-1.5", m.action === "ban" ? "font-medium text-bad" : "text-fg")}><ShieldBan className="mt-0.5 size-3.5 shrink-0" /><span>{L(measureText(me.st, m))} <span className="ltr font-mono text-[12px] text-muted">{m.ref}</span></span></p>)}
-              {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
+              {side.outcome && <p className="text-muted">{tx("Decided in its own system", "صدر في نظامها")}: {L(outcomeName(o, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
               {!side.outcome && side.plan && <p><span className="font-medium">{L(pathName(o, side.plan.path))}</span>{side.booked && <> · {L(BOOKING[side.booked.kind])} {tx("on", "في")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
               {!side.outcome && side.plan && !customs && <p className="text-muted">{L(planMeaning(o, side.plan.path))}</p>}
-              {!side.outcome && <p className="text-muted">{side.checked ? tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`) : tx(`${o.short.en} hasn't checked the documents yet`, `لم تراجع ${o.short.ar} المستندات بعد`)}</p>}
+              {!side.outcome && <p className="text-muted">{side.checked ? tx("Checked the documents", "راجعت المستندات") : tx("Hasn't checked the documents yet", "لم تراجع المستندات بعد")}</p>}
             </li>
           );
         })}

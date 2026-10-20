@@ -25,7 +25,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, goodsLines, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -360,7 +360,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const govSide = seesGovSide(me.st, s, me.org.id);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     // (when it ships is on the tracker above; where it arrives is said here)
-    [tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
+    [s.eta && hasArrived(s) ? tx("Arrived", "الوصول") : tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
     // the carrier's free time, as the delivery order states it: demurrage, detention and storage start after it
     [tx("Free time ends", "آخر يوم في المهلة المجانية"), s.freeUntil && fmtDate(s.freeUntil, lang)],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)

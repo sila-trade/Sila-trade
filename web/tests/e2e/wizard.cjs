@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // a supplier in Spain (a company picks among the suppliers it has shipped with: Sahara buys from Cerámica Levante)
     await p.getByRole("button", { name: /Cerámica Levante/ }).click(); await p.waitForTimeout(300);
     t = await need();
-    ok(/Basic documents/.test(t) && /Made in Spain Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Spain: every import, made in Spain (certificate of origin), transport and goods to come`);
+    ok(/Basic documents/.test(t) && /Made in Spain Certificate of origin/.test(t) && /Transport documents Added when you choose how the goods travel/.test(t) && !/By sea/.test(t) && /For these goods Added when you pick the goods/.test(t), `${tag} Spain: every import, made in Spain (certificate of origin), transport and goods to come`);
     ok(/Certificate of origin: certified by the chamber of commerce and legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-spain.png`, fullPage: true });
     // goods made somewhere else: a GCC state, an Arab state
@@ -44,7 +44,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     t = await swap("401110100000", "040120910000");
     ok(/Food and drink .*Health certificate/i.test(t) && !/Food release|Technical inspection report/.test(t), `${tag} long life milk: the health certificate instead (PAFN's release follows in its own system)`);
     t = await swap("040120910000", DESKS);
-    ok(/General goods No approval needed for these goods/.test(t), `${tag} desks: no approval`);
+    ok(/General goods Nothing more for these goods/.test(t), `${tag} desks: no approval`);
     await swap(DESKS, "401110100000");
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/2-tyres.png`, fullPage: true });
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
