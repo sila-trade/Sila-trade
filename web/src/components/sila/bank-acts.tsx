@@ -11,7 +11,7 @@ import { paperCerts } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
 import { unpaidEnded, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
-import type { BankAct, BankActKind, BankSet, CollectionInstruction, Disposal, Shipment, UnpaidInstruction } from "@/lib/sila/types";
+import type { BankAct, BankActKind, BankSet, CollectionInstruction, Disposal, Doc, Shipment, UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
@@ -708,17 +708,23 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
  * credit stands as it was (UCP 600, Art. 10).
  */
 export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const [accept, setAccept] = useState<boolean | null>(null);
   const st = me.st;
   const d = s.docs.map((id) => st.docs[id]).find((x) => x?.type === "LC" && x.amendment?.state === "pending" && canAnswerAmendment(st, s, me.actor, x.id));
   if (!d) return null;
   const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
+  // what the amendment changes, against the credit in force (an amendment states its changes, MT707): an amendment the
+  // beneficiary rejected never changed it (UCP 600, Art. 10)
+  let was = d.supersedes ? st.docs[d.supersedes] : undefined;
+  while (was?.amendment && was.amendment.state !== "accepted") was = was.supersedes ? st.docs[was.supersedes] : undefined;
+  const changed = was ? creditChanges(was, d, L, lang) : [];
   return (
     <Card id="amendment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{tx(`Amendment ${d.amendment!.no} to letter of credit ${d.number}`, `التعديل ${d.amendment!.no} على الاعتماد ${d.number}`)}</h2>
       <p className="mt-1 text-[13px] text-muted">{tx(`From ${bank}. Accept it and your documents follow the amended credit; reject it and the credit stands as it was.`, `من ${bank}. إن قبلتموه تتبع مستنداتكم الاعتماد المعدّل، وإن رفضتموه يبقى الاعتماد كما كان.`)}</p>
+      {changed.length > 0 && <ul className="mt-2 space-y-0.5 text-[13px]">{changed.map((c) => <li key={c.label}><span className="text-muted">{c.label}:</span> {c.was} → <span className="font-medium">{c.now}</span></li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setAccept(true)} className={btn.primary}>{tx("Accept", "قبول")}</button>
         <button onClick={() => setAccept(false)} className={btn.secondary}>{tx("Reject", "رفض")}</button>
@@ -957,3 +963,24 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
     </div>
   );
 }
+
+/** What an amended credit changes against the credit as it stood, field by field as the documents state them. */
+function creditChanges(was: Doc, now: Doc, L: (b: { en: string; ar: string }) => string, lang: "en" | "ar") {
+  const ar = lang === "ar";
+  const amount = (x: Doc) => (x.total === undefined ? "" : `${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim());
+  const calls = (x: Doc) => (x.calls ?? []).map((t) => L(docOn(null, t))).join(", ");
+  const rows: [string, (x: Doc) => string][] = [
+    [ar ? "المبلغ" : "Amount", amount],
+    [ar ? "القواعد" : "Rules", (x) => x.rules ?? ""],
+    [ar ? "آخر موعد للشحن" : "Latest shipment", (x) => (x.latestShipment ? fmtDate(x.latestShipment, lang) : "")],
+    [ar ? "الانتهاء" : "Expiry", (x) => (x.validUntil ? fmtDate(x.validUntil, lang) : "")],
+    [ar ? "متاح لدى" : "Available with", (x) => x.availableWith ?? ""],
+    [ar ? "المستندات المطلوبة" : "Documents called for", calls],
+    [ar ? "التغطية التأمينية" : "Insurance cover", (x) => (x.cover ? `${x.cover}%` : "")],
+    [ar ? "أيام التقديم" : "Days to present", (x) => (x.presentationDays ? String(x.presentationDays) : "")],
+  ];
+  // the documents called for are a set: the same ones in another order change nothing
+  const same = (f: (x: Doc) => string) => (f === calls ? [...(was.calls ?? [])].sort().join() === [...(now.calls ?? [])].sort().join() : f(was) === f(now));
+  return rows.filter(([, f]) => !same(f)).map(([label, f]) => ({ label, was: f(was) || "—", now: f(now) || "—" }));
+}
+

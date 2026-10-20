@@ -6,7 +6,7 @@ import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "luci
 import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { gateOf, hasArrived, isDeclared, isLater, isOpen, isOverdue, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
-import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
+import type { ChecklistItem, Doc, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
@@ -52,7 +52,8 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     : tx(`${short ? "once" : "Once"} the payment is confirmed`, "بعد تأكيد وصول الدفعة");
   const pre = waitsFor(it, s);
   if (pre) {
-    const who = st.orgs[pre.owner]?.short ?? { en: "", ar: "" };
+    // (from the supplier, when the file doesn't name it yet)
+    const who = st.orgs[pre.owner]?.short ?? { en: "the supplier", ar: "المورد" };
     const n = pre.label[lang];
     return tx(`${short ? "after" : "After"} ${owns(who.en)} ${lowerFirst(n)}`, `بعد ${n} من ${who.ar}`);
   }
@@ -197,6 +198,18 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{tx("In", "ورد")}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
+}
+
+/** Where a credit's latest amendment stands with the beneficiary (`you`, when it is the one reading): until accepted, the
+ * credit stands as it was (UCP 600, Art. 10). */
+export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
+  const am = d?.type === "LC" ? d.amendment : undefined;
+  if (!am) return undefined;
+  if (am.state === "pending") return you ? { en: `Amendment ${am.no} waits for your answer`, ar: `التعديل ${am.no} بانتظار ردكم` } : { en: `Amendment ${am.no} with the beneficiary to accept or reject`, ar: `التعديل ${am.no} لدى المستفيد ليقبله أو يرفضه` };
+  const on = am.at ? { en: fmtDate(am.at, "en"), ar: fmtDate(am.at, "ar") } : { en: "", ar: "" };
+  if (am.state === "accepted") return you ? { en: `You accepted amendment ${am.no} ${on.en}`, ar: `قبلتم التعديل ${am.no} في ${on.ar}` } : { en: `Amendment ${am.no} accepted by the beneficiary ${on.en}`, ar: `قبل المستفيد التعديل ${am.no} في ${on.ar}` };
+  return you ? { en: `You rejected amendment ${am.no} ${on.en}; the credit stands as it was`, ar: `رفضتم التعديل ${am.no} في ${on.ar}، ويبقى الاعتماد كما كان` }
+    : { en: `Amendment ${am.no} rejected by the beneficiary ${on.en}; the credit stands as it was`, ar: `رفض المستفيد التعديل ${am.no} في ${on.ar}، ويبقى الاعتماد كما كان` };
 }
 
 /** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */

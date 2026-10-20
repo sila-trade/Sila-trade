@@ -861,7 +861,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const nameBankPlan = (): Plan => {
     const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
     return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك ${arFor(what)}`),
-      body: s.payment === "lc" ? tx(`Sila sends it ${owns(name(s.exporter))} proforma invoice, your import licence${permits.length ? ` and ${permits.map((i) => `the ${lowerFirst(L(docOn(s, i.type)))}`).join(", ")}` : ""} with your request for the credit. It asks you here for anything else it needs, and uploads the credit through its own link.`, `ترسل صلة إليه فاتورة ${name(s.exporter)} المبدئية ورخصة استيرادك${permits.length ? ` و${permits.map((i) => L(docOn(s, i.type))).join("، ")}` : ""} مع طلبك فتح الاعتماد. ويطلب منك هنا أي مستند آخر يحتاجه، ويرفع الاعتماد عبر رابطه الخاص.`)
+      body: s.payment === "lc" ? tx(`Sila sends it ${[`${owns(name(s.exporter))} proforma invoice`, "your import licence", ...permits.map((i) => `the ${lowerFirst(L(docOn(s, i.type)))}`)].join(", ").replace(/, ([^,]*)$/, " and $1")} with your request for the credit. It asks you here for anything else it needs, and uploads the credit through its own link.`, `ترسل صلة إليه فاتورة ${name(s.exporter)} المبدئية ورخصة استيرادك${permits.length ? ` و${permits.map((i) => L(docOn(s, i.type))).join("، ")}` : ""} مع طلبك فتح الاعتماد. ويطلب منك هنا أي مستند آخر يحتاجه، ويرفع الاعتماد عبر رابطه الخاص.`)
         : s.collection === "da" ? tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you accept the draft, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند قبولك الكمبيالة ويسجّل كل خطوة هنا بمرجعها.`)
         : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
       primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };
@@ -1090,6 +1090,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     }
     return undefined;
   }
+  // an eBL is issued to the seller only once Sila has verified it: its company's details are its step once its own
+  // documents are in (they go to the importer meanwhile)
+  function verifyStep(): Plan | undefined {
+    if (me.org.id !== s.exporter || s.billKind !== "ebl" || s.bl?.doc || eblReady(st, me.org.id) || !me.org.kyb) return undefined;
+    const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
+    if (me.org.kyb.given) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتك"),
+      body: tx("The eBL is issued to you once Sila's reviewer has verified it.", "تصدر البوليصة الإلكترونية إليك بعد أن يتحقق منها مراجع صلة."), primary: message(s.importer) };
+    return { tone: "do", title: tx("Verify your company on Sila", "وثّق شركتك في صلة"),
+      body: tx("The eBL is issued to you only once Sila has verified your company: give your registry extract, who signs for it and the account your invoices are paid to.", "لا تصدر البوليصة الإلكترونية إليك إلا بعد أن توثّق صلة شركتك: قدّم مستخرج السجل التجاري ومن يوقّع عنها والحساب الذي تُدفع إليه فواتيرك."),
+      ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}`, label: tx("Give the details", "قدّم البيانات") } } : {}), secondary: message(s.importer) };
+  }
   // the seller's documents are in, but the goods aren't loaded yet: its part isn't over, as the originals follow the
   // transport document (to the importer's bank with the documents it presents, or to the importer, the certificates an
   // agency takes as originals)
@@ -1140,7 +1151,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const toPresent = me.org.id === s.exporter && s.bank ? presentationDue(st, s, new Date(now).toISOString()) : undefined;
   if (toPresent) return toPresent.held.length ? {
     tone: "fix", title: tx(`Sila's check found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before ${bankName}`, `وجد فحص صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل ${bankName}`),
-    body: `${toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail)}`).join(tx("; ", "؛ "))}. ${tx(`Correct the document and they go to ${bankName} as corrected, or present them as they are: the bank decides.`, `صحّح المستند فتُرسل إلى ${bankName} مصحّحة، أو قدّمها كما هي: والقرار للبنك.`)}`,
+    body: `${toPresent.held.map((r) => `${L(r.label)}: ${L(r.detail)}`).join(tx("; ", "؛ "))}. ${toPresent.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bankName}, or present them as they are: the bank decides.`, `بعد تعديل الاعتماد تُرسل إلى ${bankName}، أو قدّمها كما هي: والقرار للبنك.`) : tx(`Correct the document and they go to ${bankName} as corrected, or present them as they are: the bank decides.`, `صحّح المستند فتُرسل إلى ${bankName} مصحّحة، أو قدّمها كما هي: والقرار للبنك.`)}`,
     primary: { kind: "link", href: "#bank", label: tx("Review and decide", "راجع وقرّر") }, secondary: message(s.importer),
   } : {
     tone: "do", title: tx(`Present your documents to ${bankName}`, `قدّم مستنداتك إلى ${bankName}`),
@@ -1159,6 +1170,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
     body: tx(`Give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Your next document is ${doc(next)}, once the goods are loaded${s.etd ? ` around ${fmtDate(s.etd, "en")}` : ""}.`, `أعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. مستندك التالي ${doc(next)}، بعد تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}.`),
     primary: message(s.exporter), secondary: message(s.importer) };
+  { const p = verifyStep(); if (p) return p; }
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),
     body: next?.type === "DO"

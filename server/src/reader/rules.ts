@@ -87,7 +87,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   producerName: /^(producer|producer and exporter|exporter and producer|producer \/ exporter|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
   issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
-  validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date)$/,
+  validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date|(31d:?\s*)?date and place of expiry)$/,
   issuedIn: /^(issued in|country of issue|place of issue)$/,
   latestShipment: /^(latest shipment|latest date of shipment|latest shipment date)$/,
   creditBy: /^((the )?(l\/c|lc|letter of credit|credit) (to be|must be|shall be) (opened|established|issued)( by| before| not later than)?|latest date (for|of) (opening|issuance of) (the )?(l\/c|lc|letter of credit|credit)|(l\/c|lc) opening date)$/,
@@ -581,7 +581,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, 0.75); }
   }
   for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta"] as const) if (asked(k)) {
-    const f = k === "eta" ? labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)) : labeled(rows, LABEL[k]!), v = f && dateIn(f.s);
+    // (the value that reads as a date: beside its label or under it, whichever a form's boxes put it)
+    const f = labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)), v = f && dateIn(f.s);
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));
   }
   // a validity stated in the document's text ("Valid until 19 December 2026."), where no box labels it
@@ -844,7 +845,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("calls")) {
     const at = rows.findIndex((x) => /^(46a:?\s*)?(documents required|required documents|documents called for|documents to be presented)\b/i.test(x.text.trim()));
     if (at >= 0) {
-      const got: string[] = [];
+      // (the clause may start on its label's own line: "Documents required: signed commercial invoice; …")
+      const head = rows[at].text.trim().replace(/^(46a:?\s*)?(documents required|required documents|documents called for|documents to be presented)\s*[:.]?\s*/i, "");
+      const got: string[] = head ? [head] : [];
       for (let i = at + 1; i < rows.length && rows[i].page === rows[at].page && got.length < 20; i++) {
         if (rows[i - 1].y - rows[i].y > 4 * Math.max(rows[i].h, rows[i - 1].h)) break;
         if (/^(47a|additional conditions|charges|period for presentation|this credit is subject)\b/i.test(rows[i].text.trim())) break;
@@ -863,6 +866,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const f = labeled(rows, /^((41a:?\s*)?available with( by)?|available with \.\.\. by \.\.\.|credit available with)$/);
     const bank = f?.s.split(/,|\bby (?:negotiation|payment|acceptance|deferred payment)\b/i)[0].trim();
     if (bank) put("availableWith", /^any bank\b/i.test(bank) ? "Any bank" : bank, f!.conf);
+  }
+  // a credit as amended: the amendment's number (MT707 field 26E, "Number of amendment")
+  if (asked("amendment")) {
+    const f = labeled(rows, /^((26E:?\s*)?number of amendment|amendment (no\.?|number))$/), n = f && /^\d{1,3}\b/.exec(f.s.trim());
+    if (n) put("amendment", n[0], f!.conf);
   }
   // the rules a credit is subject to (MT700 field 40E: "UCP LATEST VERSION", "EUCP LATEST VERSION")
   if (asked("rules")) {
@@ -935,7 +943,7 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {

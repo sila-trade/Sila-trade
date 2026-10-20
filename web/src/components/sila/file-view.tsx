@@ -86,6 +86,13 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
   const canAdd = me.ws === "broker" || partiesOf(s).includes(me.org.id);
   // an earlier version says which version replaced it
   const newer = (id: string) => s.docs.map((x) => me.st.docs[x]).find((x) => x?.supersedes === id);
+  // a credit stays in force until the beneficiary accepts its amendment (UCP 600, Art. 10 (c))
+  const after = (n: Doc) => {
+    const am = n.type === "LC" ? n.amendment : undefined;
+    return am?.state === "rejected" ? tx(`, in force: amendment ${am.no} (v${n.version}) rejected`, `، سارٍ: رُفض التعديل ${am.no} (الإصدار ${n.version})`)
+      : am?.state === "pending" ? tx(`, in force until amendment ${am.no} (v${n.version}) is accepted`, `، سارٍ حتى يُقبل التعديل ${am.no} (الإصدار ${n.version})`)
+      : tx(`, replaced by v${n.version}`, `، حلّ محله الإصدار ${n.version}`);
+  };
   if (!docs.length && !canAdd) return null;
   return (
     <Card>
@@ -100,7 +107,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
             <button onClick={() => onView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{tx(`, replaced by v${newer(d.id)!.version}`, `، حلّ محله الإصدار ${newer(d.id)!.version}`)}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{after(newer(d.id)!)}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />

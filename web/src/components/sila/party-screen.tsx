@@ -15,7 +15,7 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
+import { amendmentNote, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { permitsFirst } from "@/lib/sila/process";
 import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
@@ -130,6 +130,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // documents released to it)
   const decided = due && s.payment === "lc" && !nextActs(s, due, st.bankSets).some((k) => k === "complying" || k === "discrepant") ? due.acts?.at(-1) : undefined;
   const ref = bank ? creditOf(st, s)?.ref : undefined;
+  // its part done under a credit: the set it took up and its last act on it (the documents released to the importer)
+  const closed = bank && s.payment === "lc" && s.bank === org.id && s.bankSettled && !due
+    ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === org.id && x.acts?.length).sort((a, b) => (a.presentedAt ?? "").localeCompare(b.presentedAt ?? "")).at(-1) : undefined;
+  const closedAct = closed?.acts?.at(-1);
   const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   // the importer's own bank on a credit: the credit asked of it (to issue), or issued; and what it asked the importer for
   // that isn't in yet
@@ -149,6 +153,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       : tx(`Send ${buyer} your request for payment.`, `أرسلوا إلى ${buyer} طلبكم للسداد.`)}`
     : due
     ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
+    : closed && closedAct
+    ? tx(`${owns(seller)} ${closed.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, closedAct.kind).en)}, ${fmtDate(closedAct.at, "en")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. Your part on this file is done.`,
+      `مستندات ${seller} (${arDocs(closed.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, closedAct.kind).ar}، ${fmtDate(closedAct.at, "ar")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. انتهى دوركم في هذا الملف.`)
     : org.id === s.sellerBank && org.id !== s.bank
     ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
     // asked to issue: by whom, when, for how much and for whom; then what is still out, or the choice before it
@@ -334,7 +341,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? (st.docs[it.doc].addedFor === org.id
                       // the importer or its broker added it, as it had it from this party outside Sila
                       ? tx(`Added by ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} ${fmtDate(st.docs[it.doc].at, "en")}, as received outside Sila`, `أضافه ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} في ${fmtDate(st.docs[it.doc].at, "ar")} كما استلمه خارج صلة`)
-                      : tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`))
+                      : <>{tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`)}{amendmentNote(st.docs[it.doc]) && ` · ${L(amendmentNote(st.docs[it.doc])!)}`}</>)
                     // one the letter of credit calls for: presented to the bank, by the last day to present
                     : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
                     // asked of a bank: when, not the importer's own milestone
@@ -417,7 +424,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} asker={req.from} />
       {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
-      {org.member && <OwnChecks me={me} onLink={!seat} />}
+      {/* (while it is being verified, the verification card above says where it stands: one card, not two) */}
+      {org.member && !asksVerify(me.st, org) && <OwnChecks me={me} onLink={!seat} />}
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
@@ -668,6 +676,7 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                         <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرتها ${by} · `) : ""}{fmtDate(at, lang)}</span>
+                        {d.type === "LC" && amendmentNote(d) && <span className="block text-[12px] text-muted">{L(amendmentNote(d, me.org.id === s.exporter)!)}</span>}
                         {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
                         {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference; the credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع؛ والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
                       </span>

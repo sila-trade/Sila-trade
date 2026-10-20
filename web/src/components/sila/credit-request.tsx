@@ -147,7 +147,8 @@ export function CreditCheck({ s, me }: { s: Shipment; me: Me }) {
   if (!can && !checked) return null;
   const rows = creditAgainstApplication(me.st, s), off = rows.filter((r) => r.ok === false);
   const bank = L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
-  const lc = s.checklist.find((i) => i.type === "LC" && i.doc === d.id);
+  // the credit's row carries its latest version, an amendment the beneficiary rejected included
+  const lc = s.checklist.find((i) => i.type === "LC");
   const draft = off.map((r) => (lang === "en" ? `${r.k.en}: applied for ${r.asked.en}; the credit says ${r.issued.en}.` : `${r.k.ar}: المطلوب ${r.asked.ar}؛ وفي الاعتماد ${r.issued.ar}.`)).join(" ");
   if (checked) return (
     <Card className="mt-6" id="credit-check">

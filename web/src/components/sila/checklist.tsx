@@ -17,7 +17,7 @@ import { addsFor } from "@/lib/sila/procedure";
 import { owns } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
-import { ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { amendmentNote, ItemBadge, laterText, notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
@@ -260,6 +260,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : bl.state === "approved" ? tx(`Draft approved; ${who(bl.issuer)} issues it next`, `اعتُمدت المسودة ويصدرها ${who(bl.issuer)} تالياً`)
               : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
           })()}
+          {it.type === "LC" && it.doc && amendmentNote(me.st.docs[it.doc]) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(me.st.docs[it.doc])!)}</div>}
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}

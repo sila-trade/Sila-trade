@@ -146,6 +146,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or (kind = 'bank' and coalesce((data->>'member')::boolean, false) and data->>'verified' = 'verified' and data->'removed' is null) or id = any($1)", [[...traders]]);
   for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
+  // the papers a company gave to be verified (its registry extract, its bank's letter): Sila's reviewer opens them to
+  // decide, and the company sees its own
+  const given = orgs.filter((o) => admin || o.id === v.org).flatMap((o) => [o.kyb?.given?.extract, o.kyb?.given?.letter]).filter((d): d is string => !!d && !st.docs[d]);
+  if (given.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(given)]])) st.docs[d.id] = d;
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(files.map((s) => s.importer))];

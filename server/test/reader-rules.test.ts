@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import { amountIn, awbOk, containerOk, countryIn, dateIn, readRows, readWithRules } from "../src/reader/rules";
+import { callsIn } from "../src/reader/fields";
 import { linesOf, type Word } from "../src/reader/text";
 
 // Sila's own reader, by fixed rules on a PDF's own text: the values printed beside or under their labels, the goods
@@ -125,6 +126,39 @@ describe("a document's fields and goods, read where they are printed", () => {
     const { reading: r } = await readWithRules("PL", bytes);
     expect(r.number?.value).toBe("ASG-PL-26/0882");
     expect(r.marks?.value).toBe("AL-SANABEL / KUWAIT / CHICKEN");
+  });
+
+  it("a documentary credit printed field by field as MT700: its number, amount, latest shipment and expiry", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Irrevocable documentary credit (MT700)", size: 14 },
+      ...row(100, [[48, "Documentary credit no."], [250, "DB-ILC-26-007455"]]),
+      ...row(114, [[48, "Date of issue"], [250, "2026-10-19"]]),
+      ...row(128, [[48, "Date and place of expiry"], [250, "2026-12-04 in Turkiye"]]),
+      ...row(142, [[48, "Currency code, amount"], [250, "USD 58,960.00"]]),
+      ...row(156, [[48, "Latest date of shipment"], [250, "2026-11-03"]]),
+      ...row(184, [[48, "Documents required: signed commercial invoice; packing list; certificate of origin;"]]),
+      ...row(196, [[48, "full set of bills of lading; insurance certificate for 110% of the CIF value."]]),
+    ]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ number: { value: "DB-ILC-26-007455" }, date: { value: "2026-10-19" }, total: { value: 58960 }, latestShipment: { value: "2026-11-03" }, validUntil: { value: "2026-12-04" } });
+    // the documents clause whole, its first line on the label's own
+    expect(String(r.calls?.value)).toMatch(/^signed commercial invoice; packing list; certificate of origin;.*insurance certificate/);
+  });
+
+  it("a credit as amended: the amendment's number (MT707 field 26E) and the rules it is now under", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Irrevocable documentary credit (MT700)", size: 14 },
+      ...row(100, [[48, "Documentary credit no."], [250, "DB-ILC-26-007455"]]),
+      ...row(114, [[48, "Applicable rules"], [250, "EUCP LATEST VERSION"]]),
+      ...row(128, [[48, "Number of amendment"], [250, "2"]]),
+    ]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ number: { value: "DB-ILC-26-007455" }, rules: { value: "EUCP LATEST VERSION" }, amendment: { value: "2" } });
+  });
+
+  it("the documents a credit calls for, in the plural it prints them: a full set of bills of lading, certificates of origin", () => {
+    expect(callsIn("signed commercial invoice in 3 originals; packing list; certificates of origin; full set of clean on board electronic bills of lading made out to the order of the issuing bank; insurance certificate for 110% of the CIF value"))
+      .toEqual(["INV", "PL", "COO", "BL", "INSCERT"]);
   });
 
   it("a scan has no text to read: the sender types it", async () => {

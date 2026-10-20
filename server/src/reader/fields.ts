@@ -13,7 +13,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "eta" | "bic" | "payBank" | "payBic" | "payAccount";
+  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -52,6 +52,7 @@ const F: Record<Scalar, Spec> = {
   bic: { type: "string", about: "the bank's BIC (SWIFT code) a banking licence states, as printed" },
   availableWith: { type: "string", about: "the bank the credit is available with, as it names it (\"Any bank\" when it is freely available), without the manner (\"by negotiation\")" },
   rules: { type: "string", about: "the rules the credit is subject to, as field 40E states them: \"UCP LATEST VERSION\" or \"EUCP LATEST VERSION\"" },
+  amendment: { type: "string", about: "on a credit as amended: the amendment's number (MT707 field 26E), only when it prints one" },
   payBank: { type: "string", about: "the seller's bank its bank details name (the beneficiary's bank), as printed" },
   payBic: { type: "string", about: "the SWIFT code (BIC) of the seller's bank, as printed" },
   payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
@@ -63,7 +64,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 /** What a type states beyond its kind's form: a proforma, how long it is valid (paid in advance, the importer pays within it). */
@@ -174,15 +175,16 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   return { agreed: counted.filter((x) => x === "agreed").length, total: counted.length, fields };
 }
 
-/** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for). */
+/** The documents a credit's documents-required clause lists, as Sila's document types (the ones a credit calls for), in
+ * the singular or the plural a credit prints them in ("full set of clean on board bills of lading"). */
 const CALLED: [RegExp, DocType][] = [
   [/\bcommercial invoice|\binvoice/, "INV"], [/packing list/, "PL"], [/weight (list|certificate|note)/, "WEIGHT"],
-  [/certificate of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
-  [/house bill of lading/, "HBL"], [/bill of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
-  [/insurance policy/, "INSPOL"], [/insurance certificate|certificate of insurance|\binsurance\b/, "INSCERT"],
+  [/certificates? of origin|origin certificate/, "COO"], [/sea ?way ?bill/, "SWB"], [/house air ?way ?bill/, "HAWB"], [/air ?way ?bill/, "AWB"],
+  [/house bills? of lading/, "HBL"], [/bills? of lading|\bb\/l\b/, "BL"], [/\bcmr\b|road consignment note/, "CMR"], [/\bcim\b|rail consignment note/, "CIM"],
+  [/insurance policy/, "INSPOL"], [/insurance certificate|certificates? of insurance|\binsurance\b/, "INSCERT"],
   [/phytosanitary/, "PHYTO"], [/veterinary/, "VET"], [/health certificate|sanitary certificate/, "HEALTH"], [/halal/, "HALAL"],
-  [/fumigation/, "FUMIGATION"], [/certificate of analysis|analysis certificate/, "COA"], [/inspection (certificate|report)/, "INSPECTION"],
-  [/free sale/, "FREESALE"], [/certificate of conformity|conformity certificate/, "COC"],
+  [/fumigation/, "FUMIGATION"], [/certificates? of analysis|analysis certificate/, "COA"], [/inspection (certificate|report)/, "INSPECTION"],
+  [/free sale/, "FREESALE"], [/certificates? of conformity|conformity certificate/, "COC"],
 ];
 export function callsIn(text: string): DocType[] {
   const out: DocType[] = [];

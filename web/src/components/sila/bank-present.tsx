@@ -100,7 +100,8 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
           <ul className="space-y-1.5">
             {due.held.map((r, i) => <li key={i} className="flex items-start gap-2 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium">{L(r.label)}</span>: {L(r.detail)}</span></li>)}
           </ul>
-          <p className="mt-2.5 text-muted">{tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
+          <p className="mt-2.5 text-muted">{due.held.every((r) => r.credit) ? tx(`Once the credit is amended they go to ${bank}. Or present them as they are: ${bank} decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى ${bank}. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)
+            : tx(`Correct the document and they go to ${bank} as corrected. Or present them as they are: ${bank} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank} قبولها.`)}</p>
           {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{tx("Present them as they are", "قدّموها كما هي")}</button>}
         </div>
       ) : due ? (

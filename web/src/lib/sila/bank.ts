@@ -22,6 +22,8 @@ export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"
  * currency, the latest shipment date, the expiry, the documents it calls for and the bank that issued it.
  */
 export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi; availableWith?: string;
+  /** the rules it is subject to (field 40E): "UCP LATEST VERSION", or "EUCP LATEST VERSION" for an electronic presentation */
+  rules?: string;
   /** the days after shipment to present within: the credit's own, else UCP 600's 21 */
   presentationDays: number;
   /** the tolerance on the amount, in % either way */
@@ -31,7 +33,7 @@ export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefin
   const d = creditDoc(st, s);
   if (!d) return undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
-    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith,
+    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
     presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0 };
 }
 /** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
@@ -218,7 +220,9 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
  * is null while a document is missing. Over a set for the bank (`set`), only its documents count, and it is presented
  * on the day it was made. A check for the parties before they present: the bank examines the documents itself.
  */
-export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[] };
+export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[];
+  /** settled on the credit (an amendment), not by correcting a document */
+  credit?: true };
 export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
   const k = creditOf(st, s);
   if (!k && !set) return [];
@@ -252,6 +256,15 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (lc && k?.expiry) rows.push(presented
     ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
+  // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
+  if (lc && k && s.billKind === "ebl") {
+    const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
+    rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
+      detail: !r ? b(`The rules ${k.ref} is subject to aren't stated; an eBL is presented only under eUCP`, `القواعد التي يخضع لها ${k.ref} غير مذكورة؛ ولا تُقدَّم البوليصة الإلكترونية إلا بموجب eUCP`)
+        : ok ? b(`${k.ref} is subject to ${r}: the eBL is presented electronically`, `يخضع ${k.ref} لـ ${r}: تُقدَّم البوليصة الإلكترونية إلكترونياً`)
+        : b(`${k.ref} is subject to ${r}, not eUCP: the bank may refuse an eBL. An accepted amendment to eUCP, or paper originals from the line, settles it`, `يخضع ${k.ref} لـ ${r} لا لـ eUCP: قد يرفض البنك البوليصة الإلكترونية. ويحسم ذلك تعديلٌ مقبول إلى eUCP، أو أصول ورقية من الخط الملاحي`),
+      docs: tr ? [tr.id] : [], credit: true });
+  }
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
     const days = kwDays(presented, tr.date), n = k.presentationDays;

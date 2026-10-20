@@ -55,6 +55,18 @@ describe("a presentation", () => {
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => x.code === "presented_late"))).toBe(true);
   });
 
+  it("of an eBL is held under a credit not subject to eUCP, and passes once it is (eUCP 2.1, field 40E)", () => {
+    file().billKind = "ebl";
+    const row = () => againstTerms(st, file()).find((r) => /eUCP/.test(r.label.en));
+    credit().rules = "UCP LATEST VERSION";
+    expect(row()?.ok).toBe(false);
+    credit().rules = "EUCP LATEST VERSION";
+    expect(row()?.ok).toBe(true);
+    // a paper bill under the same credit: nothing to say
+    file().billKind = "paper";
+    expect(row()).toBeUndefined();
+  });
+
   it("gives the bank five banking days, the weekend aside; a refusal after them is on the file", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     // the originals received on a Thursday: Friday and Saturday aren't banking days, so the fifth falls on the next

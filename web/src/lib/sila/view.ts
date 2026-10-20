@@ -95,6 +95,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
   // sends them (S5, S8): the buyer has no part in it
   if (org === s.forwarder && sellerCarries(s.incoterm) && d.submittedBy === s.exporter && SHIPPER_PAPERS.includes(d.type)) return true;
+  // the line (or forwarder) drafting the eBL in Sila works from the shipper's packing papers, as its shipping
+  // instructions: the packages, weights and marks, never the prices
+  if (s.billKind === "ebl" && d.submittedBy === s.exporter && PACKING_PAPERS.includes(d.type) && s.checklist.some((i) => (i.type === "EBL" || i.type === "BL") && i.owner === org && isOpen(i))) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
@@ -133,6 +136,7 @@ const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMI
   "PROFORMA", "PO", "ORSP", "CONTRACT", "BOM", "BKRQ", "BKCF", "SI", "VGM", "MATE", "LOI", "INTENT", "CHARTER", "BANKREF"];
 /** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
 const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
+const PACKING_PAPERS: DocType[] = ["PL", "SI", "VGM", "DGD"];
 
 /**
  * Who uses a document of this kind on the file, besides the importer, by Kuwait's procedure (one rule for sending by

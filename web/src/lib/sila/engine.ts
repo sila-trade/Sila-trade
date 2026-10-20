@@ -1319,7 +1319,13 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   // the shipper's own papers, as its shipping instructions: never a document someone else sent (docs/adr/0014)
   const own = (t: DocType) => { const d = docOf(st, s, t); return d && d.submittedBy === s.exporter ? d : undefined; };
   const plDoc = fabricating() ? docOf(st, s, "PL") : own("PL");
-  const lines = fabricating() ? (s.lines.length ? s.lines : plDoc?.lines ?? []) : own("INV")?.lines ?? plDoc?.lines ?? [];
+  // the goods as the invoice describes them, with the packages and weights the packing list counts (an invoice seldom does)
+  const inv = own("INV")?.lines ?? [], pl = plDoc?.lines ?? [];
+  const counted = inv.map((l, i) => {
+    const p = pl.length === inv.length ? pl[i] : pl.find((x) => x.hs === l.hs && x.desc.en === l.desc.en);
+    return p ? { ...l, packages: l.packages || p.packages, grossKg: l.grossKg || p.grossKg } : l;
+  });
+  const lines = fabricating() ? (s.lines.length ? s.lines : pl) : counted.length ? counted : pl;
   const goods = lines.length
     // the real product leaves the kind of package and the volume to the issuer: nothing guessed onto a bill
     ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
@@ -1333,7 +1339,9 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid);
     // under a collection, to the shipper's own order, endorsed through the banks (a bank is consignee only with its
     // agreement, URC 522, Art. 10(a)); the parties may agree otherwise, and the issuer writes what they instructed
-    shipper: s.exporter, consignee: s.payment === "lc" ? creditBank(st, s) ?? s.importer : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
+    shipper: s.exporter, consignee: s.payment === "lc" ? creditBank(st, s) ?? s.importer : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb",
+    // a credit's bill notifies the applicant, as credits ask ("notify applicant"); otherwise whoever clears the goods
+    notify: s.payment === "lc" ? s.importer : s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "", eta: s.eta ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
