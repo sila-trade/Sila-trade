@@ -25,6 +25,8 @@ const RULE: Record<string, Bi> = {
   weights: b("Packages equal, and gross weights under 1 kg apart, on the invoice, packing list and transport document.", "عدد الطرود متطابق، والفرق في الوزن القائم أقل من كيلوغرام واحد، في الفاتورة وقائمة التعبئة ومستند النقل."),
   hs: b("A 12-digit line of Kuwait's tariff on every invoice line, for goods that are not prohibited.", "بند من 12 رقماً في التعرفة الكويتية لكل بند في الفاتورة، لبضائع غير ممنوعة."),
   math: b("Quantity × unit price on every line, and the lines add up to the total.", "الكمية × سعر الوحدة في كل بند، ومجموع البنود يساوي الإجمالي."),
+  "vehicle-age": b("Each vehicle no more than ten years past its year of manufacture, counted to the year it arrives, unless the Ministry of Commerce and Industry exempts it.", "ألا يمضي على سنة صنع المركبة أكثر من عشر سنوات حتى سنة وصولها، ما لم تستثنها وزارة التجارة والصناعة."),
+  conditions: b("The bars the law sets on these goods that turn on what the file doesn't show; the body that applies each one decides.", "أوجه الحظر التي يفرضها القانون على هذه البضاعة ويتوقف تطبيقها على ما لا يظهر في الملف؛ وتقرر كل جهة فيما يخصها."),
   consignee: b("The consignee holds a Kuwaiti import licence valid on arrival.", "المرسل إليه يحمل رخصة استيراد كويتية سارية عند الوصول."),
   duplicate: b("Each consignment's own invoice, packing list, transport document and certificates, on no other file.", "لكل شحنة فاتورتها وقائمة تعبئتها ومستند نقلها وشهاداتها، ولا تُستخدم في ملف آخر."),
   issuer: b("Each document sent in Sila by its sender and unchanged since; the importer and its broker verified.", "كل مستند أرسله مرسله في صلة ولم يتغير منذ ذلك، والمستورد ومخلّصه موثّقان."),

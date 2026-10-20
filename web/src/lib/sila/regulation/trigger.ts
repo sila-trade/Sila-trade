@@ -19,6 +19,10 @@ export type Trigger =
   | { decree: true }
   /** the goods' origin: a GCC state, an Arab (GAFTA) state, or neither; non_gcc is any but a GCC state */
   | { origin: "gcc" | "non_gcc" | "arab" | "other" }
+  /** the goods' country of origin is one of these (ISO 3166 codes): a ban or a measure on named countries */
+  | { country: string[] }
+  /** the instrument is in force, on the day the goods arrive (today while that isn't known), from this Kuwait day (YYYY-MM-DD) */
+  | { from: string }
   | { mode: Mode[] }
   /** the importer brings the product in for the first time */
   | { firstImport: true }
@@ -28,8 +32,9 @@ export type Trigger =
 
 /** A goods line as a trigger reads it (tariff.ts KwLine has these). */
 export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string };
-/** The file as a trigger reads it: each fact undefined while the file doesn't say it. */
-export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; mode?: Mode; firstImport?: boolean };
+/** The file as a trigger reads it: each fact undefined while the file doesn't say it; `on`, the Kuwait day the goods
+ * arrive, or today's. */
+export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; mode?: Mode; firstImport?: boolean; on?: string };
 
 /**
  * Whether a trigger holds for one line of a file: true, false, or undefined while what it reads isn't known (no tariff
@@ -46,6 +51,8 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
     if (!g) return undefined;
     return t.origin === "non_gcc" ? g !== "gcc" : g === t.origin;
   }
+  if ("country" in t) return file.origin ? t.country.includes(file.origin) : undefined;
+  if ("from" in t) return file.on ? file.on >= t.from : undefined;
   if ("mode" in t) return file.mode ? t.mode.includes(file.mode) : undefined;
   if ("firstImport" in t) return file.firstImport;
   if ("all" in t) {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
-import { agencyName, agencyNames, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
@@ -62,7 +62,7 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
                 <span className="min-w-0 flex-1">
                   <span className="ltr font-mono text-[12.5px] text-fg">{dotted(c)}</span> <span className="font-medium">{l ? L(lineName(l)) : ready ? tx("not in Kuwait's tariff", "غير موجود في التعرفة الكويتية") : ""}</span>
                   {l && !banned(l) && <span className="block text-[12px] text-muted">{facts(l)}</span>}
-                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({l.prohibited.map((a) => L(agencyName(a))).join(tx(", ", "، "))})</span>}
+                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({barredBy(l).map(L).join(tx(", ", "، "))})</span>}
                 </span>
                 <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx(`Remove ${dotted(c)}`, `إزالة ${dotted(c)}`)}><X className="size-4" /></button>
               </li>
@@ -159,7 +159,7 @@ export function TariffNote({ hs }: { hs: string }) {
   return (
     <span className="block text-[12px] text-faint">
       {L(lineName(l))}{l.prohibited.length ? "" : <> · {facts(l)}</>}
-      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({l.prohibited.map((a) => L(agencyName(a))).join(tx(", ", "، "))})</span>}
+      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({barredBy(l).map(L).join(tx(", ", "، "))})</span>}
     </span>
   );
 }

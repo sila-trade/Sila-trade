@@ -1,0 +1,98 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { COMMANDS, type Entered } from "@core/actions";
+import { runChecks } from "@core/engine";
+import { resetEnv } from "@core/env";
+import { INSTRUMENT } from "@core/law";
+import { meets } from "@core/regulation";
+import { ASBESTOS, onList } from "@core/regulation/lists";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// What Kuwait's law bars beyond KGAC's own marks (docs/build/REGULATORY-GAPS.md): the marks the law sets on lines the
+// copy leaves unmarked, each with its instrument; a vehicle's age, decided on the invoice's year of manufacture; and the
+// bars that turn on what the file doesn't show, standing on the file as conditions every party sees.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const importer = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+const tariff = JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/kw-tariff.json"), "utf8")) as { lines: [string, string, string, number, number, number[], number[], string, number][]; marked?: Record<string, string[]> };
+const at = (code: string) => tariff.lines.find((l) => l[0] === code)!;
+let st: State;
+const open = (codes: string[], country = "JP") => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes }) as string;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const invoice = (id: string, lines: NonNullable<Entered["lines"]>) =>
+  COMMANDS.submitDocument(st, supplier, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: `INV-${id}`, currency: "USD", incoterm: "CFR Shuwaikh", lines });
+const car = (over: object = {}) => ({ desc: { en: "Used passenger car, 1,600 cc", ar: "Used passenger car, 1,600 cc" }, hs: "870322120000", qty: 1, unit: "unit", unitPrice: 6500, value: 6500, netKg: 1200, grossKg: 1250, packages: 1, origin: "JP", ...over }) as NonNullable<Entered["lines"]>[number];
+const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key);
+
+describe("the marks Kuwait's law sets on lines KGAC's copy leaves unmarked", () => {
+  it("name an instrument the corpus lists", () => {
+    const marked = Object.entries(tariff.marked ?? {});
+    expect(marked.length).toBeGreaterThan(0);
+    for (const [code, laws] of marked) {
+      expect(at(code), code).toBeTruthy();
+      for (const id of laws) expect(INSTRUMENT[id], `${code}: ${id}`).toBeDefined();
+    }
+  });
+
+  it("bar every asbestos line, route the convention pesticides to the Environment Public Authority and fireworks to the Ministry of Interior", () => {
+    const asbestos = tariff.lines.filter((l) => onList(ASBESTOS, l[0]));
+    expect(asbestos.length).toBeGreaterThan(10);
+    expect(asbestos.filter((l) => !l[6].length).map((l) => l[0])).toEqual([]);
+    for (const c of ["380852000000", "380859000000"]) expect(at(c)[5]).toContain(30);
+    for (const c of ["360410100000", "360410200000", "360490000000"]) expect(at(c)[5]).toContain(8);
+    // the WHO-recommended public-health insecticides of 3808.61 to .69 stay as KGAC marks them
+    expect(tariff.lines.filter((l) => l[0].startsWith("38086")).every((l) => !l[5].includes(30) && !l[6].length)).toBe(true);
+  });
+});
+
+describe("a file's goods against the law's bars", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+
+  it("no file opens for asbestos articles, and the refusal names the decree", () => {
+    expect(() => open(["681291000002"])).toThrow(/Ministerial Decree 26\/1995/);
+  });
+
+  it("a vehicle's invoice states its year of manufacture: the law asks it, and the sender can't sign without it", () => {
+    const id = open(["870322120000"]);
+    expect(() => invoice(id, [car()])).toThrow(/year of manufacture/);
+  });
+
+  it("a vehicle more than ten years past its year of manufacture fails the age check, naming the resolution; a newer one passes", () => {
+    const old = open(["870322120000"]);
+    invoice(old, [car({ year: 2012 })]);
+    const c = check(old, "vehicle-age")!;
+    expect(c.state).toBe("fail");
+    expect(c.detail.en).toContain("2012");
+    expect(c.detail.en).toContain("Resolution 59/2010, Art. 2");
+    const recent = open(["870322120000"]);
+    invoice(recent, [car({ year: 2020 })]);
+    expect(check(recent, "vehicle-age")!.state).toBe("pass");
+    // before the invoice the check waits for it
+    expect(check(open(["870322120000"]), "vehicle-age")!.state).toBe("pending");
+  });
+
+  it("a bar that turns on what the file doesn't show stands as a condition, with its instrument, from the file's codes", () => {
+    const exhaust = open(["870892000000"].map((c) => tariff.lines.find((l) => l[0].startsWith(c.slice(0, 6)))![0]), "DE");
+    const c = check(exhaust, "conditions")!;
+    expect(c.state).toBe("warn");
+    expect(c.detail.en).toContain("Resolution 76/2022");
+    const ivory = open(["960110000000"], "DE");
+    expect(check(ivory, "conditions")!.detail.en).toContain("Environment Protection Law 42/2014, Art. 101");
+    // goods no bar touches carry no such check
+    expect(check(open(["940542000000"], "CN"), "conditions")).toBeUndefined();
+  });
+});
+
+describe("the triggers on the goods' country and the day an instrument comes into force", () => {
+  it("read the file's country of origin and the day the goods arrive", () => {
+    expect(meets({ country: ["CN", "VN"] }, undefined, { origin: "CN" })).toBe(true);
+    expect(meets({ country: ["CN"] }, undefined, { origin: "DE" })).toBe(false);
+    expect(meets({ country: ["CN"] }, undefined, {})).toBeUndefined();
+    expect(meets({ from: "2027-01-01" }, undefined, { on: "2026-12-31" })).toBe(false);
+    expect(meets({ from: "2027-01-01" }, undefined, { on: "2027-01-01" })).toBe(true);
+  });
+});

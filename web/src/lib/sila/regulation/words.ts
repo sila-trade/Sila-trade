@@ -1,4 +1,6 @@
 import type { Bi } from "../../i18n";
+import { COUNTRY } from "../catalog";
+import { fmtDate } from "../../format";
 import { BODY_BY_KGAC, bodyShort } from "../law";
 import type { Trigger } from "./trigger";
 
@@ -19,6 +21,8 @@ export function triggerText(t: Trigger): Bi {
   if ("hs" in t) return codes(t.hs);
   if ("origin" in t) return t.origin === "gcc" ? b("goods of a GCC State", "بضائع منشؤها دولة خليجية") : t.origin === "non_gcc" ? b("goods from outside the GCC", "بضائع من خارج دول المجلس")
     : t.origin === "arab" ? b("goods of an Arab State", "بضائع منشؤها دولة عربية") : b("goods of neither a GCC nor an Arab State", "بضائع من غير دول المجلس والدول العربية");
+  if ("country" in t) { const n = t.country.map((c) => COUNTRY[c] ?? b(c, c)); return b(`goods of ${n.map((x) => x.en).join(", ")}`, `بضائع منشؤها ${n.map((x) => x.ar).join("، ")}`); }
+  if ("from" in t) return b(`from ${fmtDate(t.from, "en")}`, `اعتباراً من ${fmtDate(t.from, "ar")}`);
   if ("mode" in t) return b(`by ${t.mode.map((m) => MODE[m].en).join(" or ")}`, `عن طريق ${t.mode.map((m) => MODE[m].ar).join(" أو ")}`);
   if ("firstImport" in t) return b("the product's first import", "أول استيراد للمنتج");
   if ("not" in t) return b(`not ${triggerText(t.not).en}`, `عدا ${triggerText(t.not).ar}`);

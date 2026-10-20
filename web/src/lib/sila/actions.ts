@@ -3,7 +3,7 @@ import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
-import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
+import { barredBy, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
@@ -443,7 +443,7 @@ export type NewShipment = {
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
 function notProhibited(kw?: KwLine[]) {
   const banned = kw?.filter((l) => l.prohibited.length) ?? [];
-  const by = [...new Set(banned.flatMap((l) => l.prohibited))].map(agencyName);
+  const by = [...new Map(banned.flatMap(barredBy).map((x) => [x.en, x])).values()];
   need(!banned.length, "prohibited", `Kuwait prohibits importing ${banned.map((l) => l.code).join(", ")} (${by.map((x) => x.en).join(", ")})`,
     `تحظر الكويت استيراد ${banned.map((l) => l.code).join("، ")} (${by.map((x) => x.ar).join("، ")})`);
 }
@@ -1751,7 +1751,7 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   };
   const missing = lawRequires(st, s, type, { lines: e?.lines }).filter((r) => !has(r.key));
   if (!missing.length) return;
-  const field = (k: string): Bi => k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
+  const field = (k: string): Bi => k.endsWith(".year") ? b("year of manufacture", "سنة الصنع") : k.endsWith(".batch") ? b("batch", "رقم التشغيلة") : k.endsWith(".expires") ? b("expiry date", "تاريخ الانتهاء") : k === "verifyRef" ? b("reference to verify it with its issuer", "مرجع التحقق منها لدى مصدرها") : b(k, k);
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];

@@ -3,7 +3,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
 import { docOf, isDeclared, landIn, RELEASED_BY } from "./engine";
-import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./catalog";
+import { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./catalog";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
@@ -444,10 +444,16 @@ export function checkSummary(checks: AgencyCheck[]) {
  * is the form's (a goods line's as `lines.<i>.<field>`), every one that applies, filled or not.
  */
 export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType, e: { lines?: Line[] }): { key: string; why: Bi }[] {
+  const out: { key: string; why: Bi }[] = [];
+  // a vehicle's year of manufacture, on the invoice: by the file's code for its line, or the invoice's own
+  if (type === "INV") {
+    const goods = linesOf(st, s);
+    const why = b("Required for vehicles in Kuwait: the year of manufacture decides the tariff line and whether the vehicle may be imported (MOCI Resolution 59/2010, Art. 2)", "مطلوب للمركبات في الكويت: تحدد سنة الصنع بند التعرفة وجواز استيراد المركبة (قرار وزارة التجارة والصناعة 59/2010، المادة 2)");
+    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code && onList(VEHICLES, code)) out.push({ key: `lines.${i}.year`, why }); });
+  }
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
   const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);
-  if (!isFoodBy(agenciesOf(st, s))) return [];
-  const out: { key: string; why: Bi }[] = [];
+  if (!isFoodBy(agenciesOf(st, s))) return out;
   if (type === "PL") {
     // each food item: by the file's code for its line, or the list's own, or else by the file's goods
     const goods = linesOf(st, s), fileFood = goods.some((l) => isFood(l.hs));

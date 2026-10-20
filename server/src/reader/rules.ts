@@ -318,6 +318,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number)$/],
   ["model", /^(model|model no\.?|model number|type|type no\.?|article no\.?|art\.? no\.?|الطراز|الموديل)$/],
+  ["year", /^(year|model year|year of manufacture|year of make|manufacturing year|make year|yom|سنة الصنع|سنة الصنع\/الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until)$/],
   ["desc", /^(description|descr\.?|description of goods|goods|item|items|product|products|commodity|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
@@ -462,6 +463,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // the row's own number printed before the description ("1.", "2)") isn't part of it
     if (descText) descText = descText.replace(/^\d{1,3}[.)]\s+(?=\S)/, "").replace(/\s+[-–]$/, "");
     if (by.has("model")) l.model = rvc("model", by.get("model")!.trim(), 0.95);
+    const yr = /\b(19|20)\d\d\b/.exec(by.get("year") ?? "");
+    if (yr) l.year = rvc("year", Number(yr[0]), 0.95);
     if (descText) l.desc = rvc("desc", descText, 0.95);
     const hs = by.get("hs")?.replace(/\D/g, "");
     if (hs && hs.length >= 6 && hs.length <= 12) l.hs = rvc("hs", hs, 0.95);

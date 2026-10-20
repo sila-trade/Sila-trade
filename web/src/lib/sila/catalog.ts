@@ -267,7 +267,7 @@ const S = {
 };
 
 // the code lists the requirements read, in one place (regulation/lists.ts)
-export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList } from "./regulation/lists";
+export { GMARK_LIST2, HALAL_HS, MEAT_HS, onList, VEHICLES } from "./regulation/lists";
 
 /**
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the

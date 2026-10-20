@@ -13,8 +13,10 @@
 Where the GCC tariff has a line under an HS 2022 subheading Kuwait's copy lacks, the line is added with the GCC
 tariff's duty, unit and text, and the agencies and marks of the Kuwaiti line named in ADDED, until KGAC's own line is
 read; the file lists them under "added". Lines of the copy that aren't lines of the tariff are retired, and lines whose
-marks the copy lost when HS 2022 divided a subheading take their neighbours' ("retired", "corrected"). The last four digits are each state's own, so where the two differ under a
-subheading both hold (manuka honey, SKD vehicles), Kuwait's lines stay.
+marks the copy lost when HS 2022 divided a subheading take their neighbours' ("retired", "corrected"). Where Kuwait's
+law marks a line the copy leaves unmarked, the mark is added with the instruments behind it ("marked"). The last four
+digits are each state's own, so where the two differ under a subheading both hold (manuka honey, SKD vehicles), Kuwait's
+lines stay.
 
 Needs Python 3.10+, PyMuPDF and openpyxl.
 """
@@ -63,6 +65,22 @@ UNIT_EN = {"المتر المكعب": "m³", "M3(*)": "m³", "وحدتين": "pa
 RETIRED = {
     "292429000000": "2924.29 is divided into 2924.29.10-.90 in the same copy; the undivided line overlaps them",
     "780423999999": "HS 2022 has no subheading 7804.23 (lead powders and flakes are 7804.20, which the copy also holds)",
+}
+# marks Kuwait's law sets on lines KGAC's copy leaves without them (docs/build/REGULATORY-GAPS.md): the agencies and the
+# prohibition added, and the instruments behind them (web/src/lib/sila/law.ts); the file keeps the instruments under "marked"
+POPS = ["stockholm-2001", "rotterdam-1998", "kgac-instr-12-2008"]
+MARKED = {
+    # the pesticides of Subheading Note 1 to Chapter 38 (the Rotterdam and Stockholm substances): the Environment Public
+    # Authority's chemical safety, as KGAC sends the same substances as chemicals (29.03, 29.10, 29.14) and in mixtures
+    # (38.24.81 to .89)
+    "380852000000": ([30], [], POPS),
+    "380859000000": ([30], [], POPS),
+    # articles of asbestos fibres other than crocidolite: barred like crocidolite's (6812.80) and every other asbestos
+    # line (Ministerial Decree 26/1995 bars asbestos and every product made with it)
+    **{c: ([99], [99], ["kw-decree-26-1995"]) for c in ["681291000001", "681291000002", "681291000003", "681291000004", "681299000001", "681299000002", "681299009999"]},
+    # fireworks: the Ministry of Interior, whose security approval they need to be imported, stored and used, as KGAC
+    # sends the explosives of 36.02 and 36.03 to it
+    **{c: ([8], [], ["moi-fireworks-2025"]) for c in ["360410100000", "360410200000", "360490000000"]},
 }
 # lines whose marks Kuwait's copy lost when HS 2022 divided a subheading: the marks of the lines beside them
 CORRECTED = {
@@ -137,12 +155,16 @@ def build(d: dict, wco_dir: Path, gcc: dict):
     kw = {l[0]: l for l in d["lines"]}
     for code, like in CORRECTED.items():
         kw[code][5], kw[code][6] = list(kw[like][5]), list(kw[like][6])
+    for code, (agencies, prohibited, _) in MARKED.items():
+        kw[code][5] = sorted(set(kw[code][5]) | set(agencies))
+        kw[code][6] = sorted(set(kw[code][6]) | set(prohibited))
     for code, like in ADDED.items():
         g, k = gcc[code], kw[like]
         unit = units.index(UNITS[g["unit"]]) if UNITS.get(g["unit"]) in units else k[4]
         d["lines"].append([code, g["en"].rstrip("."), g["ar"].rstrip("."), g["duty"], unit, list(k[5]), list(k[6]), "", k[8]])
     d["lines"].sort(key=lambda l: l[0])
     d["added"], d["retired"], d["corrected"] = dict(ADDED), dict(RETIRED), dict(CORRECTED)
+    d["marked"] = {code: law for code, (_, _, law) in MARKED.items()}
     used4 = {l[0][:4] for l in d["lines"]}
     used5 = {l[0][:5] for l in d["lines"]}
     used6 = {l[0][:6] for l in d["lines"]}
@@ -179,7 +201,7 @@ def main():
     d = build(json.loads(FILE.read_text("utf-8")), wco_dir, gcc_lines(xlsx))
     FILE.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"{len(d['lines'])} lines, {len(d['added'])} added from the GCC tariff, {len(d['retired'])} retired, "
-          f"{len(d['corrected'])} corrected, {len(d['units'])} units, {len(d['subheadings'])} subheadings, "
+          f"{len(d['corrected'])} corrected, {len(d['marked'])} marked, {len(d['units'])} units, {len(d['subheadings'])} subheadings, "
           f"{len(d['groups'])} groups, {len(d['names'])} whole descriptions")
 
 

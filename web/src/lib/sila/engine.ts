@@ -2,12 +2,12 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, owns } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { BODY_BY_KGAC, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
-import { agenciesNamed, type FileFacts, fileMeets, linesMeeting } from "./regulation/trigger";
+import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
@@ -65,7 +65,8 @@ export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "fi
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
 /** What a requirement's trigger reads of the file itself: where the goods come from, how they travel. */
-export const factsOf = (s: Pick<Shipment, "mode" | "origin">): FileFacts => ({ mode: s.mode, ...(s.origin?.country ? { originGroup: originGroup(s.origin.country) } : {}) });
+export const factsOf = (s: Pick<Shipment, "mode" | "origin"> & { eta?: string }): FileFacts =>
+  ({ mode: s.mode, on: kwDay(s.eta ?? clock()), ...(s.origin?.country ? { originGroup: originGroup(s.origin.country), origin: s.origin.country } : {}) });
 /**
  * The tariff lines that bring a goods rule in, with the agencies behind it: the rule's trigger (the requirements it is
  * built from, regulation/), or for a rule Sila's staff added, the agencies, codes and conformity list it names.
@@ -547,6 +548,44 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, ds: Doc[]): Bi {
   };
 }
 
+/**
+ * The prohibitions the requirements set on a file's goods (regulation/requirements.ts, kind "prohibition") on the lines
+ * the tariff doesn't already bar: one with an age limit, decided on the invoice's year of manufacture for each line
+ * (MOCI Resolution 59/2010); the others turn on what the file doesn't say (the species, whether the goods are treated or
+ * modified, who imports them), so they stand as conditions on the goods, each with its instrument. The file's own codes
+ * bring them in from the start; the decision on them stays with the body that applies them.
+ */
+function lawBars(s: Shipment, inv?: Doc): Check[] {
+  const kw = s.lines.map((l) => lineOf(l.hs)).filter((l): l is KwLine => !!l && !l.prohibited.length);
+  const facts = factsOf(s);
+  const out: Check[] = [], conditions: Requirement[] = [];
+  for (const r of REQUIREMENTS) {
+    if (r.kind !== "prohibition" || !readsLines(r.when) || "prohibited" in r.when) continue;
+    const hit = linesMeeting(r.when, kw, facts);
+    if (!hit.length) continue;
+    const max = r.maxAge;
+    if (max === undefined) { conditions.push(r); continue; }
+    // the vehicles on the invoice, by the file's code for each line (or the invoice's own)
+    const label = b("Vehicles within the age limit", "المركبات ضمن حد العمر");
+    const codes = new Set(hit.map((l) => l.code));
+    const lines = (inv?.lines ?? []).map((l, i) => ({ l, n: i + 1, code: s.lines[i]?.hs || l.hs })).filter((x) => codes.has(x.code));
+    const by = Number(kwDay(s.eta ?? clock()).slice(0, 4)), law = citeText(r.cite);
+    if (!inv || !lines.length) { out.push({ key: "vehicle-age", label, state: "pending", detail: b("Waiting for the invoice and the vehicles' year of manufacture", "بانتظار الفاتورة وسنة صنع المركبات"), docs: [] }); continue; }
+    const old = lines.filter((x) => !!x.l.year && by - x.l.year > max), unknown = lines.filter((x) => !x.l.year);
+    const made = (xs: typeof lines) => [...new Set(xs.map((x) => x.l.year))].join(", ");
+    const num = (xs: typeof lines) => xs.map((x) => x.n).join(", ");
+    out.push(old.length
+      ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
+        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}. ${r.unmet?.what.en ?? ""} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات. ${r.unmet?.what.ar ?? ""} (${law.ar})`) }
+      : unknown.length
+        ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: b(`The invoice gives no year of manufacture for line ${num(unknown)}`, `لا تذكر الفاتورة سنة الصنع للبند ${num(unknown)}`) }
+        : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: b(`Made in ${made(lines)}: within ${max} years of ${by} (${law.en})`, `صُنعت في ${made(lines)}: ضمن ${max} سنوات من ${by} (${law.ar})`) });
+  }
+  if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
+    detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
+  return out;
+}
+
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
   const inv = docOf(st, s, "INV");
   const pl = docOf(st, s, "PL");
@@ -584,13 +623,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         : unknown.length
           ? b(`${unknown.map((l) => l.hs).join(", ")} ${unknown.length === 1 ? "isn't a line" : "aren't lines"} in Kuwait's tariff`, `${unknown.map((l) => l.hs).join("، ")} ${unknown.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية`)
           : banned.length
-            ? b(`${banned.map((l) => l.hs).join(", ")}: import prohibited (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).en).join(", ")})`, `${banned.map((l) => l.hs).join("، ")}: الاستيراد ممنوع (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).ar).join("، ")})`)
+            ? (() => { const by = [...new Map(banned.flatMap((l) => barredBy(lineOf(l.hs)!)).map((x) => [x.en, x])).values()];
+              return b(`${banned.map((l) => l.hs).join(", ")}: import prohibited (${by.map((x) => x.en).join(", ")})`, `${banned.map((l) => l.hs).join("، ")}: الاستيراد ممنوع (${by.map((x) => x.ar).join("، ")})`); })()
             : tariffReady()
               ? b(n === 1 ? "1 line, found in Kuwait's tariff" : `${n} lines, all found in Kuwait's tariff`, n === 1 ? "بند واحد، موجود في التعرفة الكويتية" : n === 2 ? "بندان، كلاهما في التعرفة الكويتية" : `${n} بنود، جميعها في التعرفة الكويتية`)
               : b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`);
       checks.push({ key: "hs", label, state: short.length || unknown.length || banned.length ? "fail" : "pass", detail, docs: [inv.id] });
     }
   }
+  // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of
+  //     manufacture; a bar that turns on what Sila can't read from the file, as a condition every party sees
+  checks.push(...lawBars(s, inv));
   // 3. invoice arithmetic
   if (!inv) checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   else {

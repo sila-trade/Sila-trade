@@ -6,7 +6,7 @@ import { homeAt, kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { bankDocsFor } from "@/lib/sila/engine";
 import { clock } from "@/lib/sila/env";
 import { validIban } from "@/lib/sila/parties";
@@ -189,7 +189,7 @@ export function entryOut(e: Entered): Entered {
     else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
       ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
-      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }), ...(l.kind ? {} : { kind: undefined }),
+      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }), ...(l.kind ? {} : { kind: undefined }), ...(l.year ? {} : { year: undefined }),
     }));
     else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim() && t.tested) out.ter = { number: t.number.trim(), tested: iso(t.tested) }; }
     else if (k === "covers") {
@@ -543,6 +543,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
               })()}
               {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-model`} className={label}>{tx("Model", "الطراز")}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr")} /></div>}
+              {/* a vehicle's year of manufacture: its tariff line and whether it may be imported turn on it */}
+              {type === "INV" && !!code && onList(VEHICLES, code) && <div className="mt-3 max-w-xs">
+                <label htmlFor={`l${i}-year`} className={label}>{tx("Year of manufacture", "سنة الصنع")}{law.some((x) => x.key === `lines.${i}.year`) && <span className="text-bad"> *</span>}</label>
+                <input id={`l${i}-year`} type="number" inputMode="numeric" min={1900} max={2100} step={1} value={l.year ?? ""} onChange={(e) => put(i, { year: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", mark(`lines.${i}.year`))} /><Check k={`lines.${i}.year`} /></div>}
             </li>
           );
         })}

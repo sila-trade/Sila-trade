@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
-import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort } from "./law";
+import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, INSTRUMENT } from "./law";
 import type { Line, Shipment } from "./types";
 
 /**
@@ -29,6 +29,8 @@ export type TariffData = {
   names?: Record<string, [string, string]>;
   /** lines of HS 2022 Kuwait's copy lacked, taken from the GCC tariff: the Kuwaiti line whose agencies and marks each carries */
   added?: Record<string, string>;
+  /** lines Kuwait's law marks where KGAC's copy leaves them unmarked: the instruments behind the marks Sila added (law.ts) */
+  marked?: Record<string, string[]>;
   /** rate: duty in percent, null for a specific duty (in note); decree: index into decrees, or -1 */
   lines: [code: string, en: string, ar: string, rate: number | null, unit: number, agencies: number[], prohibited: number[], note: string, decree: number][];
 };
@@ -40,6 +42,8 @@ export type KwLine = {
   full?: Bi;
   /** a line taken from the GCC tariff: the Kuwaiti line whose agencies and marks it carries until KGAC's own is read */
   like?: string;
+  /** the instruments behind marks the law sets on the line and KGAC's copy lacks (an agency, a prohibition) */
+  law?: string[];
   /** KGAC's numbers for the agencies whose release the line needs */
   agencies: number[]; prohibited: number[];
   /** set when PAI lists the code under conformity (a KUCAS certificate): the ministerial decree, "" when not given */
@@ -94,7 +98,7 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
   const u = d.units[unit] ?? ["", ""];
   const full = d.names?.[code];
   return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined,
-    ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}) };
+    ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}), ...(d.marked?.[code] ? { law: d.marked[code] } : {}) };
 };
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
@@ -568,7 +572,6 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
     : head);
 }
 
-/** An agency by KGAC's number, in both languages. */
 /** The agencies a line names, each once: a department stands for its authority, so the authority isn't named beside it. */
 export function agencyNames(ids: number[]): Bi[] {
   const body = (n: number) => BODY_BY_KGAC[n];
@@ -577,6 +580,7 @@ export function agencyNames(ids: number[]): Bi[] {
   return names.filter((x, i) => names.findIndex((y) => y.en === x.en) === i);
 }
 
+/** An agency by KGAC's number, in both languages. */
 export function agencyName(id: number): Bi {
   // named in full, initials in brackets (the corpus's registry of bodies); Arabic as the tariff names it
   const body = BODY_BY_KGAC[id];
@@ -584,6 +588,11 @@ export function agencyName(id: number): Bi {
   if (body && body !== "other") return { en: bodyName(body).en, ar: a?.[1] || bodyName(body).ar };
   return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : { en: `Agency ${id}`, ar: `جهة ${id}` };
 }
+
+/** Who bars a line: the instruments behind a prohibition the law sets and KGAC's copy lacks (Ministerial Decree
+ * 26/1995 on asbestos), else the agencies KGAC's own mark names. Empty for a line nothing bars. */
+export const barredBy = (l: Pick<KwLine, "prohibited" | "law">): Bi[] =>
+  !l.prohibited.length ? [] : l.law?.length ? l.law.map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id }) : agencyNames(l.prohibited);
 
 /**
  * Dinars per unit of each invoice currency, for estimates: the Central Bank of Kuwait's latest table once the server has
@@ -621,7 +630,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
   const rate = free ? 0 : t?.rate ?? 5;
   return {
     tariff: t, gcc, arab, free, rate, specific: !free && !!t && t.rate === null,
-    agencies: agencyNames(t?.agencies ?? []), prohibited: agencyNames(t?.prohibited ?? []),
+    agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [],
     kwd: Math.round(toKwd(l.value, s.currency) * rate * 10) / 1000,
   };
 }

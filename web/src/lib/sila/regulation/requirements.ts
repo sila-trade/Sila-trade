@@ -2,8 +2,8 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, RuleOwner } from "../types";
-import { ANIMAL_FEED, BARRED_ANIMALS, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, HIGH_RISK, LIVE_ANIMALS,
-  MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL } from "./lists";
+import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS,
+  HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, TOBACCO_NICOTINE, VEHICLES } from "./lists";
 import type { Trigger } from "./trigger";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -72,6 +72,9 @@ export type Requirement = {
   ask?: Ask;
   /** it applies where a list the body keeps names the goods or their origin: the body applies it, Sila can't tell */
   onList?: Bi;
+  /** a prohibition on goods more than this many years past the year of manufacture the invoice gives (Line.year),
+   * counted to the year the goods arrive: Sila decides it once the year is on the invoice */
+  maxAge?: number;
 };
 
 const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
@@ -218,6 +221,8 @@ export const REQUIREMENTS: Requirement[] = [
   release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service"),
   release("moh-radiation", [38], b("MOH Radiation Protection Department's import licence and approval to release the radiation source or device", "ترخيص إدارة الوقاية من الإشعاع بالاستيراد والموافقة على الإفراج عن المصدر أو الجهاز المشع"), cite("egov-moh-radiation"), "service"),
   R("tobacco-seeds", "moh", { hs: ["120799", "1209"] }, "prohibition", b("Tobacco seeds and seedlings may be imported only for scientific purposes", "يحظر استيراد بذور التبغ وشجيراته إلا للأغراض العلمية"), "before-import", cite("kw-law-15-1995", "1"), "text"),
+  R("moh-nicotine", "moh", { all: [{ hs: TOBACCO_NICOTINE }, { from: "2027-01-01" }] }, "registration", b("Every tobacco and nicotine product registered and approved by the Ministry of Health, its maker and supplier disclosing its ingredients, nicotine concentration, country of origin and batch; products of unknown origin, failing the approved specifications or over the approved limits for nicotine, ingredients or emissions may not be imported", "تسجيل جميع منتجات التبغ والنيكوتين واعتمادها من وزارة الصحة، مع إفصاح المصنع والمورد عن مكوناتها وتركيز النيكوتين وبلد المنشأ والتشغيلة؛ ويحظر استيراد مجهول المصدر منها أو غير المطابق للمواصفات المعتمدة أو المتجاوز للحدود المعتمدة للنيكوتين أو المكونات أو الانبعاثات"),
+    "before-import", cite("moh-237-2026"), "secondary", { by: "importer" }),
 
   // ---------------------------------------------------------------- industry and conformity (PAI, KGAC agencies 5, 51, 52, 53)
   release("pai", [5, 51, 52, 53], b("PAI's conformity approval: on a technical inspection report from a PAI-approved body backed by a valid technical evaluation (the exporting-country route), or inspection and testing at the port (the local route)", "موافقة المطابقة من الهيئة العامة للصناعة: على تقرير فحص فني من جهة معتمدة لدى الهيئة يستند إلى تقييم فني ساري (مسار بلد التصدير)، أو الفحص والاختبار في المنفذ (المسار المحلي)"),
@@ -241,6 +246,13 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", epa("21", "23", "27", "58", "59", "62"), "text", { doc: "CHEM", by: "importer",
       ask: { rule: "G-CHEM", owner: "importer", due: "before_declaration", goods: ["chemicals"], issuer: "epa", note: b("The Environment Public Authority's approval for the chemicals, ozone-depleting substances or the devices that contain them, or the wastes", "موافقة الهيئة العامة للبيئة على المواد الكيميائية أو المواد المستنفدة للأوزون أو الأجهزة المحتوية عليها أو النفايات") } }),
   R("epa-testing", "epa", { kgac: [30] }, "sampling", b("The approval follows testing, compliance and audit procedures by EPA or companies qualified for it", "تشترط الموافقة استكمال إجراءات الفحص والمطابقة والتدقيق من الهيئة أو من الشركات المؤهلة لذلك"), "before-import", epa("23"), "text", { by: "agency" }),
+  R("epa-conventions", "epa-chem", { all: [{ kgac: [30] }, { hs: CONVENTION_PESTICIDES }] }, "prohibition", b("Pesticides containing a chemical the Rotterdam or Stockholm convention lists: persistent organic pollutants may not be imported, and the Environment Public Authority sets which of the others may be", "مبيدات تحتوي مادة كيميائية مدرجة في اتفاقية روتردام أو استكهولم: يحظر استيراد الملوثات العضوية الثابتة، وتحدد الهيئة العامة للبيئة ما يجوز استيراده من غيرها"),
+    "before-import", [...cite("kgac-instr-12-2008"), ...epa("24", "42"), ...cite("stockholm-2001"), ...cite("rotterdam-1998")], "text", { by: "agency", onList: b("The chemicals the conventions' annexes list", "المواد الكيميائية المدرجة في ملاحق الاتفاقيتين") }),
+  // trade in the species CITES lists, and their parts and products (the Environment Protection Law, Art. 101)
+  R("epa-cites", "epa", { hs: IVORY }, "prohibition", b("Trade in endangered species of wild organisms, any part of them or their products, as CITES lists them, is banned, except where the competent authorities license it and the Environment Public Authority approves it for scientific or treatment purposes, zoos or exhibitions", "يحظر الاتجار في الأنواع المهددة بالانقراض من الكائنات الفطرية أو أي جزء منها أو منتجاتها وفقاً لاتفاقية سايتس، إلا في الحالات التي ترخصها الجهات المختصة وتوافق عليها الهيئة للأغراض العلمية أو العلاجية أو لحدائق الحيوان والمعارض"),
+    "before-import", [...epa("101"), ...cite("cites-1973")], "text", { onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس"), unmet: { what: b("Not admitted", "لا تُقبل"), cite: epa("101") } }),
+  R("cites-ivory", "paaf", { hs: IVORY }, "document", b("CITES permits or certificates for ivory of the species the convention lists, from the CITES authority of the exporting country", "تصاريح أو شهادات سايتس للعاج من الأنواع المدرجة بالاتفاقية، من سلطة سايتس في البلد المصدر"), "with-documents", cite("cites-1973"), "secondary",
+    { doc: "CITES", by: "exporter", onList: b("The species the CITES appendices list", "الأنواع المدرجة في ملاحق اتفاقية سايتس") }),
   // the safety data sheet: the trade's own document for chemicals, which the importer and EPA's chemical safety desk work from
   R("sds", "epa-chem", { kgac: [30, 32, 81, 88] }, "document", b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), "with-documents", [], "practice", { doc: "SDS", by: "exporter",
     ask: { rule: "G-SDS", owner: "exporter", due: "before_shipping", goods: ["chemicals"], source: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
@@ -267,6 +279,8 @@ export const REQUIREMENTS: Requirement[] = [
   release("moinfo-works", [71], b("Approval of the artistic works (films, recordings) by the Ministry of Information", "إجازة المصنفات الفنية (الأفلام والتسجيلات) من وزارة الإعلام"), cite("kw-dl-102-2026"), "secondary"),
   release("moinfo-eng", [72], b("The Ministry of Information's approval of broadcasting equipment", "موافقة وزارة الإعلام على أجهزة البث"), [], "list"),
   release("moi", [8], b("The Ministry of Interior's approval", "موافقة وزارة الداخلية"), [], "list"),
+  R("moi-fireworks", "moi", { all: [{ kgac: [8] }, { hs: FIREWORKS }] }, "approval", b("Fireworks are operated only with the security approvals of the competent bodies, and importing, storing or operating them against the rules is a crime", "لا تُشغَّل الألعاب النارية إلا بعد الحصول على الموافقات الأمنية اللازمة من الجهات المختصة، واستيرادها أو تخزينها أو تشغيلها بطرق مخالفة للأنظمة والتعليمات جريمة يعاقب عليها القانون"),
+    "before-import", cite("moi-fireworks-2025"), "secondary", { by: "importer" }),
   release("moi-forensic", [81], b("The approval of MOI's Forensic Laboratories", "موافقة إدارة المختبرات الجنائية"), [], "list"),
   release("moi-counterfeit", [82], b("The approval of MOI's Counterfeiting and Forgery Department", "موافقة إدارة مكافحة التزييف والتزوير"), [], "list"),
   release("moi-security", [83], b("The approval of MOI's General Department of Security Systems", "موافقة الإدارة العامة للأنظمة الأمنية"), [], "list"),
@@ -284,6 +298,10 @@ export const REQUIREMENTS: Requirement[] = [
   release("moci-metals", [27], b("Inspection and hallmarking by MOCI's Precious Metals Department", "الفحص والدمغ من إدارة المعادن الثمينة بوزارة التجارة والصناعة"), [], "list"),
   release("other", [99], b("Another government agency's approval, as the tariff marks it", "موافقة جهة حكومية أخرى كما يحددها التعريف الجمركي"), [], "list"),
   R("exhausts", "moci", { hs: ["870892"] }, "prohibition", b("Modified sports exhaust systems may not be imported", "يحظر استيراد أنظمة العوادم الرياضية المعدلة"), "before-import", cite("moci-76-2022", "1"), "text"),
+  R("asbestos", "moci", { hs: ASBESTOS }, "prohibition", b("Asbestos materials, and the pipes, sheets and every other product made with asbestos, may not be imported", "يحظر استيراد مواد الأسبستوس وأنابيبه وألواحه وسائر المنتجات المصنوعة منه"), "before-import", cite("kw-decree-26-1995"), "secondary",
+    { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-decree-26-1995") } }),
+  R("vehicle-age", "moci", { hs: VEHICLES }, "prohibition", b("Vehicles more than ten years past their year of manufacture may not be imported. The Minister may waive it in the public interest; the resolution exempts, once, the vehicles Kuwaiti students and employees abroad owned there, and exempts vehicles equipped for people with disabilities, private cars registered in Kuwait and brought back, the vehicles of diplomats and international organisations, and historic and rare vehicles", "يحظر استيراد المركبات التي مضى على سنة صنعها أكثر من عشر سنوات. وللوزير التجاوز عن ذلك وفقاً لمقتضيات المصلحة العامة، ويستثني القرار لمرة واحدة مركبات الطلبة المبتعثين والموظفين الكويتيين العاملين في الخارج التي امتلكوها أثناء دراستهم أو عملهم، ويستثني المركبات المجهزة لذوي الاحتياجات الخاصة، والسيارات الخاصة المسجلة في الكويت المعاد استيرادها، ومركبات أعضاء السلك الدبلوماسي والمنظمات الدولية، والمركبات التاريخية والأثرية والنادرة"),
+    "before-import", cite("moci-59-2010", "2"), "secondary", { maxAge: 10, unmet: { what: b("Not admitted unless the Ministry of Commerce and Industry exempts the vehicle", "لا تُقبل ما لم تستثنِ وزارة التجارة والصناعة المركبة"), cite: cite("moci-59-2010", "2") } }),
 ];
 
 /** A requirement by its id. */

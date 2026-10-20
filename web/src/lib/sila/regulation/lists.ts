@@ -72,3 +72,22 @@ export const GMARK_LIST2 = [
   "85444221", "85444229", "85366910", "85366920", "85369091", "85044013", // plugs, sockets, adaptors, cord sets, chargers
   "84151010", "84151020", // air conditioners
 ];
+
+/** Asbestos and every product made with it (Ministerial Decree 26/1995): raw asbestos, asbestos-cement, asbestos fibres and their articles, friction material containing asbestos. */
+export const ASBESTOS = ["2524", "681140", "68128", "68129", "681320"];
+/**
+ * The pesticides that contain a substance of the Rotterdam or Stockholm conventions: HS 2022's subheadings 3808.52 and
+ * 3808.59, which Subheading Note 1 to Chapter 38 defines by those substances.
+ */
+export const CONVENTION_PESTICIDES = ["380852", "380859"];
+/** Worked ivory and the articles of it the tariff names on a line of their own (raw ivory, 0507.10, the tariff bars). */
+export const IVORY = ["960110", "660200100006", "82119120", "960610000002"];
+/** Fireworks, signalling flares, rain rockets and the other pyrotechnic articles of heading 36.04. */
+export const FIREWORKS = ["3604"];
+/**
+ * The vehicles MOCI Resolution 59/2010 bars more than ten years past their year of manufacture: motor vehicles for
+ * people and for goods, special-purpose motor vehicles, and motorcycles with a combustion engine.
+ */
+export const VEHICLES = ["8702", "8703", "8704", "8705", "87111", "87112", "87113", "87114", "87115"];
+/** Tobacco and nicotine products (chapter 24) and the electronic smoking devices of 8543.40: MOH Decision 237/2026. */
+export const TOBACCO_NICOTINE = ["24", "854340"];

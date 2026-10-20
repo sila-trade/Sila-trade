@@ -8,7 +8,7 @@ import type { DocType, Line } from "@core/types";
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
-export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires" | "model", ReadValue>>;
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires" | "model" | "year", ReadValue>>;
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches" | "models", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
@@ -71,7 +71,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 export const EXTRA: Partial<Record<DocType, Scalar[]>> = { PROFORMA: ["validUntil", "creditBy"], DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"] };
 const scalarsOf = (type: DocType, kind: EntryKind) => [...SCALARS[kind], ...(EXTRA[type] ?? [])];
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model"],
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };
@@ -82,6 +82,7 @@ const LINE_SPEC: Record<keyof ReadLine, Spec> = {
   kind: { type: "string", about: "the kind of the line's packages as a UN/ECE Recommendation 21 code (CT cartons, BX boxes, CS cases, PX pallets, BG bags, SA sacks, DR drums, BA barrels, CR crates, BE bundles, RO rolls, TN tins, BO bottles, PK packages), only where the document says what they are" },
   origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
   model: { type: "string", about: "the model or type number the line names, without the description" },
+  year: { type: "number", about: "a vehicle's year of manufacture as the line gives it (four digits), only for vehicles" },
   produced: { type: "string", format: "date", about: "the date the line's goods were produced (YYYY-MM-DD)" }, expires: { type: "string", format: "date", about: "the line's expiry or best-before date (YYYY-MM-DD)" },
 };
 
@@ -211,6 +212,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
     if (l.model?.value) line.model = String(l.model.value);
+    if (l.year?.value && /^(19|20)\d\d$/.test(String(l.year.value))) line.year = Number(l.year.value);
     const kind = l.kind?.value ? packageKindOf(String(l.kind.value)) : undefined;
     if (kind) line.kind = kind;
     for (const k of ["produced", "expires"] as const) if (l[k]?.value) line[k] = String(l[k]!.value).slice(0, 10);

@@ -238,6 +238,9 @@ export type Line = {
   expires?: string;
   /** a regulated product's model or size, as the inspection report names it */
   model?: string;
+  /** a vehicle's year of manufacture, as the invoice gives it: its tariff line and whether it may be imported turn on it
+   * (MOCI Resolution 59/2010, Art. 2) */
+  year?: number;
   /** a stand-in from the codes the importer gave when opening the file: only its code and origin are firm */
   estimate?: true;
 };
