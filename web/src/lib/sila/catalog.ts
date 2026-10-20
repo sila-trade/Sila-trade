@@ -164,6 +164,8 @@ import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS } from "./incoterms";
 export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
   shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
   shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
+  // the dhow and small-craft port on Kuwait Bay, for the trade with Iran, Iraq and the Gulf ports
+  doha: { name: b("Doha Port", "ميناء الدوحة"), mode: "sea", pilot: false, locode: "KWDOH" },
   airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
   // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared

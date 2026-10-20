@@ -17,6 +17,7 @@ import { seesDoc, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
+import { type Combo, pairwise, unmet } from "@core/workflow/combos";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every way a file runs, walked from opening to the end of Sila's part, each step taken by the party Sila tells to take
@@ -39,6 +40,40 @@ const FORMS: Record<Form, Partial<NewShipment> & { label: string }> = {
   air: { label: "air, air waybill, CIP, routers from China", mode: "air", post: "airport", country: "CN", incoterm: "CIP Kuwait", exporter: "ningbo", codes: ["851762100000"] },
   land: { label: "road, consignment note, DAP, biscuits from Saudi Arabia", mode: "land", post: "nuwaiseeb", country: "SA", incoterm: "DAP Nuwaiseeb", exporter: "najd", codes: ["190531000000"] },
 };
+// Beside the walks picked above, generated ones (journeys-pairs.test.ts runs them): the choices a file is opened with,
+// and every pair of their values met by some walk (workflow/combos.ts)
+const CARRIAGE: Record<string, Partial<NewShipment>> = {
+  "sea-paper": { mode: "sea", billKind: "paper", post: "shuwaikh" }, "sea-swb": { mode: "sea", billKind: "swb", post: "shuwaikh" },
+  "sea-ebl": { mode: "sea", billKind: "ebl", post: "shuwaikh" }, air: { mode: "air", post: "airport" }, land: { mode: "land", post: "nuwaiseeb" },
+};
+// a maker in China, a maker in Saudi Arabia (GCC origin), a trader in Jebel Ali selling goods of Egyptian origin (Arab)
+const SELLERS: Record<string, { exporter: string; country: string; city: string }> = {
+  ningbo: { exporter: "ningbo", country: "CN", city: "Ningbo" }, najd: { exporter: "najd", country: "SA", city: "Riyadh" }, jebel: { exporter: "jebel", country: "EG", city: "Jebel Ali" },
+};
+// lamps (KUCAS), rice (PAFN), tomatoes (PAFN and PAAF's plant quarantine), lipstick (MOH Decision 211/2022), routers
+// (KUCAS and CITRA), beef (PAFN, halal), biscuits (PAFN)
+const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["100630000000"], tomatoes: ["070200000000"], lipstick: ["330410000000"],
+  routers: ["851762100000"], beef: ["020130000000"], biscuits: ["190531000000"] };
+const TERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"];
+const SEA_ONLY = ["FAS", "FOB", "CFR", "CIF"], BUYER_BOOKS = ["EXW", "FCA", "FAS", "FOB"];
+const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), goods: Object.keys(GOODS), seller: Object.keys(SELLERS), pace: ["as-told", "bank-late", "takes-late", "pays-late"] };
+const pacesOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
+const validCombo = (c: Combo) => (!SEA_ONLY.includes(c.term) || c.carriage.startsWith("sea")) && (c.carriage !== "land" || c.seller !== "ningbo") && pacesOf(c.pay).includes(c.pace as Pace);
+/** What a generated combination opens the file with. */
+function openingOf(c: Combo): Partial<NewShipment> {
+  const k = CARRIAGE[c.carriage], x = SELLERS[c.seller], place = BUYER_BOOKS.includes(c.term) ? x.city : { shuwaikh: "Shuwaikh", airport: "Kuwait", nuwaiseeb: "Nuwaiseeb" }[k.post!];
+  return { ...PAYS[c.pay as Pay], ...k, exporter: x.exporter, country: x.country, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...(BUYER_BOOKS.includes(c.term) ? { forwarder: "wafra" } : {}) };
+}
+// the picked walks, as combinations: what they meet counts toward the pairs
+const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
+  paper: { term: "CIF", carriage: "sea-paper", goods: "lamps", seller: "ningbo" }, swb: { term: "FOB", carriage: "sea-swb", goods: "rice", seller: "ningbo" },
+  ebl: { term: "CIF", carriage: "sea-ebl", goods: "lamps", seller: "ningbo" }, eblfob: { term: "FOB", carriage: "sea-ebl", goods: "rice", seller: "ningbo" },
+  air: { term: "CIP", carriage: "air", goods: "routers", seller: "ningbo" }, land: { term: "DAP", carriage: "land", goods: "biscuits", seller: "najd" },
+};
+const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => pacesOf(pay).map((pace) => ({ pay, pace, ...PICKED[form] }) as Combo)));
+const PAIRS = pairwise(DIMS, validCombo, picked);
+// journeys-pairs.test.ts sets this before loading this file: it walks the generated combinations, this one the rest
+const GENERATED = (globalThis as { journeys?: string }).journeys === "pairs";
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
@@ -328,40 +363,53 @@ beforeEach(() => {
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
 
-describe("every configuration, walked by whoever Sila tells to act", () => {
-  const paces = (pay: Pay): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
-  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of paces(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
-    config = `${pay}-${form}${p === "as-told" ? "" : `-${p}`}`;
-    pace = p;
-    const { label, ...d } = FORMS[form];
-    id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
-    log.push(`# ${pay.toUpperCase()} · ${label}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
-    snapshot("Gulf Horizon opens the file");
-    let guard = 0;
-    while (guard++ < 80) {
-      let went = false;
-      try { went = move(); } catch (e) { problems.push(`refused at step ${step}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`); break; }
-      if (!went) break;
-    }
-    const s = file();
-    const finished = s.declaration.state === "filed" && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance");
-    // an eBL ends surrendered to the carrier's side, the delivery order issued on it
-    const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
-    if (s.billKind === "ebl" && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
-    if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
-    for (const org of parties()) { const p = planOf(org); if (p && (p.tone === "do" || p.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${p.title}"`); }
-    // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
-    for (const b of breaches(trace, choicesOf(s))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
-    for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
-    log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
-    if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
-    if (!OUT) expect([...new Set(problems)]).toEqual([]);
+/** One file opened with these choices, walked to the end of Sila's part, and what must hold checked. */
+function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
+  config = name;
+  pace = p;
+  id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...opening } as NewShipment) as string;
+  log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
+  snapshot("Gulf Horizon opens the file");
+  let guard = 0;
+  while (guard++ < 80) {
+    let went = false;
+    try { went = move(); } catch (e) { problems.push(`refused at step ${step}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`); break; }
+    if (!went) break;
+  }
+  const s = file();
+  const finished = s.declaration.state === "filed" && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance");
+  // an eBL ends surrendered to the carrier's side, the delivery order issued on it
+  const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
+  if (s.billKind === "ebl" && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
+  if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
+  for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
+  // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
+  for (const b of breaches(trace, choicesOf(s))) problems.push(`out of order at step ${b.at}: ${b.order.does} (${b.order.step}, ${b.order.id}) before ${b.missing.join(", ")}. ${b.order.why}`);
+  for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
+  log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
+  if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
+  if (!OUT) expect([...new Set(problems)]).toEqual([]);
+}
+
+(GENERATED ? describe.skip : describe)("every configuration, walked by whoever Sila tells to act", () => {
+  for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of pacesOf(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
+    const { label: _l, ...d } = FORMS[form];
+    walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p);
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)
   it("reaches every order of the trade on some walk", () => {
     if (!exercised.size) return;
     expect(ORDERS.map((o) => o.id).filter((x) => !exercised.has(x))).toEqual([]);
+  });
+});
+
+(GENERATED ? describe : describe.skip)("every pair of choices a file is opened with, walked", () => {
+  it("the walks meet every pair of choices some file can be opened with", () => {
+    expect(unmet(DIMS, [...picked, ...PAIRS], validCombo)).toEqual([]);
+  });
+  for (const c of PAIRS) it(`${c.pay}, ${c.term}, ${c.carriage}, ${c.goods}, from ${c.seller}${c.pace === "as-told" ? "" : `, ${c.pace}`}`, () => {
+    walk(`${c.pay}-${c.term}-${c.carriage}-${c.goods}-${c.seller}${c.pace === "as-told" ? "" : `-${c.pace}`}`, openingOf(c), c.pace as Pace);
   });
 });
 
@@ -383,7 +431,7 @@ function openFile(pay: Pay, form: Form) {
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 
-describe("the paths that go wrong", () => {
+(GENERATED ? describe.skip : describe)("the paths that go wrong", () => {
   it("credit refused without naming a document: the applicant doesn't waive, the seller corrects and presents again", () => {
     openFile("lc", "paper");
     upTo(presented);
@@ -689,7 +737,7 @@ describe("the paths that go wrong", () => {
 
 // ---- the eBL's paths that go wrong: the draft sent back, an amendment, refused and unpaid documents, the bill switched
 // to paper or changed while drafting, a port agent not on Sila, an unverified shipper, the seller's own bank in the chain
-describe("the eBL's paths that go wrong", () => {
+(GENERATED ? describe.skip : describe)("the eBL's paths that go wrong", () => {
   const ebl = () => file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active") ?? file().docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   /** the line drafts the eBL from the file and sends it to the supplier to check */
   const draft = () => { COMMANDS.startBl(st, actor("pearl"), id, "form"); COMMANDS.saveBl(st, actor("pearl"), id, BL_FORM(file(), n++)); COMMANDS.sendBlForCheck(st, actor("pearl"), id); };
