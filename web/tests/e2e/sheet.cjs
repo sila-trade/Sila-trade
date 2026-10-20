@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await as(IMP, "/trade/shipment/?id=SF-26-0412#documents");
     let r = await sheet("SF-26-0412", "BL", "bl-waiting");
     if (r) {
-      ok(E ? /Nothing for you to do yet\. Ningbo Everbright Lighting submits it from/.test(r.t) : /لا شيء مطلوب منك الآن/.test(r.t), `${lang} B/L from the supplier: nothing for you yet, who and from when`);
+      ok(E ? /Waiting on Ningbo Everbright Lighting, due \d+ \w+ 2026\. Nothing for you to do\./.test(r.t) : /بانتظار نينغبو إيفربرايت، الموعد .* لا شيء مطلوب منك\./.test(r.t), `${lang} B/L from the supplier: nothing for you yet, who and by when`);
       ok(E ? /Steps.*Ningbo Everbright Lighting gets it from the shipping line once the goods are loaded and submits it here.*Checked against the rest of the file.*presents it to the shipping agent for the delivery order/.test(r.t) : /الخطوات/.test(r.t), `${lang} B/L steps: supplier, check, delivery order`);
       ok(!(await r.d.getByRole("button", { name: E ? /^Submit/ : /^قدّم/ }).count()), `${lang} no submit button for someone else's document`);
       ok(E ? /About this document/.test(r.t) && !/What it is|Who provides it/.test(r.t) : /عن هذا المستند/.test(r.t), `${lang} the reference is folded away`);

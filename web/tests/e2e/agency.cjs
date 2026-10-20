@@ -18,7 +18,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const ship = async (id) => (await state()).shipments.find((s) => s.id === id);
   const text = () => page.locator("main").innerText();
 
-  await page.goto(base + "/login/"); await page.evaluate(() => localStorage.clear());
+  // (the sign-in page loads in full first, so the next page's navigation doesn't cut across it)
+  await page.goto(base + "/login/", { waitUntil: "networkidle" }); await page.evaluate(() => localStorage.clear());
   await page.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));
   try {
 

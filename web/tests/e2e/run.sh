@@ -16,7 +16,10 @@ one() {
   if ! grep -q '^PASS\|^FAIL\|^ERROR' $t.log; then echo "ERROR no checks ran" >> $t.log; fi
 }
 export -f one
-printf '%s\n' $TESTS | xargs -P "$JOBS" -I{} bash -c 'one {}'
+# the film's suite times its frames as they paint: it runs alone once the rest are done, not beside two other browsers
+ALONE="film"
+printf '%s\n' $TESTS | grep -vxF "$(printf '%s\n' $ALONE)" | xargs -P "$JOBS" -I{} bash -c 'one {}'
+for t in $ALONE; do case " $TESTS " in *" $t "*) one $t ;; esac; done
 for t in $TESTS; do
   p=$(grep -c '^PASS' $t.log); f=$(grep -c '^FAIL\|^ERROR' $t.log)
   echo "$t: $p pass, $f fail"; grep '^FAIL\|^ERROR' $t.log | head -5
