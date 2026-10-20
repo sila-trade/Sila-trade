@@ -140,6 +140,9 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
   `npm run kc:import` where a database already holds accounts from before Keycloak).
 - **The demo** is the static build, deployed by Render from the `platform-frontend` branch, with
   `NEXT_PUBLIC_DEMO_HASH` set there.
+- **A deploy** is `node scripts/deploy.mjs <commit> [--wait]`, with `RENDER_API_KEY` and `RENDER_SERVICES`
+  (`sila=srv-…,sanad=srv-…`): it deploys only a commit every CI job passed on, and refuses one CI failed, hasn't
+  finished (`--wait` waits) or never ran.
 - **The tariff**: `npm run ref:tariff` refreshes `web/public/data/kw-tariff.json` from where it is published, with what
   changed; the next start imports it as a new version.
 - **Keys**: `npm run dcsa -- …` registers platforms and carriers and rotates keys (`npm run dcsa` lists the commands);
@@ -156,11 +159,11 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 | Live, in the browser | `node tests/e2e-live/<run>.cjs` in `web/` | A server set up as CI's `live` job sets it up (stand-ins for the other platform, the model, the lists and the sources) |
 | The A–Z scenario | `SCENARIO_PW=… SCENARIO_DB=… tests/e2e-live/scenario/run.sh --fresh` in `web/` | A server set up as `.github/workflows/scenario.yml` sets it up: the sandbox, the real outside feeds, eBL interop, a local chain, Keycloak, the sources mirror on 8097. About an hour. |
 
-CI runs `.github/workflows/ci.yml` once per commit that reaches `platform-frontend` or `main`, docs and notes aside
+CI runs `.github/workflows/ci.yml` once per commit pushed to `sila-redesign` or `main`, docs and notes aside
 (server, contracts, demo, live, images), and `.github/workflows/scenario.yml` (the A–Z scenario) every Sunday and on
 demand (Actions, "A–Z scenario", "Run workflow"), keeping each run's screenshots, documents and logs as its artifact.
-Work in progress is pushed with `[skip ci]` and checked locally; the push that is deployed runs CI. GitHub runs a
-schedule, and offers the button, from the default branch's copy of a workflow.
+A commit is deployed only once its run passed (`scripts/deploy.mjs`). GitHub runs a schedule, and offers the button,
+from the default branch's copy of a workflow.
 
 ## What waits on the owner
 

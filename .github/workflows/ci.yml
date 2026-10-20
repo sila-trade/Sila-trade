@@ -1,10 +1,10 @@
 name: CI
 
-# One run per commit: every commit reaches platform-frontend (the branch Render deploys), so a push to the working
-# branch alone doesn't start another run of the same commit. Docs and notes start none.
+# One run per commit pushed to the working branch (sila-redesign) or main; docs and notes start none. A commit is
+# deployed only once its run passed (scripts/deploy.mjs).
 on:
   push:
-    branches: [platform-frontend, main]
+    branches: [sila-redesign, main]
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
