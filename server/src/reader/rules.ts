@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r24";
+export const RULES_VERSION = "r25";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -326,9 +326,11 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
   for (let i = 0; i < rows.length && best < 0; i++) {
     if (!rows[i].cells.some((c) => column(c.s))) continue;
     // the headings: this line and those close under it that hold headings or carry no figures (a heading set over two
-    // lines, like "Unit price" over "(USD)", "HS" over "code" or "Country" over "of origin")
+    // lines, like "Unit price" over "(USD)", "HS" over "code" or "Country" over "of origin"); a line with figures is a
+    // goods row, even one whose unit names a heading ("60,000 pack")
     let j = i + 1;
     while (j < rows.length && rows[j].page === rows[i].page && rows[j - 1].y - rows[j].y < 2.2 * Math.max(rows[j].h, rows[j - 1].h)
+      && !rows[j].cells.some((c) => FIGURE.test(c.s))
       && (rows[j].cells.some((c) => column(c.s)) || rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3))) j++;
     const head = rows.slice(i, j), found: Col[] = [], used = new Set<Cell>();
     const add = (k: keyof ReadLine, cell: Cell) => { if (!found.some((c) => c.k === k || overlap(c.cell, cell) > 0)) found.push({ k, cell }); };
@@ -620,7 +622,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}$/.test(x.s.trim()));
       if (on) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(0.6, f.conf, on.c) };
     }
-    if (f) put("payAccount", f.s.trim(), /^[A-Z]{2}\d{2}/i.test(f.s.trim()) && !validIban(f.s) ? Math.min(0.5, f.conf) : f.conf);
+    // (one whose check digits hold is confirmed by them, wherever the box printed it)
+    const iban = f && /^[A-Z]{2}\d{2}/i.test(f.s.trim());
+    if (f) put("payAccount", f.s.trim(), iban ? (validIban(f.s) ? Math.max(0.95, f.conf) : Math.min(0.5, f.conf)) : f.conf);
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody"] as const) if (asked(k)) {
     // (a truck's plate has figures: "Truck Terminal, Exit 18" in an address is no plate)

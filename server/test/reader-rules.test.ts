@@ -130,6 +130,23 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![0]).toMatchObject({ desc: { value: "Split air conditioner 18,000 BTU" }, model: { value: "HX-AC-18R32" } });
   });
 
+  it("a goods row whose unit names a kind of package is a row, not a heading set over lines", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Levant Pharma Manufacturing Co.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"], [320, "Currency"]]),
+      ...row(114, [[48, "LP-PI-26-1"], [200, "28 September 2026"], [320, "USD"]]),
+      ...row(160, [[454, "Unit price"]]),
+      ...row(170, [[45, "Description"], [288, "HS code"], [356, "Quantity"], [410, "Unit"], [499, "Amount (USD)"]]),
+      ...row(180, [[468, "(USD)"]]),
+      ...row(196, [[45, "Amoxicillin and clavulanic acid 875/125 mg tablets,"], [288, "300410000001"], [356, "60,000"], [410, "pack"], [469, "2.15"], [499, "129,000.00"]]),
+      ...row(207, [[45, "packs of 14"]]),
+      ...row(228, [[45, "Total CPT Kuwait Airport"], [499, "129,000.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Amoxicillin and clavulanic acid 875/125 mg tablets, packs of 14" }, qty: { value: 60000 }, unit: { value: "pack" }, unitPrice: { value: 2.15 }, value: { value: 129000 } });
+  });
+
   it("a certificate of origin's attestation under its goods table ends the table, and a certificate's models are read", async () => {
     const coo = await pdf([
       { x: 48, y: 50, s: "China Council for the Promotion of International Trade", size: 14 },
