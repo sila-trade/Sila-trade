@@ -1007,7 +1007,9 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   // produced there: the producer it names, a plant in that State
   if (coo) proofs.push({ key: "producer", cite: group === "gcc" ? uea("3.1") : roo,
     need: b(`Names the producer, a plant in ${at.en}`, `تذكر المنتِج، مصنعاً في ${land(country).ar}`),
-    ...(!producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
+    // a producer that isn't a company on Sila rests on the certificate naming it: the issuing chamber vouches for it
+    ...(!producer && coo.producerName?.trim() ? { state: "ok" as const, detail: b(coo.producerName.trim(), coo.producerName.trim()) }
+      : !producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
       : producer.country && producer.country !== country ? { state: "fails" as const, detail: b(`${producer.short.en} is a company in ${landIn(producer.country).en}`, `${producer.short.ar} شركة في ${land(producer.country).ar}`) }
         : { state: "ok" as const, detail: producer.short }) });
   // that the producer makes goods: the chamber that issued the certificate vouches for it, and customs checks with the

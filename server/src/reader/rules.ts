@@ -202,6 +202,19 @@ function blockName(rows: Row[], re: RegExp): Found | undefined {
   }
   return undefined;
 }
+/** A company's name the line broke before its legal form ("Al-Kharj Dairy Industries" over "Co."): the form runs on. */
+const FORM = /\b(co|company|corp|corporation|ltd|limited|llc|l\.l\.c|inc|plc|w\.l\.l|gmbh|fze|fzco|est)\.?,?$/i;
+const formLine = (x: string) => { const w = x.trim().split(/\s+/); return w.length <= 3 && FORM.test(x.trim()) && w.slice(0, -1).every((y) => /^\p{Lu}/u.test(y)); };
+function formRunOn(rows: Row[], s: string): string {
+  if (FORM.test(s.trim())) return s;
+  for (const [r, row] of rows.entries()) {
+    const c = row.cells.find((x) => x.s.trim() === s.trim());
+    if (!c) continue;
+    const n = rows[r + 1]?.page === row.page ? rows[r + 1].cells.find((x) => Math.abs(x.x0 - c.x0) < 4) : undefined;
+    return n && formLine(n.s) ? `${s.trim()} ${n.s.trim()}` : s;
+  }
+  return s;
+}
 /** a document's own number or reference: a short run with a figure in it (not a sentence that mentions one) */
 const reference = (s: string) => /\d/.test(s) && s.length <= 40 && s.trim().split(/\s+/).length <= 4;
 
@@ -529,8 +542,9 @@ export function payByIn(text: string): Found | undefined {
   return m ? dateIn(m[1]) : undefined;
 }
 
-/** The labels any document prints its own number under: "D/O no.", "Reference no.", "Order number". */
-const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference)$/;
+/** The labels any document prints its own number under: "D/O no.", "Reference no.", "Order number", a bank's "Our
+ * reference" (its request for payment) and an MT103's "Sender's reference" (field 20). */
+const GENERIC_NO = /^((d\/o|delivery order|release order|release|order|document|reference|ref\.?|permit|certificate|licence|license|report|receipt|notice|letter|registration)\s?(no|nr|number|#)\.?|no\.?|number|ref\.?|reference|(our|sender's|transaction) (ref\.?|reference))$/;
 
 /** The rules on a document's lines. */
 export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = []): Reading {
@@ -662,7 +676,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
   if (asked("verifyRef") && !("verifyRef" in r)) {
-    const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(text.replace(/\s+/g, " "));
+    // (a code the line broke at one of its hyphens is joined again: "SFDA-" over "81402-VK")
+    const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(text.replace(/([A-Z0-9])-\n(?=[A-Z0-9])/gi, "$1-").replace(/\s+/g, " "));
     if (m && /\d/.test(m[1])) put("verifyRef", m[1], 0.85);
   }
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
@@ -676,7 +691,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   if (asked("producerName")) {
     const f = labeled(rows, LABEL.producerName!);
-    if (f) put("producerName", f.s, Math.min(0.9, f.conf));
+    if (f) put("producerName", formRunOn(rows, f.s), Math.min(0.9, f.conf));
   }
   if (asked("issuedIn")) {
     const f = labeled(rows, LABEL.issuedIn!), c = f && countryIn(f.s);
@@ -713,14 +728,24 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const issuer = (c: { s: string }, i = 9) => AUTHORITY.test(c.s) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
     const top = rows.slice(0, 6);
     const at = top.findIndex((x, i) => x.cells.some((c) => issuer(c, i)));
-    if (at >= 0) {
+    // a department printed under the letterhead's name ("Mutual Marine Assurance" over "Marine Cargo Department") is
+    // part of that company: the name above it is the issuer
+    const dept = (x: { s: string }) => /\b(department|division|section|unit|desk)$/i.test(x.s.trim());
+    const head = at > 0 && top[at].cells.some((x) => issuer(x, at) && dept(x)) ? top[0].cells.find((x) => nameLike(x.s) && !/[:：]/.test(x.s) && !known(x.s) && !dept(x)) : undefined;
+    if (head) put("issuingBody", head.s.trim(), Math.min(0.85, head.c));
+    else if (at >= 0) {
       const c = top[at].cells.find((x) => issuer(x, at))!;
-      const on = /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
+      // (or broken at a hyphen: "Guangdong Sub-" over "Council", the one word on the line right under it, a mark
+      // printed before that line aside)
+      const hyphen = /\p{L}-$/u.test(c.s);
+      const on = hyphen ? (top[at + 1]?.cells ?? []).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0 }))
+          .find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^\p{L}+$/u.test(x.s.trim()))
+        : /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
       // (a chamber's own initials, "IHK", "CCI", are its name)
       const name = AUTHORITY.test(c.s.split(/\s+/)[0]) ? c.s : c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
       // the letterhead's own first line naming an authority is its issuer: sure; lower down, for the sender to check
-      put("issuingBody", on ? `${name} ${on.s}` : name, Math.min(at === 0 ? 0.95 : 0.85, c.c));
+      put("issuingBody", on ? `${name}${hyphen ? "" : " "}${on.s}` : name, Math.min(at === 0 ? 0.95 : 0.85, c.c));
     }
   }
   // a company's mark printed before its name, its own initials ("MA Mishref Air Logistics Co."), isn't part of the name
@@ -733,9 +758,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // a name starts with a capital or a digit and isn't a sentence of the document's text ("feed pellets ..., for export to X Co.")
   const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90;
   if (asked("issuingBody") && !r.issuingBody) {
-    const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber)\b/i;
+    const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber|cargo|freight|forwarding|transport|airlines|airways)\b/i;
+    const SIDE = /^(shipper|sender|consignor|exporter|seller|consignee|notify|notify party|applicant|beneficiary|buyer|importer)$/;
+    const beside = (c: Cell) => rows.some((row) => row.cells.includes(c) && row.cells.some((u) => u.x1 <= c.x0 + 2 && SIDE.test(key(u.s))));
     // a heading that only says "Company" is a label, not a name
-    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && nameCell(c) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c));
+    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => COMPANY.test(c.s) && nameCell(c) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c) && !beside(c));
     if (named) put("issuingBody", unmark(named.s), Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
@@ -845,7 +872,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("creditRef")) {
     const REF = /^[A-Z0-9][A-Z0-9/.-]{4,}$/i;
     const f = labeled(rows, LABEL.creditRef!, false, (x) => REF.test(x.trim().split(/\s+/)[0]) && /\d/.test(x));
-    const flat = text.replace(/-\n/g, "-").replace(/\s+/g, " ");
+    // (a cell the line broke at a hyphen runs on in the cell under it: "Documentary credit STB-" over "ILC-26-0748, …")
+    const runOn = rows.flatMap((row, i) => row.cells.filter((c) => /-$/.test(c.s.trim())).map((c) => {
+      const under = rows[i + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 || overlap(x, c) > 0);
+      return under ? `${c.s.trim()}${under.s.trim()}` : "";
+    })).filter(Boolean);
+    const flat = [text.replace(/-\n/g, "-"), ...runOn].join("\n").replace(/\s+/g, " ");
     const m = /(?:documentary credit|letter of credit|\bl\/c|\blc)\s*(?:no\.?|number|ref\.?|#)?\s*[:.]?\s*([A-Z0-9][A-Z0-9/.-]{4,}\d[A-Z0-9/.-]*)/i.exec(flat);
     if (f) put("creditRef", f.s.trim().split(/\s+/)[0].replace(/[.,;]$/, ""), f.conf);
     else if (m) put("creditRef", m[1].replace(/[.,;]$/, ""), 0.85);

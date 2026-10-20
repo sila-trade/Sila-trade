@@ -45,7 +45,8 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   if (producerName) {
     const hit = party(producerName);
     if (hit) entered.producer = hit.id;
-    else doubt.push("producer");
+    // a producer that isn't a party on the file: its name as the certificate prints it, for the sender to confirm
+    else { entered.producerName = producerName; doubt.push("producerName"); }
   }
   return { entered, doubt };
 }

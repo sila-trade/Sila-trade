@@ -344,11 +344,13 @@ export type Doc = {
   basis?: "ce" | "lab" | "mra";
   /**
    * a certificate of origin: its form (a GCC or Arab certificate, for duty-free entry, or the general one), the country
-   * whose chamber issued it, and the company it names as the producer
+   * whose chamber issued it, and the company it names as the producer: a party on Sila (`producer`), or its name as
+   * the certificate prints it when it isn't one (`producerName`)
    */
   form?: "gcc" | "arab" | "general";
   issuedIn?: string;
   producer?: string;
+  producerName?: string;
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */

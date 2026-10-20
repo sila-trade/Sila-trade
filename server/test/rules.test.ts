@@ -177,6 +177,16 @@ describe("a duty-free origin through a free zone", () => {
       expect(c.proofs.find((p) => p.key === "maker")).toBeUndefined();
     }
   });
+  it("a producer the certificate names that isn't a company on Sila is shown by its name, not as no producer", () => {
+    const { st, s } = desks();
+    const coo = st.docs[s.checklist.find((i) => i.type === "COO")!.doc!];
+    st.orgs.jebel = { ...st.orgs.jebel, freeZone: undefined };
+    Object.assign(coo, { producer: undefined, producerName: "Al-Kharj Dairy Industries Co." });
+    expect(proof(originClaim(st, s)!, "producer")).toMatchObject({ state: "ok", detail: { en: "Al-Kharj Dairy Industries Co." } });
+    expect(originClaim(st, s)!.problems).toEqual([]);
+    coo.producerName = " ";
+    expect(proof(originClaim(st, s)!, "producer")).toMatchObject({ state: "fails", detail: { en: "The certificate names no producer" } });
+  });
   it("a mixed consignment's GCC certificate lists only the GCC goods: matched by goods, the rest flagged, not sent back", () => {
     const { st, s } = desks();
     const inv = st.docs[s.checklist.find((i) => i.type === "INV")!.doc!], coo = st.docs[s.checklist.find((i) => i.type === "COO")!.doc!];

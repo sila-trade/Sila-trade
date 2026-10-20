@@ -80,7 +80,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "marks", "payBank", "payBic", "payAccount"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -357,7 +357,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
             </select></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
           {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
-          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
+          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
+          {/* another producer: its name as the certificate prints it (customs checks it with the chamber) */}
+          {s && (value.form === "gcc" || value.form === "arab") && value.producer !== s.exporter && <div className="sm:col-span-2">{text("producerName", tx("Producer, as the certificate names it", "المنتِج كما تذكره الشهادة"))}</div>}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{tx("Stamped and legalised", "مختومة ومصدّقة")}</label>
         </>}
         {CERTIFICATE.includes(type) && <>{type === "KTIR"

@@ -307,6 +307,85 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("RO veterinary authority");
   });
 
+  it("a verification code the line broke at a hyphen", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Saudi Food and Drug Authority", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "SFDA-HC-26-81402"], [250, "2026-10-20"]]),
+      ...row(150, [[48, "The food described is fit for human consumption. Verify with code SFDA-"]]),
+      ...row(164, [[48, "81402-VK at the authority's verification service."]]),
+    ]);
+    const { reading: r } = await readWithRules("HEALTH", bytes);
+    expect(r.verifyRef?.value).toBe("SFDA-81402-VK");
+  });
+
+  it("the credit an invoice names in a cell the line broke at a hyphen", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Fawaz & co", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"]]),
+      ...row(114, [[48, "FWZ-INV-26-0760"], [250, "2026-10-22"]]),
+      ...row(140, [[48, "Payment"], [160, "Port of loading"], [300, "Destination"]]),
+      ...row(154, [[48, "Documentary credit STB-"], [160, "Nansha, Guangzhou"], [300, "Shuwaikh Port, Kuwait"]]),
+      ...row(166, [[48, "ILC-26-0746, Sila Test"], [160, "(CNNSA)"], [300, "(KWSWK)"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.creditRef?.value).toBe("STB-ILC-26-0746");
+  });
+
+  it("a forwarder's air waybill: its issuer from the letterhead, never the shipper named beside its label", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Al-Yamamah Air Cargo Services", size: 14 },
+      ...row(100, [[48, "Air waybill no."], [250, "Date"]]),
+      ...row(114, [[48, "065-44182073"], [250, "2026-10-22"]]),
+      ...row(140, [[48, "Shipper"], [160, "Fawaz & co, Riyadh"]]),
+      ...row(154, [[48, "Consignee"], [160, "Vas & co, Kuwait City"]]),
+    ]);
+    const { reading: r } = await readWithRules("AWB", bytes);
+    expect(r.issuingBody?.value).toBe("Al-Yamamah Air Cargo Services");
+  });
+
+  it("an insurer's department under its name: the insurer is the issuer", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },
+      { x: 48, y: 66, s: "Marine Cargo Department" },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "MMA-MC-26-55187"], [250, "2026-10-22"]]),
+      ...row(140, [[48, "Insured value USD 64,856.00 (110% of the CIF value), Institute Cargo Clauses (A)."]]),
+    ]);
+    const { reading: r } = await readWithRules("INSCERT", bytes);
+    expect(r.issuingBody?.value).toBe("Mutual Marine Assurance");
+  });
+
+  it("a bank's papers by their own reference: \"Our reference\" on its request for payment, an MT103's \"Sender's reference\"", async () => {
+    for (const [type, label, no] of [["BANKADV", "Our reference", "STB-IB-26-0715"], ["SETTLE", "Sender's reference", "STB-MT103-26-0790"]] as const) {
+      const bytes = await pdf([
+        { x: 83, y: 50, s: "Sila Test Bank", size: 14 },
+        { x: 83, y: 64, s: "Trade Finance Department" },
+        ...row(100, [[48, label], [174, "Date"]]),
+        ...row(114, [[48, no], [174, "2026-10-20"]]),
+      ]);
+      const { reading: r } = await readWithRules(type, bytes);
+      expect(r.number?.value).toBe(no);
+    }
+  });
+
+  it("a producer's name the line broke before its legal form, and a chamber's name broken at a hyphen", async () => {
+    const bytes = await pdf([
+      { x: 83, y: 50, s: "China Council for the Promotion of International Trade, Guangdong Sub-", size: 12 },
+      { x: 83, y: 66, s: "council", size: 12 },
+      { x: 83, y: 80, s: "Issued under the international convention on customs formalities" },
+      ...row(120, [[48, "Certificate no."], [250, "Date of issue"]]),
+      ...row(134, [[48, "CCPIT-GD-26-4402187"], [250, "2026-10-22"]]),
+      ...row(160, [[48, "Exporter"], [175, "Producer"], [304, "Consignee"]]),
+      ...row(172, [[48, "Fawaz & co"], [175, "Al-Kharj Dairy Industries"], [304, "Vas & co"]]),
+      ...row(184, [[48, "Riyadh"], [175, "Co."], [304, "Kuwait City"]]),
+      ...row(196, [[48, "Saudi Arabia"], [175, "Industrial Area, Al-Kharj"], [304, "Kuwait"]]),
+    ]);
+    const { reading: r } = await readWithRules("COO", bytes);
+    expect(r.producerName?.value).toBe("Al-Kharj Dairy Industries Co.");
+    expect(r.issuingBody?.value).toBe("China Council for the Promotion of International Trade, Guangdong Sub-council");
+  });
+
   it("a CMR's number under its full title (\"CMR consignment note no.\")", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Najd Overland Transport Co.", size: 14 },
