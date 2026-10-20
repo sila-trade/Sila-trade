@@ -1204,7 +1204,9 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   const reasons = new Map<DocType, Bi>();
   // a check that sends several documents back gives each its own reason where it has one
   const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => s.checklist.some((i) => i.doc === d && i.type === t)); return (id && c.why?.[id]) || c.detail; };
-  for (const c of s.checks) for (const t of blame(st, s, c)) if (!reasons.has(t)) reasons.set(t, whyOf(c, t));
+  // and a document more than one check sends back carries every reason, so its sender puts all of them right at once
+  const join = (a: Bi, b: Bi): Bi => ({ en: `${a.en.replace(/[.\s]+$/, "")}. ${b.en}`, ar: `${a.ar.replace(/[.\s]+$/, "")}. ${b.ar}` });
+  for (const c of s.checks) for (const t of blame(st, s, c)) { const was = reasons.get(t), why = whyOf(c, t); reasons.set(t, was && was.en !== why.en ? join(was, why) : was ?? why); }
   for (const it of s.checklist) {
     if (!it.doc) continue;
     if (it.state === "in_review") continue;

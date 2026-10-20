@@ -69,6 +69,13 @@ describe("the checks on a file's documents", () => {
     expect(c.state).toBe("fail");
     expect(c.detail.en).toContain("380891");
     expect(c.detail.en).toContain("380892");
+    // the same invoice on another file too: its sender is told both at once, not one correction after the other
+    const again = COMMANDS.createShipment(st, importer, { mode: "sea", country: "DE", post: "shuwaikh", exporter: "ningbo", currency: "EUR", incoterm: "CIF", payment: "open", billKind: "swb", share: true, codes: ["380892900000"] }) as string;
+    const it2 = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, again, it2.key, { name: "inv2.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
+    const reason = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!.reason!.en;
+    expect(reason).toContain(id);
+    expect(reason).toContain("380891");
   });
 
   it("sending or correcting one document never changes another", () => {
