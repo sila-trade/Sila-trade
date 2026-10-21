@@ -154,7 +154,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     body: appointing ? tx(`${name(s.importer)} asks you to be its customs broker, starting with shipment ${s.id}. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تكونوا مخلّصها الجمركي، بدءاً بالشحنة ${s.id}، ويصبح الملف لكم عند قبولكم.`)
       : tx(`${name(s.importer)} asks you to clear it. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تخلّصوها، ويصبح الملف لكم عند قبولكم.`),
     primary: { kind: "link", href: "/broker/requests/", label: tx("Answer", "أجب") }, secondary: message(s.importer) };
-  if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
+  // (with its credit, cancelled by its bank under its reference)
+  const gone = s.cancelled && s.creditCancel?.outcome?.cancelled ? { k: creditOf(st, s), o: s.creditCancel.outcome } : undefined;
+  const creditGone = gone?.k ? tx(`${name(st.docs[gone.k.doc]?.submittedBy)} cancelled letter of credit ${gone.k.ref}${refIn(gone.o.ref)}. `, `ألغى ${name(st.docs[gone.k.doc]?.submittedBy)} الاعتماد ${gone.k.ref}${refIn(gone.o.ref)}. `) : "";
+  if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${creditGone}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   // ---- the credit's cancellation, as the file's cancellation asks while the credit stands (UCP 600 Art. 10(a)): it
   // leads for the applicant, the credit's bank and the beneficiary until the bank records the outcome
   const cc = s.creditCancel, ck = cc && !cc.outcome && s.payment === "lc" ? creditOf(st, s) : undefined;

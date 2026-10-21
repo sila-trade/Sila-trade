@@ -32,7 +32,6 @@ export function CreditCancel({ s, me }: { s: Shipment; me: Me }) {
   const name = (id?: string) => L(st.orgs[id ?? ""]?.short ?? { en: "", ar: "" });
   const bank = name(st.docs[k.doc]?.submittedBy), buyer = name(s.importer), seller = name(s.exporter);
   const reason = L(cc.reason).replace(/[.\s]+$/, "");
-  const until = k.expiry ? tx(` on ${fmtDate(k.expiry, "en")}`, ` في ${fmtDate(k.expiry, "ar")}`) : "";
   return (
     <Card id="credit-cancel" className="mt-6 border-sea-300 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{tx(`Cancellation of letter of credit ${k.ref}`, `إلغاء الاعتماد ${k.ref}`)}</h2>
@@ -40,7 +39,6 @@ export function CreditCancel({ s, me }: { s: Shipment; me: Me }) {
         {cc.sent && ` ${tx(`${bank} sent it to ${seller} on ${fmtDate(cc.sent.at, "en")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`, `أرسله ${bank} إلى ${seller} في ${fmtDate(cc.sent.at, "ar")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`)}`}
         {cc.answer && ` ${cc.answer.accept ? tx(`${seller} agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافقت ${seller} في ${fmtDate(cc.answer.at, "ar")}.`)
           : tx(`${seller} keeps the credit${cc.answer.why ? `: "${L(cc.answer.why).replace(/[.\s]+$/, "")}"` : ""}.`, `تبقي ${seller} الاعتماد${cc.answer.why ? `: «${L(cc.answer.why).replace(/[.\s]+$/, "")}»` : ""}.`)}`}</p>
-      {answer && <p className="mt-2 text-[13px]">{tx(`Agreed, the credit ends and nothing more is presented under it. Kept, it stands until it expires${until}, and you may still ship and present under it.`, `إن وافقتم ينتهي الاعتماد ولا يُقدَّم بموجبه شيء بعد ذلك، وإن أبقيتموه يبقى قائماً حتى انتهاء صلاحيته${until} ويجوز لكم الشحن والتقديم بموجبه.`)}</p>}
       {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>}
       {answer && <div className="mt-3 max-w-lg"><label className={label} htmlFor="cc-why">{tx("If you keep it, why (optional)", "إن أبقيتموه، السبب (اختياري)")}</label><textarea id="cc-why" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1000} className={field} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
