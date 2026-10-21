@@ -11,7 +11,8 @@ import { titleNext } from "@core/parties";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { papersFor } from "@core/catalog";
+import { papersFor, POSTS } from "@core/catalog";
+import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn } from "@core/review";
 import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
@@ -19,7 +20,7 @@ import { signalsOf } from "@core/signals";
 import { finalOutcome, type State } from "@core/types";
 import { seed } from "@core/seed";
 import { owns } from "../../web/src/lib/i18n";
-import { CUSTOMS, seesDoc, viewFor } from "@core/view";
+import { CUSTOMS, needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
@@ -48,18 +49,19 @@ const FORMS: Record<Form, Partial<NewShipment> & { label: string }> = {
   air: { label: "air, air waybill, CIP, routers from China", mode: "air", post: "airport", country: "CN", incoterm: "CIP Kuwait", exporter: "ningbo", codes: ["851762100000"] },
   land: { label: "road, consignment note, DAP, biscuits from Saudi Arabia", mode: "land", post: "nuwaiseeb", country: "SA", incoterm: "DAP Nuwaiseeb", exporter: "najd", codes: ["190531000000"] },
 };
-// Beside the walks picked above, generated ones (journeys-pairs.test.ts runs them): the choices a file is opened with,
-// and every pair of their values met by some walk (workflow/combos.ts)
+// Beside the walks picked above, generated ones (journeys-pairs-<k>.test.ts run them): every choice a file is opened
+// with (docs/build/SCENARIOS.md), and every pair of their values met by some walk (workflow/combos.ts)
 const CARRIAGE: Record<string, Partial<NewShipment>> = {
-  "sea-paper": { mode: "sea", billKind: "paper", post: "shuwaikh" }, "sea-swb": { mode: "sea", billKind: "swb", post: "shuwaikh" },
-  "sea-ebl": { mode: "sea", billKind: "ebl", post: "shuwaikh" }, air: { mode: "air", post: "airport" }, land: { mode: "land", post: "nuwaiseeb" },
+  "sea-paper": { mode: "sea", billKind: "paper" }, "sea-swb": { mode: "sea", billKind: "swb" }, "sea-ebl": { mode: "sea", billKind: "ebl" }, air: { mode: "air" }, land: { mode: "land" },
 };
-// a maker in China, a maker in Saudi Arabia (GCC origin), a trader in Jebel Ali selling goods of Egyptian origin (Arab)
-const SELLERS: Record<string, { exporter: string; country: string; city: string }> = {
-  ningbo: { exporter: "ningbo", country: "CN", city: "Ningbo" }, najd: { exporter: "najd", country: "SA", city: "Riyadh" }, jebel: { exporter: "jebel", country: "EG", city: "Jebel Ali" },
+// a maker in China, a maker in Saudi Arabia (GCC origin), a trader in Jebel Ali selling goods of Egyptian origin (Arab), a
+// maker in Iraq new to Sila (Arab, by road through Abdali): `country` the goods' origin, `from` the seller's
+const SELLERS: Record<string, { exporter: string; country: string; from: string; city: string }> = {
+  ningbo: { exporter: "ningbo", country: "CN", from: "CN", city: "Ningbo" }, najd: { exporter: "najd", country: "SA", from: "SA", city: "Riyadh" },
+  jebel: { exporter: "jebel", country: "EG", from: "AE", city: "Jebel Ali" }, basra: { exporter: "basra", country: "IQ", from: "IQ", city: "Basra" },
 };
 // lamps (KUCAS), rice (PAFN), tomatoes (PAFN and PAAF's plant quarantine), lipstick (MOH Decision 211/2022), routers
-// (KUCAS and CITRA), beef (PAFN, halal), biscuits (PAFN)
+// (KUCAS and CITRA), beef (PAFN, halal), biscuits (PAFN); every other requirement in the registry comes with REGULATED
 const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["100630000000"], tomatoes: ["070200000000"], lipstick: ["330410000000"],
   routers: ["851762100000"], beef: ["020130000000"], biscuits: ["190531000000"] };
 const TERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"];
@@ -70,28 +72,67 @@ const TURNS: Pace[] = ["returns-invoice", "broker-declines", "customs-asks", "wa
 // the bill's own forms, where no bank holds title (open account, paid in advance): a paper bill released by telex at
 // origin (no originals travel), and a straight eBL naming the importer as consignee (it passes by hand, unendorsed)
 const FORMS_OF_BILL: Pace[] = ["telex", "straight"];
-const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), goods: Object.keys(GOODS), seller: Object.keys(SELLERS), pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
+/**
+ * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
+ * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
+ * importer no line to name), or itself; or the importer's forwarder named on the file once booked.
+ */
+type Books = "forwarder" | "line" | "self" | "later";
+/**
+ * The broker: named in the opening itself (an API client's way), appointed and signed for the shipment as the file opens
+ * (the screen's), a brokerage new to Sila the importer invites by e-mail and the file waits for, none until the importer
+ * chooses one on the file, or the broker opening the file for its client, who names the supplier.
+ */
+type BrokerWay = "api" | "signed" | "invited" | "later" | "opens";
+/** How the file is opened and who takes part, beyond what the opening carries. */
+type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean; agencies: "seed" | "all" };
+const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed" };
+const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens"], supplier: ["account", "new"], release: ["auto", "hand"],
+  share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
   ...(pay === "open" || pay === "advance" ? FORMS_OF_BILL : []),
   ...(pay === "lc" ? ["waived", "not-waived", "amended", "credit-cancelled", "credit-kept"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again", "bank-declines"] as Pace[] : []), ...(pay === "da" ? ["dishonoured", "bank-declines"] as Pace[] : [])];
-// (a forwarder declines the booking where the buyer books the carriage and names its own)
-const validCombo = (c: Combo) => (!SEA_ONLY.includes(c.term) || c.carriage.startsWith("sea")) && (c.carriage !== "land" || c.seller !== "ningbo") && pacesOf(c.pay).includes(c.pace as Pace)
-  && (c.pace !== "forwarder-declines" || BUYER_BOOKS.includes(c.term)) && (c.pace !== "telex" || c.carriage === "sea-paper") && (c.pace !== "straight" || c.carriage === "sea-ebl");
-/** What a generated combination opens the file with. */
-function openingOf(c: Combo): Partial<NewShipment> {
-  const k = CARRIAGE[c.carriage], x = SELLERS[c.seller], place = BUYER_BOOKS.includes(c.term) ? x.city : { shuwaikh: "Shuwaikh", airport: "Kuwait", nuwaiseeb: "Nuwaiseeb" }[k.post!];
-  return { ...PAYS[c.pay as Pay], ...k, exporter: x.exporter, country: x.country, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...(BUYER_BOOKS.includes(c.term) ? { forwarder: "wafra" } : {}) };
+const buyerBooks = (c: Combo) => BUYER_BOOKS.includes(c.term);
+/** what can be opened at all, and what each turn needs to happen: each rule read once what it reads is chosen */
+const VALID: [string[], (c: Combo) => boolean][] = [
+  [["term", "carriage"], (c) => !SEA_ONLY.includes(c.term) || c.carriage.startsWith("sea")],
+  [["post", "carriage"], (c) => POSTS[c.post].mode === CARRIAGE[c.carriage].mode],
+  // by road from Iraq through Abdali; from Saudi Arabia, or through it from the Gulf, at Nuwaiseeb or Salmi; nothing by road from China
+  [["post", "seller", "carriage"], (c) => (c.post === "abdali") === (c.seller === "basra" && c.carriage === "land")],
+  [["carriage", "seller"], (c) => c.carriage !== "land" || c.seller !== "ningbo"],
+  [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
+  // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
+  // that books; an eBL is issued in Sila by a line or a forwarder, never by the party itself
+  [["books", "term", "carriage"], (c) => c.books !== "line" || (!BUYER_BOOKS.includes(c.term) && c.carriage.startsWith("sea"))],
+  [["books", "term"], (c) => c.books !== "later" || BUYER_BOOKS.includes(c.term)],
+  [["books", "carriage"], (c) => c.books !== "self" || c.carriage !== "sea-ebl"],
+  // the broker opening the file can't send its documents on automatically (that is the importer's to choose)
+  [["broker", "release"], (c) => c.broker !== "opens" || c.release === "hand"],
+  [["pay", "pace"], (c) => pacesOf(c.pay).includes(c.pace as Pace)],
+  [["pace", "term", "books"], (c) => c.pace !== "forwarder-declines" || (BUYER_BOOKS.includes(c.term) && (c.books === "forwarder" || c.books === "later"))],
+  [["pace", "broker"], (c) => c.pace !== "broker-declines" || ["api", "signed", "later"].includes(c.broker)],
+  [["pace", "share"], (c) => c.pace !== "customs-asks" || c.share === "yes"],
+  [["pace", "carriage"], (c) => (c.pace !== "telex" || c.carriage === "sea-paper") && (c.pace !== "straight" || c.carriage === "sea-ebl")],
+];
+const validCombo = (c: Combo) => VALID.every(([ks, f]) => ks.some((k) => c[k] === undefined) || f(c));
+/** What a generated combination opens the file with, and how. */
+function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
+  const x = SELLERS[c.seller], place = buyerBooks(c) ? x.city : POSTS[c.post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
+  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods] },
+    { books: c.books as Books, broker: c.broker as BrokerWay, supplier: c.supplier as Setup["supplier"], release: c.release as Setup["release"], share: c.share === "yes", dates: c.dates === "known", agencies: c.agencies as Setup["agencies"] }];
 }
 // the picked walks, as combinations: what they meet counts toward the pairs
 const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
-  paper: { term: "CIF", carriage: "sea-paper", goods: "lamps", seller: "ningbo" }, swb: { term: "FOB", carriage: "sea-swb", goods: "rice", seller: "ningbo" },
-  ebl: { term: "CIF", carriage: "sea-ebl", goods: "lamps", seller: "ningbo" }, eblfob: { term: "FOB", carriage: "sea-ebl", goods: "rice", seller: "ningbo" },
-  air: { term: "CIP", carriage: "air", goods: "routers", seller: "ningbo" }, land: { term: "DAP", carriage: "land", goods: "biscuits", seller: "najd" },
+  paper: { term: "CIF", carriage: "sea-paper", post: "shuwaikh", goods: "lamps", seller: "ningbo", books: "self" }, swb: { term: "FOB", carriage: "sea-swb", post: "shuwaikh", goods: "rice", seller: "ningbo", books: "forwarder" },
+  ebl: { term: "CIF", carriage: "sea-ebl", post: "shuwaikh", goods: "lamps", seller: "ningbo", books: "line" }, eblfob: { term: "FOB", carriage: "sea-ebl", post: "shuwaikh", goods: "rice", seller: "ningbo", books: "forwarder" },
+  air: { term: "CIP", carriage: "air", post: "airport", goods: "routers", seller: "ningbo", books: "self" }, land: { term: "DAP", carriage: "land", post: "nuwaiseeb", goods: "biscuits", seller: "najd", books: "self" },
 };
-const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => timingsOf(pay).map((pace) => ({ pay, pace, ...PICKED[form] }) as Combo)));
+const PLAIN = { broker: "api", supplier: "account", release: "auto", share: "yes", dates: "known", agencies: "seed" };
+const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => timingsOf(pay).map((pace) => ({ pay, pace, ...PICKED[form], ...PLAIN }) as Combo)));
 const PAIRS = pairwise(DIMS, validCombo, picked);
 // which walks this file runs: the files beside it set it before loading this one, so the walks share the machine's cores
 // (journeys-pairs-<k>.test.ts each a share of the generated combinations, journeys-paths.test.ts the paths that go wrong);
@@ -131,7 +172,9 @@ const exercised = new Set<string>();
 // agrees (the file closes) or keeps the credit (it stands, and the file runs on).
 type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invoice" | "broker-declines" | "customs-asks" | "waived" | "not-waived" | "unpaid-again" | "dishonoured" | "bank-declines"
   | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept" | "telex" | "straight";
-let pace: Pace = "as-told", turned = false;
+let pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
+/** a supplier new to Sila, in the seller's country, named by its e-mail */
+const newSupplier = (country: string) => COMMANDS.inviteOrg(st, actor("gulf"), country === "IQ" ? "Basra Date Packing Co" : "Fresh Source Trading", country, country === "IQ" ? "sales@basra-dates.example" : "sales@fresh-source.example") as string;
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
 const file = () => st.shipments.find((x) => x.id === id)!;
@@ -165,7 +208,7 @@ function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan 
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
   try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
-const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.awaitingBroker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 /** customs and the agencies with someone at their desks */
 const regulators = () => [CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o) => !!st.orgs[o] && Object.values(st.people).some((p) => p.org === o && !p.left));
 /** an agency's approval on the file (its food release, its conformity certificate) already issued: nothing left to plan */
@@ -217,6 +260,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const p = planOf(org);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    // (a company invited by e-mail has no screen until it registers)
+    if (!Object.values(st.people).some((x) => x.org === org && !x.left)) continue;
     const a = actor(org), v = view(org), vs = v.shipments.find((x) => x.id === id);
     if (!vs) continue;
     const differ = (rule: string, mine: boolean, sila: boolean) => { if (mine !== sila) problems.push(`${where}: ${owns(nm(org))} screen says ${rule} is ${mine ? "open" : "closed"} to it, Sila says ${sila ? "open" : "closed"}`); };
@@ -259,13 +304,16 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
     differ("canRecordAfterFiling", rules.canRecordAfterFiling(v, a, vs), rules.canRecordAfterFiling(st, a, s));
     const signals = (x: State, y: typeof s) => signalsOf(x, y, now).map((g) => `${g.key}:${g.level}`).sort();
-    if (gov) { differ("the signals", signals(v, vs), signals(st, s)); continue; }
+    // (what the desk shows reads the documents it has: where the importer sends them on by hand, those waiting for it
+    // aren't on its desk yet)
+    const sending = (releasePlan(st, s)?.to ?? []).includes(org);
+    if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, s)); continue; }
     differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
     differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
     differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
     differ("the outcome held for", codes(outcomeBlockers(v, vs, org, "-")), codes(outcomeBlockers(st, s, org, "-")));
     const sum = (x: State, y: typeof s) => { const c = checkSummary(agencyChecks(x, y, x.orgs[org])); return { fail: c.fail, pending: c.pending }; };
-    differ("its document check", sum(v, vs), sum(st, s));
+    if (!sending) differ("its document check", sum(v, vs), sum(st, s));
     // the decision is on the filed declaration, in the agency's own system: the desk never leads with recording it before
     if (!outcomeBlockers(v, vs, org, "-").length && !["filed", "audited", "released"].includes(s.declaration.state)) problems.push(`${where}: ${owns(nm(org))} desk offers to record its outcome before the declaration is filed`);
   }
@@ -362,6 +410,11 @@ function doing(org: string, what: string, f: () => void) {
   f();
   snapshot(`${nm(org)}: ${what}`);
 }
+/** an act a party takes of its own accord, as a matter of course (a correction it knows of first): nobody tells it to */
+function ofItsOwn(org: string, what: string, f: () => void) {
+  f();
+  snapshot(`${nm(org)}: ${what}`);
+}
 /** a turn a party takes of its own accord (sends a document back, declines, asks): nobody tells it to, once per walk */
 function taking(org: string, what: string, f: () => void) {
   turned = true;
@@ -391,6 +444,8 @@ function sendTold(): boolean {
   for (const org of parties()) {
     const p = planOf(org), a = [p?.primary, p?.secondary].find((x) => x?.kind === "submit") as { kind: "submit"; key: string } | undefined;
     if (!p || (p.tone !== "do" && p.tone !== "fix") || !a) continue;
+    // booking the carriage: the carrier issues its document once it has the goods, loaded on the day they leave
+    if (p.offline && p.primary?.kind !== "submit" && now < Date.parse(file().etd ?? iso(ETD))) continue;
     const it = file().checklist.find((i) => i.key === a.key);
     if (!it || !isOpen(it) || refusals(submitBlockers(st, file(), actor(org), it)).length) { problems.push(`step ${step}: ${nm(org)} is told to send the ${it?.label.en ?? a.key}, which Sila refuses from it`); continue; }
     submit(it.key, org); return true;
@@ -494,6 +549,11 @@ function verifyMove(): boolean {
       return true;
     }
     if (/^Register on Sila/.test(p.title) && !o.member) { doing(org, "registers from its link", () => COMMANDS.claimAccount(st, actor(org), org, "Operations desk")); return true; }
+    // a brokerage new to Sila completes its registration with its company's papers before it answers
+    if (/^Finish registering/.test(p.title) && o.member) {
+      doing(org, "adds its company's papers", () => { for (const t of rules.papersMissing(st, org)) COMMANDS.addPaper(st, actor(org), t, PDF(`${t}.pdf`), PAPER[t] ?? ({ number: `${t}-1`, validUntil: iso(AT + 400 * DAY) } as Entered), t === "SIG" ? { signatories: ["Hamad Al-Najm"] } : undefined); });
+      return true;
+    }
     if (/^Complete your verification on Sila/.test(p.title) && o.member && !o.kyb) {
       doing(org, "gives its company's papers", () => { for (const t of papersFor(o)) COMMANDS.addPaper(st, actor(org), t, PDF(`${t}.pdf`), PAPER[t] ?? ({ number: `${t}-1` } as Entered), t === "SIG" ? { signatories: ["Operations desk"] } : undefined); });
       return true;
@@ -520,6 +580,51 @@ function moveOnce(): boolean {
   const s = file(), imp = s.importer;
   // a cancelled file is at its end: nothing more is done on it
   if (s.cancelled) return false;
+  // ---- the parties that come in after the opening, as the file was opened (Setup)
+  // the brokerage the importer invited registers from Sila's e-mail
+  if (s.awaitingBroker && !s.broker && !st.orgs[s.awaitingBroker].member) {
+    const b = s.awaitingBroker;
+    doing(b, "registers from Sila's e-mail", () => COMMANDS.registerCompany(st, null, { kind: "broker", name: "Najm Customs Brokerage", cr: "CR-77120", city: "Kuwait", email: "ops@najm-brokerage.example",
+      licence: "KGAC-BL-4410", person: { name: "Hamad Al-Najm", role: "Licensed customs broker", email: "hamad@najm-brokerage.example" } }, b));
+    return true;
+  }
+  // the client names the supplier of the file its broker opened for it
+  if (!s.exporter && rules.canNameSupplier(st, actor(imp), s)) {
+    const p = planOf(imp);
+    if (p?.primary?.kind !== "supplier") problems.push(`step ${step}: ${nm(imp)} names the supplier of the file its broker opened, but is told "${toldLine(imp)}"`);
+    doing(imp, "names its supplier", () => COMMANDS.nameSupplier(st, actor(imp), id, how.supplier === "new" ? { name: "Fresh Source Trading", email: "sales@fresh-source.example", country: st.orgs[supplier ?? "ningbo"]?.country ?? "CN" } : supplier ?? "ningbo"));
+    return true;
+  }
+  const proformaIn = !s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i));
+  // the importer books the carriage under E and F terms, and names the forwarder it booked with on the file: as its step
+  // offers, or of its own accord where it gave the dates at opening (its booking made)
+  if (how.books === "later" && !sellerCarries(s.incoterm) && !s.forwarder && proformaIn && s.checklist.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) {
+    const p = planOf(imp), offered = p?.title === "Book the carriage" && p.secondary?.kind === "details";
+    if (offered || s.etd) { (offered ? doing : ofItsOwn)(imp, "names the forwarder it booked with", () => COMMANDS.correctDetails(st, actor(imp), id, { forwarder: "wafra" })); return true; }
+  }
+  // whoever is told to book the carriage under E and F terms (the importer, or its forwarder) books it, and gives the
+  // file the dates its booking has
+  for (const org of [s.forwarder, imp]) {
+    if (!org || s.etd || (org === imp && how.books === "later" && !s.forwarder) || planOf(org)?.title !== "Book the carriage") continue;
+    const etd = Math.max(ETD, now + 5 * DAY);
+    doing(org, "books the carriage and adds its dates", () => COMMANDS.updateDates(st, actor(org), id, iso(etd), iso(etd + 20 * DAY))); return true;
+  }
+  // under C and D terms the supplier books: it names its forwarder, or by sea the shipping line, for its transport document
+  const own = s.checklist.find((i) => TRANSPORT.includes(i.type) && i.owner === s.exporter && isOpen(i) && !i.doc);
+  if (own && sellerCarries(s.incoterm) && isActionable(own, s, now) && !heldBack(st, s, own) && isDo(s.exporter)) {
+    if (how.books === "forwarder" && rules.canNameForwarder(s, actor(s.exporter))) {
+      doing(s.exporter, "names its forwarder for the transport document", () => COMMANDS.nameForwarder(st, actor(s.exporter), id, { name: "Origin Freight Ltd", email: "docs@origin-freight.example", country: st.orgs[s.exporter].country })); return true;
+    }
+    if (how.books === "line" && s.billKind !== "ebl" && (own.type === "BL" || own.type === "SWB")) { doing(s.exporter, "names the shipping line for its bill", () => COMMANDS.askLine(st, actor(s.exporter), id, "pearl")); return true; }
+  }
+  // documents sent on by hand, where the importer chose so: each to the parties that use it, as its step offers
+  const hand = planOf(imp);
+  if (hand?.primary?.kind === "send") {
+    const targets = rules.releaseTargets(st, actor(imp), s);
+    const plan = (releasePlan(st, s)?.plan ?? []).map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(st, s, o, x.doc)) })).filter((x) => x.to.length);
+    if (!plan.length) problems.push(`step ${step}: ${nm(imp)} is told "${hand.title}", but has nothing it may send`);
+    else { doing(imp, `sends ${plan.length} document(s) on by hand`, () => COMMANDS.releaseDocuments(st, actor(imp), id, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan)); return true; }
+  }
   // the carrier's side moves the arrival once the goods are under way (the transport document in): whoever knows it best
   // on the file (the agent at arrival, the importer's forwarder, or the supplier that books the carriage), as its screen offers it
   const mover = s.agent ?? s.forwarder ?? (sellerCarries(s.incoterm) ? s.exporter : undefined);
@@ -548,13 +653,13 @@ function moveOnce(): boolean {
     return true;
   }
   // the broker answers the shipment its client asked it to take on, from its requests (or declines it)
-  if (s.awaitingBroker && s.brokerAskedAt && !s.broker) {
+  if (s.awaitingBroker && s.brokerAskedAt && !s.broker && !rules.awaitsVerification(st, s.awaitingBroker)) {
     const b = s.awaitingBroker;
-    if (pace === "broker-declines" && !turned) { taking(b, "declines the shipment", () => COMMANDS.declineShipment(st, actor(b), id, "No capacity this month")); return true; }
+    if (pace === "broker-declines" && !turned) { declined.add(b); taking(b, "declines the shipment", () => COMMANDS.declineShipment(st, actor(b), id, "No capacity this month")); return true; }
     doing(b, "accepts the shipment", () => COMMANDS.acceptShipment(st, actor(b), id)); return true;
   }
   // a brokerage the importer appointed for the first time answers the appointment, and takes the file it was signed for
-  if (s.awaitingBroker && !s.broker && st.mandates.some((m) => m.importer === imp && m.broker === s.awaitingBroker && m.state === "requested")) {
+  if (s.awaitingBroker && !s.broker && !rules.awaitsVerification(st, s.awaitingBroker) && st.mandates.some((m) => m.importer === imp && m.broker === s.awaitingBroker && m.state === "requested")) {
     const b = s.awaitingBroker;
     doing(b, "accepts the appointment, and the shipment with it", () => COMMANDS.acceptAppointment(st, actor(b), imp)); return true;
   }
@@ -562,7 +667,11 @@ function moveOnce(): boolean {
   // step says so
   const signing = planOf(imp);
   // and chooses another broker when the one it asked declined
-  if (signing?.tone === "do" && signing.primary?.kind === "broker") { doing(imp, "asks another broker to take the shipment on", () => COMMANDS.appointBroker(st, actor(imp), "bahar", true, id)); return true; }
+  if (signing?.tone === "do" && signing.primary?.kind === "broker") {
+    // the brokerage it invited, once registered; else one it appointed before (another, where that one declined)
+    const b = s.awaitingBroker && st.orgs[s.awaitingBroker]?.member ? s.awaitingBroker : declined.has("mirqab") ? "bahar" : "mirqab";
+    doing(imp, b === s.awaitingBroker ? "signs the appointment of the brokerage it invited" : declined.size ? "asks another broker to take the shipment on" : `appoints ${nm(b)} for the shipment`, () => COMMANDS.appointBroker(st, actor(imp), b, how.share, id)); return true;
+  }
   // it sends the supplier's invoice back for correction, once it is in
   const inv = s.checklist.find((i) => i.type === "INV");
   if (pace === "returns-invoice" && !turned && inv?.doc && inv.state === "checked") { taking(imp, "sends the commercial invoice back for correction", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The unit price differs from the proforma", ar: "سعر الوحدة يختلف عن الفاتورة المبدئية" })); return true; }
@@ -711,19 +820,42 @@ function moveOnce(): boolean {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
-  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; supplier = undefined; declined = new Set(); setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
 
+/** Sila's staff put every body that releases goods on Sila, each with an officer at its desk. */
+function everyBody() {
+  const sila = actor("sila");
+  for (const b of AGENCY_BODIES) {
+    if (Object.values(st.orgs).some((o) => o.kind === "agency" && !o.removed && authority(o) === b.id)) continue;
+    const org = COMMANDS.addOrg(st, sila, { kind: "agency", body: b.id, email: `desk@${b.id}.gov.kw` }) as string;
+    COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw`, admin: true });
+  }
+}
 /** One file opened with these choices, walked to the end of Sila's part, and what must hold checked. */
-function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
+function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup = SETUP) {
   config = name;
   pace = p;
-  id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...opening } as NewShipment) as string;
+  how = setup;
+  if (setup.agencies === "all") everyBody();
+  const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
+  // a supplier new to Sila is named by its e-mail (a maker in Iraq always is)
+  if (o.exporter && (setup.supplier === "new" || o.exporter === "basra")) o.exporter = newSupplier(o.from ?? o.country!);
+  // the importer's forwarder named at opening, under E and F terms, only where it booked with one already
+  if (!sellerCarries(o.incoterm) && setup.books === "forwarder") o.forwarder = "wafra"; else delete o.forwarder;
+  let by = "gulf";
+  if (setup.broker === "api") o.broker = "mirqab";
+  else if (setup.broker === "invited") o.awaitingBroker = COMMANDS.inviteBroker(st, actor("gulf"), "Najm Customs Brokerage", "ops@najm-brokerage.example") as string;
+  else if (setup.broker === "opens") { by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: "gulf", broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === "gulf" && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
+  // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
+  if (setup.broker === "signed" || setup.broker === "later") o.share = false;
+  id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
+  if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
-  snapshot("Gulf Horizon opens the file");
+  snapshot(`${nm(by)} opens the file`);
   let guard = 0;
   while (guard++ < 80) {
     let went = false;
@@ -758,13 +890,13 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
 on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of timingsOf(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
     const { label: _l, ...d } = FORMS[form];
-    walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p);
+    walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p, { ...SETUP, books: PICKED[form].books as Books });
   });
 
   // the credit's turns, whose orders no timing reaches: amended, and cancelled by agreement
   for (const p of ["amended", "credit-cancelled"] as Pace[]) it(`lc, paper, ${p}`, () => {
     const { label: _l, ...d } = FORMS.paper;
-    walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p);
+    walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p, { ...SETUP, books: "self" });
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)
@@ -778,8 +910,11 @@ on("pairs")("every pair of choices a file is opened with, walked", () => {
   (SHARE === 1 ? it : it.skip)("the walks meet every pair of choices some file can be opened with", () => {
     expect(unmet(DIMS, [...picked, ...PAIRS], validCombo)).toEqual([]);
   });
-  for (const c of PAIRS.filter((_, i) => i % SHARES === SHARE - 1)) it(`${c.pay}, ${c.term}, ${c.carriage}, ${c.goods}, from ${c.seller}${c.pace === "as-told" ? "" : `, ${c.pace}`}`, () => {
-    walk(`${c.pay}-${c.term}-${c.carriage}-${c.goods}-${c.seller}${c.pace === "as-told" ? "" : `-${c.pace}`}`, openingOf(c), c.pace as Pace);
+  const label = (c: Combo) => [c.pay, c.term, c.carriage, c.post, c.goods, `from ${c.seller}`, `books ${c.books}`, `broker ${c.broker}`, `supplier ${c.supplier}`, `release ${c.release}`,
+    c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : "", c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
+  for (const c of PAIRS.filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
+    const [opening, setup] = openingOf(c);
+    walk(label(c).replace(/, /g, "-").replace(/ /g, "_"), opening, c.pace as Pace, setup);
   });
 });
 

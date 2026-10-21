@@ -1,7 +1,7 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { bankCalls, bankOpen, actName, adviceDue, adviceLine, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending } from "./bank";
 import { fmtDate, kwDay, relDays } from "../format";
-import { AGENT_NAME, CARRIAGE_TYPES, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, hasAgent, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { DAY, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, justAsked, orderOf, preparable, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
@@ -13,7 +13,7 @@ import { titleNext } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, brokerAsked, byLink, papersMissing, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
+import { amends, awaitsVerification, brokerAsked, byLink, papersMissing, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -149,6 +149,18 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- a shipment the client asked this brokerage to take on, or that comes with the first appointment it asks of it:
   // its answer comes first (the file is the client's until then)
   const appointing = isBroker && s.awaitingBroker === me.org.id && !s.brokerAskedAt && !!st.mandates?.some((m) => m.importer === s.importer && m.broker === me.org.id && m.state === "requested");
+  // an importer or a brokerage acts only once Sila has verified it (every command refuses it until then): its company's
+  // papers first, then Sila's reviewer checks each with its issuer
+  if (!s.cancelled && awaitsVerification(st, me.org.id)) {
+    const left = papersMissing(st, me.org.id).map((t) => L(DOC[t].name)).map((x, n) => (lang === "en" && n > 0 ? lowerFirst(x) : x));
+    const asked = isBroker && s.awaitingBroker === me.org.id && s.broker !== me.org.id ? tx(`${name(s.importer)} ${s.brokerAskedAt || appointing ? "asks" : "is choosing"} you to clear shipment ${s.id}. `, `${s.brokerAskedAt || appointing ? "تطلب" : "تختار"} ${name(s.importer)} أن تخلّصوا الشحنة ${s.id}. `) : "";
+    if (left.length) return { tone: "do", title: tx("Finish registering: add your company's papers", "أكمل تسجيلك: أضف أوراق شركتك"),
+      body: `${asked}${tx(`You act on shipments once your registration is complete and Sila has verified it: ${left.length < 2 ? left.join("") : `${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}`} still to add.`, `تعملون على الشحنات بعد اكتمال تسجيلكم وتوثيق صلة له: ما زال مطلوباً ${left.join("، ")}.`)}`,
+      primary: { kind: "link", href: isBroker ? "/broker/papers/" : "/trade/papers/", label: tx("Add the papers", "أضف الأوراق") }, ...(isBroker ? { secondary: message(s.importer) } : {}) };
+    return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتك"),
+      body: `${asked}${tx("You act on shipments once Sila's reviewer has verified it: each of your papers is checked with its issuer.", "تعملون على الشحنات بعد أن يتحقق منها مراجع صلة: تُراجَع كل ورقة مع الجهة التي أصدرتها.")}`,
+      ...(isBroker ? { primary: message(s.importer) } : {}) };
+  }
   if (isBroker && s.awaitingBroker === me.org.id && (s.brokerAskedAt || appointing) && s.broker !== me.org.id && !s.cancelled) return { tone: "do",
     title: appointing ? tx(`Your turn: accept or decline ${owns(name(s.importer))} appointment`, `دورك: اقبل تفويض ${name(s.importer)} أو اعتذر عنه`) : tx(`Your turn: accept or decline shipment ${s.id}`, `دورك: اقبل الشحنة ${s.id} أو اعتذر عنها`),
     body: appointing ? tx(`${name(s.importer)} asks you to be its customs broker, starting with shipment ${s.id}. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تكونوا مخلّصها الجمركي، بدءاً بالشحنة ${s.id}، ويصبح الملف لكم عند قبولكم.`)
@@ -1096,6 +1108,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const isDO = i.type === "DO";
     // what the carrier's agent gives, while no agent is named: the importer or its broker collects it there and adds it
     const fromCarrier = !i.question && (isBroker || isImporter) && st.rules.find((r) => r.id === i.rule)?.owner === "agent";
+    // the importer's forwarder under E and F terms books the carriage first: the seller delivers the goods to the vessel
+    // or the terminal it books, so the booking reaches the seller before the goods are loaded. The carrier issues the
+    // transport document when it has the goods, and Sila takes it whenever it comes (its own date moves the departure)
+    if (me.org.id === s.forwarder && me.org.id !== s.exporter && !sellerCarries(s.incoterm) && TRANSPORT_ITEMS.includes(i.type) && i.state !== "needs_correction"
+      && (!s.etd || kwDay(new Date(now).toISOString()) < kwDay(s.etd))) return {
+      tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
+      body: tx(`Give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Then submit ${doc(i)} once the carrier issues it${s.etd ? `, when the goods are loaded around ${fmtDate(s.etd, "en")}` : ""}.`,
+        `أعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. ثم قدّم ${doc(i)} حين يصدرها الناقل${s.etd ? `، عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}` : ""}.`),
+      primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
     return { tone: "do", title: i.question ? tx(`Your turn: send ${doc(i)}`, `دورك: أرسل ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from the carrier's agent`, `أضف ${doc(i)} من وكيل الناقل`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدر إذن التسليم لـ${name(s.importer)}`) : tx(`Your turn: submit ${doc(i)}`, `دورك: قدّم ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx("The carrier's agent gives it once the goods have arrived. Collect it there and add it here as you received it", "يقدّمه وكيل الناقل بعد وصول البضاعة. استلمه منه وأضفه هنا كما استلمته") + (isDO ? "." : "") : how ? sentence(L(how)) : note(i)}${isDO ? "" : due(i.dueAt, true)}${isDO ? "" : "."}${more ? tx(` Then ${more} more.`, ` ثم ${more} أخرى.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // ---- an eBL is never uploaded: the line or the forwarder drafts it in Sila from the file, the shipper checks the
@@ -1255,12 +1276,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // a supplier, forwarder or shipping agent with nothing left to send (the delivery order comes with the goods, the
   // rest with their loading)
   const next = later.find((i) => i.owner === me.org.id);
-  // the importer's forwarder under E and F terms books the carriage: the seller delivers the goods to the vessel or the
-  // terminal it books, so the booking reaches the seller before the goods are loaded
-  if (me.org.id === s.forwarder && !sellerCarries(s.incoterm) && next && TRANSPORT_ITEMS.includes(next.type) && !hasArrived(s, now)) return {
-    tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
-    body: tx(`Give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Your next document is ${doc(next)}, once the goods are loaded${s.etd ? ` around ${fmtDate(s.etd, "en")}` : ""}.`, `أعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. مستندك التالي ${doc(next)}، بعد تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}.`),
-    primary: message(s.exporter), secondary: message(s.importer) };
   { const p = verifyStep(); if (p) return p; }
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),
@@ -1318,6 +1333,18 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
     body: tx(`${name(s.exporter)} is asked for its documents once ${owns(name(s.importer))} letter of credit is in. Nothing for you to do yet.`, `يُطلب من ${name(s.exporter)} مستنداته بعد ورود اعتماد ${name(s.importer)} المستندي. لا شيء عليك الآن.`),
     primary: message(s.importer) };
+  // under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
+  // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
+  // the file, the booking is made
+  const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
+  if (toBook) return {
+    tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
+    body: s.incoterm === "EXW"
+      ? tx(`Under EXW you contract the carriage: book it with a carrier or a forwarder, and tell ${name(s.exporter)} when your carrier collects the goods from it. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب EXW تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأبلغ ${name(s.exporter)} بموعد استلام ناقلك للبضاعة منها. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`)
+      : tx(`Under ${s.incoterm} you contract the carriage: book it with a carrier or a forwarder, and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب ${s.incoterm} تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`),
+    primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمِّ وكيل الشحن") } };
   if (othersNow.length) {
     const owner = othersNow[0].owner;
     const all = othersNow.filter((i) => i.owner === owner);

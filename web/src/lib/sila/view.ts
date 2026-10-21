@@ -358,6 +358,12 @@ const govNames = (st: Pick<State, "orgs">) => new Set(Object.values(st.orgs).fil
 const govStep = (names: Set<string>, e: LedgerEvent) =>
   e.audience ? e.audience === "gov" : GOV_STEP.test(e.action.en) || names.has(e.actor.en) || (e.actor.en === "Customs" && names.size > 0);
 
+/** Whether a document of the file went to someone: in a release, or in a bank's set (the file's own documents: the
+ *  broker's appointment and the company's papers outlive it, wherever they went). */
+export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
+  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => st.docs[d]?.type !== "MANDATE" && st.docs[d]?.source !== "papers"))
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
+
 function releasedTo(st: State, org: string): State {
   const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>(), names = govNames(st);
   let changed = false;
@@ -439,6 +445,8 @@ function releasedTo(st: State, org: string): State {
       bl: draft,
       eblHeldBy: unseenEbl?.ebl?.holder ?? s.eblHeldBy,
       releases: mine,
+      // (what went that it doesn't see still closes the file to deleting)
+      sentAway: s.sentAway || sentFromFile(st, s) || undefined,
       // to customs and each agency: its own questions; to an agency, its own side of the file (customs keeps the
       // agencies' status)
       ...(gov && !away ? {

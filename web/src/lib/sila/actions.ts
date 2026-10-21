@@ -2075,6 +2075,9 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
+  // and the brokerage asked to take it on, before it answered: the request leaves its list
+  const asked = !s.broker ? s.awaitingBroker : undefined;
+  if (asked && st.orgs[asked] && asked !== a.org) notify(st, "broker", asked, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "/broker/requests/", { mail: "update" });
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post });
   // and each agency the file reached
   if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "/agency/");

@@ -9,7 +9,7 @@ import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
 import { isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, Shipment, State, Verification } from "./types";
-import { CUSTOMS, docsOn, seesDoc, waitsForInvoice } from "./view";
+import { CUSTOMS, docsOn, seesDoc, sentFromFile, waitsForInvoice } from "./view";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -161,14 +161,14 @@ export const canDeclineRequest = (s: Shipment, a: Actor) => !!declinableAs(s, a.
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until it is declared. */
 export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
-/** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
- *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
 /**
  * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
  * another agent by its company and e-mail, while the delivery order is still to come.
  */
 export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporterSide(s, a.org) && hasAgent(s.mode)
   && s.checklist.some((i) => i.type === "DO" && isOpen(i) && !i.doc);
+/** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
+ *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
@@ -182,9 +182,7 @@ export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
  * or the file shared with customs or an agency. Their records of it stay: the file can be cancelled, never deleted.
  */
 export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
-  // (the file's own documents: the broker's appointment and the company's papers outlive it, wherever they went)
-  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => st.docs[d]?.type !== "MANDATE" && st.docs[d]?.source !== "papers"))
-  || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to) || atCustoms(s) || !!s.customs.agencies?.length;
+  sentFromFile(st, s) || !!s.sentAway || atCustoms(s) || !!s.customs.agencies?.length;
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>

@@ -750,6 +750,8 @@ export type Shipment = {
   openedGoods?: Bi;
   /** in customs' or an agency's view: items it doesn't see are still to come, so the file isn't ready to declare */
   openElsewhere?: boolean;
+  /** in a party's view: a document of the file went to someone in a release or a bank's set it doesn't see */
+  sentAway?: boolean;
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
   /** The seller's bank on Sila, named by the seller: the bank its credit nominates, or its remitting bank for a collection. */
