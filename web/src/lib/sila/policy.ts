@@ -387,12 +387,12 @@ export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profil
  */
 export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => registersPapers(st.orgs[org]) && st.orgs[org].verified !== "verified";
 /**
- * The companies whose papers make their verification: those that register with them, and a carrier, ship agent or
- * bank on Sila still being verified (an eBL passes only between verified companies). A foreign supplier gives its own
- * checklist instead (giveKyb).
+ * The companies whose papers make their verification: those that register with them, and a carrier, ship agent,
+ * forwarder, Kuwaiti seller or bank on Sila still being verified (an eBL passes only between verified companies). A
+ * foreign supplier gives its own checklist instead (giveKyb).
  */
 export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member" | "verified">) =>
-  registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank") && o.verified !== "verified");
+  registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank" || (o.kind === "trading" && (o.profile === "forwarder" || (o.profile === "exporter" && isHome(o.country))))) && o.verified !== "verified");
 
 /**
  * A file whose bill of lading is an eBL: by sea, when the buyer and seller agreed on one (the importer records the form

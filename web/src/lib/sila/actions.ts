@@ -1986,7 +1986,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "correction" });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
-  if (!accept) for (const o of [s.forwarder, s.agent].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
+  if (!accept) for (const o of [...new Set([s.forwarder, s.agent])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, b(`${orgName(st, s.importer).en} names another supplier or cancels the file: hold any booking for it until then.`, `تسمّي ${orgName(st, s.importer).ar} مورّداً آخر أو تلغي الملف: أوقفوا أي حجز له حتى ذلك الحين.`), fileHref(wsOf(st, o), s.id), { mail: "decision" });
   audit(st, a, wsOf(st, a.org), accept ? b(`Accepted the order on ${s.id}`, `قبل الطلب في ${s.id}`) : b(`Declined the order on ${s.id}`, `اعتذر عن الطلب في ${s.id}`));
 }
@@ -2039,6 +2039,9 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
 export function cancelShipment(st: State, a: Actor, shipId: string, reason: string) {
   const s = ship(st, shipId);
   needAmend(st, s, a);
+  // a bank that issued the file's credit is bound by it, and one holding its documents for collection acts on its
+  // instructions (UCP 600 Art. 7(b), 10; URC 522 Art. 4): the file stays open, and the bank's link with it, until it settles
+  need(!s.bank || !bankAtWork(st, s, s.bank) || !!s.bankSettled, "bank_at_work", `${orgName(st, s.bank ?? "").en} is acting on this file's credit or collection: the file stays open until it settles`, `يعمل ${orgName(st, s.bank ?? "").ar} على اعتماد هذا الملف أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيه`);
   need(reason.trim(), "no_reason", "Say why the file is cancelled", "اذكر سبب إلغاء الملف");
   const why = { en: reason.trim(), ar: reason.trim() };
   s.cancelled = { at: now(), by: a.person, reason: why };
@@ -2047,6 +2050,9 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "update");
+  // and the banks named on it: what they act on for the file (a credit, a collection) is theirs to settle with their customer
+  for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
+    notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, fileHref(wsOf(st, o), s.id), { mail: "update" });
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post });
   // and each agency the file reached
   if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "/agency/");
@@ -2271,15 +2277,18 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     swap(s.exporter, c.exporter); s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
   }
   if (c.forwarder !== undefined && (c.forwarder ?? undefined) !== s.forwarder && (!s.forwarder || untouched(s, s.forwarder))) {
-    const next = c.forwarder ?? undefined;
-    // without a forwarder, the supplier books the transport and the line's agent handles arrival
-    if (s.forwarder) swap(s.forwarder, next ?? s.exporter);
-    if (s.agent === s.forwarder) s.agent = hasAgent(s.mode) ? next : s.agent;
+    const next = c.forwarder ?? undefined, was = s.forwarder;
+    // a forwarder in Kuwait acts as the agent at arrival too, as at opening: the new one takes the place of the one it
+    // replaces there, or the place one that declined left empty (without a forwarder, the line's agent handles arrival)
+    const asAgent = hasAgent(s.mode) && (!s.agent || s.agent === was);
+    if (was) swap(was, next ?? s.exporter);
     s.forwarder = next;
-    // what a forwarder issues follows it: the transport document, and the freight invoice under E and F terms
+    if (asAgent) s.agent = next && isHome(st.orgs[next]?.country) ? next : undefined;
+    // what a forwarder issues follows it: the transport document, the freight invoice under E and F terms, and as the
+    // agent at arrival the delivery order (with no agent, the broker collects it)
     for (const i of s.checklist) {
       const kind = st.rules.find((r) => r.id === i.rule)?.owner;
-      if (isOpen(i) && !i.doc && (kind === "forwarder" || kind === "freight")) i.owner = ownerOf(kind, s);
+      if (isOpen(i) && !i.doc && (kind === "forwarder" || kind === "freight" || (kind === "agent" && asAgent))) i.owner = ownerOf(kind, s);
     }
     if (next) ask(next);
     changed.push(b("forwarder", "وكيل الشحن"));

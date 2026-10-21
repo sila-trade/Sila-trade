@@ -13,7 +13,7 @@ import { titleNext } from "./parties";
 import { ORIGINAL_CERTS, originalsOwed, originalsWhat, paperCerts } from "./originals";
 import { eblReady } from "./kyb";
 import { isLicensed, teamOf } from "./roles";
-import { amends, brokerAsked, byLink, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
+import { amends, brokerAsked, byLink, papersMissing, canAnswerAmendment, canCheckCredit, canConfirmPayment, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canSetCollectionTerms, canShare } from "./policy";
 import { creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, upperFirst, arDocs, arDocsOf, arFor } from "../i18n";
@@ -1095,6 +1095,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         // its own papers are this party's step: a Kuwait company gives them on its account's papers page (a foreign one
         // on the file, from the card that asks for them); Sila's reviewer then verifies it
         const papers = who === me.org.id && !st.orgs[me.org.id]?.kyb && st.orgs[me.org.id]?.member;
+        // one working from its link registers first: an eBL's parties are companies with their own account on Sila
+        if (who === me.org.id && !st.orgs[me.org.id]?.kyb && !st.orgs[me.org.id]?.member) return { tone: "do", title: tx("Register on Sila to issue the eBL", "سجّل في صلة لإصدار البوليصة الإلكترونية"),
+          body: tx(`An eBL is issued only between companies Sila has verified. Register from your link and give your company's papers; Sila verifies them, then you issue it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. سجّل من رابطك وقدّم مستندات شركتك، فتوثّقها صلة ثم تصدرها. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
+          ...page("/request/", { en: "Register", ar: "سجّل" }), secondary: message(s.importer) };
+        // its papers given, Sila's reviewer verifies them
+        if (papers && !papersMissing(st, me.org.id).length) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتك"),
+          body: tx(`You issue the eBL once Sila's reviewer has verified it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `تصدر البوليصة الإلكترونية بعد أن يتحقق منها مراجع صلة. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
+          primary: message(s.importer) };
         if (papers) return { tone: "do", title: tx("Complete your verification on Sila", "أكمل توثيقك في صلة"),
           body: tx(`An eBL is issued only between companies Sila has verified. Give your company's papers; Sila verifies them, then you issue it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. قدّم مستندات شركتك، فتوثّقها صلة ثم تصدرها. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
           primary: { kind: "link", href: "/trade/papers/", label: tx("Give the papers", "قدّم المستندات") }, secondary: message(s.importer) };

@@ -9,11 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { AGENT_NAME, BILL_KINDS, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { AGENT_NAME, BILL_KINDS, countriesBy, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
-import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { atCustoms, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
@@ -45,7 +45,7 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
+import { bankAtWork, CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { partyLabel, ReleaseModal, roleOn } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
@@ -597,6 +597,22 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
   );
 }
 
+const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
+type Fresh = Record<"sup" | "fwd", { name: string; email: string; country: string }>;
+/** A company new to the importer, named on the file by its name, e-mail and country (as at opening). */
+function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {
+  const { L } = useT();
+  const tx = useTx();
+  const v = fresh[k], set = (x: Partial<Fresh["sup"]>) => setFresh({ ...fresh, [k]: { ...v, ...x } });
+  return (
+    <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">
+      <div><label className={label} htmlFor={`${id}-name`}>{what}</label><input id={`${id}-name`} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} className={field} /></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{tx("Their e-mail", "بريدهم")}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${id}-country`}>{tx("Country", "الدولة")}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
+    </div>
+  );
+}
+
 function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
   const tx = useTx();
@@ -612,7 +628,12 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const usual = new Set(st.shipments.filter((x) => x.importer === s.importer && x.exporter).map((x) => x.exporter));
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
   const ownSupplier = me.org.id === s.importer && !!s.exporter;
-  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
+  // (not one that declined this file's booking)
+  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !s.turnedDown?.some((t) => t.org === o.id && t.as === "forwarder"));
+  // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
+  const [fresh, setFresh] = useState({ sup: { name: "", email: "", country: "" }, fwd: { name: "", email: "", country: "" } });
+  const freshOk = (k: "sup" | "fwd") => !!fresh[k].name.trim() && isEmail(fresh[k].email) && !!fresh[k].country;
+  const newOk = (f.exporter !== "__new" || freshOk("sup")) && (f.forwarder !== "__new" || freshOk("fwd"));
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   // by sea or air, the agent at arrival who issues the delivery order, until it has sent something
@@ -628,8 +649,11 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
   const billFixed = !!s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc || s.bl?.state === "issued";
-  const save = () => {
-    correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined,
+  const save = async () => {
+    const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
+    const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
+    const forwarder = f.forwarder === "__new" ? await invite("fwd") : f.forwarder;
+    correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed ? { billKind: bill } : {}) });
     onClose();
@@ -641,7 +665,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   );
   return (
     <Modal open onClose={onClose} title={tx("Correct the details", "صحّح التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent)} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
       <div className="space-y-4">
         {fromInvoice
           ? <div className="space-y-2">
@@ -655,8 +679,10 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
             label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
           {s.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...BILL_KINDS.map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
-          {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
-          {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}
+          {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new forwarder", "وكيل شحن جديد") }], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} fresh={fresh} setFresh={setFresh} home />}
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>
         {hasAgent(s.mode) && (agentFixed
@@ -670,12 +696,17 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
 
 /** Cancelling the file, with the reason everyone sees. */
 function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const { L } = useT();
   const tx = useTx();
   const [why, setWhy] = useState("");
+  // the bank acting on the file's credit or collection keeps it open until it settles (as the server holds it)
+  const bank = s.bank && bankAtWork(me.st, s, s.bank) && !s.bankSettled ? L(me.st.orgs[s.bank]?.short ?? { en: "The bank", ar: "البنك" }) : "";
   return (
     <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim()} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{tx("Cancel the file", "ألغِ الملف")}</button></>}>
-      <p className="mb-3 text-[13px] leading-relaxed text-muted">{tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim() || !!bank} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{tx("Cancel the file", "ألغِ الملف")}</button></>}>
+      <p className="mb-3 text-[13px] leading-relaxed text-muted">{bank
+        ? tx(`${bank} is acting on this file's credit or collection: the file stays open until it settles. Agree with it and your supplier how to end it.`, `يعمل ${bank} على اعتماد هذا الملف أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيه. اتفق معه ومع مورّدك على إنهائه.`)
+        : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
       <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
       <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
     </Modal>
