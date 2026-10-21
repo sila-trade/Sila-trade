@@ -32,7 +32,8 @@ An order with no `when` holds for every file.
   again for less, an accepted draft unpaid at maturity, the bank declining the collection, the credit amended at the
   importer's request and the amendment accepted, the supplier declining the order or the forwarder the booking and the
   importer naming another by its e-mail (registering and verified by Sila where an eBL passes through it), the file
-  cancelled once the order falls through, and the arrival moved by the carrier's side once the goods are under way.
+  cancelled once the order falls through, a file whose credit is issued cancelled through its bank with the seller's
+  agreement (or the seller keeping the credit, and the file running on), and the arrival moved by the carrier's side once the goods are under way.
   A cancelled file must leave no link asking and every party told. Every walk is checked
   against every order that holds for it, and every order must be reached by some walk. At every step, what the
   broker's screen and each sender's screen hold a step for must be what Sila holds it for; nobody sees a document the

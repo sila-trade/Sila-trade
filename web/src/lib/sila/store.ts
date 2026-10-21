@@ -256,6 +256,9 @@ export const confirmCodes = (a: Actor, ...args: Args<"confirmCodes">) => { comma
 export const requestItems = (a: Actor, ...args: Args<"requestItems">) => { command("requestItems", a, ...args); };
 export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command("updateDates", a, ...args); };
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { command("cancelShipment", a, ...args); };
+export const sendCreditCancel = (a: Actor, ...args: Args<"sendCreditCancel">) => { command("sendCreditCancel", a, ...args); };
+export const answerCreditCancel = (a: Actor, ...args: Args<"answerCreditCancel">) => { command("answerCreditCancel", a, ...args); };
+export const recordCreditCancel = (a: Actor, ...args: Args<"recordCreditCancel">) => { command("recordCreditCancel", a, ...args); };
 export const deleteShipment = (a: Actor, ...args: Args<"deleteShipment">) => command("deleteShipment", a, ...args);
 export const clearFiles = (a: Actor, ...args: Args<"clearFiles">) => command("clearFiles", a, ...args);
 export const recordExemption = (a: Actor, ...args: Args<"recordExemption">) => { command("recordExemption", a, ...args); };

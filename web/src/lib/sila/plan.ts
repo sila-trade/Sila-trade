@@ -155,6 +155,42 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : tx(`${name(s.importer)} asks you to clear it. The file is yours once you accept.`, `تطلب ${name(s.importer)} أن تخلّصوها، ويصبح الملف لكم عند قبولكم.`),
     primary: { kind: "link", href: "/broker/requests/", label: tx("Answer", "أجب") }, secondary: message(s.importer) };
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
+  // ---- the credit's cancellation, as the file's cancellation asks while the credit stands (UCP 600 Art. 10(a)): it
+  // leads for the applicant, the credit's bank and the beneficiary until the bank records the outcome
+  const cc = s.creditCancel, ck = cc && !cc.outcome && s.payment === "lc" ? creditOf(st, s) : undefined;
+  if (cc && ck) {
+    const issuer = st.docs[ck.doc]?.submittedBy ?? "", seller = name(s.exporter), bank = name(issuer), buyer = name(s.importer);
+    const until = (l: "en" | "ar") => (ck.expiry ? (l === "en" ? ` on ${day(ck.expiry, "en")}` : ` في ${day(ck.expiry, "ar")}`) : "");
+    // its answer is a card on the party's own page
+    const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id && r.state === "open").pop();
+    const card = (label: Bi): Action => ({ kind: "link", href: req ? `/request/?t=${req.token}#credit-cancel` : "#credit-cancel", label: L(label) });
+    const reason = L(cc.reason).replace(/[.\s]+$/, "");
+    if (isImporter) return { tone: "wait",
+      title: !cc.sent ? tx(`Cancelling: waiting for ${bank}`, `قيد الإلغاء: بانتظار ${bank}`) : !cc.answer ? tx(`Waiting for ${seller} to agree to cancel the credit`, `بانتظار موافقة ${seller} على إلغاء الاعتماد`)
+        : cc.answer.accept ? tx(`Waiting for ${bank} to record the cancellation`, `بانتظار تسجيل ${bank} للإلغاء`) : tx(`${seller} keeps the credit`, `تبقي ${seller} الاعتماد`),
+      body: !cc.sent ? tx(`You asked ${bank} to cancel letter of credit ${ck.ref}. It sends the cancellation to ${seller} under its reference; the credit stands until ${seller} agrees (UCP 600 Art. 10(a)), and the file closes once ${bank} records it cancelled.`, `طلبتم من ${bank} إلغاء الاعتماد ${ck.ref}. يرسل الإلغاء إلى ${seller} بمرجعه، ويبقى الاعتماد قائماً حتى توافق ${seller} (المادة 10(أ) من UCP 600)، ويُغلق الملف حين يسجّل ${bank} إلغاءه.`)
+        : !cc.answer ? tx(`${bank} sent the cancellation${refIn(cc.sent.ref)}. If ${seller} keeps the credit, it stands until it expires${until("en")} and the file stays open.`, `أرسل ${bank} الإلغاء${refIn(cc.sent.ref)}. وإن أبقت ${seller} الاعتماد يبقى قائماً حتى انتهاء صلاحيته${until("ar")} ويبقى الملف مفتوحاً.`)
+        : cc.answer.accept ? tx(`${seller} agreed on ${day(cc.answer.at, "en")}. The file closes once ${bank} records the credit cancelled.`, `وافقت ${seller} في ${day(cc.answer.at, "ar")}. ويُغلق الملف حين يسجّل ${bank} إلغاء الاعتماد.`)
+        : tx(`It stands until it expires${until("en")}, and the file stays open: ${seller} may still ship and present under it. ${bank} records it standing.`, `يبقى قائماً حتى انتهاء صلاحيته${until("ar")}، ويبقى الملف مفتوحاً: يجوز لـ${seller} الشحن والتقديم بموجبه. ويسجّله ${bank} قائماً.`),
+      primary: message(issuer) };
+    if (me.org.id === issuer) return !cc.sent ? { tone: "do", title: tx(`Send the cancellation of credit ${ck.ref} to ${seller}`, `أرسلوا إلغاء الاعتماد ${ck.ref} إلى ${seller}`),
+        body: tx(`${buyer} asks: "${reason}." Send it under your reference: the credit is cancelled only with ${owns(seller)} agreement (UCP 600 Art. 10(a)).`, `تطلب ${buyer}: «${reason}». أرسلوه بمرجعكم: لا يُلغى الاعتماد إلا بموافقة ${seller} (المادة 10(أ) من UCP 600).`),
+        primary: card({ en: "Send the cancellation", ar: "أرسلوا الإلغاء" }), secondary: message(s.importer) }
+      : !cc.answer ? { tone: "wait", title: tx(`Waiting for ${owns(seller)} answer`, `بانتظار ردّ ${seller}`),
+        body: tx(`You sent the cancellation${refIn(cc.sent.ref)}. Record the outcome here under your reference once you have it, here or through ${owns(seller)} bank.`, `أرسلتم الإلغاء${refIn(cc.sent.ref)}. سجّلوا النتيجة هنا بمرجعكم حين تصلكم، هنا أو عبر بنك ${seller}.`),
+        primary: message(s.importer), secondary: card({ en: "Record the outcome", ar: "سجّلوا النتيجة" }) }
+      : { tone: "do", title: cc.answer.accept ? tx(`Record credit ${ck.ref} cancelled`, `سجّلوا إلغاء الاعتماد ${ck.ref}`) : tx(`Record credit ${ck.ref} standing`, `سجّلوا الاعتماد ${ck.ref} قائماً`),
+        body: cc.answer.accept ? tx(`${seller} agreed on ${day(cc.answer.at, "en")}. Record the cancellation under your reference: the file closes then.`, `وافقت ${seller} في ${day(cc.answer.at, "ar")}. سجّلوا الإلغاء بمرجعكم، فيُغلق الملف.`)
+          : tx(`${seller} keeps the credit${cc.answer.why ? `: "${L(cc.answer.why).replace(/[.\s]+$/, "")}"` : ""}. Record it standing under your reference: it runs to its expiry${until("en")}.`, `تبقي ${seller} الاعتماد${cc.answer.why ? `: «${L(cc.answer.why).replace(/[.\s]+$/, "")}»` : ""}. سجّلوه قائماً بمرجعكم: يسري حتى انتهاء صلاحيته${until("ar")}.`),
+        primary: card({ en: "Record it", ar: "سجّلوه" }) };
+    if (me.org.id === s.exporter && cc.sent) return !cc.answer ? { tone: "do", title: tx(`Agree to cancel credit ${ck.ref}, or keep it`, `وافقوا على إلغاء الاعتماد ${ck.ref} أو أبقوه`),
+        body: tx(`${bank} asks, for ${buyer}: "${reason}." Agreed, the credit ends and nothing more is presented under it. Kept, it stands until it expires${until("en")}, and you may still ship and present under it.`, `يطلب ${bank}، لـ${buyer}: «${reason}». إن وافقتم ينتهي الاعتماد ولا يُقدَّم بموجبه شيء بعد ذلك، وإن أبقيتموه يبقى قائماً حتى انتهاء صلاحيته${until("ar")} ويجوز لكم الشحن والتقديم بموجبه.`),
+        primary: card({ en: "Answer", ar: "أجيبوا" }), secondary: message(s.importer) }
+      : { tone: "wait", title: tx(`Waiting for ${bank} to record the outcome`, `بانتظار تسجيل ${bank} للنتيجة`),
+        body: cc.answer.accept ? tx(`You agreed on ${day(cc.answer.at, "en")}. The file closes once ${bank} records the credit cancelled.`, `وافقتم في ${day(cc.answer.at, "ar")}. ويُغلق الملف حين يسجّل ${bank} إلغاء الاعتماد.`)
+          : tx(`You kept the credit: it stands until it expires${until("en")}. ${bank} records it standing.`, `أبقيتم الاعتماد: يبقى قائماً حتى انتهاء صلاحيته${until("ar")}. ويسجّله ${bank} قائماً.`),
+        primary: message(s.importer) };
+  }
   // ---- a ban a body put on these goods from their origin (its circular, recorded with its reference): where the file
   // stands for the importer and its broker, whatever else is open; it is the body's to lift
   const ban = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === "measures" && c.state === "fail") : undefined;
@@ -527,6 +563,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // the originals first: the scans let it check ahead; it examines or presents once it holds them, and records them
     // received under its own reference (the bill's or the collection's number)
     if (set && !last && !set.received) { const sent = set.originalsSent;
+      // (under the credit's reference, as the bank files the presentation)
+      const kRef = s.payment === "lc" ? creditOf(st, s)?.ref : undefined, under = kRef ? tx(` under ${kRef}`, ` بموجب ${kRef}`) : "";
       const after = s.payment === "lc" ? tx(`You examine them within five banking days of receipt.`, `وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.`) : tx(`Then present them to ${buyer}.`, `ثم قدّموها إلى ${buyer}.`);
       // an eBL comes on the register: the set is received once it reaches you
       const certs = eblOn(st, s) ? paperCerts(st, set.docs) : [];
@@ -536,9 +574,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         body: `${tx(`${seller} sent them by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you${eblIn ? "" : "; the documents count as received once the eBL reaches you too"}.`, `أرسلتها ${seller} عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها${eblIn ? "" : "، وتُعدّ المستندات مستلمة حين تصلكم البوليصة الإلكترونية أيضاً"}.`)} ${after}`, primary: open };
       if (eblOn(st, s)) { const now0 = docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => x?.state === "active")?.holder;
         const from = now0 && now0 !== s.exporter && now0 !== me.org.id ? now0 : s.exporter;
-        return { tone: "wait", title: eblIn ? tx(`Waiting for ${owns(seller)} original certificates`, `بانتظار أصول شهادات ${seller}`) : tx(`Waiting for the eBL from ${name(from)}`, `بانتظار البوليصة الإلكترونية من ${name(from)}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. They count as received once ${eblIn ? `the original certificates reach you` : `${name(from)} passes the eBL to you${certs.length ? ", and the original certificates are in" : ""}`}.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. وتُعدّ مستلمة حين ${eblIn ? "تصلكم أصول الشهادات" : `ينقل ${name(from)} البوليصة الإلكترونية إليكم${certs.length ? "، وتصل أصول الشهادات" : ""}`}.`)} ${after}`, primary: open }; }
-      return sent ? { tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${set.docs.length} documents by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you.`, `أرسلت ${seller} أصول مستنداتها (${set.docs.length}) عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
-        : { tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents; the scans are here to check ahead. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}، وصورها هنا للاطلاع المسبق. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
+        return { tone: "wait", title: eblIn ? tx(`Waiting for ${owns(seller)} original certificates`, `بانتظار أصول شهادات ${seller}`) : tx(`Waiting for the eBL from ${name(from)}`, `بانتظار البوليصة الإلكترونية من ${name(from)}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents${under}; the scans are here to check ahead. They count as received once ${eblIn ? `the original certificates reach you` : `${name(from)} passes the eBL to you${certs.length ? ", and the original certificates are in" : ""}`}.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}${under}، وصورها هنا للاطلاع المسبق. وتُعدّ مستلمة حين ${eblIn ? "تصلكم أصول الشهادات" : `ينقل ${name(from)} البوليصة الإلكترونية إليكم${certs.length ? "، وتصل أصول الشهادات" : ""}`}.`)} ${after}`, primary: open }; }
+      return sent ? { tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${set.docs.length} documents${under} by ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} on ${day(sent.at, "en")}. Record them here under your reference once they reach you.`, `أرسلت ${seller} أصول مستنداتها (${set.docs.length})${under} عبر ${sent.courier ?? ""}${sent.ref ? ` (${sent.ref})` : ""} في ${day(sent.at, "ar")}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
+        : { tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents${under}; the scans are here to check ahead. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّمت" : "أرسلت"} ${seller} ${arDocs(set.docs.length)}${under}، وصورها هنا للاطلاع المسبق. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
     if (set && !last) {
       const by = s.payment === "lc" ? examineBy(set) : undefined;
       return s.payment === "lc"

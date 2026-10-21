@@ -55,7 +55,9 @@ Commands marked `signed: true` in the catalogue are binding acts: the person sig
 (`403 sign_in_sila`). They are submitting and adding documents (`submitDocument`, `addDocument`), company papers
 (`addPaper`, `renewPaper`, `giveKyb`), appointing a broker (`appointBroker`), approving a declaration
 (`approveDeclaration`), a bank's acts (`presentBankSet`, `presentAsTheyAre`, `recordBankAct`, `answerAmendment`,
-`answerWaiver`, `declineCredit`), releasing goods (`releaseGoods`) and approving a post's rules (`approvePostRules`).
+`answerWaiver`, `declineCredit`, and a credit's cancellation sent and recorded: `sendCreditCancel`,
+`recordCreditCancel`), the beneficiary's answer to that cancellation (`answerCreditCancel`), releasing goods
+(`releaseGoods`) and approving a post's rules (`approvePostRules`).
 
 A run through the API does everything around them (opening the file, naming and inviting parties, asking for and
 passing on documents, uploads and Autofill, messages, reading state); at each signed act, its person signs it in Sila,

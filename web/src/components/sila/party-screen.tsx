@@ -47,6 +47,7 @@ import { useT } from "@/components/i18n-provider";
 import { owns, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
+import { CreditCancel } from "@/components/sila/credit-cancel";
 import { isHome } from "@/lib/sila/home";
 
 /**
@@ -114,7 +115,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصلوا مع صلة لإعادة تفعيله.`)} /></Card>);
-  if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
+  // (titled as its step is)
+  if (s.cancelled) {
+    const buyer = L(st.orgs[s.importer].short), why = L(s.cancelled.reason).replace(/[.\s]+$/, "");
+    return frame(<Card><Empty icon="inbox" title={tx(`Cancelled on ${fmtDate(s.cancelled.at, "en")}`, `أُلغي في ${fmtDate(s.cancelled.at, "ar")}`)}
+      sub={tx(`${buyer} cancelled this shipment: ${why}. Nothing more is needed from you for it.`, `ألغت ${buyer} هذه الشحنة: ${why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
+  }
   // not signed in: the company's account, where this file is
   if (inAccount && session === null) return frame(
     <Card><Empty icon="inbox" title={tx(`${L(org.short)} works in its Sila account`, `تعمل ${L(org.short)} من حسابها في صلة`)} sub={tx(`Sign in to open ${s.id} there.`, `سجّلوا الدخول لفتح ${s.id} هناك.`)}
@@ -218,6 +224,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       </Card>
 
       {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
+      {/* the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers */}
+      <CreditCancel s={s} me={me} />
       {bank && !collecting && <ComingToBank s={s} me={me} />}
       {collecting ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
       {/* the goods consigned to the bank: released after the documents, never before them on the page */}

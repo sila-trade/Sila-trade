@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -2042,23 +2042,94 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   // a bank holding the file's documents acts on them as its credit or its collection instructions require (UCP 600
   // Art. 14-16; URC 522 Art. 4): the file stays open, and the bank's link with it, until it settles them
   need(!bankHolds(st, s), "bank_at_work", `${orgName(st, s.bank ?? "").en} holds this file's documents under its credit or collection: the file stays open until it settles them`, `يحتفظ ${orgName(st, s.bank ?? "").ar} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها`);
+  const k = creditOf(st, s), issuer = k ? st.docs[k.doc]?.submittedBy ?? "" : "";
+  need(!s.creditCancel || !!s.creditCancel.outcome, "cancelling", `The cancellation of letter of credit ${k?.ref ?? ""} is with ${orgName(st, issuer).en}: the file closes once it records it`, `إلغاء الاعتماد ${k?.ref ?? ""} لدى ${orgName(st, issuer).ar}: يُغلق الملف حين يسجّله`);
   need(reason.trim(), "no_reason", "Say why the file is cancelled", "اذكر سبب إلغاء الملف");
   const why = { en: reason.trim(), ar: reason.trim() };
-  s.cancelled = { at: now(), by: a.person, reason: why };
+  // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
+  // file's cancellation asks the bank to cancel it, and the file closes once the bank records it cancelled
+  if (k && creditStands(st, s)) {
+    need(a.org === s.importer, "not_importer", "Only the applicant asks its bank to cancel the credit", "لا يطلب إلغاء الاعتماد إلا طالب فتحه");
+    s.creditCancel = { reason: why, at: now(), by: a.person };
+    const seller = orgName(st, s.exporter);
+    addEvent(s, now(), b(`Cancellation of letter of credit ${k.ref} asked of ${orgName(st, issuer).en}: ${why.en}`, `طُلب من ${orgName(st, issuer).ar} إلغاء الاعتماد ${k.ref}: ${why.ar}`), nameOf(st, a), "applicant");
+    notify(st, wsOf(st, issuer), issuer, b(`${orgName(st, a.org).en} asks you to cancel letter of credit ${k.ref} · ${s.id}`, `${orgName(st, a.org).ar} تطلب إلغاء الاعتماد ${k.ref} · ${s.id}`),
+      b(`${why.en}. Send the cancellation to ${seller.en} under your reference: the credit is cancelled once it agrees (UCP 600 Art. 10(a)).`, `${why.ar}. أرسلوا الإلغاء إلى ${seller.ar} بمرجعكم: يُلغى الاعتماد حين يوافق (المادة 10(أ) من UCP 600).`), fileHref(wsOf(st, issuer), s.id), { mail: "update" });
+    audit(st, a, wsOf(st, a.org), b(`Asked for the cancellation of letter of credit ${k.ref} on ${s.id}`, `طلب إلغاء الاعتماد ${k.ref} في ${s.id}`));
+    return;
+  }
+  closeFile(st, s, a, why);
+}
+
+/**
+ * The file closes, cancelled, with its reason: its links stop, every party is told, and so are the banks, customs and
+ * the agencies it reached. `by`: who asked for it (the importer, when its bank closes it on the credit's cancellation).
+ */
+function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why) {
+  s.cancelled = { at: now(), by, reason: why };
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   // a file whose checks named this one (the same invoice on both) is checked again, without it
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "update");
-  // and the banks named on it: a credit issued for the file stands until it is cancelled with its beneficiary's
-  // agreement (UCP 600 Art. 10(a)), which is theirs to settle with their customers
-  const issued = s.docs.some((d) => st.docs[d]?.type === "LC" && st.orgs[st.docs[d].submittedBy]?.kind === "bank");
+  tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
+  // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
-    notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), issued ? b(`${why.en}. The credit stands until it is cancelled with its beneficiary's agreement.`, `${why.ar}. ويبقى الاعتماد قائماً حتى يُلغى بموافقة المستفيد.`) : why, fileHref(wsOf(st, o), s.id), { mail: "update" });
+    notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   if (atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post });
   // and each agency the file reached
   if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, "/agency/");
   audit(st, a, wsOf(st, a.org), b(`Cancelled ${s.id}`, `ألغى ${s.id}`));
+}
+
+/** The credit's bank sends the cancellation the applicant asked for to the beneficiary, under its reference (MT707, a cancellation request). */
+export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") {
+  const s = ship(st, shipId);
+  need(canSendCreditCancel(st, s, a), "not_now", "Only the credit's bank sends the cancellation it was asked for, once", "لا يرسل الإلغاء المطلوب إلا بنك الاعتماد، مرة واحدة");
+  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org), buyer = orgName(st, s.importer), seller = orgName(st, s.exporter);
+  c.sent = { at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
+  addEvent(s, now(), b(`${bank.en} sent the cancellation of letter of credit ${k.ref} to ${seller.en}${refIn(ref)}`, `أرسل ${bank.ar} إلغاء الاعتماد ${k.ref} إلى ${seller.ar}${refIn(ref)}`), nameOf(st, a), "banks");
+  const until = k.expiry ? b(` on ${fmtDate(k.expiry, "en")}`, ` في ${fmtDate(k.expiry, "ar")}`) : b("", "");
+  for (const o of [...new Set([s.exporter, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x]))
+    notify(st, wsOf(st, o), o, b(`${bank.en} asks to cancel letter of credit ${k.ref} · ${s.id}`, `${bank.ar} يطلب إلغاء الاعتماد ${k.ref} · ${s.id}`),
+      b(`For ${buyer.en}: ${c.reason.en}. ${o === s.exporter ? "Agree to the cancellation, or keep the credit" : `${seller.en} agrees to the cancellation, or keeps the credit`}: it stands until it expires${until.en}.`, `لـ${buyer.ar}: ${c.reason.ar}. ${o === s.exporter ? "وافقوا على الإلغاء أو أبقوا الاعتماد" : `توافق ${seller.ar} على الإلغاء أو تبقي الاعتماد`}: يبقى قائماً حتى انتهاء صلاحيته${until.ar}.`),
+      fileHref(wsOf(st, o), s.id), { mail: "update" });
+  notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} sent the cancellation of the credit · ${s.id}`, `أرسل ${bank.ar} إلغاء الاعتماد · ${s.id}`), b(`${seller.en} agrees to it or keeps the credit; the file closes once ${bank.en} records it cancelled.`, `توافق ${seller.ar} عليه أو تبقي الاعتماد، ويُغلق الملف حين يسجّل ${bank.ar} إلغاءه.`), `/trade/shipment/?id=${s.id}`);
+  audit(st, a, wsOf(st, a.org), b(`Sent the cancellation of letter of credit ${k.ref} on ${s.id}`, `أرسل إلغاء الاعتماد ${k.ref} في ${s.id}`));
+}
+
+/** The beneficiary agrees to its credit's cancellation, or keeps the credit (UCP 600 Art. 10(a)), signed: its bank records the outcome. */
+export function answerCreditCancel(st: State, a: Actor, shipId: string, accept: boolean, why = "") {
+  const s = ship(st, shipId);
+  need(canAnswerCreditCancel(st, s, a), "not_now", "Only the credit's beneficiary answers its cancellation, once its bank has sent it", "لا يجيب على إلغاء الاعتماد إلا المستفيد منه، بعد أن يرسله البنك");
+  const k = creditOf(st, s)!, c = s.creditCancel!, issuer = st.docs[k.doc].submittedBy, bank = orgName(st, issuer), seller = orgName(st, a.org);
+  c.answer = { accept, at: now(), by: a.person, ...(why.trim() ? { why: { en: why.trim(), ar: why.trim() } } : {}) };
+  addEvent(s, now(), b(accept ? `${seller.en} agreed to cancel letter of credit ${k.ref}` : `${seller.en} keeps letter of credit ${k.ref}${why.trim() ? `: ${why.trim()}` : ""}`, accept ? `وافقت ${seller.ar} على إلغاء الاعتماد ${k.ref}` : `تبقي ${seller.ar} الاعتماد ${k.ref}${why.trim() ? `: ${why.trim()}` : ""}`), nameOf(st, a), "banks");
+  const until = k.expiry ? b(` on ${fmtDate(k.expiry, "en")}`, ` في ${fmtDate(k.expiry, "ar")}`) : b("", "");
+  const title = accept ? b(`${seller.en} agrees to cancel letter of credit ${k.ref} · ${s.id}`, `توافق ${seller.ar} على إلغاء الاعتماد ${k.ref} · ${s.id}`) : b(`${seller.en} keeps letter of credit ${k.ref} · ${s.id}`, `تبقي ${seller.ar} الاعتماد ${k.ref} · ${s.id}`);
+  notify(st, wsOf(st, issuer), issuer, title, accept ? b("Record the credit cancelled under your reference: the file closes then.", "سجّلوا إلغاء الاعتماد بمرجعكم، فيُغلق الملف.")
+    : b(`Record it standing under your reference: it runs to its expiry${until.en}.`, `سجّلوه قائماً بمرجعكم: يسري حتى انتهاء صلاحيته${until.ar}.`), fileHref(wsOf(st, issuer), s.id), { mail: "decision" });
+  notify(st, wsOf(st, s.importer), s.importer, title, accept ? b(`${bank.en} records the cancellation, and the file closes then.`, `يسجّل ${bank.ar} الإلغاء، فيُغلق الملف.`)
+    : b(`The credit stands until it expires${until.en}, and the file stays open: ${seller.en} may still ship and present under it.`, `يبقى الاعتماد قائماً حتى انتهاء صلاحيته${until.ar}، ويبقى الملف مفتوحاً: يجوز لـ${seller.ar} الشحن والتقديم بموجبه.`), `/trade/shipment/?id=${s.id}`, { mail: "decision" });
+  audit(st, a, wsOf(st, a.org), b(accept ? `Agreed to cancel letter of credit ${k.ref} on ${s.id}` : `Kept letter of credit ${k.ref} on ${s.id}`, accept ? `وافق على إلغاء الاعتماد ${k.ref} في ${s.id}` : `أبقى الاعتماد ${k.ref} في ${s.id}`));
+}
+
+/**
+ * The credit's bank records the outcome of the cancellation it sent, under its reference: cancelled with the
+ * beneficiary's agreement (given in Sila, or through its bank), and the file closes; or standing, and the file stays
+ * open with the credit to its expiry.
+ */
+export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelled: boolean, ref = "") {
+  const s = ship(st, shipId);
+  need(canRecordCreditCancel(st, s, a, cancelled), "not_now", cancelled && s.creditCancel?.answer?.accept === false ? "The beneficiary kept the credit: it isn't recorded cancelled" : "Only the credit's bank records the outcome of the cancellation it sent", cancelled && s.creditCancel?.answer?.accept === false ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
+  need(!(cancelled && bankHolds(st, s)), "bank_at_work", "Documents were presented to you under the credit: you settle them under it", "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه");
+  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org), seller = orgName(st, s.exporter);
+  c.outcome = { cancelled, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
+  addEvent(s, now(), b(cancelled ? `${bank.en} cancelled letter of credit ${k.ref} with ${seller.en}'s agreement${refIn(ref)}` : `${bank.en} recorded letter of credit ${k.ref} standing${refIn(ref)}`, cancelled ? `ألغى ${bank.ar} الاعتماد ${k.ref} بموافقة ${seller.ar}${refIn(ref)}` : `سجّل ${bank.ar} الاعتماد ${k.ref} قائماً${refIn(ref)}`), nameOf(st, a), "banks");
+  audit(st, a, wsOf(st, a.org), b(cancelled ? `Recorded letter of credit ${k.ref} cancelled on ${s.id}` : `Recorded letter of credit ${k.ref} standing on ${s.id}`, cancelled ? `سجّل إلغاء الاعتماد ${k.ref} في ${s.id}` : `سجّل الاعتماد ${k.ref} قائماً في ${s.id}`));
+  if (cancelled) { closeFile(st, s, a, c.reason, c.by, b(`${c.reason.en}. ${bank.en} cancelled letter of credit ${k.ref}${refIn(ref)}.`, `${c.reason.ar}. ألغى ${bank.ar} الاعتماد ${k.ref}${refIn(ref)}.`)); return; }
+  const until = k.expiry ? b(` on ${fmtDate(k.expiry, "en")}`, ` في ${fmtDate(k.expiry, "ar")}`) : b("", "");
+  for (const o of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
+    notify(st, wsOf(st, o), o, b(`Letter of credit ${k.ref} stands · ${s.id}`, `الاعتماد ${k.ref} قائم · ${s.id}`), b(`${bank.en} recorded it standing${refIn(ref)}: it runs to its expiry${until.en}, and the file stays open.`, `سجّله ${bank.ar} قائماً${refIn(ref)}: يسري حتى انتهاء صلاحيته${until.ar}، ويبقى الملف مفتوحاً.`), fileHref(wsOf(st, o), s.id), { mail: "decision" });
 }
 
 /**
@@ -5744,13 +5815,14 @@ export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "approvePostRules", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
+  "sendCreditCancel", "answerCreditCancel", "recordCreditCancel",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
-  cancelShipment, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,

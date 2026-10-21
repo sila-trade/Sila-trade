@@ -15,7 +15,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, bankHolds, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, bankHolds, creditStands, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -432,7 +432,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {(canAmend || canDelete) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
             {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّح التفاصيل")}</button>}
-            {canAmend && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>}
+            {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
+            {canAmend && !(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>}
             {canDelete && <button onClick={() => setFix("delete")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><Trash2 className="size-3.5" />{tx("Delete the file", "احذف الملف")}</button>}
           </div>
         )}
@@ -701,11 +702,18 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [why, setWhy] = useState("");
   // the bank holding the file's documents keeps it open until it settles them (as the server holds it)
   const bank = bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
+  // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
+  // cancellation goes to the bank, and the file closes once it records the credit cancelled
+  const k = !bank && creditStands(me.st, s) ? creditOf(me.st, s) : undefined;
+  const issuer = k ? L(me.st.orgs[me.st.docs[k.doc]?.submittedBy ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }) : "", seller = L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
+  const byImporter = me.org.id === s.importer;
   return (
     <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim() || !!bank} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{tx("Cancel the file", "ألغِ الملف")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim() || !!bank || (!!k && !byImporter)} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلب من ${issuer} إلغاء الاعتماد`) : tx("Cancel the file", "ألغِ الملف")}</button></>}>
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{bank
         ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
+        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement (UCP 600 Art. 10(a)). ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for it, asks ${issuer} to cancel it.`}`,
+          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller} (المادة 10(أ) من UCP 600). ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} التي تقدّمت بطلبه.`}`)
         : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
       <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
       <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />

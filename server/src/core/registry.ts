@@ -127,6 +127,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
       return { files: [a[0] as string], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
+  // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
+  sendCreditCancel: spec(t(id, text(80).optional()), onFile, { link: true }),
+  answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
+  recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), onFile, { link: true }),
   recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
   deleteShipment: spec(t(id), (a) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),

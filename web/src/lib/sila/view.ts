@@ -4,7 +4,7 @@ import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
-import { advancePending, bankSetDefault, creditConfirmed, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
+import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
 
@@ -378,7 +378,11 @@ function releasedTo(st: State, org: string): State {
     const asked = s.checklist.some((i) => i.amendAsked && org !== i.owner);
     const away = !seesGovSide(st, s, org);
     const bankAsked = s.checklist.some((i) => i.askedBy && i.askedBy !== org);
-    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    // the credit's cancellation is between the sale's parties and their banks; asked of the bank, between the applicant
+    // and the bank until the bank sends it
+    const k = s.creditCancel ? creditOf(st, s) : undefined;
+    const cancelHidden = !!s.creditCancel && (outside || (!s.creditCancel.sent && org !== (k ? st.docs[k.doc]?.submittedBy : undefined)));
+    if (!away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -415,6 +419,7 @@ function releasedTo(st: State, org: string): State {
     return {
       ...s,
       docs: s.docs.filter(ok),
+      creditCancel: cancelHidden ? undefined : s.creditCancel,
       // (what customs or an agency doesn't see still counts toward the file's stage: not ready to declare while one of
       // those is to come; a view made again from this one, as the browser makes it, keeps what the server found)
       openElsewhere: s.openElsewhere || (gov && s.checklist.some((i) => govSkips(st, s, org, i.type, i.question) && i.state !== "checked" && gateOf(i) !== "release" && !fromFiling(i))) || undefined,

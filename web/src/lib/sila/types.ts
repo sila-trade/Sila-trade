@@ -689,6 +689,18 @@ export type Shipment = {
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
   cancelled?: { at: string; by: string; reason: Bi };
   /**
+   * The file's credit cancelled by agreement, as the file's cancellation asks while the credit stands (UCP 600 Art.
+   * 10(a)): the importer asks its bank, the bank sends the cancellation to the beneficiary under its reference, the
+   * beneficiary agrees or keeps the credit, and the bank records the outcome. Cancelled, the file closes; kept, the
+   * credit stands to its expiry and the file stays open.
+   */
+  creditCancel?: {
+    reason: Bi; at: string; by: string;
+    sent?: { at: string; by: string; ref?: string };
+    answer?: { accept: boolean; at: string; by: string; why?: Bi };
+    outcome?: { cancelled: boolean; at: string; by: string; ref?: string };
+  };
+  /**
    * The supplier's answer to the order on this file: it takes it on, or declines it with its reason (the importer then
    * names another supplier or cancels the file). For the supplier named on it (`org`): naming another starts over. Its
    * first document takes the order on, when it hadn't answered (`sent`).

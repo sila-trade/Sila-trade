@@ -3,7 +3,8 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, importerAsk, proformaPending } from "./bank";
 import { DOC_GROUPS, hasAgent, papersFor, sellerCarries } from "./catalog";
 import { collectingOf, docOf, exemptible, isClosed, isOpen, orderOf, partiesOf } from "./engine";
-import { fabricating, inSandbox } from "./env";
+import { clock, fabricating, inSandbox } from "./env";
+import { kwDay } from "../format";
 import { eblReady } from "./kyb";
 import { paperCerts } from "./originals";
 import { isLicensed } from "./roles";
@@ -288,6 +289,33 @@ export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parame
  */
 export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; replacedBy?: string }[] }, s: Pick<Shipment, "id" | "bank" | "bankSettled">) =>
   !!s.bank && !s.bankSettled && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
+/**
+ * The file's credit stands: issued by its bank, not expired (a Kuwait day past its expiry, nothing more can be presented
+ * under it), and not cancelled by agreement. While it does, the file is cancelled only through the credit's own
+ * cancellation, with its beneficiary's agreement (UCP 600 Art. 10(a)).
+ */
+export const creditStands = (st: St, s: Shipment, at = clock()) => {
+  const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined;
+  return !!k && !!d && st.orgs[d.submittedBy]?.kind === "bank" && !s.creditCancel?.outcome?.cancelled
+    && (!k.expiry || kwDay(k.expiry) >= kwDay(new Date(at).toISOString()));
+};
+/** The bank that issued the file's credit (its last version in force). */
+const issuer = (st: St, s: Shipment) => { const k = creditOf(st, s); return k ? st.docs[k.doc]?.submittedBy : undefined; };
+/** A cancellation of the credit asked of its bank, and no outcome recorded yet. */
+const cancelling = (s: Shipment) => !!s.creditCancel && !s.creditCancel.outcome;
+/** The credit's bank sends the cancellation the applicant asked for to the beneficiary, under its reference (MT707, a cancellation request). */
+export const canSendCreditCancel = (st: St, s: Shipment, a: Actor) =>
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !s.creditCancel!.sent && a.org === issuer(st, s) && !!person(st, a);
+/** The beneficiary agrees to the credit's cancellation, or keeps the credit: once, after its bank sent it. */
+export const canAnswerCreditCancel = (st: St, s: Shipment, a: Actor) =>
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!s.creditCancel!.sent && !s.creditCancel!.answer && a.org === s.exporter && !!person(st, a);
+/**
+ * The credit's bank records the outcome under its reference: cancelled with the beneficiary's agreement (given here, or
+ * through its bank), or standing. A beneficiary that kept the credit here isn't recorded as agreeing.
+ */
+export const canRecordCreditCancel = (st: St, s: Shipment, a: Actor, cancelled = true) =>
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!s.creditCancel!.sent && a.org === issuer(st, s) && !!person(st, a)
+  && !(cancelled && s.creditCancel!.answer?.accept === false);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);
