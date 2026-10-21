@@ -236,7 +236,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const differ = (rule: string, mine: unknown, sila: unknown) => { if (JSON.stringify(mine) !== JSON.stringify(sila)) problems.push(`${where}: ${owns(nm(org))} desk has ${rule} ${JSON.stringify(mine)}, Sila ${JSON.stringify(sila)}`); };
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
     differ("canRecordAfterFiling", rules.canRecordAfterFiling(v, a, vs), rules.canRecordAfterFiling(st, a, s));
-    if (gov) { differ("the signals", codes(signalsOf(v, vs, now)), codes(signalsOf(st, s, now))); continue; }
+    const signals = (x: State, y: typeof s) => signalsOf(x, y, now).map((g) => `${g.key}:${g.level}`).sort();
+    if (gov) { differ("the signals", signals(v, vs), signals(st, s)); continue; }
     differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
     differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
     differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
