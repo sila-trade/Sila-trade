@@ -35,7 +35,8 @@ export default function Papers() {
   // a paper registered by its number only, waiting for the paper itself
   const fileless = (p: { doc: string }) => !st.docs[p.doc]?.file;
   const missing = papersFor(me.org).filter((t) => !papers.some((p) => p.type === t));
-  // a carrier, a ship agent, a forwarder or a bank: its papers verify it for the eBLs it issues, holds or delivers against
+  // a carrier, a ship agent or a forwarder: its papers verify it for the eBLs it issues, holds or delivers against (a
+  // bank's account is opened, verified, by Sila's team: it keeps its papers here)
   const titles = me.org.kind === "carrier" || me.org.kind === "bank" || me.org.profile === "forwarder";
   const why = papersWhy(st, me.org.id);
   const used = (org: string) => st.shipments.filter((s) => s.importer === org && !s.cancelled).length;
@@ -86,6 +87,8 @@ export default function Papers() {
               // what Sila's reviewer did, as the record shows it: each paper checked with its issuer, or the papers read
               const verified = me.org.verified === "verified";
               const decided = me.st.verifications.find((v) => v.org === me.org.id && !v.person && v.state === "verified");
+              // a bank is verified by Sila's team, which opened its account
+              if (me.org.kind === "bank" && verified) return tx("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.");
               if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
               if (!verified) return tx("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.");
               return decided?.handChecked && Object.keys(decided.handChecked).length ? tx("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : tx("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");

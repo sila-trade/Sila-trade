@@ -2,6 +2,7 @@ import {
   Anchor, Banknote, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
+import { CONTACT } from "./sila/home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -43,4 +44,4 @@ export const PRICING = b(
   "يعتمد السعر على دورك والشحنات التي تتولاها. تواصل معنا لنعرض عليك الشروط المناسبة لعملك.",
 );
 
-export const CONTACT_EMAIL = "sila.team.kw@gmail.com";
+export const CONTACT_EMAIL = CONTACT;

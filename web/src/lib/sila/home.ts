@@ -16,5 +16,8 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
   currency: { code: "KWD", ar: "د.ك", decimals: 3 },
 };
 
+/** Sila's own address, for what only its team does: a bank's account, a suspended company. */
+export const CONTACT = "sila.team.kw@gmail.com";
+
 /** A company in the home country (a Kuwaiti importer, broker, bank or shipping agent). */
 export const isHome = (country?: string) => country === HOME.country;

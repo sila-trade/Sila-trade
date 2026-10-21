@@ -1,5 +1,5 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
-import { HOME, isHome } from "./home";
+import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
@@ -23,7 +23,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
+import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
 import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
@@ -1756,7 +1756,7 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   need(canNameSellerBank(st, s, a), "not_seller", "Only the seller names its bank, on a file paid through the banks", "لا يسمّي بنكه إلا البائع، في ملف يُدفع عبر البنوك");
   need(typeof pick !== "string" || (st.orgs[pick]?.kind === "bank" && !st.orgs[pick].removed), "not_a_bank", "Pick a bank on Sila, or name yours by its trade finance e-mail", "اختر بنكاً في صلة، أو سمِّ بنككم ببريد تمويل التجارة لديه");
   need(typeof pick === "string" || (!!pick.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pick.email.trim()) && !!pick.country), "no_bank", "Give the bank's name, country and trade finance e-mail", "أدخل اسم البنك وبلده وبريد تمويل التجارة لديه");
-  // a bank not on Sila yet joins from the link Sila sends it: it takes the eBL once Sila has verified it
+  // a bank not on Sila yet works from the link Sila sends it, and takes an eBL once Sila's team has opened its account
   const bank = named(st, pick, "bank");
   need(bank !== s.bank, "same_bank", "That is the buyer's bank on this file", "هذا بنك المشتري في هذا الملف");
   if (s.sellerBank === bank) return;
@@ -4047,6 +4047,7 @@ export function setOwnEmail(st: State, a: Actor, email: string) {
 export function claimAccount(st: State, a: Actor, orgId: string, contactName: string) {
   const o = st.orgs[orgId];
   need(o && orgId === a.org, "not_your_company", "An account is claimed only by its own company", "لا تطالب بالحساب إلا شركته");
+  need(claimsAccount(o), "bank_by_contact", `Sila's team opens a bank's account: write to ${CONTACT}`, `يفتح فريق صلة حسابات البنوك: راسلونا على ${CONTACT}`);
   o.member = true;
   if (o.verified === "unverified") o.verified = "pending";
   const p = Object.values(st.people).find((x) => x.org === orgId);
@@ -4179,6 +4180,11 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
     role: title ? { en: title, ar: title } : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المراكز")) : b("Head", "الرئيس"),
     post: o.kind === "customs" ? m.post : undefined };
+  // a bank's first person opens its account: Sila's team onboarded it when it got in touch, so it is verified
+  if (o.kind === "bank" && (!o.member || o.verified !== "verified")) {
+    o.member = true; o.verified = "verified";
+    audit(st, a, "admin", b(`Opened ${owns(o.short.en)} account on Sila`, `فتح حساب ${o.short.ar} في صلة`));
+  }
   audit(st, a, "admin", b(`Added ${name.en} (${m.email.trim()}) at ${o.short.en}`, `أضاف ${name.ar} (${m.email.trim()}) في ${o.short.ar}`));
   return id;
 }
@@ -4202,14 +4208,16 @@ export function renamePersonAt(st: State, a: Actor, org: string, personId: strin
   audit(st, a, "admin", b(`Renamed ${was.en} to ${en} at ${o.short.en}`, `غيّر اسم ${was.ar} إلى ${ar} في ${o.short.ar}`), p.post);
 }
 
-export type NewOrg = { kind: "carrier"; name: { en: string; ar: string }; email: string; country: string; city?: string; modes?: Mode[] }
+export type NewOrg = { kind: "carrier" | "bank"; name: { en: string; ar: string }; email: string; country: string; city?: string; modes?: Mode[] }
   | { kind: "agency"; body: string; email: string };
 
 /**
  * Sila adds a shipping line or agent to the directory files choose from: verified, since Sila adds it itself. The same
- * e-mail for the same kind is the same company. Or it puts a body the tariff names for releases on Sila as an agency,
- * answering for the tariff's numbers for it and its departments (law.ts): one agency per body. Its head is added next
- * (addPersonAt), and adds the colleagues.
+ * e-mail for the same kind is the same company. A bank that got in touch is added the same way, once Sila's team has
+ * onboarded it (a licensed Kuwaiti bank by the name the Central Bank lists): its account opens with its first person
+ * (addPersonAt). Or it puts a body the tariff names for releases on Sila as an agency, answering for the tariff's
+ * numbers for it and its departments (law.ts): one agency per body. Its head is added next (addPersonAt), and adds the
+ * colleagues.
  */
 export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
@@ -4228,12 +4236,12 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   const known = Object.values(st.orgs).find((o) => o.kind === d.kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
   const id = newOrgId();
-  const name = { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
+  const name = (d.kind === "bank" ? kwBank(d.name.en)?.name : undefined) ?? { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
   const city = d.city?.trim() ?? "";
   st.orgs[id] = { id, kind: d.kind, name, short: name, country: d.country, city: { en: city, ar: city }, verified: "verified", member: false, email: d.email.trim(), ids: {},
-    ...(d.modes?.length ? { modes: MODES.filter((m) => d.modes!.includes(m)) } : {}) };
+    ...(d.kind === "carrier" && d.modes?.length ? { modes: MODES.filter((m) => d.modes!.includes(m)) } : {}) };
   // its desk, who opens the links Sila sends and signs on them by name
-  st.people[`p-${id}`] = contactFor(id, d.email);
+  st.people[`p-${id}`] = contactFor(id, d.email, d.kind);
   audit(st, a, "admin", b(`Added ${name.en} (${d.email.trim()}) to the directory`, `أضاف ${name.ar} (${d.email.trim()}) إلى الدليل`));
   return id;
 }

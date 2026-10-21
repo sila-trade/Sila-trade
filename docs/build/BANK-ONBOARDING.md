@@ -1,6 +1,15 @@
 # Bank onboarding: where it stands and a stricter standard
 
-Written 21 Oct 2026 for the owner's decision. Nothing here is built yet.
+Written 21 Oct 2026 for the owner's decision.
+
+## Decided (21 Oct)
+
+Banks get in touch: no bank signs itself up on Sila. Its link shows Sila's contact e-mail where other parties have
+"Create my account" or "Register", and the server refuses a bank's account request (`bank_by_contact`). Sila's team does
+the onboarding with the bank, then adds it (admin, Organisations, "Add a bank") and its first person, which opens its
+account, verified. A bank no longer gives papers to be verified; its people may still keep its licence (BIC, LEI) and
+its authority to sign. A bank still acts on a file from its link as before; the stricter checks below are Sila's
+team's checklist for the onboarding, not screens.
 
 A bank on Sila issues a letter of credit, examines or presents documents, refuses or honours them, releases them,
 sends its advice, and holds an eBL's title. Each of those acts has legal effect between the parties (UCP 600, URC 522,

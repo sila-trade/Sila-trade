@@ -391,6 +391,11 @@ export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string)
   canAddPersonAt(st, a, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+/**
+ * A company working from links asks for its own account from one: a supplier, a forwarder, a shipping line or agent. A
+ * bank gets in touch with Sila instead: Sila's team onboards it and opens its account (addPersonAt).
+ */
+export const claimsAccount = (o?: Pick<State["orgs"][string], "kind">) => o?.kind === "trading" || o?.kind === "carrier";
 /** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */
 /** recording a body's exemption from a document its law lets it lift: the importer's side, while the document is still to come */
 export const canRecordExemption = (st: St & Pick<State, "rules" | "posts">, s: Shipment, a: Actor, it: ChecklistItem) =>
@@ -422,11 +427,11 @@ export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profil
 export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => registersPapers(st.orgs[org]) && st.orgs[org].verified !== "verified";
 /**
  * The companies whose papers make their verification: those that register with them, and a carrier, ship agent,
- * forwarder, Kuwaiti seller or bank on Sila still being verified (an eBL passes only between verified companies). A
- * foreign supplier gives its own checklist instead (giveKyb).
+ * forwarder or Kuwaiti seller on Sila still being verified (an eBL passes only between verified companies). A foreign
+ * supplier gives its own checklist instead (giveKyb); a bank is verified by Sila's team, which opens its account.
  */
 export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member" | "verified">) =>
-  registersPapers(o) || (!!o?.member && (o.kind === "carrier" || o.kind === "bank" || (o.kind === "trading" && (o.profile === "forwarder" || (o.profile === "exporter" && isHome(o.country))))) && o.verified !== "verified");
+  registersPapers(o) || (!!o?.member && (o.kind === "carrier" || (o.kind === "trading" && (o.profile === "forwarder" || (o.profile === "exporter" && isHome(o.country))))) && o.verified !== "verified");
 
 /**
  * A file whose bill of lading is an eBL: by sea, when the buyer and seller agreed on one (the importer records the form
@@ -455,20 +460,20 @@ export function eblParties(s: Shipment): string[] {
 }
 
 /**
- * A party the file's eBL passes through registers on Sila from its link before it does anything on the file: an eBL
- * holds only between companies with their own accounts and people (Law 20/2014, Art. 9, 11). Every other party works
- * from its link, or from an account if it chooses.
+ * A party the file's eBL passes through registers on Sila before it does anything on the file (from its link; a bank
+ * through Sila's team, which opens its account): an eBL holds only between companies with their own accounts and
+ * people (Law 20/2014, Art. 9, 11). Every other party works from its link, or from an account if it chooses.
  */
 export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) =>
   !!st.orgs[org] && !st.orgs[org].member && eblFile(st, s) && eblParties(s).includes(org);
 
 /**
- * Why a carrier or a bank with an account gives its papers, when it must: an eBL on one of its files passes through it
- * (only between verified companies). Otherwise it works from its account without them.
+ * Why a carrier or a forwarder with an account gives its papers, when it must: an eBL on one of its files passes through
+ * it (only between verified companies). Otherwise it works from its account without them.
  */
 export function papersWhy(st: Pick<State, "orgs" | "docs" | "shipments">, org: string): "ebl" | undefined {
   const o = st.orgs[org];
-  if (!o?.member || (o.kind !== "carrier" && o.kind !== "bank" && o.profile !== "forwarder") || o.verified === "verified") return undefined;
+  if (!o?.member || (o.kind !== "carrier" && o.profile !== "forwarder") || o.verified === "verified") return undefined;
   const live = st.shipments.filter((s) => !s.cancelled);
   if (live.some((s) => eblFile(st, s) && eblParties(s).includes(org))) return "ebl";
   return undefined;

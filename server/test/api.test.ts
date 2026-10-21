@@ -494,6 +494,21 @@ describe("request links", () => {
     expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else" })).json().error).toBe("already_claimed");
     expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
   });
+  it("a bank doesn't ask for its account from its link: Sila's team opens it once the bank gets in touch", async () => {
+    const imp = new Browser();
+    await imp.login("talal@kap.com.kw");
+    const seller = (await imp.cmd("inviteOrg", ["Phuket Rubber Co", "TH", "export@phuket-rubber.example", "exporter"])).json().result as string;
+    const file = (await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: seller, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "cad", collection: "dp" }])).json().result as string;
+    const named = await imp.cmd("nameBank", [file, { name: "National Bank of Kuwait", email: "tradefinance@nbk.example", country: "KW" }]);
+    expect(named.statusCode, named.body).toBe(200);
+    const state = (await imp.call("GET", "/api/state")).json().state;
+    const bank = (state.shipments as { id: string; bank?: string }[]).find((x) => x.id === file)!.bank!;
+    const link = (state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === bank)!.token;
+    const b = new Browser(); b.ip = "203.0.113.32";
+    const r = await b.call("POST", "/api/auth/claim", { link, name: "Dalal Al-Ajmi" });
+    expect([r.statusCode, r.json().error]).toEqual([409, "bank_by_contact"]);
+    expect(await lastLink("tradefinance@nbk.example")).not.toMatch(/\/accept\/\?token=/);
+  });
 });
 
 describe("uploads", () => {

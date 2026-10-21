@@ -421,8 +421,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const passOn = (): Plan => {
     const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
     // an eBL passes only between verified companies: until the bank is, there is nothing for the holder to do
-    if (bank && !eblReady(st, bank)) return { tone: "wait", title: tx(`Waiting for ${name(bank)} to register for the eBL`, `بانتظار تسجيل ${name(bank)} للبوليصة الإلكترونية`),
-      body: tx(`An eBL passes only between verified companies. You pass it to ${name(bank)} once Sila has verified it.`, `لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة. تنقلونها إلى ${name(bank)} بعد أن توثّقه صلة.`),
+    if (bank && !eblReady(st, bank)) return { tone: "wait", title: tx(`Waiting for ${owns(name(bank))} account on Sila`, `بانتظار حساب ${name(bank)} في صلة`),
+      body: tx(`An eBL passes only between verified companies. You pass it to ${name(bank)} once Sila's team has opened its account.`, `لا تنتقل البوليصة الإلكترونية إلا بين شركات موثّقة. تنقلونها إلى ${name(bank)} بعد أن يفتح فريق صلة حسابه.`),
       primary: { kind: "link", href: "/trade/#titles", label: tx("Open the eBL", "افتحوا البوليصة") } };
     return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"),
       body: s.payment === "lc" || s.payment === "cad"

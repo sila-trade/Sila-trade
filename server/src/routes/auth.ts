@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import { langOfCountry } from "@core/countries";
 import { roleOf } from "@core/parties";
+import { claimsAccount } from "@core/policy";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open } from "../auth/crypto";
@@ -31,7 +32,6 @@ type User = { id: string; email: string; username: string | null; name: string; 
 
 const email = z.string().trim().toLowerCase().email().max(254);
 /** the kinds of company that work from request links, and so may ask for an account from one */
-const CLAIMABLE = new Set(["trading", "carrier", "bank"]);
 /** where the contact writes Arabic: Sila's e-mail to them leads with it */
 const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
@@ -503,8 +503,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!request) throw new HttpError(404, "link_not_found");
     await limited(LIMITS.claim(request.id));
     const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [request.data.to])).rows[0]?.data;
-    // only a company that works from links can ask: never customs, an agency, Sila or a brokerage (they register)
-    if (!org || !CLAIMABLE.has(org.kind)) throw new HttpError(409, "not_claimable");
+    // only a company that works from links can ask: never customs, an agency, Sila or a brokerage (they register), nor a
+    // bank (Sila's team opens its account once it gets in touch)
+    if (org?.kind === "bank") throw new HttpError(409, "bank_by_contact");
+    if (!org || !claimsAccount(org)) throw new HttpError(409, "not_claimable");
     if (org.member) throw new HttpError(409, "already_claimed");
     const people = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [request.data.to]);
     const contact = people.rows[0];
