@@ -50,13 +50,12 @@ Run end to end so far, across the 11 files:
 |---|---|
 | Mode | Sea, air and land |
 | Payment | Advance payment, open account, documentary collection (D/P and D/A), letter of credit |
-| Transport document | eBL, paper B/L, sea waybill, air waybill, CMR |
+| Transport document | eBL (to order and straight), paper B/L (originals, or released by telex at origin), sea waybill, air waybill, CMR |
 | Incoterms | CFR, CPT, CIF and FCA. The wizard offers all 11 |
 | Goods | Food under PAFN, conformity goods under PAI, agricultural and live animals under PAAF, medicine and cosmetics under MOH, chemicals under EPA |
 
 Not yet run end to end:
 - Incoterms EXW, FAS, FOB, CIP, DAP, DPU and DDP (seller's or buyer's carriage changes who uploads what);
-- a straight (named consignee) bill and a telex release;
 - land freight under a credit or a collection;
 - restricted goods needing a licence.
 

@@ -22,6 +22,14 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P4.12–P4.13 | the bank finds the presentation complying | the documents go to the importer's bank | paid by credit | UCP 600 Art. 14(a)–(b) |
 | P4.15 | the importer pays, accepts the draft or settles | the bank finds the presentation complying | paid by credit | UCP 600 Art. 7, 14; TRADE-FLOWS P4.15 |
 | P4.15–P4.16 | the bank releases the documents to the importer | the bank finds the presentation complying; the importer pays, accepts the draft or settles | paid by credit | UCP 600 Art. 7, 15; TRADE-FLOWS P4.15–P4.16 |
+| P4.7–P4.8 | the importer asks its bank to amend the credit | the bank's credit is in | paid by credit | UCP 600 Art. 10(a); TRADE-FLOWS P4.7–P4.8 |
+| P4.8 | the bank's amendment to the credit is in | the importer asks its bank to amend the credit | paid by credit | UCP 600 Art. 10(b); TRADE-FLOWS P4.8 |
+| P4.8 | the seller accepts or rejects the amendment | the bank's amendment to the credit is in | paid by credit | UCP 600 Art. 10(c), (e); TRADE-FLOWS P4.8 |
+| P4 | the importer asks its bank to cancel the credit | the bank's credit is in | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the bank sends the credit's cancellation to the seller | the importer asks its bank to cancel the credit | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the seller agrees to cancel the credit, or keeps it | the bank sends the credit's cancellation to the seller | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the bank records the credit cancelled or standing | the bank sends the credit's cancellation to the seller | paid by credit | UCP 600 Art. 10(a) |
+| P4 | the file closes on its credit's cancellation | the bank records the credit cancelled or standing | paid by credit | UCP 600 Art. 10(a) |
 | P3.1 | the importer's bank takes the collection on | the importer names its bank | paid by collection | URC 522 Art. 1(c); TRADE-FLOWS P3.1 |
 | P3.3 | the seller gives its collection instruction | the seller's proforma invoice is in; the importer names its bank | paid by collection | URC 522 Art. 4(a)(i), 4(b); TRADE-FLOWS P3.1, P3.3 |
 | P3.3–P3.4 | the documents go to the importer's bank | the importer's bank takes the collection on; the seller gives its collection instruction; the seller's shipping documents are in; the transport document is in | paid by collection | URC 522 Art. 1(c), 4(a); TRADE-FLOWS P3.3–P3.4 |
@@ -297,10 +305,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
@@ -313,10 +321,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The delivery order is in; The broker is told the file is ready to declare
@@ -329,10 +337,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -344,10 +352,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The delivery order is in; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -358,10 +366,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration
@@ -372,10 +380,10 @@ themselves.
 1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The broker has the file
 2. The importer applies to its bank for the credit
 3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The goods arrive
-6. The documents go to the importer's bank; The declaration is prepared
-7. The bank finds the presentation complying
+4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The declaration is prepared
+7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
 9. The bank releases the documents to the importer
 10. The broker is told the file is ready to declare; The licensed broker approves the declaration

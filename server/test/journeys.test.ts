@@ -2,21 +2,23 @@ import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { actName, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
-import { isActionable, isOpen } from "@core/engine";
+import { hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { titleNext } from "@core/parties";
+import { agencyChecks, agencyItems, agencyScope, checkSummary, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
 import { papersFor } from "@core/catalog";
 import { handChecks, highOn } from "@core/review";
 import { sellerCarries } from "@core/incoterms";
-import { approveBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { agencyDecides, approveBlockers, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { signalsOf } from "@core/signals";
+import { finalOutcome, type State } from "@core/types";
 import { seed } from "@core/seed";
 import { owns } from "../../web/src/lib/i18n";
-import type { State } from "@core/types";
 import { CUSTOMS, seesDoc, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
@@ -65,15 +67,19 @@ const SEA_ONLY = ["FAS", "FOB", "CFR", "CIF"], BUYER_BOOKS = ["EXW", "FCA", "FAS
 const TIMINGS: Pace[] = ["as-told", "bank-late", "takes-late", "pays-late"];
 const TURNS: Pace[] = ["returns-invoice", "broker-declines", "customs-asks", "waived", "not-waived", "unpaid-again", "dishonoured", "bank-declines", "amended",
   "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves", "credit-cancelled", "credit-kept"];
-const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), goods: Object.keys(GOODS), seller: Object.keys(SELLERS), pace: [...TIMINGS, ...TURNS] };
+// the bill's own forms, where no bank holds title (open account, paid in advance): a paper bill released by telex at
+// origin (no originals travel), and a straight eBL naming the importer as consignee (it passes by hand, unendorsed)
+const FORMS_OF_BILL: Pace[] = ["telex", "straight"];
+const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), goods: Object.keys(GOODS), seller: Object.keys(SELLERS), pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
 const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", "broker-declines", "customs-asks", "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves",
+  ...(pay === "open" || pay === "advance" ? FORMS_OF_BILL : []),
   ...(pay === "lc" ? ["waived", "not-waived", "amended", "credit-cancelled", "credit-kept"] as Pace[] : []), ...(pay === "dp" ? ["unpaid-again", "bank-declines"] as Pace[] : []), ...(pay === "da" ? ["dishonoured", "bank-declines"] as Pace[] : [])];
 // (a forwarder declines the booking where the buyer books the carriage and names its own)
 const validCombo = (c: Combo) => (!SEA_ONLY.includes(c.term) || c.carriage.startsWith("sea")) && (c.carriage !== "land" || c.seller !== "ningbo") && pacesOf(c.pay).includes(c.pace as Pace)
-  && (c.pace !== "forwarder-declines" || BUYER_BOOKS.includes(c.term));
+  && (c.pace !== "forwarder-declines" || BUYER_BOOKS.includes(c.term)) && (c.pace !== "telex" || c.carriage === "sea-paper") && (c.pace !== "straight" || c.carriage === "sea-ebl");
 /** What a generated combination opens the file with. */
 function openingOf(c: Combo): Partial<NewShipment> {
   const k = CARRIAGE[c.carriage], x = SELLERS[c.seller], place = BUYER_BOOKS.includes(c.term) ? x.city : { shuwaikh: "Shuwaikh", airport: "Kuwait", nuwaiseeb: "Nuwaiseeb" }[k.post!];
@@ -117,7 +123,7 @@ const exercised = new Set<string>();
 // goods are loaded; the importer cancels a file whose credit is issued, its bank sends the cancellation and the seller
 // agrees (the file closes) or keeps the credit (it stands, and the file runs on).
 type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invoice" | "broker-declines" | "customs-asks" | "waived" | "not-waived" | "unpaid-again" | "dishonoured" | "bank-declines"
-  | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept";
+  | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept" | "telex" | "straight";
 let pace: Pace = "as-told", turned = false;
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
@@ -138,6 +144,10 @@ function planOf(org: string, w: typeof words | typeof arabic = words, at = now):
   try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
 const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
+/** customs and the agencies with someone at their desks */
+const regulators = () => [CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o) => !!st.orgs[o] && Object.values(st.people).some((p) => p.org === o && !p.left));
+/** an agency's approval on the file (its food release, its conformity certificate) already issued: nothing left to plan */
+const releasedBy = (s: ReturnType<typeof file>, org: string) => { const { approvals } = agencyItems(s, st.orgs[org]); return approvals.length > 0 && approvals.every((i) => !isOpen(i)); };
 const act = (a?: Plan["primary"]) => (a ? `${a.label} [${a.kind}]` : "-");
 const line = (p?: Plan) => (p ? `${p.tone}${p.offline ? " (outside Sila)" : ""} | ${p.title} | ${p.body} | ▶ ${act(p.primary)}${p.secondary ? ` · ${act(p.secondary)}` : ""}` : "(no step)");
 
@@ -216,6 +226,26 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       if (left.length) problems.push(`${where}: ${owns(nm(org))} step in Arabic keeps English (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`);
     }
   }
+  // customs and each agency at its desk: the file is on the desk exactly while Sila lets that body see it, and what the
+  // desk's own view of the file holds each act for is what Sila holds it for (its signals, its plan, its outcome)
+  for (const org of regulators()) {
+    // (the server puts the file on the desk by the same rules: projection.ts, rows.ts)
+    const a = actor(org), gov = org === CUSTOMS, sees = gov ? rules.customsSees(st, a, s) : rules.agencySees(st, a, s);
+    const v = viewFor(st, org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
+    if (!vs) continue;
+    const differ = (rule: string, mine: unknown, sila: unknown) => { if (JSON.stringify(mine) !== JSON.stringify(sila)) problems.push(`${where}: ${owns(nm(org))} desk has ${rule} ${JSON.stringify(mine)}, Sila ${JSON.stringify(sila)}`); };
+    const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
+    differ("canRecordAfterFiling", rules.canRecordAfterFiling(v, a, vs), rules.canRecordAfterFiling(st, a, s));
+    if (gov) { differ("the signals", codes(signalsOf(v, vs, now)), codes(signalsOf(st, s, now))); continue; }
+    differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
+    differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
+    differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
+    differ("the outcome held for", codes(outcomeBlockers(v, vs, org, "-")), codes(outcomeBlockers(st, s, org, "-")));
+    const sum = (x: State, y: typeof s) => { const c = checkSummary(agencyChecks(x, y, x.orgs[org])); return { fail: c.fail, pending: c.pending }; };
+    differ("its document check", sum(v, vs), sum(st, s));
+    // the decision is on the filed declaration, in the agency's own system: the desk never leads with recording it before
+    if (!outcomeBlockers(v, vs, org, "-").length && !["filed", "audited", "released"].includes(s.declaration.state)) problems.push(`${where}: ${owns(nm(org))} desk offers to record its outcome before the declaration is filed`);
+  }
   for (const x of notices) for (const text of [x.title.ar, x.body.ar]) { const left = english(text); if (left.length) problems.push(`${where}: a notice to ${nm(x.org)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
   for (const m of mails) for (const text of [m.subject.ar, m.body?.ar ?? ""]) { const left = english(text); if (left.length) problems.push(`${where}: an e-mail to ${nm(m.to)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
 }
@@ -268,6 +298,36 @@ function snapshot(where: string) {
     if (server !== screen) problems.push(`${where}: sending the ${it.label.en}, ${owns(nm(it.owner))} screen holds for [${screen}], Sila for [${server}]`);
   }
 }
+/**
+ * Customs and the agencies at their desks, each act when the desk's own view of the file leads with it: customs reviews
+ * the file before the goods arrive; an agency checks the documents once they are all in and right, plans the goods'
+ * check on arrival, and records the outcome its own system gave on the filed declaration.
+ */
+function regulate(): boolean {
+  for (const org of regulators()) {
+    const a = actor(org), sees = org === CUSTOMS ? rules.customsSees(st, a, file()) : rules.agencySees(st, a, file());
+    const v = viewFor(st, org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
+    if (!vs) continue;
+    const at = (what: string, f: () => void) => { f(); snapshot(`${nm(org)}: ${what}`); return true; };
+    if (org === CUSTOMS) {
+      if (!vs.customs.reviewed && !hasArrived(vs, now) && !isDeclared(vs)) return at("marks the file reviewed before arrival", () => COMMANDS.markReviewed(st, a, id));
+      continue;
+    }
+    if (!agencyDecides(vs, org) || releasedBy(vs, org)) continue;
+    const side = vs.agencies?.[org], c = checkSummary(agencyChecks(v, vs, v.orgs[org])), paths = agencyScope(st.orgs[org])?.paths ?? [];
+    if (!side?.checked && !c.fail && !c.pending) return at("checks the documents before arrival", () => COMMANDS.markAgencyChecked(st, a, id));
+    if (paths.length && !side?.plan && (side?.checked || hasArrived(vs, now))) {
+      const path = suggestPath(v, vs, v.orgs[org])?.path ?? paths[0], on = vs.eta ?? iso(arrival());
+      return at(`plans the goods' check on arrival (${path})`, () => COMMANDS.planAgency(st, a, id, path, needsBooking(st.orgs[org], path) ? { on, place: { en: "Inspection yard", ar: "ساحة المعاينة" } } : undefined));
+    }
+    const o = side?.outcome, kinds = outcomesOf(st.orgs[org]);
+    if ((!o || !finalOutcome(o.kind)) && !outcomeBlockers(v, vs, org, "-").length) {
+      const kind = kinds.includes("released") ? "released" : kinds.find((k) => finalOutcome(k))!;
+      return at(`records the outcome from its system (${kind})`, () => COMMANDS.recordOutcome(st, a, id, kind, `${st.orgs[org].short.en}-${step}`));
+    }
+  }
+  return false;
+}
 /** the party about to act was told to (Sila's own acts aside) */
 function told(org: string, what: string) {
   const p = planOf(org);
@@ -299,7 +359,7 @@ function entered(type: string): Entered {
 function submit(key: string, by?: string) {
   const it = file().checklist.find((i) => i.key === key)!, o = by ?? it.owner;
   doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
-    TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: "gma" } : {}) } : undefined, entered(it.type)));
+    TRANSPORT.includes(it.type) ? { dates: { etd: iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: "gma" } : {}), ...(pace === "telex" && it.type === "BL" ? { originals: { how: "telex" as const } } : {}) } : undefined, entered(it.type)));
 }
 
 /** a document someone is told to send: sent, by the party told to */
@@ -343,7 +403,7 @@ function eblMove(): boolean {
     if (!isDo(it.owner) || !/eBL|bill of lading/i.test(p?.title ?? "") || (p?.primary?.kind === "submit")) problems.push(`step ${step}: ${nm(it.owner)} issues the eBL, but is told "${toldLine(it.owner)}"`);
     doing(it.owner, "drafts the eBL from the file and sends it to the shipper to check", () => {
       COMMANDS.startBl(st, actor(it.owner), id, "form");
-      COMMANDS.saveBl(st, actor(it.owner), id, BL_FORM(file(), n++));
+      COMMANDS.saveBl(st, actor(it.owner), id, { ...BL_FORM(file(), n++), ...(pace === "straight" ? { consignee: file().importer, toOrder: false } : {}) });
       COMMANDS.sendBlForCheck(st, actor(it.owner), id);
     });
     return true;
@@ -593,6 +653,8 @@ function move(): boolean {
   }
   // goods consigned to the bank: it releases them once it released the documents
   if (s.bankHold && !s.bankHold.released && set?.acts?.some((x) => x.kind === "released" || x.kind === "accepted")) { doing(s.bankHold.bank, "releases the goods", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`)); return true; }
+  // customs and the agencies, each when its desk leads with it
+  if (regulate()) return true;
   // the broker: prepares the declaration, has it approved, files it in MicroClear, each when its step says so
   if (s.broker) {
     const d = s.declaration, p = planOf(s.broker), go = !!p && (p.tone === "do" || p.tone === "fix");
@@ -656,6 +718,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
   const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   if (s.billKind === "ebl" && !s.cancelled && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
   if (pace !== "as-told" && TURNS.includes(pace) && !turned) problems.push(`the walk never took its turn (${pace})`);
+  if (pace === "telex" && s.originals?.how !== "telex") problems.push(`the bill was never released by telex (its originals: ${s.originals?.how ?? "none"})`);
+  if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   if (!finished) problems.push(`stuck: declaration ${s.declaration.state}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
   for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
   // the order it all happened in, against the trade's (TRADE-FLOWS.md, workflow/flows.ts)
@@ -670,6 +734,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of timingsOf(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
     const { label: _l, ...d } = FORMS[form];
     walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p);
+  });
+
+  // the credit's turns, whose orders no timing reaches: amended, and cancelled by agreement
+  for (const p of ["amended", "credit-cancelled"] as Pace[]) it(`lc, paper, ${p}`, () => {
+    const { label: _l, ...d } = FORMS.paper;
+    walk(`lc-paper-${p}`, { ...PAYS.lc, ...d }, p);
   });
 
   // (after every walk above: run alone, with a name filter, it has nothing to go on)
