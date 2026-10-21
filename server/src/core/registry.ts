@@ -75,6 +75,9 @@ type Spec = {
 const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
+/** The files still running (not cancelled, the declaration not approved), every one or a post's: what a change to the rules reaches. */
+const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
+const runningAt = (post: string) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [post] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
 const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional(),
@@ -232,8 +235,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
   askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), below: z.number().int().min(0).max(90).optional(), off: z.array(id).max(200).optional() }).strict()), () => ({}), { ws: ["customs"] }),
-  approvePostRules: spec(t(id), () => ({}), { ws: ["customs"] }),
+  // a change to the rules reaches the files running where it applies (actions.ts applyRules)
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), below: z.number().int().min(0).max(90).optional(), off: z.array(id).max(200).optional() }).strict()), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
+  approvePostRules: spec(t(id), (a) => runningAt(a[0] as string), { ws: ["customs"] }),
 
   // ---- agencies
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
@@ -370,10 +374,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),
-  }).strict()), () => ({}), { ws: ["admin"] }),
-  toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
+  }).strict()), () => running(), { ws: ["admin"] }),
+  toggleRule: spec(t(id), () => running(), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start
-  publishRules: spec(t(), () => ({}), { system: true }),
+  publishRules: spec(t(), () => running(), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
   // (with the D/A collections whose accepted draft falls due after the declaration)
   remindDue: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] },

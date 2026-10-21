@@ -2,7 +2,7 @@ import { fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
@@ -65,6 +65,45 @@ export function applyTariff(st: State, s: Shipment) {
     addEvent(s, now(), b(`No longer needed: ${it.label.en}; Kuwait's tariff doesn't call for it on these codes`, `لم يعد مطلوباً: ${it.label.ar}؛ لا تشترطه التعرفة الكويتية لهذه الرموز`), sila);
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
   }
+}
+
+/**
+ * The document rules changed: each running file takes the change where nothing happened yet on the step it changes
+ * (rerule). Its history says what changed; whoever owes a document added is asked for it on its request (once it was
+ * asked anything on the file, and unless the document waits for a later step), and the importer and its broker hear
+ * what changed on the file.
+ */
+export function applyRules(st: State, s: Shipment, before: Rule[]) {
+  const { added, dropped, changed } = rerule(st, s, before);
+  if (!added.length && !dropped.length && !changed.length) return;
+  const sila = b("Sila", "صلة"), t = now();
+  const unask = (key: string, org?: string) => { for (const r of st.requests) if (r.shipment === s.id && (!org || r.to === org)) r.keys = r.keys.filter((k) => k !== key); };
+  const ask = (it: ChecklistItem) => {
+    if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) return;
+    askOwner(st, s, it.owner, [it.key], s.importer);
+    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's document rules now ask for it on this shipment", "تطلبه قواعد المستندات الكويتية الآن لهذه الشحنة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+  };
+  for (const it of added) { addEvent(s, t, b(`Now asked by the document rules: ${it.label.en}, from ${orgName(st, it.owner).en}`, `تطلبه قواعد المستندات الآن: ${it.label.ar}، من ${orgName(st, it.owner).ar}`), sila); ask(it); }
+  for (const it of dropped) { addEvent(s, t, b(`No longer asked by the document rules: ${it.label.en}`, `لم تعد قواعد المستندات تطلب ${it.label.ar}`), sila); unask(it.key); }
+  for (const { it, was } of changed) {
+    addEvent(s, t, b(`The document rules changed: ${it.label.en}${was.owner !== it.owner ? `, now from ${orgName(st, it.owner).en}` : ""}`, `تغيّرت قواعد المستندات: ${it.label.ar}${was.owner !== it.owner ? `، الآن من ${orgName(st, it.owner).ar}` : ""}`), sila);
+    if (was.owner !== it.owner) { unask(it.key, was.owner); ask(it); }
+  }
+  const all = [...added, ...dropped, ...changed.map((c) => c.it)];
+  const what = b(all.map((i) => i.label.en).join(", "), all.map((i) => i.label.ar).join("، "));
+  for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x])))
+    notify(st, wsOf(st, p), p, b(`The document rules changed · ${s.id}`, `تغيّرت قواعد المستندات · ${s.id}`), what, fileHref(wsOf(st, p), s.id));
+  // (what the payment sets the day for keeps its day: under a credit, by the last day to present)
+  paymentDates(st, s);
+  recheck(st, s);
+}
+
+/** A change to the document rules, then every running file takes it (applyRules), against the rules before it. */
+function changingRules<T>(st: State, change: () => T): T {
+  const was = JSON.parse(JSON.stringify({ rules: st.rules, posts: st.posts })) as Pick<State, "rules" | "posts">;
+  const out = change();
+  for (const s of st.shipments) applyRules(st, s, rulesAt(was, s.post));
+  return out;
 }
 
 /**
@@ -4567,19 +4606,20 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice?: n
   // so is the level of value worth a close look (0 goes back to the published one)
   need(c.below === undefined || c.below === 0 || (c.below >= 10 && c.below <= 90), "bad_level", "The level is between 10% and 90%", "النسبة بين 10% و90%");
   const below = c.below === undefined ? { below: cur.below, belowBy: cur.belowBy } : c.below ? { below: c.below, belowBy: { at: now(), by: a.person } } : { below: undefined, belowBy: undefined };
-  st.posts[post] = { ...cur, ...notice, ...below, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) };
+  changingRules(st, () => { st.posts[post] = { ...cur, ...notice, ...below, off: (c.off ?? cur.off).filter((id) => { const r = st.rules.find((x) => x.id === id); return !!r && postRule(r); }) }; });
   if (!st.posts[post].noticeBy) { delete st.posts[post].notice; delete st.posts[post].noticeBy; }
   if (!st.posts[post].belowBy) { delete st.posts[post].below; delete st.posts[post].belowBy; }
 }
 
-/** The head signs the post's document rules: the rules on at that moment are the ones that apply to new files there. */
+/** The head signs the post's document rules: the rules on at that moment are the ones that apply there, to the files running at the post too. */
 export function approvePostRules(st: State, a: Actor, post: string) {
   const by = st.people[a.person];
   need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post changes its document rules", "لا يغيّر قواعد المركز إلا رئيسه");
   const cur: PostConfig = st.posts[post] ?? { off: [] };
   // the rules that apply at this post: active, not turned off, and for its mode of transport
   const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
-  st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
+  // the files running at the post take what the signature changes (applyRules)
+  changingRules(st, () => { st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } }; });
   const notice = postNotice(st, post);
   audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules${notice ? `, ${enDays(notice)}' notice` : ""})`, `اعتمد قواعد المستندات ${arFor(POSTS[post].name.ar)} (${arN(rules.length, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}${notice ? `، والإشعار قبل ${arDaysOf(notice)}` : ""})`), post);
 }
@@ -5520,43 +5560,39 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   audit(st, a, "admin", b(`Corrected the details of ${o.short.en}`, `صحّح بيانات ${o.short.ar}`));
 }
 
-/** A new document rule from Sila's rules editor. Like any change to the rules, it applies to new files. */
+/** A new document rule from Sila's rules editor. Like any change to the rules, running files take it (applyRules). */
 export function addRule(st: State, a: Actor, r: Omit<Rule, "id" | "active">) {
   need(isSila(st, a), "not_sila", "Only Sila's staff change the document rules", "لا يغيّر قواعد المستندات إلا موظفو صلة");
   need(st.rules.filter((x) => x.id.startsWith("R-")).length < 500, "too_many_rules", "There are 500 rules added by Sila's staff already: turn off or merge some first", "أضاف موظفو صلة 500 قاعدة بالفعل: أوقف بعضها أو ادمجها أولاً");
   const id = `R-${uid("").slice(1, 6)}`;
-  st.rules.push({ ...r, id, active: true });
-  audit(st, a, "admin", b(`Added rule ${id}: ${DOC[r.type].name.en} (applies to new files)`, `أضاف القاعدة ${id}: ${DOC[r.type].name.ar} (للملفات الجديدة)`));
+  changingRules(st, () => st.rules.push({ ...r, id, active: true }));
+  audit(st, a, "admin", b(`Added rule ${id}: ${DOC[r.type].name.en}`, `أضاف القاعدة ${id}: ${DOC[r.type].name.ar}`));
 }
 
-/** A rule in a stable form, whatever order its keys came in (a rule read back from the database comes reordered). */
-export const canonRule = (r: Omit<Rule, "active">) =>
-  JSON.stringify(r, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : v));
+export { canonRule };
 const sameRule = (x: Omit<Rule, "active">, y: Omit<Rule, "active">) => canonRule(x) === canonRule(y);
 
 /**
  * Sila's document rules as this release carries them (catalog `RULES`), into the rules every new file is built from: a
  * rule new to the release is added, a rule whose conditions or wording changed takes the release's, and a rule the
  * release no longer carries is turned off. Whether a rule is on stays Sila admin's to say, and the rules Sila admin
- * added stay as they are. Like any change to the rules, it applies to new files, and a new rule waits at a post whose
- * head signed before it for the next signature. The server runs it on start (server/src/reference/rules.ts).
+ * added stay as they are. Like any change to the rules, running files take it (applyRules), and a new rule waits at a
+ * post whose head signed before it for the next signature. The server runs it on start (server/src/reference/rules.ts).
  */
 export function publishRules(st: State, a: Actor) {
   const added: string[] = [], changed: string[] = [], retired: string[] = [];
   const shipped = new Set(RULES.map((r) => r.id));
-  for (const r of RULES) {
-    const { active, ...next } = JSON.parse(JSON.stringify(r)) as Rule;
-    const i = st.rules.findIndex((x) => x.id === r.id);
-    if (i < 0) { st.rules.push({ ...next, active }); added.push(r.id); continue; }
-    const { active: on, ...was } = st.rules[i];
-    if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
-  }
-  for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
-  // a retired rule asks nothing more: its documents not sent yet leave the files still open
-  if (retired.length) for (const s of st.shipments) {
-    if (isClosed(s)) continue;
-    s.checklist = s.checklist.filter((i) => !(i.rule && retired.includes(i.rule) && i.addedBy === "rules" && i.state === "to_submit" && !i.doc));
-  }
+  // the running files take the release as they take any change to the rules (applyRules)
+  changingRules(st, () => {
+    for (const r of RULES) {
+      const { active, ...next } = JSON.parse(JSON.stringify(r)) as Rule;
+      const i = st.rules.findIndex((x) => x.id === r.id);
+      if (i < 0) { st.rules.push({ ...next, active }); added.push(r.id); continue; }
+      const { active: on, ...was } = st.rules[i];
+      if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
+    }
+    for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
+  });
   // a new rule waits at a post whose head signed before it: the head hears they have rules to sign (a post with no head
   // named yet has it on its desk)
   const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
@@ -5567,13 +5603,13 @@ export function publishRules(st: State, a: Actor) {
     const names = waiting.map((r) => r.label ?? DOC[r.type].name);
     const heads = Object.values(st.people).filter((x) => x.org === customs.id && !x.left && isAdmin(x) && x.post === p);
     for (const to of heads.length ? heads.map((h) => ({ post: p, person: h.id })) : [{ post: p }]) notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
-      b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} to new files at ${POSTS[p].name.en} once the post's rules are signed again.`,
-        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", to);
+      b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} at ${POSTS[p].name.en} once the post's rules are signed again.`,
+        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", to);
   }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
-  if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")} (applies to new files)`,
-    `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${ids.join("، ")}`).join("؛ ")} (للملفات الجديدة)`));
+  if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")}`,
+    `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${ids.join("، ")}`).join("؛ ")}`));
   return { added, changed, retired };
 }
 
@@ -5581,8 +5617,8 @@ export function toggleRule(st: State, a: Actor, id: string) {
   need(isSila(st, a), "not_sila", "Only Sila's staff change the document rules", "لا يغيّر قواعد المستندات إلا موظفو صلة");
   const r = st.rules.find((x) => x.id === id);
   need(r, "no_rule", "There is no such rule", "لا توجد هذه القاعدة");
-  r.active = !r.active;
-  audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id} (applies to new files)`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id} (للملفات الجديدة)`));
+  changingRules(st, () => { r.active = !r.active; });
+  audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id}`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id}`));
 }
 
 // ------------------------------------------------------------------ the regulation watcher (ADR 0016)

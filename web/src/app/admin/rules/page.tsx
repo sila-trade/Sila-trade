@@ -53,7 +53,7 @@ export default function Rules() {
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
-        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Each post's head signs the rules for that post. Changes apply to new files.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة. يوقّع رئيس كل مركز قواعد مركزه، وتنطبق التغييرات على الملفات الجديدة.")}
+        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Each post's head signs the rules for that post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة. يوقّع رئيس كل مركز قواعد مركزه، وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد.")}
         actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضف قاعدة")}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضف قاعدة")} wide
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضف القاعدة")}</button></>}>
@@ -68,7 +68,7 @@ export default function Rules() {
           <div className="sm:col-span-2"><label className={label} htmlFor="ru-note">{tx("What it must show, in one line", "ما يجب أن يتضمنه، في سطر")}</label><input id="ru-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={field} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="ru-source">{tx("Source (the regulation or circular)", "المصدر (اللائحة أو التعميم)")}</label><input id="ru-source" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} className={field} /></div>
         </div>
-        <p className="mt-3 text-[12.5px] text-muted">{tx("New files get it from now on; files already open keep their checklist.", "تحصل عليها الملفات الجديدة من الآن، وتحتفظ الملفات المفتوحة بقائمتها.")}</p>
+        <p className="mt-3 text-[12.5px] text-muted">{tx("New files get it from now on, and so do open files until their declaration is approved.", "تحصل عليها الملفات الجديدة من الآن، وكذلك الملفات المفتوحة ما لم يُعتمد بيانها.")}</p>
       </Modal>
       <RegChanges st={st} />
       <div className="mb-4"><Tabs value={view} onChange={setView} label={tx("Document rules", "قواعد المستندات")}

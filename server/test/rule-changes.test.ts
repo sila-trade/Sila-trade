@@ -1,0 +1,82 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { OPERATOR } from "@core/gov";
+import { seed } from "@core/seed";
+import type { Rule, State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// A change to the document rules reaches the files running where it applies (docs/build/PRACTICE-REVIEW.md, "Open
+// files when a rule changes"): a document now asked is added unless the declaration is approved, one no longer asked
+// leaves while nothing was sent for it, and one whose rule changed takes the change while its document isn't in. The
+// file's history says so, and the importer and its broker hear it.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, editor = { org: OPERATOR, person: "p-omar" }, head = { org: "kgac", person: "p-fahad" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
+const told = (org: string, id: string) => st.notices.filter((n) => n.org === org && n.title.en === `The document rules changed · ${id}`);
+const said = (id: string, what: RegExp) => file(id).events.some((e) => what.test(e.action.en));
+const open = () => {
+  const id = COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh", payment: "open", billKind: "paper",
+    share: true, broker: "mirqab", codes: ["940330100000"],
+  }) as string;
+  if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+  return id;
+};
+const sds = (layer: Rule["layer"]) => ({ layer, type: "SDS" as const, owner: "exporter" as const, due: "before_shipping" as const, when: {},
+  source: { en: "Test", ar: "اختبار" }, note: { en: "Test", ar: "اختبار" } });
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("a change to the document rules on running files", () => {
+  it("a new rule asks its document on files running, not on one whose declaration is approved", () => {
+    const id = open(), done = open();
+    file(done).declaration.state = "approved";
+    COMMANDS.addRule(st, editor, sds("baseline"));
+    expect(item(id, "SDS")).toMatchObject({ owner: "ningbo", state: "to_submit", addedBy: "rules" });
+    expect(item(done, "SDS")).toBeUndefined();
+    expect(said(id, /^Now asked by the document rules: Safety data sheet/)).toBe(true);
+    expect(told("gulf", id)).toHaveLength(1);
+    expect(told("mirqab", id)).toHaveLength(1);
+    expect(told("gulf", done)).toHaveLength(0);
+    // the supplier gives its proforma first: the new document waits on its list until the rest is asked
+    expect(st.requests.find((r) => r.shipment === id && r.to === "ningbo")?.keys).toEqual(["PROFORMA"]);
+  });
+
+  it("a rule turned off leaves the files where nothing was sent for it, and stays where it was", () => {
+    const id = open(), sent = open();
+    const ins = item(sent, "INSCERT")!;
+    Object.assign(ins, { doc: "D-INS", state: "checked" });
+    COMMANDS.toggleRule(st, editor, "T-INSCERT");
+    expect(item(id, "INSCERT")).toBeUndefined();
+    expect(said(id, /^No longer asked by the document rules: Insurance certificate/)).toBe(true);
+    expect(item(sent, "INSCERT")).toMatchObject({ doc: "D-INS" });
+    expect(told("gulf", sent)).toHaveLength(0);
+    // and on again, it is asked again where it went
+    COMMANDS.toggleRule(st, editor, "T-INSCERT");
+    expect(item(id, "INSCERT")).toMatchObject({ state: "to_submit" });
+  });
+
+  it("a rule the release changed takes the change on files whose document isn't in", () => {
+    // the database held an older wording of the delivery order's rule when the file was opened
+    const was = st.rules.find((r) => r.id === "M-DO")!;
+    was.due = "before_arrival";
+    const id = open();
+    expect(item(id, "DO")?.due).toBe("before_arrival");
+    COMMANDS.publishRules(st, { org: OPERATOR, person: "" });
+    expect(item(id, "DO")?.due).toBe("before_declaration");
+    expect(said(id, /^The document rules changed: Delivery order/)).toBe(true);
+  });
+
+  it("a rule waiting for the post head's signature reaches the post's files once signed", () => {
+    const id = open();
+    COMMANDS.addRule(st, editor, sds("mode"));
+    expect(item(id, "SDS")).toBeUndefined();
+    COMMANDS.approvePostRules(st, head, "shuwaikh");
+    expect(item(id, "SDS")).toMatchObject({ owner: "ningbo", state: "to_submit" });
+  });
+});

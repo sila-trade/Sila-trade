@@ -331,6 +331,41 @@ function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   return out;
 }
 
+/** A rule in a stable form, whatever order its keys came in (a rule read back from the database comes reordered). */
+export const canonRule = (r: Omit<Rule, "active">) =>
+  JSON.stringify(r, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : v));
+
+/**
+ * The rules changed (docs/build/PRACTICE-REVIEW.md, "Open files when a rule changes"): a running file takes the change
+ * where nothing happened yet on the step it changes. A document the rules now ask for and didn't is added, unless the
+ * declaration is approved; one they no longer ask for leaves while nothing was sent for it; one whose rule changed
+ * takes its new name, owner and due while its document isn't in. `before` is the rules as the file's post had them.
+ */
+export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, before: Rule[], after: Rule[] = rulesAt(st, s.post)) {
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[], changed: [] as { it: ChecklistItem; was: ChecklistItem }[] };
+  if (isClosed(s)) return out;
+  const kw = tariffLines(goodsLines(st, s));
+  const asks = (rules: Rule[]) => new Map(rules.filter((r) => ruleApplies(r, s, kw) && wanted(r, s)).map((r) => [r.id, r]));
+  const was = asks(before), now = asks(after);
+  const text = (r: Rule) => { const { active: _, ...x } = r; return canonRule(x); };
+  // one item per document: the first rule that asks it names it, as when the file was opened
+  for (const r of now.values()) if (!was.has(r.id) && !s.checklist.some((i) => i.type === r.type)) { const it = itemFor(r, s, kw); s.checklist.push(it); out.added.push(it); }
+  // an item whose own rule changed, was turned off or retired, while its document isn't in
+  const prior = new Map(before.map((r) => [r.id, r])), later = new Map(after.map((r) => [r.id, r]));
+  const moved = (id: string) => { const x = prior.get(id), y = later.get(id); return (!!x || !!y) && (!x || !y || x.active !== y.active || text(x) !== text(y)); };
+  for (const it of [...s.checklist]) {
+    if (it.addedBy !== "rules" || !it.rule || it.state !== "to_submit" || it.doc || !moved(it.rule)) continue;
+    // another rule still asking the same document keeps it, under its own name
+    const next = now.get(it.rule) ?? [...now.values()].find((r) => r.type === it.type);
+    if (!next) { s.checklist = s.checklist.filter((i) => i !== it); out.dropped.push(it); continue; }
+    const fresh = itemFor(next, s, kw), had = { ...it };
+    Object.assign(it, { rule: fresh.rule, layer: fresh.layer, label: fresh.label, owner: fresh.owner, due: fresh.due, ...(fresh.due !== it.due ? { dueAt: fresh.dueAt } : {}), agencies: fresh.agencies });
+    if (!fresh.agencies) delete it.agencies;
+    if (JSON.stringify(had) !== JSON.stringify(it)) out.changed.push({ it, was: had });
+  }
+  return out;
+}
+
 /** Dates in order, earliest first; one not known yet (a file not booked yet) last. */
 export const cmpDate = (a?: string, b?: string) => (a ?? "~").localeCompare(b ?? "~");
 /** Overdue from the day after it was due, in Kuwait: due today is due all day. */

@@ -65,11 +65,11 @@ describe("the document rules, release by release", () => {
     // the new rule waits at Shuwaikh for the head's signature, and the post hears so
     const notices = (await pool.query<{ data: { post?: string; ws: string; title: { en: string }; body: { en: string }; href: string } }>("select data from notices")).rows.map((r) => r.data);
     expect(notices).toEqual([expect.objectContaining({ ws: "customs", post: "shuwaikh", href: "/customs/post/", title: expect.objectContaining({ en: "1 new document rule to sign" }),
-      body: expect.objectContaining({ en: "Sila published Gulf type-examination certificate (G-mark). It applies to new files at Shuwaikh Port once the post's rules are signed again." }) })]);
+      body: expect.objectContaining({ en: "Sila published Gulf type-examination certificate (G-mark). It applies at Shuwaikh Port once the post's rules are signed again." }) })]);
     // audited as Sila, and in the ledger
     const audit = (await pool.query<{ data: { who: { en: string }; what: { en: string } } }>("select data from audit order by at desc limit 1")).rows[0].data;
     expect(audit.who.en).toBe("Sila");
-    expect(audit.what.en).toBe("Sila's document rules published: added G-GTEC; updated G-HALAL, G-TYPE; retired G-OLD (applies to new files)");
+    expect(audit.what.en).toBe("Sila's document rules published: added G-GTEC; updated G-HALAL, G-TYPE; retired G-OLD");
     expect((await pool.query("select count(*)::int as n from ledger_events where cmd = 'publishRules'")).rows[0].n).toBeGreaterThan(0);
 
     // published, there's nothing more to publish
