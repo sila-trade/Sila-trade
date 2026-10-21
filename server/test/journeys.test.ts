@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS, isSigned, type Entered, type NewShipment } from "@core/actions";
+import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { actName, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
 import { hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -93,8 +93,12 @@ const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
 };
 const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => timingsOf(pay).map((pace) => ({ pay, pace, ...PICKED[form] }) as Combo)));
 const PAIRS = pairwise(DIMS, validCombo, picked);
-// journeys-pairs.test.ts sets this before loading this file: it walks the generated combinations, this one the rest
-const GENERATED = (globalThis as { journeys?: string }).journeys === "pairs";
+// which walks this file runs: the files beside it set it before loading this one, so the walks share the machine's cores
+// (journeys-pairs-<k>.test.ts each a share of the generated combinations, journeys-paths.test.ts the paths that go wrong);
+// left unset, the picked walks
+const PART = (globalThis as { journeys?: string }).journeys ?? "picked";
+const [SHARE, SHARES] = PART.startsWith("pairs:") ? PART.slice(6).split("/").map(Number) : [0, 0];
+const on = (part: string) => (part === PART.split(":")[0] ? describe : describe.skip);
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
@@ -103,6 +107,9 @@ const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL"];
 const OUT = process.env.JOURNEY_OUT;
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
 const STATES = process.env.JOURNEY_STATES;
+// SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
+// the checks on every party's screen at every step; the release gate (scripts/check.sh --full) and CI run those too
+const QUICK = process.env.SILA_WALKS === "quick";
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -128,6 +135,14 @@ let pace: Pace = "as-told", turned = false;
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
 const file = () => st.shipments.find((x) => x.id === id)!;
+// each party's view of the state, worked out once within a step of the walker until a command changes the state or the
+// clock moves (the checks at every step ask for it many times over); a test's own edits to the state, outside a step,
+// are always seen
+let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>();
+const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return f(...a); } finally { changes++; } } : f; } });
+function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); viewsOf = { changes, now }; } }
+function cached<T>(f: () => T): T { if (!stepping) viewsOf = { changes: -1, now: -1 }; stepping++; try { return f(); } finally { stepping--; } }
+const view = (org: string) => { if (!stepping) return viewFor(st, org); fresh(); let v = views.get(org); if (!v) { v = viewFor(st, org); views.set(org, v); } return v; };
 /** when the goods arrive, as the file has it now (the carrier's side may move it) */
 const arrival = () => Date.parse(file()?.eta ?? iso(ETA));
 const person = (org: string) => Object.values(st.people).find((p) => p.org === org && !p.left)!.id;
@@ -136,7 +151,14 @@ const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
 const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id && !x.replacedBy);
 
 function planOf(org: string, w: typeof words | typeof arabic = words, at = now): Plan | undefined {
-  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id), o = v.orgs[org];
+  if (!stepping) return planAt(org, w, at);
+  fresh();
+  const k = `${org}|${w.lang}|${at}`;
+  if (!plans.has(k)) plans.set(k, planAt(org, w, at));
+  return plans.get(k);
+}
+function planAt(org: string, w: typeof words | typeof arabic, at: number): Plan | undefined {
+  const v = view(org), s = v.shipments.find((x) => x.id === id), o = v.orgs[org];
   if (!s || !o) return undefined;
   const p = Object.values(v.people).find((x) => x.org === org);
   if (!p) return undefined;
@@ -195,7 +217,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const p = planOf(org);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
-    const a = actor(org), v = viewFor(st, org), vs = v.shipments.find((x) => x.id === id);
+    const a = actor(org), v = view(org), vs = v.shipments.find((x) => x.id === id);
     if (!vs) continue;
     const differ = (rule: string, mine: boolean, sila: boolean) => { if (mine !== sila) problems.push(`${where}: ${owns(nm(org))} screen says ${rule} is ${mine ? "open" : "closed"} to it, Sila says ${sila ? "open" : "closed"}`); };
     const safe = (f: () => boolean) => { try { return f(); } catch { return false; } };
@@ -231,7 +253,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const org of regulators()) {
     // (the server puts the file on the desk by the same rules: projection.ts, rows.ts)
     const a = actor(org), gov = org === CUSTOMS, sees = gov ? rules.customsSees(st, a, s) : rules.agencySees(st, a, s);
-    const v = viewFor(st, org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
+    const v = view(org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
     if (!vs) continue;
     const differ = (rule: string, mine: unknown, sila: unknown) => { if (JSON.stringify(mine) !== JSON.stringify(sila)) problems.push(`${where}: ${owns(nm(org))} desk has ${rule} ${JSON.stringify(mine)}, Sila ${JSON.stringify(sila)}`); };
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort();
@@ -251,7 +273,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const m of mails) for (const text of [m.subject.ar, m.body?.ar ?? ""]) { const left = english(text); if (left.length) problems.push(`${where}: an e-mail to ${nm(m.to)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
 }
 /** what each party is told now (only what changed), and what it heard since the last step */
-function snapshot(where: string) {
+const snapshot = (where: string) => cached(() => snapshotOf(where));
+function snapshotOf(where: string) {
   const s = file();
   log.push(`\n[${++step}] ${where}  (declaration ${s.declaration.state}${now >= arrival() ? ", arrived" : ""})`);
   record(trace, observe(st, s, now), step);
@@ -266,7 +289,7 @@ function snapshot(where: string) {
   seenNotices = st.notices.length; seenMails = st.mails.length;
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
-  screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
+  if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
   // collection only under a collection
   const said = (who: string, text: string) => {
@@ -286,13 +309,13 @@ function snapshot(where: string) {
   // what a party's own screen holds a step for is what Sila holds it for: its view of the file, which leaves out what
   // isn't its to see (the banks' records, the credit), still says when the step can be taken
   if (s.broker) {
-    const v = viewFor(st, s.broker), vs = v.shipments.find((x) => x.id === id);
+    const v = view(s.broker), vs = v.shipments.find((x) => x.id === id);
     const codes = (x: string[]) => [...new Set(x)].sort().join(", ");
     const server = codes(approveBlockers(st, s, actor(s.broker)).map((b) => b.code)), screen = vs ? codes(approveBlockers(v, vs, actor(s.broker)).map((b) => b.code)) : "";
     if (vs && server !== screen) problems.push(`${where}: approving, the broker's screen holds for [${screen}], Sila for [${server}]`);
   }
   for (const it of s.checklist.filter((i) => isOpen(i) && !!st.orgs[i.owner] && st.orgs[i.owner].kind !== "customs")) {
-    const v = viewFor(st, it.owner), vs = v.shipments.find((x) => x.id === id), vi = vs?.checklist.find((x) => x.key === it.key);
+    const v = view(it.owner), vs = v.shipments.find((x) => x.id === id), vi = vs?.checklist.find((x) => x.key === it.key);
     if (!vs || !vi) continue;
     const codes = (x: { code: string }[]) => [...new Set(x.map((b) => b.code))].sort().join(", ");
     const server = codes(submitBlockers(st, s, actor(it.owner), it)), screen = codes(submitBlockers(v, vs, actor(it.owner), vi));
@@ -307,7 +330,7 @@ function snapshot(where: string) {
 function regulate(): boolean {
   for (const org of regulators()) {
     const a = actor(org), sees = org === CUSTOMS ? rules.customsSees(st, a, file()) : rules.agencySees(st, a, file());
-    const v = viewFor(st, org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
+    const v = view(org), vs = sees ? v.shipments.find((x) => x.id === id) : undefined;
     if (!vs) continue;
     const at = (what: string, f: () => void) => { f(); snapshot(`${nm(org)}: ${what}`); return true; };
     if (org === CUSTOMS) {
@@ -492,7 +515,8 @@ function verifyMove(): boolean {
 }
 
 /** the next step anyone can take, in the order the file runs; false when nothing is left */
-function move(): boolean {
+const move = () => cached(moveOnce);
+function moveOnce(): boolean {
   const s = file(), imp = s.importer;
   // a cancelled file is at its end: nothing more is done on it
   if (s.cancelled) return false;
@@ -731,7 +755,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
   if (!OUT) expect([...new Set(problems)]).toEqual([]);
 }
 
-(GENERATED ? describe.skip : describe)("every configuration, walked by whoever Sila tells to act", () => {
+on("picked")("every configuration, walked by whoever Sila tells to act", () => {
   for (const pay of Object.keys(PAYS) as Pay[]) for (const form of Object.keys(FORMS) as Form[]) for (const p of timingsOf(pay)) it(`${pay}, ${form}${p === "as-told" ? "" : `, ${p}`}`, () => {
     const { label: _l, ...d } = FORMS[form];
     walk(`${pay}-${form}${p === "as-told" ? "" : `-${p}`}`, { ...PAYS[pay], ...d }, p);
@@ -750,11 +774,11 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace) {
   });
 });
 
-(GENERATED ? describe : describe.skip)("every pair of choices a file is opened with, walked", () => {
-  it("the walks meet every pair of choices some file can be opened with", () => {
+on("pairs")("every pair of choices a file is opened with, walked", () => {
+  (SHARE === 1 ? it : it.skip)("the walks meet every pair of choices some file can be opened with", () => {
     expect(unmet(DIMS, [...picked, ...PAIRS], validCombo)).toEqual([]);
   });
-  for (const c of PAIRS) it(`${c.pay}, ${c.term}, ${c.carriage}, ${c.goods}, from ${c.seller}${c.pace === "as-told" ? "" : `, ${c.pace}`}`, () => {
+  for (const c of PAIRS.filter((_, i) => i % SHARES === SHARE - 1)) it(`${c.pay}, ${c.term}, ${c.carriage}, ${c.goods}, from ${c.seller}${c.pace === "as-told" ? "" : `, ${c.pace}`}`, () => {
     walk(`${c.pay}-${c.term}-${c.carriage}-${c.goods}-${c.seller}${c.pace === "as-told" ? "" : `-${c.pace}`}`, openingOf(c), c.pace as Pace);
   });
 });
@@ -777,7 +801,7 @@ function openFile(pay: Pay, form: Form) {
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
 
-(GENERATED ? describe.skip : describe)("the paths that go wrong", () => {
+on("paths")("the paths that go wrong", () => {
   it("a file whose bank acts on its credit isn't cancelled from under it", () => {
     openFile("lc", "paper");
     upTo(presented);
@@ -1136,7 +1160,7 @@ const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received &&
 
 // ---- the eBL's paths that go wrong: the draft sent back, an amendment, refused and unpaid documents, the bill switched
 // to paper or changed while drafting, a port agent not on Sila, an unverified shipper, the seller's own bank in the chain
-(GENERATED ? describe.skip : describe)("the eBL's paths that go wrong", () => {
+on("paths")("the eBL's paths that go wrong", () => {
   const ebl = () => file().docs.map((d) => st.docs[d]).find((d) => d?.ebl?.state === "active") ?? file().docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   /** the line drafts the eBL from the file and sends it to the supplier to check */
   const draft = () => { COMMANDS.startBl(st, actor("pearl"), id, "form"); COMMANDS.saveBl(st, actor("pearl"), id, BL_FORM(file(), n++)); COMMANDS.sendBlForCheck(st, actor("pearl"), id); };

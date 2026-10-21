@@ -25,9 +25,14 @@ export function requirementsAt(authority: string, lines: TariffLine[], file: Fil
     .filter((x) => x.lines.length > 0);
 }
 
+const DOCS_OF = new Map<string, DocType[]>();
 /** The documents an authority's requirements ask of a file: what its desk reads, besides the invoice and packing list. */
-export const docsOf = (authority: string): DocType[] =>
-  [...new Set(REQUIREMENTS.filter((r) => authorityOf(r.body) === authority && r.doc).map((r) => r.doc!))];
+export const docsOf = (authority: string): DocType[] => {
+  // (the requirements are fixed in the code: worked out once per authority, as every view of a file asks it per document)
+  let d = DOCS_OF.get(authority);
+  if (!d) { d = [...new Set(REQUIREMENTS.filter((r) => authorityOf(r.body) === authority && r.doc).map((r) => r.doc!))]; DOCS_OF.set(authority, d); }
+  return d;
+};
 
 /** The documents an authority's requirements ask of these goods lines: what its desk reads on this file. */
 export const docsAsked = (authority: string, lines: TariffLine[], file: FileFacts): DocType[] =>

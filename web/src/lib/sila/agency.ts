@@ -89,14 +89,21 @@ export const regimeOf = (o?: Pick<Org, "id" | "agencies">): Regime | undefined =
 const PERMITS: DocType[] = ["PAAF", "TYPE", "CHEM", "MOH", "COC", "FOOD", "AGENCY"];
 /** What each agency approves and looks at in a file, and how it checks the goods at the port. */
 const approves = (o: Pick<Org, "id" | "agencies">) => (Object.keys(RELEASED_BY) as DocType[]).filter((t) => RELEASED_BY[t] === bodyOf(o));
+const SCOPES = new Map<string, ReturnType<typeof scopeOf>>();
 export const agencyScope = (o: Pick<Org, "id" | "agencies">) => {
+  // (it follows from the body alone: worked out once per body, as every view of a file asks it per document)
+  const k = `${o.id}|${o.agencies?.join(",") ?? ""}`;
+  if (!SCOPES.has(k)) SCOPES.set(k, scopeOf(o));
+  return SCOPES.get(k);
+};
+function scopeOf(o: Pick<Org, "id" | "agencies">) {
   const r = regimeOf(o);
   // a body without its own scheme here reads its own permits and certificates (gov.ts)
   // with every document its requirements ask of a file (regulation/requirements.ts): PAFN reads the temperature records,
   // PAAF's permit for fish, the Sudan-dye certificate and the CITES permit for caviar as well as its health certificate
   const law = docsOf(authority(o)).filter((t) => t !== "INV" && t !== "PL" && !PERMITS.includes(t));
   return r ? { approves: approves(o), certificates: r.scheme === "own" ? agencyOwn(o) : [...new Set([...r.certificates, ...law])], paths: Object.keys(r.paths) as AgencyPath[] } : undefined;
-};
+}
 
 /** The plan for the goods on arrival, in the agency's own terms. */
 export const pathName = (o: Pick<Org, "id" | "agencies">, p: AgencyPath) => regimeOf(o)?.paths[p] ?? b(p, p);

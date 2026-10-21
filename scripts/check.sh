@@ -4,12 +4,13 @@
 #   scripts/check.sh --db                and the database tests (Postgres and Keycloak running)
 #   scripts/check.sh --e2e "bank decl"   and those browser suites, side by side (the web build first, if web/src
 #                                        changed since the last one)
-#   scripts/check.sh --full              core and database tests and the build (browser suites only as named with --e2e)
+#   scripts/check.sh --full              core and database tests and the build, every walk with its checks on every
+#                                        party's screen at every step (the release gate; browser suites only as named)
 set -u
 cd "$(dirname "$0")/.."
 db=0; e2e=""; full=0
 while [ $# -gt 0 ]; do case "$1" in
-  --db) db=1 ;; --full) full=1; db=1 ;; --e2e) shift; e2e="$1" ;; *) echo "unknown option $1"; exit 2 ;;
+  --db) db=1 ;; --full) full=1; db=1; export SILA_WALKS=full ;; --e2e) shift; e2e="$1" ;; *) echo "unknown option $1"; exit 2 ;;
 esac; shift; done
 log=$(mktemp -d); fail=0
 stage() { local s=$SECONDS; echo "── $1"; shift; "$@"; local c=$?; echo "   $([ $c -eq 0 ] && echo ok || echo FAILED) in $((SECONDS - s))s"; [ $c -eq 0 ] || fail=1; return $c; }

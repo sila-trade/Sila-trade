@@ -352,12 +352,14 @@ export const seesGovSide = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer
   org === s.importer || org === s.broker || isGov(st, org) || st.orgs[org]?.kind === "operator";
 /** Steps written before the mark that are customs' or an agency's, or the declaration's. */
 const GOV_STEP = /^(To customs before arrival|Withdrawn from customs|Not to go to customs|Reviewed by customs|Declaration sheet prepared|Declaration approved)|question answered$/;
+/** The names customs and the agencies take their steps under. */
+const govNames = (st: Pick<State, "orgs">) => new Set(Object.values(st.orgs).filter((o) => o.kind === "customs" || o.kind === "agency").map((o) => o.short.en));
 /** A step on customs' or an agency's side: marked when written, or (written before the mark) taken by customs or an agency. */
-const govStep = (st: Pick<State, "orgs">, e: LedgerEvent) =>
-  e.audience ? e.audience === "gov" : GOV_STEP.test(e.action.en) || Object.values(st.orgs).some((o) => (o.kind === "customs" || o.kind === "agency") && (o.short.en === e.actor.en || e.actor.en === "Customs"));
+const govStep = (names: Set<string>, e: LedgerEvent) =>
+  e.audience ? e.audience === "gov" : GOV_STEP.test(e.action.en) || names.has(e.actor.en) || (e.actor.en === "Customs" && names.size > 0);
 
 function releasedTo(st: State, org: string): State {
-  const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>();
+  const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>(), names = govNames(st);
   let changed = false;
   const shipments = st.shipments.map((s) => {
     if (org === s.importer) { for (const id of docsOn(s)) seen.add(id); return s; }
@@ -426,7 +428,7 @@ function releasedTo(st: State, org: string): State {
       checklist,
       // a step it doesn't see is left out; the next one it sees carries that step's fingerprint, so its history checks
       events: s.events.flatMap((e, n) => {
-        const shown = (x: LedgerEvent) => !(away && govStep(st, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
+        const shown = (x: LedgerEvent) => !(away && govStep(names, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
         if (!shown(e)) return [];
         return n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e];
       }),

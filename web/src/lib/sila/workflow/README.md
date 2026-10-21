@@ -24,7 +24,7 @@ An order with no `when` holds for every file.
 
 - `server/test/journeys.test.ts` walks every payment by every form, each party acting when its own next step tells it
   to, at several paces: as told, the importer naming its bank late, the bank taking the collection on late, and the
-  importer paying only after the goods arrive. `journeys-pairs.test.ts` adds walks generated from the choices a file is
+  importer paying only after the goods arrive. `journeys-pairs-<k>.test.ts` (four shares, run side by side) add walks generated from the choices a file is
   opened with (payment, Incoterms rule, carriage, goods, seller, pace: `combos.ts`) until every pair of their values is
   met by some walk. Its paces include the turns a file takes when someone says no, each taken once and then walked to
   the end as Sila tells each party: the invoice sent back for correction, the broker declining the shipment, a question

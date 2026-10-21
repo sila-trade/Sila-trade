@@ -5,11 +5,14 @@
 //   node scripts/test.mjs core       the core lane only (no Postgres or Keycloak needed)
 //   node scripts/test.mjs db         the database lane only
 //   node scripts/test.mjs core -t "advice"   anything after the lane goes to vitest as it is
+// The core lane walks every configuration without the checks on every party's screen at every step (SILA_WALKS=quick),
+// on every core; SILA_WALKS=full (scripts/check.sh --full, the release gate) adds them, as CI runs them.
 // The database lane checks Postgres and Keycloak first and stops at once, saying which is down, rather than failing
 // forty files one by one.
 import { spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import net from "node:net";
+import { availableParallelism } from "node:os";
 
 const here = new URL("..", import.meta.url).pathname;
 // (scripts/check.sh names the lane "both"; anything else after the lane goes to vitest)
@@ -20,9 +23,9 @@ const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 const db = files.filter((f) => readFileSync(`${here}test/${f}`, "utf8").includes("freshDb")).map((f) => `test/${f}`);
 
 const up = (port) => new Promise((ok) => { const s = net.connect(port, "127.0.0.1"); s.once("connect", () => { s.end(); ok(true); }); s.once("error", () => ok(false)); });
-const run = (name, args) => new Promise((done) => {
+const run = (name, args, env = {}) => new Promise((done) => {
   const t = Date.now();
-  const p = spawn("npx", ["vitest", "run", ...args, ...extra], { cwd: here, stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn("npx", ["vitest", "run", ...args, ...extra], { cwd: here, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
   let out = "";
   p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { out += d; });
   p.on("close", (code) => {
@@ -36,7 +39,7 @@ const run = (name, args) => new Promise((done) => {
 });
 
 const lanes = [];
-if (lane !== "db") lanes.push(run("core", ["--fileParallelism", ...db.map((f) => `--exclude=${f}`)]));
+if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}`, ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`)], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" }));
 if (lane !== "core") {
   const [pg, kc] = await Promise.all([up(5432), up(8180)]);
   if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }

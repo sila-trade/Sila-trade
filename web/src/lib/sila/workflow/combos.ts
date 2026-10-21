@@ -23,15 +23,20 @@ export function every(dims: Dims, valid: (c: Combo) => boolean = () => true): Co
 export function pairwise(dims: Dims, valid: (c: Combo) => boolean = () => true, covered: Combo[] = []): Combo[] {
   const keys = Object.keys(dims), all = every(dims, valid);
   const pairs = (c: Combo) => keys.flatMap((a, i) => keys.slice(i + 1).map((b) => `${a}=${c[a]}|${b}=${c[b]}`));
-  const open = new Set(all.flatMap(pairs));
-  for (const c of covered) for (const p of pairs(c)) open.delete(p);
+  // (each pair as a number, each combination's pairs once, and which combinations hold each pair: a pick then only
+  // lowers the gain of the combinations sharing a pair it met, rather than every combination being counted again)
+  const ids = new Map<string, number>(), holders: number[][] = [];
+  const of = all.map((c, ci) => pairs(c).map((p) => { let id = ids.get(p); if (id === undefined) { id = ids.size; ids.set(p, id); holders.push([]); } holders[id].push(ci); return id; }));
+  const open = new Uint8Array(ids.size).fill(1);
+  for (const c of covered) for (const p of pairs(c)) { const id = ids.get(p); if (id !== undefined) open[id] = 0; }
+  const gain = of.map((ps) => ps.filter((p) => open[p]).length);
   const out: Combo[] = [];
-  while (open.size) {
-    let best = all[0], gain = -1;
-    for (const c of all) { const g = pairs(c).filter((p) => open.has(p)).length; if (g > gain) { gain = g; best = c; } }
-    if (gain <= 0) break;
-    out.push(best);
-    for (const p of pairs(best)) open.delete(p);
+  for (;;) {
+    let best = 0;
+    for (let ci = 1; ci < all.length; ci++) if (gain[ci] > gain[best]) best = ci;
+    if (!all.length || gain[best] <= 0) break;
+    out.push(all[best]);
+    for (const p of of[best]) if (open[p]) { open[p] = 0; for (const ci of holders[p]) gain[ci]--; }
   }
   return out;
 }
