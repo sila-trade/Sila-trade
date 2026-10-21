@@ -7,7 +7,7 @@ import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import { finalOutcome } from "./types";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { kwDay } from "../format";
+import { dateFormat, kwDay } from "../format";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
@@ -30,8 +30,8 @@ import { owns } from "../i18n";
 type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets">>;
 
 const day = (iso: string): Bi => ({
-  en: new Intl.DateTimeFormat(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
-  ar: new Intl.DateTimeFormat(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
+  en: dateFormat(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
+  ar: dateFormat(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso)),
 });
 const short = (st: Pick<State, "orgs">, org: string | undefined, fallback: Bi): Bi => (org && st.orgs[org]?.short) || fallback;
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */

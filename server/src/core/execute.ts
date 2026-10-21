@@ -4,6 +4,7 @@ import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
+import { dateFormat } from "../../../web/src/lib/format";
 import { Conflict, tx, type Q } from "../db/q";
 import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
@@ -44,7 +45,7 @@ const refusedError = (code: string, reason: Bi) => new HttpError(409, "refused",
 
 export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
 
-const KUWAIT_YEAR = () => Number(new Intl.DateTimeFormat("en-GB", { year: "2-digit", timeZone: HOME.timeZone }).format(new Date()));
+const KUWAIT_YEAR = () => Number(dateFormat("en-GB", { year: "2-digit", timeZone: HOME.timeZone }).format(new Date()));
 
 async function nextFileRef(q: Q) {
   const { rows } = await q.query<{ n: number }>("select nextval('file_seq') as n");

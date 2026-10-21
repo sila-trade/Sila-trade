@@ -1,4 +1,4 @@
-import { fmtDate, kwDay, kwDays } from "../format";
+import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -158,7 +158,7 @@ export function applyCredit(st: State, s: Shipment) {
   const dropped = s.checklist.filter((i) => i.addedBy === "credit" && isOpen(i) && !i.doc && !asks.includes(i.type));
   s.checklist = s.checklist.filter((i) => !dropped.includes(i));
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !dropped.some((i) => i.key === k));
-  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso));
+  const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso));
   const sila = b("Sila", "صلة"), when = by ? b(day(by, "en"), day(by, "ar")) : undefined;
   for (const it of dropped) addEvent(s, now(), b(`No longer called for by the letter of credit ${ref}: ${it.label.en}`, `لم يعد الاعتماد ${ref} يطلب ${it.label.ar}`), sila, "banks");
   const names = { en: added.map((i) => i.label.en).join(", "), ar: added.map((i) => i.label.ar).join("، ") };
@@ -1941,7 +1941,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
-  const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
+  const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
   const what = b(
     [etd && was.etd !== etd && `ships ${day(etd, "en")}`, eta && was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
     [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),

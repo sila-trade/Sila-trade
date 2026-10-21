@@ -11,7 +11,7 @@ import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
-import { fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
+import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
@@ -115,7 +115,7 @@ export function Journey({ s }: { s: Shipment }) {
   const now = useNow();
   const st = useSila();
   const d = s.declaration;
-  const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
+  const day = (iso?: string) => (iso ? dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
   const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = isDeclared(s);

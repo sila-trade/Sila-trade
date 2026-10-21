@@ -4,6 +4,7 @@
 import type { Tone } from "@/lib/labels";
 import { useT } from "@/components/i18n-provider";
 import { cx } from "@/components/ui";
+import { numberFormat } from "@/lib/format";
 import { HOME } from "@/lib/sila/home";
 
 function niceMax(v: number) {
@@ -12,7 +13,7 @@ function niceMax(v: number) {
   const n = v / p;
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
-const fmt = (n: number, lang: "en" | "ar") => new Intl.NumberFormat(HOME.locale[lang as "en" | "ar"]).format(n);
+const fmt = (n: number, lang: "en" | "ar") => numberFormat(HOME.locale[lang as "en" | "ar"]).format(n);
 
 function Tip({ children }: { children: React.ReactNode }) {
   return (

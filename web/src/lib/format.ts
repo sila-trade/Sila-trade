@@ -4,12 +4,31 @@ import { HOME } from "./sila/home";
 // Arabic UI with Western digits, as is common in Kuwaiti business software.
 const loc = (lang: Lang) => (HOME.locale[lang as "en" | "ar"]);
 
+/**
+ * Intl's formatters, each made once for its locale and options and kept. A formatter holds ICU memory outside the JS
+ * heap, which the garbage collector doesn't weigh: made afresh on every call (kwDay runs in every rule on dates), they
+ * grew a busy process by gigabytes before it collected them, and making one costs fifty times what using it does.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormat {
+  const key = `date ${locale} ${JSON.stringify(options)}`;
+  let f = formatters.get(key) as Intl.DateTimeFormat | undefined;
+  if (!f) formatters.set(key, (f = new Intl.DateTimeFormat(locale, options)));
+  return f;
+}
+export function numberFormat(locale: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const key = `number ${locale} ${JSON.stringify(options)}`;
+  let f = formatters.get(key) as Intl.NumberFormat | undefined;
+  if (!f) formatters.set(key, (f = new Intl.NumberFormat(locale, options)));
+  return f;
+}
+
 /** A date as Kuwait has it, wherever the viewer is: a day stored as the start of Kuwait's day (`kwStart`) stays that day. */
 /** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. */
 export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
   if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
   const d = new Date(iso);
-  return new Intl.DateTimeFormat(loc(lang), {
+  return dateFormat(loc(lang), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -20,23 +39,23 @@ export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
 
 /** A message's time, as short as it can be: "07:00" today, "30 Sept, 11:23" this year, the full date before that. */
 export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = true) {
-  const day = (t: number | string) => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
+  const day = (t: number | string) => dateFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
   const d = new Date(iso);
-  const time = new Intl.DateTimeFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(d);
+  const time = dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(d);
   if (day(iso) === day(now)) return time;
   const sameYear = day(iso).slice(0, 4) === day(now).slice(0, 4);
-  const date = new Intl.DateTimeFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: HOME.timeZone }).format(d);
+  const date = dateFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: HOME.timeZone }).format(d);
   return withTime ? `${date}, ${time}` : date;
 }
 
 /** The time of day in Kuwait, "07:00". */
 export function fmtTime(iso: string, lang: Lang) {
-  return new Intl.DateTimeFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(new Date(iso));
+  return dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(new Date(iso));
 }
 
 /** The home time zone's offset from UTC at a moment, as an ISO offset ("+03:00"), from HOME.timeZone. */
 export function homeOffset(t: string | number = Date.now()) {
-  const zone = new Intl.DateTimeFormat("en-US", { timeZone: HOME.timeZone, timeZoneName: "longOffset" }).formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const zone = dateFormat("en-US", { timeZone: HOME.timeZone, timeZoneName: "longOffset" }).formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "";
   const m = zone.match(/GMT([+-]\d{2}):?(\d{2})?/);
   return m ? `${m[1]}:${m[2] ?? "00"}` : "Z";
 }
@@ -44,14 +63,14 @@ export function homeOffset(t: string | number = Date.now()) {
 export const homeAt = (day: string, time = "00:00") => new Date(`${day}T${time}:00${homeOffset(`${day}T12:00:00Z`)}`).toISOString();
 /** The home clock at a moment: its hour (0-23) and minute. */
 export function homeClock(t: string | number = Date.now()) {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: HOME.timeZone }).formatToParts(new Date(t));
+  const parts = dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: HOME.timeZone }).formatToParts(new Date(t));
   return { hour: Number(parts.find((p) => p.type === "hour")?.value ?? 0), minute: Number(parts.find((p) => p.type === "minute")?.value ?? 0) };
 }
 /** The moment a home day starts, as an ISO time (the day of `t`). */
 export const dayStart = (t: string | number) => homeAt(kwDay(t));
 
 /** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
-export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
+export const kwDay = (t: string | number) => dateFormat("en-CA", { timeZone: HOME.timeZone }).format(new Date(t));
 /** Whole Kuwait days from `from` to `to`: 0 on the same day whatever the hours, 1 the day after. Dates on Sila are
  * Kuwait's days, so every rule on dates (due, overdue, valid on arrival, shipped by, expired) counts with this or
  * compares `kwDay`s, never timestamps or UTC days. */
@@ -63,17 +82,17 @@ export const kwStart = (day: string) => homeAt(day);
 
 // a figure that can't be worked out (an amount in a currency without a rate) shows as a dash, never as NaN
 export function fmtNum(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang)).format(n) : "—";
+  return Number.isFinite(n) ? numberFormat(loc(lang)).format(n) : "—";
 }
 
 /** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them. */
 export function fmtFils(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
+  return Number.isFinite(n) ? numberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
 }
 
 /** The same, where the heading already names the currency. */
 export function fmtFilsNum(n: number, lang: Lang) {
-  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
+  return Number.isFinite(n) ? numberFormat(loc(lang), { minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
 }
 
 export function short(hash: string) {
