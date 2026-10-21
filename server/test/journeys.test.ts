@@ -5,7 +5,7 @@ import { actName, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturit
 import { extrasFor } from "@core/library";
 import { goodToAdd, hasArrived, isActionable, isDeclared, isOpen, postRule } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
-import { tariffLines } from "@core/tariff";
+import { setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { bankAsks, creditAgainstApplication } from "@core/credit";
@@ -125,7 +125,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
-  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff"];
+  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -175,7 +175,7 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
-  "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused",
+  "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
@@ -382,7 +382,9 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "after-filing" | "exemption" | "adds-document" | "codes-confirmed"
   | "broker-ended" | "broker-quits" | "sharing-off" | "supplier-suspended" | "broker-suspended" | "forwarder-removed" | "supplier-removed"
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
-  | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff";
+  | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed";
+/** Kuwait's tariff changed by a walk, put back before the next */
+let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
 let client: string | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
@@ -1117,6 +1119,18 @@ function moveOnce(): boolean {
       return true;
     }
   }
+  // ---- Kuwait's tariff in a new version: the goods' line no longer needs any agency's release (the server imports the
+  // version on start and the files not yet declared take it: main.ts, retariffFiles)
+  if (pace === "tariff-changed" && !turned && started && !isDeclared(s) && s.checklist.some((i) => i.type === "INV" && !!i.doc)) {
+    const d = JSON.parse(fs.readFileSync(tariffPath(), "utf8")) as TariffData, code = s.lines[0]?.hs;
+    const line = d.lines.find((l) => l[0] === code);
+    if (line && line[5].length) {
+      const was = s.checklist.map((i) => i.type).join(", ");
+      taking("sila", `Kuwait's tariff in a new version: ${code} no longer needs an agency's release`, () => { line[5] = []; setTariff(d); tariffMoved = true; COMMANDS.retariffFiles(st, { org: "sila", person: "system" }); });
+      log.push(`  checklist ${was} → ${file().checklist.map((i) => i.type).join(", ")}`);
+      return true;
+    }
+  }
   // the importer renews its import licence when its step says so, on its account's papers
   if (pace === "licence-renewed" && !turned && /import licence/i.test(planOf(imp)?.title ?? "") && planOf(imp)?.primary?.kind === "link") {
     doing(imp, "renews its import licence on its account", () => COMMANDS.renewPaper(st, actor(imp), "IL", PDF("IL-renewed.pdf"), { number: "IL-2027-120044", validUntil: iso(ETA + 360 * DAY) } as Entered)); turned = true;
@@ -1567,6 +1581,7 @@ function moveOnce(): boolean {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
+  if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
   resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };

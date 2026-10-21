@@ -26,7 +26,7 @@ import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regul
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, systemCaller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
-import { movePapersToAccounts, recheckOpenFiles } from "./ops/papers";
+import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
@@ -45,10 +45,8 @@ const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER,
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
 // the tariff the rules read is the active version in the reference tables too
-{
-  const v = await importTariff(pool, tariffPath(config.TARIFF_FILE));
-  if (v.imported) console.log(`tariff version ${v.id} imported and active: ${v.lines} lines (${v.checksum.slice(0, 12)})`);
-}
+const tariff = await importTariff(pool, tariffPath(config.TARIFF_FILE));
+if (tariff.imported) console.log(`tariff version ${tariff.id} imported and active: ${tariff.lines} lines (${tariff.checksum.slice(0, 12)})`);
 // and the exchange rates it converts with: the Central Bank of Kuwait's latest table, once fetched
 await installRates(pool);
 // the document rules every checklist is built from, as this release carries them
@@ -56,6 +54,12 @@ await installRates(pool);
   const r = await publishRules(pool);
   const n = r.added.length + r.changed.length + r.retired.length;
   if (n) console.log(`document rules ${r.release.slice(0, 12)} published: ${r.added.length} added, ${r.changed.length} updated, ${r.retired.length} retired`);
+}
+// a new version of the tariff reaches the files not yet declared, under the rules just published: what their lines now
+// call for is asked of whoever owes it, what they no longer do leaves them
+if (tariff.imported) {
+  const n = await retariffOpenFiles(pool, tariff.id);
+  if (n) console.log(`tariff version ${tariff.id} reached ${n} open file${n === 1 ? "" : "s"}`);
 }
 // the company papers are the account's: files still being prepared that listed them as shipment documents lose them
 {

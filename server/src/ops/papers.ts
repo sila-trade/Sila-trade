@@ -21,3 +21,9 @@ export async function recheckOpenFiles(pool: Pool): Promise<number> {
   const out = await execute(pool, SYSTEM, "recheckFiles", [], `recheck-files:${new Date().toISOString()}`);
   return Number(out.result ?? 0);
 }
+
+/** Kuwait's tariff in a new version: the files not yet declared take it (retariffFiles), once per version. */
+export async function retariffOpenFiles(pool: Pool, version: number): Promise<number> {
+  const out = await execute(pool, SYSTEM, "retariffFiles", [], `retariff-files:${version}`);
+  return Number(out.result ?? 0);
+}

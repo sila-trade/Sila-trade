@@ -517,6 +517,24 @@ export function papersToAccounts(st: State, _a: Actor): number {
 }
 
 /**
+ * A new version of Kuwait's tariff is active: each file not yet declared takes it, as on a change of the document rules:
+ * what its lines now call for is asked of whoever owes it, what they no longer do leaves the file, and the checks read
+ * the new version. Returns how many files it changed.
+ */
+export function retariffFiles(st: State, _a: Actor): number {
+  let n = 0;
+  for (const s of st.shipments) {
+    if (isClosed(s) || isDeclared(s)) continue;
+    const was = JSON.stringify(s.checklist.map((i) => [i.key, i.state]));
+    applyTariff(st, s);
+    agenciesLeft(st, s);
+    recheck(st, s);
+    if (JSON.stringify(s.checklist.map((i) => [i.key, i.state])) !== was) n++;
+  }
+  return n;
+}
+
+/**
  * Sila's checks on every live file run again, as the rules read now: after a release changes a rule or how it is worded,
  * a file nobody has touched since shows what the rules say today. Returns how many files changed.
  */
@@ -5900,7 +5918,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, addDocument, confirmCodes, requestItems, updateDates,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, declineRequest, answerCollection, confirmCredit, confirmPayment, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, askImporter, closeBankSpace, releaseGoods, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, sendOriginals, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
@@ -5910,7 +5928,7 @@ const RAW = {
 } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
-const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles",
+const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
   "setOwnEmail", "setContact", "setCustomsCode", "addMember", "removeMember", "setAccess", "readMessages", "markRead", "setDigest"]);
 
 /**
