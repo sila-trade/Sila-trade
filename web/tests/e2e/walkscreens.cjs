@@ -56,12 +56,12 @@ const loose = (t) => (t || "").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
         if (r.wide.length) issues.push({ ...where, kind: "wider than the screen", detail: `${r.sw}px on ${r.W}px: ${r.wide.join(" | ")}` });
         const m = r.text.match(BAD); if (m) issues.push({ ...where, kind: "broken text", detail: r.text.slice(Math.max(0, m.index - 80), m.index + 40).replace(/\s+/g, " ") });
         for (const e of errs) issues.push({ ...where, kind: "error", detail: e.slice(0, 200) });
-        const title = lang === "en" ? plan.en : plan.ar;
-        // (the app runs on today's clock: a step dated later, past the goods' arrival, is worked out for today there)
-        const leads = step.now <= Date.now() && (o.kind === "broker" || org === st.shipments.find((x) => x.id === step.id)?.importer);
+        // (the app runs on today's clock: the step as worked out for today, which the journeys record beside it)
+        const shown = plan.today ?? plan, title = lang === "en" ? shown.en : shown.ar;
+        const leads = (!!plan.today || step.now <= Date.now()) && (o.kind === "broker" || org === st.shipments.find((x) => x.id === step.id)?.importer);
         if (leads && title && !loose(r.text).includes(loose(title))) issues.push({ ...where, kind: "step not shown", detail: `"${title}"` });
         // and its lead action with it
-        const act = lang === "en" ? plan.act : plan.actAr;
+        const act = lang === "en" ? shown.act : shown.actAr;
         if (leads && act && loose(r.text).includes(loose(title)) && !loose(r.text).includes(loose(act))) issues.push({ ...where, kind: "lead action not shown", detail: `"${act}" for "${title}"` });
       }
     }

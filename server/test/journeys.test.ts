@@ -128,13 +128,13 @@ const actor = (org: string) => ({ org, person: person(org) });
 const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
 const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id && !x.replacedBy);
 
-function planOf(org: string, w: typeof words | typeof arabic = words): Plan | undefined {
+function planOf(org: string, w: typeof words | typeof arabic = words, at = now): Plan | undefined {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id), o = v.orgs[org];
   if (!s || !o) return undefined;
   const p = Object.values(v.people).find((x) => x.org === org);
   if (!p) return undefined;
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
-  try { return planFor(s, me, now, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
+  try { return planFor(s, me, at, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
 const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 const act = (a?: Plan["primary"]) => (a ? `${a.label} [${a.kind}]` : "-");
@@ -223,9 +223,11 @@ function snapshot(where: string) {
   record(trace, observe(st, s, now), step);
   // nobody sees a document the trade's routing says it never should (TRADE-FLOWS §7, §8; workflow/sees.ts)
   for (const l of leaks(st, s)) problems.push(`${where}: ${nm(l.org)} (${l.role}) sees the ${st.docs[l.doc].type} ${st.docs[l.doc].number}: ${l.rule.why} (${l.rule.ref})`);
-  // (with each party's step, in English and Arabic, as its screen should lead with it)
+  // (with each party's step, in English and Arabic, as its screen should lead with it: the app works it out for today's
+  // date, so that one too)
+  const today = Date.now(), stepOf = (o: string, at: number) => { const e = planOf(o, words, at), a = planOf(o, arabic, at); return { en: e?.title, ar: a?.title, act: e?.primary?.label, actAr: a?.primary?.label }; };
   if (STATES) fs.writeFileSync(`${STATES}/${config}-${String(step).padStart(2, "0")}.json`, JSON.stringify({ where, now, id, parties: parties(),
-    plans: Object.fromEntries(parties().map((o) => [o, { en: planOf(o)?.title, ar: planOf(o, arabic)?.title, act: planOf(o)?.primary?.label, actAr: planOf(o, arabic)?.primary?.label }])), st }));
+    plans: Object.fromEntries(parties().map((o) => [o, { ...stepOf(o, now), today: stepOf(o, today) }])), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
