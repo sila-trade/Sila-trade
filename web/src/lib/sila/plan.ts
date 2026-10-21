@@ -34,9 +34,9 @@ export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): B
 const eblOn = (st: Pick<State, "docs">, s: Shipment) => docsOn(s).some((id) => !!st.docs[id]?.ebl);
 
 /** Where a set lives for this viewer: in their workspace, or on their request link. */
-export function bankSetHref(me: Pick<Me, "ws">, s: Shipment, set?: string, token?: string) {
-  const q = set ? `&set=${set}` : "";
-  return token ? `/request/bank-set/?t=${token}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
+export function bankSetHref(me: Pick<Me, "ws" | "via">, s: Shipment, set?: string, token?: string) {
+  const q = set ? `&set=${set}` : "", t = token ?? me.via;
+  return t ? `/request/bank-set/?t=${t}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
 }
 
 /** Why `actor` can't send this checklist item (procedure.ts refusals: the file was cancelled). Nothing when it can. */
@@ -508,7 +508,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const space = bankSpace(st, s, me.org.id);
       return { tone: "do", title: tx("Take on the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه"),
         body: tx(`${buyer} named you as its bank to collect against ${owns(seller)} documents, ${da ? "against acceptance of a draft" : "against payment"}.${s.bankHold?.bank === me.org.id ? " The goods are consigned to you: the transport document names you as consignee, and the carrier delivers them only on your release. Taking on the collection is your agreement to that (URC 522 Art. 10); declining leaves them consigned to you without it." : ""} Take it on under your reference, or decline it with your reason.`, `سمّتكم ${buyer} بنكاً لتحصيل مستندات ${seller}، ${da ? "مقابل قبول كمبيالة" : "مقابل الدفع"}.${s.bankHold?.bank === me.org.id ? " والبضاعة مرسلة إليكم: يذكركم مستند النقل مرسلاً إليه، ولا يسلّمها الناقل إلا بإفراجكم. وقبولكم التحصيل موافقة على ذلك (المادة 10 من URC 522)، والاعتذار يتركها مرسلة إليكم دون موافقتكم." : ""} اقبلوه بمرجعكم، أو اعتذروا عنه واذكروا السبب.`),
-        ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}`, label: tx("Open", "افتحوا") } } : {}) };
+        ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}#steps`, label: tx("Answer", "أجيبوا") } } : {}) };
     }
     // the applicant asked it to amend the credit it issued: amended (a new version, for the beneficiary to accept) or
     // declined, under its reference (UCP 600 Art. 10(a))
@@ -517,7 +517,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const space = bankSpace(st, s, me.org.id);
       return { tone: "do", title: tx(`${buyer} asks for an amendment to the credit`, `تطلب ${buyer} تعديل الاعتماد`),
         body: `${tx(`"${L(amend.amendAsked.reason).replace(/[.\s]+$/, "")}." `, `«${L(amend.amendAsked.reason).replace(/[.\s]+$/, "")}». `)}${tx("Send it as a new version of the credit with its amendment number, or decline it with your reason, under your reference.", "أرسلوه نسخة جديدة من الاعتماد برقم التعديل، أو اعتذروا عنه مع السبب، بمرجعكم.")}`,
-        ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}`, label: tx("Open the credit", "افتحوا الاعتماد") } } : {}) };
+        ...(space ? { primary: { kind: "link" as const, href: `/request/?t=${space.token}#asked`, label: tx("Open the credit", "افتحوا الاعتماد") } } : {}) };
     }
     // paid and the documents released: the proceeds go to the seller without delay (URC 522, Art. 16)
     if (set && nextActs(s, set, st.bankSets).includes("remitted"))
@@ -542,7 +542,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (set && !last) {
       const by = s.payment === "lc" ? examineBy(set) : undefined;
       return s.payment === "lc"
-        ? { tone: "do", title: tx("Examine the documents", "افحصوا المستندات"), body: tx(`${seller} presented ${set.docs.length} documents under the credit. Record your decision here${by ? ` by ${day(by, "en")}` : ""}, under your reference.`, `قدّمت ${seller} ${arDocs(set.docs.length)} بموجب الاعتماد. سجّلوا قراركم هنا${by ? ` بحلول ${day(by, "ar")}` : ""} بمرجعكم.`), primary: open }
+        ? { tone: "do", title: tx("Examine the documents", "افحصوا المستندات"), body: tx(`${seller} presented ${set.docs.length} documents under ${creditOf(st, s)?.ref ?? "the credit"}. Record your decision here${by ? ` by ${day(by, "en")}` : ""}, under your reference.`, `قدّمت ${seller} ${arDocs(set.docs.length)} بموجب ${creditOf(st, s)?.ref ?? "الاعتماد"}. سجّلوا قراركم هنا${by ? ` بحلول ${day(by, "ar")}` : ""} بمرجعكم.`), primary: open }
         : { tone: "do", title: tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`), body: tx(`${seller} sent ${set.docs.length} documents for collection${da ? ", against acceptance of the bill of exchange" : ""}. Upload your ${requestName(s).en} to ${buyer} as your system issues it: it presents the documents to it.`, `أرسلت ${seller} ${arDocs(set.docs.length)} للتحصيل${da ? " مقابل قبول الكمبيالة" : ""}. ارفعوا ${requestName(s).ar} إلى ${buyer} كما يصدره نظامكم: فهو تقديم المستندات إليها.`), primary: advise! };
     }
     // taken up: released to the buyer once it settles, pays or accepts (with the eBL, endorsing it releases them). The
@@ -610,7 +610,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (held) return { tone: "do", title: tx("Pass the eBL on", "انقلوا البوليصة الإلكترونية"), body: to ? tx(`You hold title to the goods: pass it on to ${name(to)} under your reference.`, `الملكية لديكم: انقلوها إلى ${name(to)} بمرجعكم.`) : tx("You hold title to the goods.", "الملكية لديكم."), primary: titlePass };
     // goods consigned to it: released once the importer has paid or accepted, from its page (GoodsAtBank)
     if (goods) {
-      const space = bankSpace(st, s, me.org.id), here = space ? { kind: "link" as const, href: `/request/?t=${space.token}`, label: tx("Release the goods", "أفرجوا عن البضاعة") } : open;
+      const space = bankSpace(st, s, me.org.id), here = space ? { kind: "link" as const, href: `/request/?t=${space.token}#goods`, label: tx("Release the goods", "أفرجوا عن البضاعة") } : open;
       const settled = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id && x.acts?.some((a) => a.kind === "released" || a.kind === "accepted"));
       // the documents went back unpaid, or refused: the goods stay at its disposal until it decides what to do with them
       const mine = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
@@ -618,7 +618,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (!settled && back && (back.kind === "returned" || back.kind === "dishonoured")) return { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"),
         body: tx(`You ${back.kind === "returned" ? `returned the documents to ${seller}` : "recorded the draft unpaid at maturity"}${refIn(back.ref)}. The goods stay at your disposal: release them, on ${owns(seller)} instructions or once ${buyer} pays, and record it here under your reference.`, `${back.kind === "returned" ? `أعدتم المستندات إلى ${seller}` : "سجّلتم الكمبيالة غير مسددة عند الاستحقاق"}${refIn(back.ref)}. تبقى البضاعة تحت تصرّفكم: أفرجوا عنها وفق تعليمات ${seller} أو بعد سداد ${buyer}، وسجّلوا ذلك هنا بمرجعكم.`), ...(here ? { primary: here } : {}) };
       return settled ? { tone: "do", title: tx(`Release the goods to ${buyer}`, `أفرجوا عن البضاعة إلى ${buyer}`), body: tx(`They are consigned to you, and ${buyer} has ${da ? "accepted the draft" : "paid"}: the carrier delivers them on your release. Record it here under your reference.`, `البضاعة مرسلة إليكم، وقد ${da ? "قبلت" : "سدّدت"} ${buyer}${da ? " الكمبيالة" : ""}: يسلّمها الناقل بناءً على إفراجكم. سجّلوا ذلك هنا بمرجعكم.`), ...(here ? { primary: here } : {}) }
-        : { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"), body: tx(`The transport document names you as consignee. You release the goods to ${buyer} once it has ${s.payment === "lc" ? "settled under the credit" : da ? "accepted the draft" : "paid"}.`, `يذكركم مستند النقل مرسلاً إليه. تفرجون عن البضاعة إلى ${buyer} بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : da ? "قبولها الكمبيالة" : "سدادها"}.`), ...(here ? { primary: here } : {}) };
+        // (until then there is nothing to release: what it can open is the documents)
+        : { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"), body: tx(`The transport document names you as consignee. You release the goods to ${buyer} once it has ${s.payment === "lc" ? "settled under the credit" : da ? "accepted the draft" : "paid"}.`, `يذكركم مستند النقل مرسلاً إليه. تفرجون عن البضاعة إلى ${buyer} بعد ${s.payment === "lc" ? "تسويتها بموجب الاعتماد" : da ? "قبولها الكمبيالة" : "سدادها"}.`), primary: open ?? message(s.importer) };
     }
     // the accepted draft unpaid at maturity: it goes back to the seller, protested where it instructed (URC 522 Art. 24, 26)
     if (set && last?.kind === "dishonoured") {
@@ -1064,12 +1065,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const f = s.bl, item = blItem && isOpen(blItem) ? blItem : undefined;
     // its own request link on the file: where its eBL steps are
     const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
-    const page = (path: "/request/" | "/request/bl/", label: Bi) => (req ? { primary: { kind: "link" as const, href: `${path}?t=${req.token}`, label: L(label) } } : {});
+    // (`at`: the card on its own page where the step is taken)
+    const page = (path: "/request/" | "/request/bl/", label: Bi, at = "") => (req ? { primary: { kind: "link" as const, href: `${path}?t=${req.token}${at}`, label: L(label) } } : {});
     const issuer = (o?: string) => !!o && (st.orgs[o]?.kind === "carrier" || st.orgs[o]?.profile === "forwarder");
     // the holder asked this agent or line to take the eBL back: its answer comes first
     const ask = bl?.ebl?.state === "surrendering" ? bl.ebl.ask : undefined;
     if (ask?.to === me.org.id) {
-      const go = req ? page("/request/", { en: "Answer", ar: "أجب" }) : { primary: { kind: "link" as const, href: "/trade/#asked", label: tx("Answer", "أجب") } };
+      const go = req ? page("/request/", { en: "Answer", ar: "أجب" }, "#ebl") : { primary: { kind: "link" as const, href: "/trade/#asked", label: tx("Answer", "أجب") } };
       return ask.why === "paper"
         ? { tone: "do", title: tx(`${name(ask.by)} asks for paper originals`, `تطلب ${name(ask.by)} أصولاً ورقية`),
           body: tx(`In place of eBL ${bl!.number}. Issue the paper bill to them and the eBL ends; or keep it electronic, saying why.`, `بدلاً من البوليصة الإلكترونية ${bl!.number}. أصدر البوليصة الورقية إليها فتنتهي الإلكترونية، أو أبقها إلكترونية مع ذكر السبب.`), ...go, secondary: message(ask.by) }
@@ -1079,7 +1081,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // the shipper checks the draft: approves it, or asks for a change
     if (f?.state === "checking" && f.shipper === me.org.id) return { tone: "do", title: tx(`Check the draft eBL from ${name(f.issuer)}`, `راجع مسودة البوليصة الإلكترونية من ${name(f.issuer)}`),
       body: tx(`${name(f.issuer)} drafted it from this file. Approve it, or ask for a change: it is issued to you once the goods are on board.`, `أعدّها ${name(f.issuer)} من هذا الملف. اعتمدها أو اطلب تعديلاً، وتصدر إليك بعد شحن البضاعة.`),
-      ...page("/request/", { en: "Check the draft", ar: "راجع المسودة" }), secondary: message(f.issuer) };
+      ...page("/request/", { en: "Check the draft", ar: "راجع المسودة" }, "#draft"), secondary: message(f.issuer) };
     // the issuer amends what the holder asked
     if (f?.doc && f.amend && f.issuer === me.org.id) return { tone: "do", title: tx("Amend the eBL", "عدّل البوليصة الإلكترونية"),
       body: tx(`Asked: "${f.amend.text.replace(/[.\s]+$/, "")}." Reissue it as version ${f.version + 1}; its holder keeps it.`, `المطلوب: «${f.amend.text.replace(/[.\s]+$/, "")}». أعد إصدارها بالإصدار ${f.version + 1}، وتبقى لدى حاملها.`),
@@ -1088,7 +1090,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       // the supplier books the carriage: it names the line, which issues the eBL in Sila
       if (!issuer(me.org.id)) return { tone: "do", title: tx("Name the line that issues the eBL", "سمِّ الخط الذي يصدر البوليصة الإلكترونية"),
         body: tx(`An eBL is issued in Sila by the shipping line that carries the goods: name it, and Sila sends it its own link to issue it.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`, `تصدر البوليصة الإلكترونية في صلة من الخط الملاحي الذي ينقل البضاعة: سمِّه، فترسل إليه صلة رابطاً لإصدارها.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`),
-        ...page("/request/", { en: "Name the line", ar: "سمِّ الخط" }), secondary: message(s.importer) };
+        ...page("/request/", { en: "Name the line", ar: "سمِّ الخط" }, "#line"), secondary: message(s.importer) };
       const shipper = f?.shipper ?? s.exporter;
       // issued only to a company Sila has verified, by one it has verified
       if (!eblReady(st, shipper) || !eblReady(st, me.org.id)) { const who = !eblReady(st, me.org.id) ? me.org.id : shipper;
@@ -1098,7 +1100,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         // one working from its link registers first: an eBL's parties are companies with their own account on Sila
         if (who === me.org.id && !st.orgs[me.org.id]?.kyb && !st.orgs[me.org.id]?.member) return { tone: "do", title: tx("Register on Sila to issue the eBL", "سجّل في صلة لإصدار البوليصة الإلكترونية"),
           body: tx(`An eBL is issued only between companies Sila has verified. Register from your link and give your company's papers; Sila verifies them, then you issue it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة. سجّل من رابطك وقدّم مستندات شركتك، فتوثّقها صلة ثم تصدرها. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
-          ...page("/request/", { en: "Register", ar: "سجّل" }), secondary: message(s.importer) };
+          ...page("/request/", { en: "Register", ar: "سجّل" }, "#register"), secondary: message(s.importer) };
         // its papers given, Sila's reviewer verifies them
         if (papers && !papersMissing(st, me.org.id).length) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتك"),
           body: tx(`You issue the eBL once Sila's reviewer has verified it. Meanwhile ${name(s.importer)} may change the bill to paper or a sea waybill.`, `تصدر البوليصة الإلكترونية بعد أن يتحقق منها مراجع صلة. ويجوز لـ${name(s.importer)} في الأثناء تغيير البوليصة إلى ورقية أو غير قابلة للتداول.`),
@@ -1132,7 +1134,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (!me.org.member) { const line = e ? name(e.carrier) : s.line ? name(s.line) : tx("the line", "الخط");
         return { tone: "wait", title: tx("Waiting for the eBL's surrender", "بانتظار تسليم البوليصة الإلكترونية"),
           body: tx(`${name(held)} holds it. You aren't on Sila, so it is surrendered to ${line}, which has you release the goods; you then issue the delivery order here. Register from your link and it is surrendered to you instead.`, `${name(held)} تحملها. ولأنك لست مسجّلاً في صلة تُسلَّم إلى ${line}، الذي يطلب منك الإفراج عن البضاعة، ثم تصدر إذن التسليم هنا. سجّل من رابطك فتُسلَّم إليك بدلاً منه.`),
-          ...page("/request/", { en: "Register", ar: "سجّل" }) }; }
+          ...page("/request/", { en: "Register", ar: "سجّل" }, "#register") }; }
       return { tone: "wait", title: tx("Waiting for the eBL's surrender to you", "بانتظار تسليم البوليصة الإلكترونية إليك"),
         body: tx(`${name(held)} holds it now. You issue the delivery order once it is surrendered to you: you're told when it is.`, `${name(held)} تحملها الآن. تصدر إذن التسليم بعد تسليمها إليك، ويصلك إشعار بذلك.`), primary: message(s.importer) };
     }
@@ -1147,7 +1149,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       body: tx("The eBL is issued to you once Sila's reviewer has verified it.", "تصدر البوليصة الإلكترونية إليك بعد أن يتحقق منها مراجع صلة."), primary: message(s.importer) };
     return { tone: "do", title: tx("Verify your company on Sila", "وثّق شركتك في صلة"),
       body: tx("The eBL is issued to you only once Sila has verified your company: give your registry extract, who signs for it and the account your invoices are paid to.", "لا تصدر البوليصة الإلكترونية إليك إلا بعد أن توثّق صلة شركتك: قدّم مستخرج السجل التجاري ومن يوقّع عنها والحساب الذي تُدفع إليه فواتيرك."),
-      ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}`, label: tx("Give the details", "قدّم البيانات") } } : {}), secondary: message(s.importer) };
+      ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}#verify`, label: tx("Give the details", "قدّم البيانات") } } : {}), secondary: message(s.importer) };
   }
   // the seller's documents are in, but the goods aren't loaded yet: its part isn't over, as the originals follow the
   // transport document (to the importer's bank with the documents it presents, or to the importer, the certificates an

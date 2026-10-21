@@ -17,14 +17,13 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { permitsFirst } from "@/lib/sila/process";
 import { canAcceptOrder, canDate, canDeclineOrder, canNameForwarder, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
+import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billOn, DOC_GROUPS, docOn, MILESTONE, MODE, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
-import { availableFrom, collectingOf, deliveredAgainst, docOf, hasArrived, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
+import { availableFrom, collectingOf, docOf, isLater, isOpen, orderOf, ruleNote } from "@/lib/sila/engine";
 import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -32,22 +31,22 @@ import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, askLine, claimAccount, declineRequest, nameForwarder, openedLink, sendOriginals, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { originalsOwed, originalsWhat, paperCerts } from "@/lib/sila/originals";
+import { originalsOwed, originalsWhat } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { AskImporterButton, CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, advancePending, creditConfirmed, creditOf, examineBy, bankOpen, heldForAdvance, heldForProforma, presentationDue, proformaPending, nextActs, actName, adviceTotal } from "@/lib/sila/bank";
-import { clock, inSandbox } from "@/lib/sila/env";
+import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
+import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
-import { DOC } from "@/lib/sila/catalog";
 import { bankRole, bankSpace, CUSTOMS, docsOn, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
-import { DocHelp, TermHelp } from "@/components/sila/explain";
+import { owns, termsIn, tidy } from "@/lib/i18n";
+import { DocHelp } from "@/components/sila/explain";
+import { NextStep } from "@/components/sila/next-step";
 import { isHome } from "@/lib/sila/home";
 
 /**
@@ -65,6 +64,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const [key, setKey] = useState<string | null>(null);
   const [how, setHow] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // the party its step says to write to: its thread opens below
+  const [talk, setTalk] = useState<{ org: string } | null>(null);
   const now = useNow();
   const link = useLinkState(seat ? "" : token);
   const req0 = all.requests.find((r) => r.token === token);
@@ -118,51 +119,13 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (inAccount && session === null) return frame(
     <Card><Empty icon="inbox" title={tx(`${L(org.short)} works in its Sila account`, `تعمل ${L(org.short)} من حسابها في صلة`)} sub={tx(`Sign in to open ${s.id} there.`, `سجّلوا الدخول لفتح ${s.id} هناك.`)}
       action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{tx("Sign in", "تسجيل الدخول")}</a>} /></Card>);
-  const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
+  const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token };
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
-  // a bank's page leads with where it stands: a set presented to it to decide on (by when, under a credit), the sets
-  // that go through it, or its part on the file
-  const due = bank ? (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org.id && bankOpen(s, x, st.bankSets)) : undefined;
-  const dueBy = due && s.payment === "lc" ? examineBy(due) : undefined;
-  // under a credit, once the bank has decided: what it recorded, and what follows (the importer's settlement, then the
-  // documents released to it)
-  const decided = due && s.payment === "lc" && !nextActs(s, due, st.bankSets).some((k) => k === "complying" || k === "discrepant") ? due.acts?.at(-1) : undefined;
-  const ref = bank ? creditOf(st, s)?.ref : undefined;
-  // its part done under a credit: the set it took up and its last act on it (the documents released to the importer)
-  const closed = bank && s.payment === "lc" && s.bank === org.id && s.bankSettled && !due
-    ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === org.id && x.acts?.length).sort((a, b) => (a.presentedAt ?? "").localeCompare(b.presentedAt ?? "")).at(-1) : undefined;
-  const closedAct = closed?.acts?.at(-1);
-  const seller = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }), buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  // the importer's own bank on a credit: the credit asked of it (to issue), or issued; and what it asked the importer for
-  // that isn't in yet
-  const credit = bank && s.payment === "lc" && s.bank === org.id ? s.checklist.find((i) => i.type === "LC" && i.owner === org.id) : undefined;
-  const pf = credit ? docOf(st, s, "PROFORMA") : undefined;
-  const asksOut = bank ? s.checklist.filter((i) => i.askedBy === org.id && isOpen(i)) : [];
-  const waitingFor = asksOut.length ? tx(` Waiting for ${buyer}: ${asksOut.map((i) => lowerFirst(docOn(s, i.type).en)).join(", ")}.`, ` بانتظار ${buyer}: ${asksOut.map((i) => docOn(s, i.type).ar).join("، ")}.`) : "";
-  const issued = credit?.doc ? st.docs[credit.doc] : undefined;
-  // the collecting bank's page is its step list, which says where the collection stands
+  const buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  // the collecting bank's page is its step list, the order the collection runs in
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
-  const bankLead = !bank || collecting ? "" : due && decided
-    ? `${tx(`${owns(seller)} ${due.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, decided.kind, due.acts).en)}.`, `مستندات ${seller} (${arDocs(due.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, decided.kind, due.acts).ar}.`)} ${decided.kind === "discrepant"
-      ? tx(`${buyer} answers whether it waives the discrepancies; the decision on the documents stays yours.`, `تجيب ${buyer} إن كانت تتنازل عن أوجه عدم المطابقة، ويبقى القرار في المستندات لكم.`)
-      : due.drawee?.pay
-      ? tx(`${buyer} marked your request settled on ${fmtDate(due.drawee.on ?? due.drawee.at, "en")}: release the documents to it.`, `علّمت ${buyer} طلبكم مسوّى في ${fmtDate(due.drawee.on ?? due.drawee.at, "ar")}: أفرجوا عن المستندات إليها.`)
-      : due.advice ? tx(`${buyer} settles your request for ${adviceTotal(due.advice)}${due.advice.payBy ? ` by ${fmtDate(due.advice.payBy, "en")}` : ""}.`, `تسوّي ${buyer} طلبكم بمبلغ ${adviceTotal(due.advice)}${due.advice.payBy ? ` بحلول ${fmtDate(due.advice.payBy, "ar")}` : ""}.`)
-      : tx(`Send ${buyer} your request for payment.`, `أرسلوا إلى ${buyer} طلبكم للسداد.`)}`
-    : due
-    ? tx(`${seller} presented ${due.docs.length} documents${ref ? ` under ${ref}` : ""}${dueBy ? `: examine them by ${fmtDate(dueBy, "en")}` : ""}.`, `قدّمت ${seller} ${arDocs(due.docs.length)}${ref ? ` بموجب ${ref}` : ""}${dueBy ? `: افحصوها بحلول ${fmtDate(dueBy, "ar")}` : ""}.`)
-    : closed && closedAct
-    ? tx(`${owns(seller)} ${closed.docs.length} documents${ref ? ` under ${ref}` : ""}: ${lowerFirst(actName(s, closedAct.kind, closed.acts).en)}, ${fmtDate(closedAct.at, "en")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. Your part on this file is done.`,
-      `مستندات ${seller} (${arDocs(closed.docs.length)})${ref ? ` بموجب ${ref}` : ""}: ${actName(s, closedAct.kind, closed.acts).ar}، ${fmtDate(closedAct.at, "ar")}${closedAct.ref ? ` (${closedAct.ref})` : ""}. انتهى دوركم في هذا الملف.`)
-    : org.id === s.sellerBank && org.id !== s.bank
-    ? tx(`${seller} presents its documents through you${ref ? ` under ${ref}` : ""}.`, `تقدّم ${seller} مستنداتها عبركم${ref ? ` بموجب ${ref}` : ""}.`)
-    // asked to issue: by whom, when, for how much and for whom; then what is still out, or the choice before it
-    : credit && isOpen(credit) ? `${tx(`${buyer} asked you${space ? ` on ${fmtDate(space.at, "en")}` : ""} to issue a letter of credit${pf?.total !== undefined ? ` for ${pf.currency ?? s.currency} ${fmtNum(pf.total, "en")}` : ""} in favour of ${seller}.`,
-        `طلبت ${buyer}${space ? ` في ${fmtDate(space.at, "ar")}` : ""} أن تُصدروا اعتماداً مستندياً${pf?.total !== undefined ? ` بمبلغ ${pf.currency ?? s.currency} ${fmtNum(pf.total, "ar")}` : ""} لصالح ${seller}.`)}${waitingFor || tx(" Issue it here, or ask for documents first.", " أصدروه هنا، أو اطلبوا مستندات أولاً.")}`
-    : credit ? `${tx(`You issued ${ref ?? "the credit"}${issued ? ` on ${fmtDate(issued.at, "en")}` : ""}. ${owns(seller)} documents under it come here as they come in, and are presented with the last.`, `أصدرتم ${ref ?? "الاعتماد"}${issued ? ` في ${fmtDate(issued.at, "ar")}` : ""}. وتصل مستندات ${seller} بموجبه إلى هنا عند ورودها، وتُقدَّم مع آخرها.`)}${waitingFor}`
-    : s.payment === "cad" ? tx(`${owns(seller)} documents for collection come here as they come in, and go for collection with the last.`, `تصل مستندات ${seller} للتحصيل إلى هنا عند ورودها، وتُرسل للتحصيل مع آخرها.`) : "";
   // the bank's page is named for the customer and what it runs for it
   const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${owns(buyer)} letter of credit`, `الاعتماد المستندي لـ${buyer}`)
     : org.id === s.bank && s.payment === "cad" ? tx(`${owns(buyer)} documentary collection`, `التحصيل المستندي لـ${buyer}`)
@@ -174,25 +137,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
-  // the import permits the buyer applies for with the proforma, before it asks its bank for the credit
-  const permitsEn = permitsFirst(s).map((i) => docOn(s, i.type).en.replace(/^./, (c) => c.toLowerCase())).join(" and "), permitsAr = permitsFirst(s).map((i) => docOn(s, i.type).ar).join(" و");
-  // (paid in advance, likewise: until the money reaches the seller, only what comes before the order)
-  const payWait = advancePending(s) && s.checklist.some((i) => i.owner === org.id && heldForAdvance(s, i));
-  // (by collection or on open account, the proforma first: the rest once it is in)
-  const dealWait = proformaPending(s) && s.checklist.some((i) => i.owner === org.id && heldForProforma(s, i));
   const items = s.checklist.filter((i) => i.owner === org.id && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i));
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
   const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
-  // the file's transport document, by its mode and the bill's form
-  const transportName = s.checklist.find((i) => TRANSPORT_TYPES.includes(i.type))?.label ?? DOC.BL.name;
   const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
-  const mySet = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.org === org.id && !!x.to && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
-  const presented = !!mySet;
-  // all in, and held on Sila's pre-check before going to the bank: the seller decides
-  const heldAtBank = presentFirst && !presented && !!presentationDue(st, s, new Date(clock()).toISOString())?.held.length;
-  // what the bank last recorded on it (honoured, refused, paid): the seller hears the outcome in the same line
   // returned for correction, of what is left: those are fixes, not uploads
   const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
   // most documents still to send are due the same day (the supplier's, before shipping): that day is said once, above
@@ -243,46 +193,13 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer].short)}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer].short)}`)}</h1>
-        <p className={cx("mt-2 max-w-2xl text-[14px] leading-relaxed text-muted", collecting && "hidden")}>
-          {bank ? <>{bankLead}{space?.until && !bankRole(s, org.id) ? ` ${tx(`Open until ${fmtDate(space.until, "en")}.`, `مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}` : ""}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
-            : issuing ? (!left ? tx(`The delivery order is in the file. ${L(st.orgs[s.importer].short)} and its broker take it from here.`, `إذن التسليم في الملف. وتتابع ${L(st.orgs[s.importer].short)} ومخلّصها من هنا.`)
-              : s.eta && hasArrived(s) ? tx(`The goods arrived on ${fmtDate(s.eta, "en")}. Upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `وصلت البضاعة في ${fmtDate(s.eta, "ar")}. ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`)
-              : tx(`When the goods arrive, upload the delivery order once your charges are settled, against ${deliveredAgainst(s, st).en}.`, `عند وصول البضاعة ارفعوا إذن التسليم بعد تسوية رسومكم، مقابل ${deliveredAgainst(s, st).ar}.`))
-            // the deal first: the seller's proforma, then the rest
-            : dealWait && org.id !== s.exporter ? tx(`${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })}'s proforma invoice comes first. You are then asked here for the transport document.`, `تأتي الفاتورة المبدئية من ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} أولاً، ثم يُطلب منكم هنا مستند النقل.`)
-            : dealWait ? (s.payment === "cad"
-              ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice first: the goods, the price, the Incoterm and the payment term, documents through its bank. Your shipping documents and your collection instruction are asked here once it is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع، والمستندات عبر بنكها. وتُطلب هنا مستندات الشحن وتعليمات التحصيل بعد ورودها.`)
-              : tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice first: the goods, the price, the Incoterm and the payment term. Your shipping documents are asked here once it is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية أولاً: البضاعة والسعر وشرط التسليم وشرط الدفع. وتُطلب هنا مستندات الشحن بعد ورودها.`))
-            // all in: where things stand, and under the banks what comes next
-            : payWait && !left ? (org.id === s.exporter
-              // (the payment card below says what to do)
-              ? (s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc)
-                ? tx(`${L(st.orgs[s.importer].short)} paid against your proforma invoice, through its bank.`, `دفعت ${L(st.orgs[s.importer].short)} بموجب فاتورتكم المبدئية عبر بنكها.`)
-                : tx(`Your proforma invoice is in. ${L(st.orgs[s.importer].short)} pays against it, through its bank.`, `فاتورتكم المبدئية مقدّمة، وتدفع ${L(st.orgs[s.importer].short)} بموجبها عبر بنكها.`))
-              : tx(`${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} makes and ships once ${owns(L(st.orgs[s.importer].short))} payment reaches it. You are then asked here for the transport document.`, `تجهّز ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} البضاعة وتشحنها بعد وصول دفعة ${L(st.orgs[s.importer].short)} إليها، ثم يُطلب منكم هنا مستند النقل.`))
-            : payWait && org.id === s.exporter ? tx(`${L(from?.short ?? { en: "", ar: "" })} pays in advance against your proforma invoice. Your shipping documents are asked here once the money reaches your account.`, `تدفع ${L(from?.short ?? { en: "", ar: "" })} مقدّماً بموجب فاتورتكم المبدئية، وتُطلب مستندات الشحن هنا بعد وصول المبلغ إلى حسابكم.`)
-            : creditWait && !left ? (permitsEn
-              ? tx(`${L(st.orgs[s.importer].short)} applies for the ${permitsEn} with your proforma invoice, then to its bank for the letter of credit. Once the credit is in, you are asked here for your documents under it.`, `تطلب ${L(st.orgs[s.importer].short)} ${permitsAr} بفاتورتكم المبدئية، ثم تتقدّم إلى بنكها لفتح الاعتماد المستندي. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`)
-              : tx(`${L(st.orgs[s.importer].short)} applies to its bank for the letter of credit with your proforma invoice. Once the credit is in, you are asked here for your documents under it.`, `تتقدّم ${L(st.orgs[s.importer].short)} إلى بنكها لفتح الاعتماد المستندي بفاتورتكم المبدئية. بعد ورود الاعتماد تُطلب منكم هنا مستنداتكم بموجبه.`))
-            : creditWait && items.length === 1 ? (permitsEn
-              ? tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply for the ${permitsEn}, then to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لطلب ${permitsAr}، ثم لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`)
-              : tx(`${L(from?.short ?? { en: "", ar: "" })} needs your proforma invoice to apply to its bank for the letter of credit. Your other documents are asked here once the credit is in.`, `تحتاج ${L(from?.short ?? { en: "", ar: "" })} فاتورتكم المبدئية لتتقدّم إلى بنكها بطلب فتح الاعتماد المستندي. وتُطلب مستنداتكم الأخرى هنا بعد ورود الاعتماد.`))
-            : items.length > 0 && !left ? (presentFirst && presented
-              ? `${!mySet.received && !mySet.acts?.length && !mySet.originalsSent && s.docs.some((id) => !!st.docs[id]?.ebl) && !paperCerts(st, mySet.docs).length ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank: they count as received once the eBL reaches it.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك: وتُعدّ مستلمة حين تصله البوليصة الإلكترونية.`)
-                : !mySet.received && !mySet.acts?.length && !mySet.originalsSent ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are with the bank as scans: send it the originals.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، والمستندات لدى البنك صوراً: أرسل إليه الأصول.`) : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file, and the documents are presented to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف، وقُدّمت المستندات إلى البنك.`)}`
-              // (what the bank recorded shows once, on the presentation's card below)
-              : presentFirst && heldAtBank
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Sila's check found something before presenting the documents to the bank: see below.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. وجد فحص صلة ما يستدعي المراجعة قبل تقديم المستندات إلى البنك: انظروا أدناه.`)
-              : presentFirst && s.payment === "cad" && s.bank && !s.collectionTerms && collectingOf(s)?.answer === "accepted"
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Give ${L(st.orgs[s.bank]?.short ?? { en: "the bank", ar: "البنك" })} your collection instruction: your documents go for collection with it.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. أعطِ ${L(st.orgs[s.bank]?.short ?? { en: "the bank", ar: "البنك" })} تعليمات التحصيل: تُرسل مستنداتك للتحصيل معها.`)
-              : presentFirst
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.${s.bank ? " The documents for the bank are below." : ` They go to ${owns(L(st.orgs[s.importer].short))} bank once it names it.`}`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.${s.bank ? " مستندات البنك أدناه." : ` وتُرسل إلى بنك ${L(st.orgs[s.importer].short)} بعد أن يسمّيه.`}`)
-              : org.id === s.exporter && billOut && (s.payment === "lc" || s.payment === "cad")
-              ? tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file. Once the ${lowerFirst(transportName.en)} is issued, the documents go to the bank.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف. بعد إصدار ${transportName.ar} تُرسل المستندات إلى البنك.`)
-              : tx(`Everything ${L(from?.short ?? { en: "", ar: "" })} asked for is in the file.`, `كل ما طلبته ${L(from?.short ?? { en: "", ar: "" })} في الملف.`))
-            // what is asked, and how many, is the card below
-            : ""}
-        </p>
+        {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen */}
+        <div className="mt-4">
+          <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
+            onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
+        </div>
+        {/* a bank's space outlives its part only until the day the importer gave it */}
+        {bank && space?.until && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{tx(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}</p>}
       </div>
 
       {register && <AccountCard org={org} token={token} />}
@@ -302,7 +219,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
 
       {org.id === s.exporter && <OrderAnswer s={s} me={me} />}
       {bank && !collecting && <ComingToBank s={s} me={me} />}
-      {collecting ? <CollectionSteps s={s} me={me} token={seat ? undefined : token} /> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
+      {collecting ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
       {/* the goods consigned to the bank: released after the documents, never before them on the page */}
       {bank && <GoodsAtBank s={s} me={me} />}
       {/* the shipper checks the draft eBL before it is issued */}
@@ -327,12 +244,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       )}
       <EblHeld s={s} me={me} />
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
-      {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
+      {org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink /></div>}
       {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
       {/* paid in advance: the seller confirms the money reached it, then ships */}
       {org.id === s.exporter && <AdvancePayment s={s} me={me} />}
       {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
-      {(!bank || items.length > 0) && <Card className="mt-6">
+      {(!bank || items.length > 0) && <Card id="asked" className="mt-6">
         <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer].short)}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer].short)}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? <AskImporterButton s={s} me={me} /> : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
@@ -342,7 +259,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             // who asked, named in full: a supplier abroad doesn't know the initials
             const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
             return (
-              <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+              <li key={it.key} id={`item-${it.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} s={s} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
@@ -427,10 +344,10 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <CollectionTerms s={s} me={me} />
       <SentByYou s={s} me={me} />
       {/* one card for the company's setup: verification first; once it's given, the account it may work from instead */}
-      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />}
+      {!org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
-      <PartyMessages s={s} me={me} asker={req.from} />
+      <PartyMessages s={s} me={me} asker={req.from} talk={talk} />
       {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
       {/* (while it is being verified, the verification card above says where it stands: one card, not two) */}
       {org.member && !asksVerify(me.st, org) && <OwnChecks me={me} onLink={!seat} />}
@@ -581,7 +498,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
   const [name, setName] = useState("");
   const { claimed, problem, claim } = useClaim(org, token);
   return (
-    <Card className="mt-6 border-sea-300 p-6">
+    <Card id="register" className="mt-6 border-sea-300 p-6">
       {claimed ? <Claimed org={org} /> : (
         <>
           <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لبوليصة الشحن الإلكترونية")}</h2>
@@ -768,7 +685,7 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** Messages about this shipment with the buyer, its broker, and anyone else on the file who wrote. */
-function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }) {
+function PartyMessages({ s, me, asker, talk }: { s: Shipment; me: Me; asker?: string; talk?: { org: string } | null }) {
   const { L } = useT();
   const tx = useTx();
   const mine = me.st.messages.filter((m) => m.shipment === s.id && (m.to === me.org.id || m.from === me.org.id));
@@ -782,9 +699,12 @@ function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }
   const parties = [...new Set([first, ...(bank ? [] : [s.importer, ...(s.broker ? [s.broker] : []), ...sellers]), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
   const [with_, setWith] = useState(latest ?? first);
+  // the party its step said to write to (taken when the step asks, not on every render)
+  const [asked, setAsked] = useState(talk);
+  if (talk !== asked) { setAsked(talk); if (talk && parties.includes(talk.org)) setWith(talk.org); }
   const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
   return (
-    <Card className="mt-6">
+    <Card id="messages" className="mt-6">
       <CardHeader title={tx("Messages", "الرسائل")} />
       {parties.length > 1 && (
         <div className="scroll-row flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
@@ -801,6 +721,9 @@ function PartyMessages({ s, me, asker }: { s: Shipment; me: Me; asker?: string }
 }
 
 const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+
+/** A card further down the page, brought into view once it has rendered. */
+const goTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
 /** The issuer's way into the eBL, and where it stands: started, with the shipper, approved, or being amended. */
 function BlAction({ s, href }: { s: Shipment; href: string }) {
@@ -827,7 +750,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
     .map((k) => tx(`Your ${docOn(s, d.type, "short").en.toLowerCase()} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}; the draft states ${bill[k].toLocaleString("en-GB")}.`,
       `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${bill[k].toLocaleString("en-GB")}.`)));
   return (
-    <Card className="mt-6 border-sea-300">
+    <Card id="draft" className="mt-6 border-sea-300">
       <CardHeader title={tx(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`)} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
       {differs.length > 0 && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{differs.map((x) => <li key={x}>{x}</li>)}</ul>}
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
@@ -864,7 +787,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
     <button onClick={() => setWho(who === k ? null : k)} aria-pressed={who === k} className={cx("rounded-md px-2 py-0.5 font-medium", who === k ? "bg-white text-fg ring-1 ring-line" : "text-accent-text")}>{label}</button>
   );
   return (
-    <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
+    <div id="line" className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="text-muted">{tx("Who sends it?", "من يرسله؟")}</span>
         {line && pick("line", tx("The shipping line", "الخط الملاحي"))}
@@ -929,7 +852,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
     : had || org === s.exporter ? tx(`Passed on; now with ${name(e.holder)}.`, `نُقلت؛ وهي الآن لدى ${name(e.holder)}.`)
     : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
-    <Card className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
+    <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
       <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة")
         : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "البوليصة الإلكترونية المسلّمة إليكم لاستلام البضاعة"))
         : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")} sub={sub} />

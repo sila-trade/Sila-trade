@@ -677,7 +677,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   const tr = docOf(me.st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
   const endorse = s.mode === "sea" && (!tr || orderBill(tr, s));
   return (
-    <Card className="mt-6">
+    <Card id="goods" className="mt-6">
       <CardHeader title={tx("Goods consigned to you", "بضاعة مرسلة إليكم")}
         sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
@@ -917,27 +917,10 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
       hint: tx("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
   ];
-  const status = ended ? tx(`${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`, `${L(actName(s, ended.kind))}${ended.ref ? ` · ${ended.ref}` : ""}`)
-    : act("remitted") ? tx(`Done: the proceeds went to ${sel} on ${fmtDate(act("remitted")!.at, "en")}`, `اكتمل: حُوّلت الحصيلة إلى ${sel} في ${fmtDate(act("remitted")!.at, "ar")}`)
-    : !tookOn ? tx(`${imp} named you as its bank for this collection. Take it on, or decline it.`, `سمّتكم ${imp} بنكاً لهذا التحصيل. اقبلوه أو اعتذروا عنه.`)
-    // (all in, they come with the seller's collection instruction, URC 522 Art. 4)
-    : !set && !s.collectionTerms && listed.every((i) => !isOpen(i)) ? tx(`${owns(sel)} documents are all in. ${sel} gives its collection instruction next, and they come to you with it.`, `اكتملت مستندات ${sel}. وتعطي ${sel} تعليمات التحصيل تالياً، فتصلكم المستندات معها.`)
-    : set && awaitingOriginals(set) && !paperCerts(st, set.docs).length && s.docs.some((id) => !!st.docs[id]?.ebl) ? tx(`Waiting for the eBL from ${sel}: the documents count as received once it reaches you.`, `بانتظار البوليصة الإلكترونية من ${sel}: وتُعدّ المستندات مستلمة حين تصلكم.`)
-    : set && awaitingOriginals(set) ? tx(`Waiting for ${owns(sel)} originals: record them received once they reach you.`, `بانتظار أصول ${sel}: سجّلوا استلامها عند وصولها.`)
-    : !set ? tx(`Waiting for ${owns(sel)} documents: ${listed.filter((i) => !isOpen(i)).length} of ${listed.length} in.`, `بانتظار مستندات ${sel}: وصل ${listed.filter((i) => !isOpen(i)).length} من ${listed.length}.`)
-    : next.includes("presented") ? tx(`Present the documents to ${imp} ${lowerFirst(toPay)}.`, `قدّموا المستندات إلى ${imp} ${toPay}.`)
-    : next.includes("remitted") ? tx(`Remit the proceeds to ${sel}.`, `حوّلوا الحصيلة إلى ${sel}.`)
-    : set && act("presented") && !set.advice && !said?.pay ? tx(`Send ${imp} your ${requestName(s).en}.`, `أرسلوا ${requestName(s).ar} إلى ${imp}.`)
-    : said?.pay && viaEbl ? da ? tx(`${imp} marked the draft accepted. Endorse the eBL to it with the draft's maturity: that releases the documents and the goods.`, `علّمت ${imp} الكمبيالة مقبولة. ظهّروا البوليصة الإلكترونية إليها مع تاريخ استحقاق الكمبيالة: بذلك تُفرج المستندات والبضاعة.`)
-      : tx(`${imp} marked your request as paid. Once the funds are with you, endorse the eBL to it: that releases the documents and the goods.`, `علّمت ${imp} طلبكم مسدّداً. بعد وصول المبلغ إليكم ظهّروا البوليصة الإلكترونية إليها: بذلك تُفرج المستندات والبضاعة.`)
-    : said?.pay ? da ? tx(`${imp} marked the draft accepted. Record it with the maturity date, and release the documents.`, `علّمت ${imp} الكمبيالة مقبولة. سجّلوها مع تاريخ الاستحقاق وأفرجوا عن المستندات.`)
-      : tx(`${imp} marked your request as paid. Once the funds are with you, record the payment and the documents' release.`, `علّمت ${imp} طلبكم مسدّداً. بعد وصول المبلغ إليكم سجّلوا السداد والإفراج عن المستندات.`)
-    : ins && act("unpaid") && next.length ? tx(`${owns(sel)} instruction: ${L(instructionWhat(st, s, set!, ins))}.`, `تعليمات ${sel}: ${L(instructionWhat(st, s, set!, ins))}.`)
-    : said && !act("unpaid") ? da ? tx(`${imp} doesn't accept the draft. Record it not accepted.`, `لا تقبل ${imp} الكمبيالة. سجّلوها غير مقبولة.`) : tx(`${imp} doesn't pay. Record it unpaid.`, `لا تسدّد ${imp}. سجّلوها غير مسددة.`)
-    : tx(`With ${imp} ${lowerFirst(toPay)}.`, `لدى ${imp} ${toPay}.`);
+  // (where it stands is the bank's step, leading its page: the list is the order it runs in)
   return (
     <>
-      <StepList className="mt-6" title={<>{da ? tx("Documents against acceptance", "المستندات مقابل القبول") : tx("Documents against payment", "المستندات مقابل الدفع")}<TermHelp term="collection" className="ms-1" /></>} status={status} steps={steps}
+      <StepList className="mt-6" title={<>{da ? tx("Documents against acceptance", "المستندات مقابل القبول") : tx("Documents against payment", "المستندات مقابل الدفع")}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={steps}
         action={tookOn && !ended && !act("remitted") ? <AskImporterButton s={s} me={me} /> : undefined} />
       <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
     </>

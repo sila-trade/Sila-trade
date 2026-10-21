@@ -1122,6 +1122,7 @@ export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "te
 
 /**
  * Who is looking, in a workspace: the company and person, how they act, and the state as they see it. `admin`: adds and
- * removes people (the head, at a customs post). `licensed`: approves declarations (brokerages).
+ * removes people (the head, at a customs post). `licensed`: approves declarations (brokerages). `via`: the request link
+ * a party without an account works from, whose pages its steps lead to.
  */
-export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State };
+export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State; via?: string };

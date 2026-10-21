@@ -2,8 +2,9 @@
 // step's state (server: JOURNEY_STATES=<dir> npx vitest run test/journeys.test.ts -t "<walks>"); this opens each state
 // in the built app and, for each party on the file, opens its own screen of it (its workspace, or the link it works
 // from) at phone width, whenever its step changed. What must hold: nothing wider than the
-// screen, no broken text (undefined, NaN, an object), no error on the page, and, on the importer's and the broker's
-// file, the step Sila holds for them leads it (a party working from its request has its own screen of what it is asked).
+// screen, no broken text (undefined, NaN, an object), no error on the page, and the step Sila holds for the party leads
+// its screen, with its action: the importer's and the broker's file, and the page every other party works from. A step
+// whose action is on the page itself links to a card that is there.
 // STATES=<dir> node walkscreens.cjs [walk-name-filter]
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || path.resolve(__dirname, "../../out"), DIR = process.env.STATES, ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null;
@@ -50,15 +51,20 @@ const loose = (t) => (t || "").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
           const wide = sw <= W + 1 ? [] : [...document.querySelectorAll("body *")].filter((e) => { const b = e.getBoundingClientRect(); return b.right > W + 1 && b.width > 0; })
             .filter((e) => ![...e.children].some((c) => c.getBoundingClientRect().right > W + 1)).slice(0, 4)
             .map((e) => `${e.tagName.toLowerCase()} r=${Math.round(e.getBoundingClientRect().right)} "${(e.textContent || "").trim().slice(0, 60)}"`);
-          return { W, sw, wide, text: document.querySelector("main")?.innerText ?? document.body.innerText };
+          // the step's links into the page: each lands on a card that is there
+          const dead = [...document.querySelectorAll('section[aria-label] a[href^="#"]')].map((a) => a.getAttribute("href").slice(1)).filter((id) => id && !document.getElementById(id));
+          return { W, sw, wide, dead, text: document.querySelector("main")?.innerText ?? document.body.innerText };
         });
         const where = { walk: f, org: o.short.en, lang, url };
         if (r.wide.length) issues.push({ ...where, kind: "wider than the screen", detail: `${r.sw}px on ${r.W}px: ${r.wide.join(" | ")}` });
         const m = r.text.match(BAD); if (m) issues.push({ ...where, kind: "broken text", detail: r.text.slice(Math.max(0, m.index - 80), m.index + 40).replace(/\s+/g, " ") });
         for (const e of errs) issues.push({ ...where, kind: "error", detail: e.slice(0, 200) });
+        // (the party pages: the importer's and broker's file link to its tabs by their address)
+        const party = o.kind !== "broker" && org !== st.shipments.find((x) => x.id === step.id)?.importer;
+        if (party) for (const id of r.dead) issues.push({ ...where, kind: "step links to nothing", detail: `#${id} for "${plan.today?.en ?? plan.en}"` });
         // (the app runs on today's clock: the step as worked out for today, which the journeys record beside it)
         const shown = plan.today ?? plan, title = lang === "en" ? shown.en : shown.ar;
-        const leads = (!!plan.today || step.now <= Date.now()) && (o.kind === "broker" || org === st.shipments.find((x) => x.id === step.id)?.importer);
+        const leads = !!plan.today || step.now <= Date.now();
         if (leads && title && !loose(r.text).includes(loose(title))) issues.push({ ...where, kind: "step not shown", detail: `"${title}"` });
         // and its lead action with it
         const act = lang === "en" ? shown.act : shown.actAr;

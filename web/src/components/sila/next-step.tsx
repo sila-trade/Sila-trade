@@ -26,8 +26,11 @@ import { TermHelp } from "./explain";
  * nothing to do yet), and who acts next. Worked out from the checklist, the dates and the declaration; it changes as
  * soon as anything in the file does.
  */
-export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroker, onDetails }: {
+export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, onBroker, onDetails }: {
   s: Shipment; me: Me;
+  /** the request link of the page it leads (a party working from its link, or in its account from one): the step's
+   * links into that page go to the card on it where the step is taken */
+  here?: string;
   onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onOpen?: (key: string) => void;
   /** a file with no broker yet: choose one (an appointed broker, one on Sila to appoint, or one to invite) */
   onBroker?: () => void;
@@ -45,7 +48,8 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const [supplying, setSupplying] = useState(false);
   const [sharing, setSharing] = useState(false);
   const supplier = me.st.orgs[s.exporter];
-  const unverified = supplier?.kyb?.refused && me.org.id !== s.exporter ? supplier : undefined;
+  // (the importer's and its broker's to see: the supplier is theirs)
+  const unverified = supplier?.kyb?.refused && !here && me.org.id !== s.exporter ? supplier : undefined;
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -63,8 +67,11 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "share") setSharing(!sharing);
   };
+  // on the party's own page, a step taken there is a card further down, and the eBL it holds is on it too
+  const local = (href: string) => !here ? href : href.startsWith(`/request/?t=${here}#`) ? href.slice(href.indexOf("#")) : href === "/trade/#titles" ? "#ebl" : href;
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
+    if (a.kind === "link") a = { ...a, href: local(a.href) };
     const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
     // hashchange the file's tabs follow
