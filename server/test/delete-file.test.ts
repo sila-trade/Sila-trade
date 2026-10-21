@@ -1,13 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
-import { runChecks } from "@core/engine";
+import { partnersOf, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { projection } from "../src/core/projection";
 import { freshDb } from "./db";
 
 // Deleting a file: by the importer (or the broker who opened it), before the declaration, never with an eBL's title on
@@ -45,6 +48,16 @@ describe("deleting a file, in the rules", () => {
     // the broker, working in Sila, is told it is gone, without a link to it
     expect(st.notices.find((n) => n.org === "mirqab" && n.title.en === `${id} was deleted`)?.href).toBe("/broker/");
     expect(st.audit.some((x) => x.what.en === `Deleted ${id}` && x.org === "gulf")).toBe(true);
+  });
+
+  it("leaves its companies on each other's accounts: the importer's supplier and broker stay in its lists", () => {
+    const id = "SF-26-0412", s = file(st, id);
+    const on = [s.importer, s.exporter, s.broker].filter((x): x is string => !!x);
+    COMMANDS.deleteShipment(st, imp, id);
+    expect(st.shipments.some((x) => x.id === id)).toBe(false);
+    for (const o of on) for (const x of on.filter((y) => y !== o)) expect(partnersOf(st, o).has(x)).toBe(true);
+    // (customs and the agencies aren't trading partners)
+    expect(st.orgs.gulf.partners).not.toContain("kgac");
   });
 
   it("is the importer's, or the opening broker's, and only before the declaration", () => {
@@ -192,6 +205,20 @@ describe("deleting a file, on the server", () => {
       expect(await count("select count(*) from orgs")).toBe(orgs);
       expect(await count("select count(*) from papers where org = 'gulf'")).toBeGreaterThan(0);
       expect(await count("select count(*) from ledger_events")).toBeGreaterThan(ledger);
+      // each company still has the ones it worked with: the importer its supplier and broker, in its own state only
+      const gulf = await projection(pool, { kind: "seat", ws: "trade", org: "gulf", person: "p-fatima" });
+      expect(gulf.shipments).toEqual([]);
+      expect(gulf.orgs.gulf.partners).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
+      expect(gulf.orgs.ningbo).toBeDefined();
+      expect(gulf.orgs.ningbo.partners).toBeUndefined();
+      const broker = await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" });
+      expect(broker.orgs.gulf?.partners).toBeUndefined();
+      // files cleared before Sila kept partners: the migration finds them again in the commands that changed each file
+      await pool.query("update orgs set data = data - 'partners'");
+      await pool.query(fs.readFileSync(path.resolve(import.meta.dirname, "../drizzle/0031_partners.sql"), "utf8"));
+      const back = (await pool.query<{ p: string[] }>("select array(select jsonb_array_elements_text(data->'partners')) as p from orgs where id = 'gulf'")).rows[0].p;
+      expect(back).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
+      expect(back).not.toContain("kgac");
     } finally { setEnv({ sandbox: false }); }
   });
 });

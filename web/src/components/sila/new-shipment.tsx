@@ -8,7 +8,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, landIn, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
@@ -149,8 +149,9 @@ function Wizard() {
 
   // what the company already has on Sila
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed);
-  const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
-  // only the suppliers this company has shipped with: there is no public directory, anyone new is named by its e-mail
+  // only the suppliers this company has shipped with (on its files, and kept on its account when a file goes): there is
+  // no public directory, anyone new is named by its e-mail
+  const usual = forBroker ? new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter)) : partnersOf(st, importer);
   const suppliers = exporters.filter((o) => usual.has(o.id) || o.id === f.exporter);
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");

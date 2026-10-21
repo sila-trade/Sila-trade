@@ -138,7 +138,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // verified, which a seller names as its own bank), and every trader and bank the viewer deals with
   // (a bank is named by the importer that shared a file with it, its contact with it). A brokerage someone invited that
   // hasn't registered is that someone's contact, not the directory's: only those who deal with it see it.
+  // (and the companies the viewer worked with on files since deleted or cleared, kept on its account)
+  const known = v.kind === "seat" && !admin ? (await q.query<{ p: string[] }>("select array(select jsonb_array_elements_text(coalesce(data->'partners', '[]'::jsonb))) as p from orgs where id = $1", [v.org])).rows[0]?.p ?? [] : [];
   const traders = new Set<string>([
+    ...known,
     ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)].filter((x): x is string => !!x)),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
@@ -161,7 +164,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
   // the companies the viewer works with: on its shipments, or under an appointment. Their people's work addresses are
   // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
-  const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]
+  const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...known]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   // a government body's officers are known to those who work with it on a file: the importer's side and the bodies
   const govSide = admin || shared(st.orgs[v.org]) || files.some((s) => seesGovSide(st, s, v.org));
@@ -202,6 +205,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
  */
 const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "تطابق محتمل مع اسم في قائمة عقوبات" };
 function withoutMatches(o: Org, viewer: string): Org {
+  // who a company works with is its own to read
+  if (o.partners && o.id !== viewer) { o = { ...o }; delete o.partners; }
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
   if (o.dd) { o = { ...o }; delete o.dd; }
   // who else Sila told of a refused application is Sila's to know

@@ -14,7 +14,7 @@ import { hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r25";
+export const RULES_VERSION = "r26";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -702,10 +702,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("consigneeName")) {
     let f = labeled(rows, LABEL.consigneeName!);
     // a bill to a bank's order whose name the box wrapped ("To the order of Sila Test" over "Bank") runs on to the
-    // words under it ("Bank" reads as a label on its own, so the box's run-on stops short of it)
+    // words under it ("Bank" reads as a label on its own, so the box's run-on stops short of it); the next box's own
+    // label of more than one word ("Port of loading" under "To the order of the shipper") is no part of the name
     if (f && /^to (the )?order of /i.test(f.s) && !/[.,;]$/.test(f.s.trim())) {
       const at = f.s, r = rows.findIndex((x) => x.cells.some((c) => c.s.trim() === at)), c = rows[r]?.cells.find((x) => x.s.trim() === at);
-      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^[\p{L}&.' -]{2,40}$/u.test(x.s.trim()) && x.s.trim().split(/\s+/).length <= 4);
+      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^[\p{L}&.' -]{2,40}$/u.test(x.s.trim()) && x.s.trim().split(/\s+/).length <= 4 && !(known(x.s.trim()) && /\s/.test(x.s.trim())));
       if (on) f = { ...f, s: `${at} ${on.s.trim()}` };
     }
     if (f) put("consigneeName", /^to (the )?order\b/i.test(f.s) && !/ of /i.test(f.s) ? "TO ORDER" : f.s.replace(/[,;:\s]+$/, ""), 0.9);

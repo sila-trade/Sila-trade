@@ -139,6 +139,9 @@ export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder
  */
 export const fileParties = (s: Shipment) =>
   [...new Set([...partiesOf(s), ...[s.line, s.bl?.issuer, s.bank, s.sellerBank, s.bankHold?.bank].filter((x): x is string => !!x)])];
+/** The companies `org` works with: on its files, and on files since deleted or cleared (kept on its account). */
+export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =>
+  new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap(fileParties)].filter((x) => x !== org));
 
 /**
  * The rules that apply at a customs post: the post's head can turn off a rule beyond the baseline the law requires

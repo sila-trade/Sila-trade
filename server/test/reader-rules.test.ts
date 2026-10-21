@@ -562,6 +562,17 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r).toMatchObject({ consigneeName: { value: "To the order of Sila Test Bank" } });
   });
 
+  it("a bill to the shipper's order is read without the next box's label under it", () => {
+    const r = readRows("transport", ocr([
+      [40, 40, "Bill of lading"],
+      [60, 40, "Bill of lading no."], [60, 160, "Date"], [60, 260, "Shipper"], [60, 400, "Consignee"],
+      [72, 40, "OSCLMUN2610482"], [72, 160, "2026-10-09"], [72, 260, "Fawaz & co, Riyadh"], [72, 400, "To the order of the shipper"],
+      [84, 40, "Notify party"], [84, 160, "Vessel"], [84, 260, "Voyage"], [84, 400, "Port of loading"],
+      [96, 40, "Vas & co"], [96, 160, "ORIENT STAR 11"], [96, 260, "041W"], [96, 400, "Mundra, India (INMUN)"],
+    ]));
+    expect(r).toMatchObject({ consigneeName: { value: "To the order of the shipper" } });
+  });
+
   it("a certificate number wrapped at its hyphen before its first figure is read whole", () => {
     const r = readRows("origin", ocr([
       [40, 40, "Certificate of origin"],

@@ -51,6 +51,9 @@ export type Org = {
   dd?: Diligence;
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
+  /** The companies it has worked with on files (its suppliers, forwarders, brokers, banks, lines and buyers), kept when
+   * a file is deleted or cleared: its own to read. */
+  partners?: string[];
   /** A foreign supplier: whether its registration is for making goods or for trading them. */
   activity?: "maker" | "trader";
   /** Where it is: the street and postcode beside its city and country (an issuing carrier's address goes on its bills). */

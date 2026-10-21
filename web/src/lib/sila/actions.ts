@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arFor, arN, enDays, owns, upperFirst } from "../i18n";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, postRule, readDocument, recheck, repay, rerule, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, codeName, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { placeCheck, placeOf } from "./places";
@@ -2166,6 +2166,8 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
  */
 function removeFile(st: State, s: Shipment) {
   const id = s.id;
+  // its companies keep each other, the file gone
+  meet(st, s);
   const kept = new Set([...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc)].filter((d): d is string => !!d));
   for (const o of st.shipments) if (o.id !== id) for (const d of docsOn(o)) kept.add(d);
   const gone = new Set([...docsOn(s), ...Object.values(st.docs).filter((d) => d.shipment === id).map((d) => d.id)]
@@ -5847,6 +5849,21 @@ const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "register
  */
 /** A file whose changes a command is followed by: one sending its documents automatically, or paid through a bank. */
 const banked = (s: Shipment) => !!s.bank && (s.payment === "lc" || s.payment === "cad");
+/** A file as text whatever order its keys come in (one read back from the database has them in its own). */
+const sameText = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+/** The companies that keep each other on their accounts once they share a file (customs, the agencies and Sila aside). */
+const TRADE_KINDS = ["trading", "broker", "bank", "carrier"];
+/**
+ * The companies on a file know each other from then on, whatever becomes of the file: each keeps the others on its
+ * account, so a file deleted or cleared doesn't take its suppliers, forwarders, brokers, banks or lines from its lists.
+ */
+function meet(st: State, s: Shipment) {
+  const on = fileParties(s).filter((o) => TRADE_KINDS.includes(st.orgs[o]?.kind ?? ""));
+  for (const o of on) {
+    const org = st.orgs[o], add = on.filter((x) => x !== o && !org.partners?.includes(x));
+    if (add.length) org.partners = [...(org.partners ?? []), ...add];
+  }
+}
 const watched = (s: Shipment) => !!s.autoRelease || banked(s);
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it
@@ -5857,6 +5874,7 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     need(false, "not_verified", "Sila is verifying your company: you can act on shipments once it is verified", "تتحقق صلة من شركتك: يمكنك العمل على الشحنات بعد توثيقها");
   }
   const before = new Map(st.shipments.filter(watched).map((s) => [s.id, { json: JSON.stringify(s), waiting: s.autoRelease ? autoSends(st, s) : undefined, due: banked(s) ? clearDue(st, s) : undefined }]));
+  const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, sameText(s)]) : []);
   const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
   for (const s of st.shipments) {
     const was = before.get(s.id);
@@ -5865,6 +5883,8 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
     // the last document the bank's presentation waited for is in: it goes to the bank
     if (banked(s)) presentWhenReady(st, s, was?.due);
   }
+  // the companies on the files it changed keep each other
+  if (a?.org) for (const s of st.shipments) if (fileParties(s).includes(a.org) && mine.get(s.id) !== sameText(s)) meet(st, s);
   return out;
 }])) as unknown as typeof RAW;
 export type CommandName = keyof typeof COMMANDS;

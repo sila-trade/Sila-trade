@@ -25,7 +25,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, goodsLines, hasArrived, invoiceCurrency, isActionable, isOpen, orderOf, originClaim, partiesOf, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -626,7 +626,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const recoded = f.codes.join() !== s.lines.map((l) => l.hs).join();
   const goodsOk = (fromInvoice && !recoded) || (!!kw && !kw.some((l) => l.prohibited.length));
   // the supplier is the importer's to change, among the suppliers it has shipped with (there is no public directory)
-  const usual = new Set(st.shipments.filter((x) => x.importer === s.importer && x.exporter).map((x) => x.exporter));
+  const usual = partnersOf(st, s.importer);
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
   const ownSupplier = me.org.id === s.importer && !!s.exporter;
   // (not one that declined this file's booking)

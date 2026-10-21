@@ -4,6 +4,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
 import { btn, cx, field, label, Modal } from "../ui";
 import { countriesBy, COUNTRY } from "@/lib/sila/catalog";
+import { partnersOf } from "@/lib/sila/engine";
 import { HOME } from "@/lib/sila/home";
 import type { Me } from "@/lib/sila/me";
 import { nameSupplier } from "@/lib/sila/store";
@@ -22,7 +23,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const tx = useTx();
   const st = me.st;
   // only the suppliers this company has shipped with: there is no public directory, anyone new is named by its e-mail
-  const usual = new Set(st.shipments.filter((x) => x.importer === me.org.id && x.exporter).map((x) => x.exporter));
+  const usual = partnersOf(st, me.org.id);
   const known = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && usual.has(o.id));
   const [pick, setPick] = useState(known[0]?.id ?? "__new");
   const [n, setN] = useState({ name: "", email: "", country: "" });

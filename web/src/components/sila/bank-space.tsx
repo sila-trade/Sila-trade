@@ -8,7 +8,7 @@ import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, DOC, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
-import { isOpen } from "@/lib/sila/engine";
+import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
@@ -25,7 +25,7 @@ import { permitsFirst } from "@/lib/sila/process";
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /** The banks this importer has shared a file with: picked again by name, without their e-mail. */
-const banksOf = (me: Me) => [...new Set(me.st.requests.filter((r) => r.from === me.org.id && me.st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+const banksOf = (me: Me) => [...new Set([...me.st.requests.filter((r) => r.from === me.org.id).map((r) => r.to), ...partnersOf(me.st, me.org.id)])].filter((o) => me.st.orgs[o]?.kind === "bank" && !me.st.orgs[o].removed);
 
 /**
  * The importer's exchange space with its bank on this file: what it shared and what it asked for, until the space
