@@ -15,7 +15,7 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { appointBroker, cancelShipment, correctDetails, deleteShipment, inviteBroker, inviteOrg, releaseDocuments, requestItems, returnItem, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import { atCustoms, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { atCustoms, bankHolds, brokerAsked, byLink, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, canDelete as mayDelete, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import type { BlKind, Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -45,7 +45,7 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { bankAtWork, CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
+import { CUSTOMS, currentDocs, govShare, releasePlan, seesDoc, seesGovSide, toRelease, usersOf } from "@/lib/sila/view";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { partyLabel, ReleaseModal, roleOn } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
@@ -699,13 +699,13 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const { L } = useT();
   const tx = useTx();
   const [why, setWhy] = useState("");
-  // the bank acting on the file's credit or collection keeps it open until it settles (as the server holds it)
-  const bank = s.bank && bankAtWork(me.st, s, s.bank) && !s.bankSettled ? L(me.st.orgs[s.bank]?.short ?? { en: "The bank", ar: "البنك" }) : "";
+  // the bank holding the file's documents keeps it open until it settles them (as the server holds it)
+  const bank = bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
   return (
     <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim() || !!bank} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{tx("Cancel the file", "ألغِ الملف")}</button></>}>
       <p className="mb-3 text-[13px] leading-relaxed text-muted">{bank
-        ? tx(`${bank} is acting on this file's credit or collection: the file stays open until it settles. Agree with it and your supplier how to end it.`, `يعمل ${bank} على اعتماد هذا الملف أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيه. اتفق معه ومع مورّدك على إنهائه.`)
+        ? tx(`${bank} holds this file's documents under its credit or collection: the file stays open until it settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها.`)
         : tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
       <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
       <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />

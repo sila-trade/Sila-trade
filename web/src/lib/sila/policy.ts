@@ -282,6 +282,12 @@ export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: strin
  * stands, and the bank records the rest. */
 export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parameters<typeof importerAsk>[1]) =>
   bankingLive(s) && a.org === s.importer && !!person(st, a) && !!importerAsk(s, set);
+/**
+ * The bank holds the file's documents (presented under its credit, or sent to it for collection) and hasn't settled
+ * them: it acts on them as UCP 600 or its instructions under URC 522 require, so the file isn't cancelled from under it.
+ */
+export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; replacedBy?: string }[] }, s: Pick<Shipment, "id" | "bank" | "bankSettled">) =>
+  !!s.bank && !s.bankSettled && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);

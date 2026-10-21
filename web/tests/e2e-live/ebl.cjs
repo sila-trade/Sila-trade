@@ -104,7 +104,9 @@ const checksum = (v) => sha(canonical(v));
   await imp.locator("#registerWebAuthn, #kc-form-login").first().waitFor({ timeout: 20000 });
   if (await imp.locator("#kc-form-login").count()) await kc.keycloak(imp, null, PW);
   await imp.locator("#registerWebAuthn").click();
-  await imp.waitForURL(/\/account\/\?done=1/, { timeout: 20000 }).catch(() => {}); await imp.waitForTimeout(1200);
+  await imp.waitForURL(/\/account\/\?done=1/, { timeout: 20000 }).catch(() => {});
+  // (her account page lists her passkeys once it has them from Keycloak: wait for it, not a fixed time)
+  await imp.locator("main").getByText("Laptop").first().waitFor({ timeout: 20000 }).catch(() => {});
   ok(/Laptop/.test(await imp.locator("main").innerText()), "she adds a passkey to her account, on Keycloak's page");
   await imp.goto(`${B}/trade/documents/`); await imp.waitForTimeout(1500);
   const loose = imp.locator("li").filter({ hasText: "ZTST26BL000417" });

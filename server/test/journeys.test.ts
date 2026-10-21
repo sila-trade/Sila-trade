@@ -9,6 +9,7 @@ import { creditAgainstApplication } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { titleNext } from "@core/parties";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, declinableAs } from "@core/policy";
+import * as rules from "@core/policy";
 import { papersFor } from "@core/catalog";
 import { handChecks, highOn } from "@core/review";
 import { sellerCarries } from "@core/incoterms";
@@ -91,6 +92,7 @@ const GENERATED = (globalThis as { journeys?: string }).journeys === "pairs";
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+const arabic = { L: (b: { ar: string }) => b.ar, lang: "ar" as const, tx: (_en: string, ar: string) => ar };
 const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL"];
 const OUT = process.env.JOURNEY_OUT;
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
@@ -126,19 +128,94 @@ const actor = (org: string) => ({ org, person: person(org) });
 const nm = (org?: string) => (org ? st.orgs[org]?.short.en ?? org : "");
 const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id && !x.replacedBy);
 
-function planOf(org: string): Plan | undefined {
+function planOf(org: string, w: typeof words | typeof arabic = words): Plan | undefined {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id), o = v.orgs[org];
   if (!s || !o) return undefined;
   const p = Object.values(v.people).find((x) => x.org === org);
   if (!p) return undefined;
   const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
-  try { return planFor(s, me, now, words as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
+  try { return planFor(s, me, now, w as never); } catch (e) { problems.push(`${org}'s plan throws: ${(e as Error).message}`); return undefined; }
 }
 const parties = () => { const s = file(); return [...new Set([s.importer, s.broker, s.exporter, s.forwarder, s.bank, s.agent].filter((x): x is string => !!x && !!st.orgs[x]))]; };
 const act = (a?: Plan["primary"]) => (a ? `${a.label} [${a.kind}]` : "-");
 const line = (p?: Plan) => (p ? `${p.tone}${p.offline ? " (outside Sila)" : ""} | ${p.title} | ${p.body} | ▶ ${act(p.primary)}${p.secondary ? ` · ${act(p.secondary)}` : ""}` : "(no step)");
 
 let seenPlans: Record<string, string> = {}, seenNotices = 0, seenMails = 0, step = 0;
+
+type Rule = (x: State, s: ReturnType<typeof file>, a: { org: string; person: string }) => boolean;
+const R = rules as unknown as Record<string, (...x: unknown[]) => boolean>;
+/** the rules a party's screen asks of the file, each as Sila asks it */
+const FILE_RULES: [string, Rule][] = [
+  ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAskImporter", "canAnswerCollection", "canSetCollectionTerms",
+    "canReleaseGoods", "canConfirmPayment", "canCheckCredit", "canAmend", "canDelete"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
+  ...["canRecordAfterFiling", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
+  ...["canAcceptOrder", "canDeclineOrder", "canDeclineRequest", "canAddDocument", "canDate", "canAskForOrder", "canNameForwarder"].map((k) => [k, (_x, s, a) => R[k](s, a)] as [string, Rule]),
+];
+/** the ones it asks of a document set, a document, an item on the checklist */
+const SET_RULES = ["canSendSetOriginals", "canReceiveOriginals", "canSendAdvice", "canAnswerWaiver", "canAnswerPresentation", "canInstructCollection"];
+const ITEM_RULES: [string, (x: State, s: ReturnType<typeof file>, a: { org: string; person: string }, it: ReturnType<typeof file>["checklist"][number]) => boolean][] = [
+  ["canReturn", (x, s, a, it) => R.canReturn(x, a, s, it)], ["canPassOn", (_x, s, a, it) => R.canPassOn(s, a, it)],
+  ["canRecordExemption", (x, s, a, it) => R.canRecordExemption(x, s, a, it)], ["canDeclineAmendment", (x, s, a, it) => R.canDeclineAmendment(x, s, a, it)],
+];
+// an act a step that waits or is done never leads with
+const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", "release", "send", "passOn", "confirm"];
+// what the walk's parties type in their own words (a reason, an instruction): shown as they wrote it, in any language
+const TYPED = ["No capacity this month", "Invoice description differs from the credit", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
+  "The order fell through", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk"];
+/** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
+function english(text: string): string[] {
+  let t = ` ${text} `;
+  for (const x of TYPED) t = t.split(x).join(" ");
+  const names = [...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]), ...Object.values(st.people).map((p) => p.name.en)].filter((x) => x && /[a-z]/.test(x)).sort((x, y) => y.length - x.length);
+  for (const x of names) t = t.split(x).join(" ");
+  t = t.replace(/\S+@\S+/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\/[a-z/?=#.-]+/g, " ");
+  return [...t.matchAll(/(?<![A-Za-z])[a-z]{3,}(?![A-Za-z])/g)].map((m) => m[0]);
+}
+/**
+ * Each party's screen at this step: its lead action fits its step (a step that waits or is done leads with nothing to
+ * act on, and the two actions differ); what its own view of the file lets it do is what Sila lets it do, rule by rule;
+ * and its step in Arabic says it in Arabic, as do the notices and e-mails that went out.
+ */
+function screens(where: string, notices: State["notices"], mails: State["mails"]) {
+  const s = file();
+  for (const org of parties()) {
+    const p = planOf(org);
+    if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
+    if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
+    const a = actor(org), v = viewFor(st, org), vs = v.shipments.find((x) => x.id === id);
+    if (!vs) continue;
+    const differ = (rule: string, mine: boolean, sila: boolean) => { if (mine !== sila) problems.push(`${where}: ${owns(nm(org))} screen says ${rule} is ${mine ? "open" : "closed"} to it, Sila says ${sila ? "open" : "closed"}`); };
+    const safe = (f: () => boolean) => { try { return f(); } catch { return false; } };
+    for (const [k, f] of FILE_RULES) differ(k, safe(() => f(v as State, vs, a)), safe(() => f(st, s, a)));
+    // (the importer's cancel holds while its bank holds the documents)
+    if (org === s.importer) differ("bankHolds", rules.bankHolds(v, vs), rules.bankHolds(st, s));
+    for (const x of (v.bankSets ?? []).filter((y) => y.shipment === id)) {
+      const full = (st.bankSets ?? []).find((y) => y.id === x.id);
+      if (full) for (const k of SET_RULES) differ(`${k} (${x.id})`, safe(() => R[k](v, vs, a, x)), safe(() => R[k](st, s, a, full)));
+    }
+    for (const it of vs.checklist) {
+      const full = s.checklist.find((y) => y.key === it.key);
+      if (full) for (const [k, f] of ITEM_RULES) differ(`${k} (${it.label.en})`, safe(() => f(v as State, vs, a, it)), safe(() => f(st, s, a, full)));
+    }
+    for (const d of vs.docs.map((x) => v.docs[x]).filter((x) => !!x)) {
+      if (d.type === "LC") differ(`canAnswerAmendment (${d.number})`, safe(() => R.canAnswerAmendment(v, vs, a, d.id)), safe(() => R.canAnswerAmendment(st, s, a, d.id)));
+      if (d.ebl && st.docs[d.id]?.ebl) {
+        const e = st.docs[d.id];
+        differ("canTransferEbl", safe(() => R.canTransferEbl(v, a, d.ebl)), safe(() => R.canTransferEbl(st, a, e.ebl)));
+        differ("canAnswerSurrender", safe(() => R.canAnswerSurrender(v, a, d)), safe(() => R.canAnswerSurrender(st, a, e)));
+      }
+    }
+    // its step in Arabic
+    const q = planOf(org, arabic);
+    if (q) for (const [part, text] of [["title", q.title], ["body", q.body], ["action", q.primary?.label ?? ""]] as const) {
+      if (part !== "action" && !/[\u0600-\u06FF]/.test(text)) problems.push(`${where}: ${owns(nm(org))} step in Arabic has no Arabic ${part}: "${text.slice(0, 120)}"`);
+      const left = english(text);
+      if (left.length) problems.push(`${where}: ${owns(nm(org))} step in Arabic keeps English (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`);
+    }
+  }
+  for (const x of notices) for (const text of [x.title.ar, x.body.ar]) { const left = english(text); if (left.length) problems.push(`${where}: a notice to ${nm(x.org)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
+  for (const m of mails) for (const text of [m.subject.ar, m.body?.ar ?? ""]) { const left = english(text); if (left.length) problems.push(`${where}: an e-mail to ${nm(m.to)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
+}
 /** what each party is told now (only what changed), and what it heard since the last step */
 function snapshot(where: string) {
   const s = file();
@@ -146,11 +223,14 @@ function snapshot(where: string) {
   record(trace, observe(st, s, now), step);
   // nobody sees a document the trade's routing says it never should (TRADE-FLOWS §7, §8; workflow/sees.ts)
   for (const l of leaks(st, s)) problems.push(`${where}: ${nm(l.org)} (${l.role}) sees the ${st.docs[l.doc].type} ${st.docs[l.doc].number}: ${l.rule.why} (${l.rule.ref})`);
-  if (STATES) fs.writeFileSync(`${STATES}/${config}-${String(step).padStart(2, "0")}.json`, JSON.stringify({ where, now, id, parties: parties(), st }));
+  // (with each party's step, in English and Arabic, as its screen should lead with it)
+  if (STATES) fs.writeFileSync(`${STATES}/${config}-${String(step).padStart(2, "0")}.json`, JSON.stringify({ where, now, id, parties: parties(),
+    plans: Object.fromEntries(parties().map((o) => [o, { en: planOf(o)?.title, ar: planOf(o, arabic)?.title, act: planOf(o)?.primary?.label, actAr: planOf(o, arabic)?.primary?.label }])), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
+  screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
   // collection only under a collection
   const said = (who: string, text: string) => {
@@ -607,6 +687,15 @@ const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received &&
     upTo(presented);
     expect(() => COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through")).toThrow(expect.objectContaining({ code: "bank_at_work" }));
     expect(file().cancelled).toBeUndefined();
+  });
+
+  it("a file whose credit is issued, nothing presented under it yet, is cancelled, and the bank told the credit stands", () => {
+    openFile("lc", "paper");
+    upTo(() => !!file().creditChecked);
+    COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
+    expect(file().cancelled).toBeTruthy();
+    const told = [...st.notices.filter((x) => x.org === "qibla").map((x) => x.body.en), ...st.mails.filter((m) => m.to === "qibla").map((m) => m.body?.en ?? "")];
+    expect(told.some((x) => /The credit stands until it is cancelled with its beneficiary's agreement/.test(x))).toBe(true);
   });
 
   it("credit refused without naming a document: the applicant doesn't waive, the seller corrects and presents again", () => {
