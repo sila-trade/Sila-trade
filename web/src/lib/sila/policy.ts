@@ -198,9 +198,10 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (!isLive(s) || !person(st, a)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
-  // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's)
+  // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
+  // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
   // customs and the agencies the file hasn't reached yet: only from the supplier's invoice (view.ts waitsForInvoice)
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o] && !waitsForInvoice(st, s, o));
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !waitsForInvoice(st, s, o));
   return [];
 }
@@ -215,7 +216,9 @@ export const canReplace = (st: St, s: Shipment, a: Actor, d: Pick<Doc, "id" | "s
 export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
-  isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
+  isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc)
+  // an eBL is corrected as the carrier's amendment, which only the one holding it asks
+  && (!st.docs[it.doc]?.ebl || (st.docs[it.doc].ebl!.state === "active" && st.docs[it.doc].ebl!.holder === a.org));
 
 /** A document set for a bank: the seller's, who presents it, on a file paid through the banks (UCP 600; URC 522). */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>

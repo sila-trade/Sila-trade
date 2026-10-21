@@ -152,7 +152,8 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
       : blocker("before_arrival", "The carrier gives this once the goods have arrived: their arrival date comes first", "يقدّمه الناقل بعد وصول البضاعة: يُحدَّد موعد وصولها أولاً"));
   // the delivery order is issued against the transport document; Sila holds it back for nothing else but a bank the
   // goods are consigned to, and an eBL not surrendered
-  const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc) : undefined;
+  // (one in and sent back for correction is in: the carrier's side may not see it, but it was issued)
+  const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && i.state === "to_submit") : undefined;
   if (bill) out.push(blocker("no_transport_doc", `The delivery order is issued against the ${lower(docOn(s, bill.type).en)}, which isn't in yet`, `يصدر إذن التسليم مقابل ${docOn(s, bill.type).ar}، ولم تُقدَّم بعد`));
   if (it.type === "DO") out.push(...bankHolds(st, s), ...billAtBank(st, s), ...eblHeld(st, s));
   return out;

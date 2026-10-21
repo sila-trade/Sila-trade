@@ -765,6 +765,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     : { tone: "wait", title: tx(`Waiting for ${name(titleAsk.to)} to accept the eBL's surrender`, `بانتظار قبول ${name(titleAsk.to)} تسلّم البوليصة الإلكترونية`),
       body: tx(`You surrendered it for delivery on ${day(titleAsk.at, "en")}. ${name(titleAsk.to)} accepts it once its charges are settled and issues the delivery order; if it refuses, the eBL comes back to you with its reason.`, `سلّمتها لاستلام البضاعة في ${day(titleAsk.at, "ar")}. ويقبلها ${name(titleAsk.to)} بعد تسوية رسومه ويصدر إذن التسليم، وإن رفضها تعود البوليصة إليك مع ذكر السبب.`),
       primary: message(titleAsk.to) };
+  // an eBL this holder asked its issuer to amend: it stays with it, and passes on or is surrendered once reissued
+  const amending = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!s.bl?.amend && s.bl.doc === bl.id;
+  if (amending && !ownFix && !mineNow.length) return { tone: "wait", title: tx(`Waiting for ${name(s.bl!.issuer)} to amend the eBL`, `بانتظار أن تعدّل ${name(s.bl!.issuer)} البوليصة الإلكترونية`),
+    body: tx(`You asked: "${s.bl!.amend!.text.replace(/[.\s]+$/, "")}." It stays with you, and passes on or is surrendered once reissued.`, `طلبت: «${s.bl!.amend!.text.replace(/[.\s]+$/, "")}». تبقى لديك، وتنتقل أو تُسلَّم بعد إعادة إصدارها.`),
+    primary: message(s.bl!.issuer) };
   // an eBL with the importer and no shipping agent on the file: it surrenders it to the line that issued it, whose agent
   // gives the delivery order outside Sila (the broker adds it), or names the agent first
   if (isImporter && s.mode === "sea" && !s.agent && bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && !ownFix && !mineNow.length) return {
@@ -954,8 +959,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const bankToName = isImporter && !s.bank && canNameBank(st, s, me.actor) && !permitsOut.length;
   const nameBankPlan = (): Plan => {
     const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
-    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك ${arFor(what)}`),
-      body: s.payment === "lc" ? tx(`Sila sends it ${[`${owns(name(s.exporter))} proforma invoice`, "your import licence", ...permits.map((i) => `the ${lowerFirst(L(docOn(s, i.type)))}`)].join(", ").replace(/, ([^,]*)$/, " and $1")} with your request for the credit. It asks you here for anything else it needs, and uploads the credit through its own link.`, `ترسل صلة إليه فاتورة ${name(s.exporter)} المبدئية ورخصة استيرادك${permits.length ? ` و${permits.map((i) => L(docOn(s, i.type))).join("، ")}` : ""} مع طلبك فتح الاعتماد. ويطلب منك هنا أي مستند آخر يحتاجه، ويرفع الاعتماد عبر رابطه الخاص.`)
+    // the bank asked before declined: its answer leads, and another is named (or the same, asked again)
+    const no = s.payment === "lc" ? s.creditDeclined : s.collecting?.answer === "declined" ? { ...s.collecting, reason: s.collecting.reason ?? "" } : undefined;
+    return { tone: "do", title: no ? tx(`${name(no.org)} declined the ${what}`, `اعتذر ${name(no.org)} عن ${what}`) : tx(`Name your bank for the ${what}`, `سمِّ بنكك ${arFor(what)}`),
+      body: no ? `${no.ref ? tx(`Reference ${no.ref}: `, `المرجع ${no.ref}: `) : ""}${sentence(no.reason)}${tx(`Name another bank for the ${what}.`, `سمِّ بنكاً آخر ${arFor(what)}.`)}`
+      : s.payment === "lc" ? tx(`Sila sends it ${[`${owns(name(s.exporter))} proforma invoice`, "your import licence", ...permits.map((i) => `the ${lowerFirst(L(docOn(s, i.type)))}`)].join(", ").replace(/, ([^,]*)$/, " and $1")} with your request for the credit. It asks you here for anything else it needs, and uploads the credit through its own link.`, `ترسل صلة إليه فاتورة ${name(s.exporter)} المبدئية ورخصة استيرادك${permits.length ? ` و${permits.map((i) => L(docOn(s, i.type))).join("، ")}` : ""} مع طلبك فتح الاعتماد. ويطلب منك هنا أي مستند آخر يحتاجه، ويرفع الاعتماد عبر رابطه الخاص.`)
         : s.collection === "da" ? tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you accept the draft, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند قبولك الكمبيالة ويسجّل كل خطوة هنا بمرجعها.`)
         : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
       primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };
@@ -1021,7 +1029,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const namer = down.as === "line" || (down.as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
     const empty = down.as === "forwarder" ? !s.forwarder : down.as === "line" ? !s.line : !s.agent;
     const left = s.checklist.find((i) => isOpen(i) && !i.doc && (down.as === "agent" ? i.type === "DO" : TRANSPORT_ITEMS.includes(i.type)));
-    if (empty && left && (me.org.id === namer || (down.as === "agent" && me.org.id === s.broker))) {
+    // (an eBL's line that declined: the supplier names another to issue it in Sila, as its eBL step says)
+    if (empty && left && (me.org.id === namer || (down.as === "agent" && me.org.id === s.broker)) && !(down.as === "line" && s.billKind === "ebl")) {
       const why = tx(`"${down.reason}." `, `«${down.reason}». `);
       if (down.as === "agent") return { tone: "do", title: tx(`${name(down.org)} declined the delivery order`, `اعتذرت ${name(down.org)} عن إذن التسليم`),
         body: `${why}${tx(`Ask the ${AGENT_NAME[hasAgent(s.mode) ? s.mode : "sea"].en.replace(/^the /, "")} that acts for the carrier.`, `اطلبه من ${AGENT_NAME[hasAgent(s.mode) ? s.mode : "sea"].ar} الذي يمثّل الناقل.`)}`,
@@ -1053,7 +1062,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);
       const what = asked.length > 1 ? tx(`${asked.length} documents`, arDocsOf(asked.length, true)) : lang === "en" ? `the ${lowerFirst(L(docOn(s, i.type)))}` : L(docOn(s, i.type));
       return { tone: "do", title: tx(`${name(i.askedBy)} asks you for ${what}`, `يطلب منك ${name(i.askedBy)} ${what}`),
-        body: tx(`For the letter of credit. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, "للاعتماد المستندي. ارفعها هنا وترسلها صلة إلى البنك."),
+        body: s.payment === "lc" ? tx(`For the letter of credit. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `للاعتماد المستندي. ${asked.length > 1 ? "ارفعها هنا وترسلها" : "ارفعه هنا وترسله"} صلة إلى البنك.`)
+          : tx(`For the collection. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `للتحصيل المستندي. ${asked.length > 1 ? "ارفعها هنا وترسلها" : "ارفعه هنا وترسله"} صلة إلى البنك.`),
         primary: { kind: "submit", key: i.key, label: tx(`Upload ${lowerFirst(L(docOn(s, i.type)))}`, `ارفع ${L(docOn(s, i.type))}`) }, secondary: message(i.askedBy) };
     }
     // asked for by customs or an agency, with the importer to decide: ask whoever issues it (all it asks of them at
@@ -1170,8 +1180,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       ...page("/request/bl/", { en: "Amend it", ar: "عدّلها" }) };
     if (item && item.owner === me.org.id && isActionable(item, s, now) && !underCredit(item)) {
       // the supplier books the carriage: it names the line, which issues the eBL in Sila
-      if (!issuer(me.org.id)) return { tone: "do", title: tx("Name the line that issues the eBL", "سمِّ الخط الذي يصدر البوليصة الإلكترونية"),
-        body: tx(`An eBL is issued in Sila by the shipping line that carries the goods: name it, and Sila sends it its own link to issue it.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`, `تصدر البوليصة الإلكترونية في صلة من الخط الملاحي الذي ينقل البضاعة: سمِّه، فترسل إليه صلة رابطاً لإصدارها.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`),
+      // (the line named before declined it: its reason first, and another named)
+      const no = s.turnedDown?.at(-1)?.as === "line" && !s.line ? s.turnedDown.at(-1) : undefined;
+      if (!issuer(me.org.id)) return { tone: "do", title: no ? tx(`${name(no.org)} declined the eBL`, `اعتذرت ${name(no.org)} عن البوليصة الإلكترونية`) : tx("Name the line that issues the eBL", "سمِّ الخط الذي يصدر البوليصة الإلكترونية"),
+        body: `${no ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${tx(`An eBL is issued in Sila by the shipping line that carries the goods: name it, and Sila sends it its own link to issue it.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`, `تصدر البوليصة الإلكترونية في صلة من الخط الملاحي الذي ينقل البضاعة: سمِّه، فترسل إليه صلة رابطاً لإصدارها.${due(item.dueAt) ? ` ${due(item.dueAt, true)}.` : ""}`)}`,
         ...page("/request/", { en: "Name the line", ar: "سمِّ الخط" }, "#line"), secondary: message(s.importer) };
       const shipper = f?.shipper ?? s.exporter;
       // issued only to a company Sila has verified, by one it has verified

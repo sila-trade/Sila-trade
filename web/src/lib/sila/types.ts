@@ -720,6 +720,8 @@ export type Shipment = {
    * has taken the collection on.
    */
   collecting?: { org: string; answer: "accepted" | "declined"; at: string; by: string; ref: string; reason?: string };
+  /** The bank last asked for the credit declined to issue it, with its reference and reason (the importer applies again). */
+  creditDeclined?: { org: string; at: string; ref: string; reason: string };
   /**
    * The seller's collection instruction, which goes with its documents to the collecting bank (URC 522 Art. 4): the
    * account the proceeds are paid to and the bank it is with, who bears the collection charges, whether the draft is

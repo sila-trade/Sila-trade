@@ -375,7 +375,8 @@ function releasedTo(st: State, org: string): State {
     // the releases it made or received; the broker also those that went to customs and the agencies only (it files with
     // them, and needn't send again what the importer sent them)
     const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org) || (org === s.broker && r.to.every((t) => isGov(st, t))));
-    const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
+    // the bill drafted in Sila: its issuer's and its shipper's, and once issued as an eBL its holder's (who asks its amendments)
+    const draft = s.bl && ![s.bl.issuer, s.bl.shipper, ...(s.bl.doc && st.docs[s.bl.doc]?.ebl?.state === "active" ? [st.docs[s.bl.doc].ebl!.holder] : [])].includes(org) ? undefined : s.bl;
     const gov = isGov(st, org), broker = org === s.broker, outside = !banking(st, s, org);
     // what passed with the banks is the sale's: nobody else reads that it happened
     const kept = s.events.some((e) => bankStep(st, s, e) && !banking(st, s, org, e));

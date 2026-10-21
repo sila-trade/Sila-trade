@@ -433,7 +433,9 @@ function tellImporterOf(st: State, s: Shipment, a: Actor, title: Bi, body: Bi, m
  * `bank`, when it is that release that makes it ready.
  */
 function tellBrokerIfReady(st: State, s: Shipment, bank?: string) {
-  if (s.broker && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker) && !docsWithBank(st, s))
+  // (once: not again while the broker hasn't read that it is)
+  const told = st.notices.some((n) => n.org === s.broker && !n.read && n.title.en === `Ready to declare · ${s.id}`);
+  if (s.broker && !told && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker) && !docsWithBank(st, s))
     notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), bank
       ? b(`Every document is in and checked, and ${orgName(st, bank).en} released them to ${orgName(st, s.importer).en}`, `جميع المستندات مقدّمة ومفحوصة، وأفرج ${orgName(st, bank).ar} عنها إلى ${orgName(st, s.importer).ar}`)
       : b("Every document is in and checked", "جميع المستندات مقدّمة ومفحوصة"), `/broker/declaration/?id=${s.id}`, { mail: "ready" });
@@ -1060,6 +1062,8 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه البوليصة الإلكترونية");
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم البوليصة الإلكترونية إلا حاملها");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
+  // asked to be amended, it is with its issuer until reissued (as for passing it on)
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل البوليصة: تُسلَّم بعد أن يعيد مُصدِرها إصدارها");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "delivery");
   // to the carrier's agent at the port of discharge once it is on Sila; else to the line that issued it, which has its
   // agent release the goods (the demo has its own agent)
@@ -2498,10 +2502,14 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   const sends = new Map(tags.map((o) => [o, ids.filter((d) => needsDoc(st, s, o, d) && (!route || route.get(d)!.has(o)))]));
   const fresh = new Map(tags.map((o) => [o, sends.get(o)!.filter((d) => !seesDoc(st, s, o, d))]));
   if (![...fresh.values()].some((x) => x.length)) return;
-  // one release for each set of documents and the parties it goes to
-  const groups = new Map<string, { to: string[]; docs: string[] }>();
-  for (const o of tags) { const xs = sends.get(o)!, k = xs.join("|"); const g = groups.get(k) ?? { to: [], docs: xs }; g.to.push(o); groups.set(k, g); }
-  for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs, ...(auto ? { auto: true as const } : {}) }];
+  // one release for each set of documents and the parties it goes to (the importer's bank apart: what goes to it lasts
+  // as long as its space on the file, as what the importer shared with it does)
+  const groups = new Map<string, { to: string[]; docs: string[]; until?: string }>();
+  for (const o of tags) {
+    const xs = sends.get(o)!, until = st.orgs[o]?.kind === "bank" ? bankSpace(st, s, o)?.until : undefined, k = `${xs.join("|")}${st.orgs[o]?.kind === "bank" ? `#${o}` : ""}`;
+    const g = groups.get(k) ?? { to: [], docs: xs, ...(until ? { until } : {}) }; g.to.push(o); groups.set(k, g);
+  }
+  for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs, ...(g.until ? { until: g.until } : {}), ...(auto ? { auto: true as const } : {}) }];
   const names = (xs: string[]) => ({ en: xs.map((d) => docOn(s, st.docs[d].type).en).join(", "), ar: xs.map((d) => docOn(s, st.docs[d].type).ar).join("، ") });
   const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
   // what went out: only the documents someone received
@@ -3391,6 +3399,7 @@ export function declineCredit(st: State, a: Actor, shipId: string, ref: string, 
   for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.from === s.importer && r.state === "open") { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
   for (const r of s.releases ?? []) if (r.to.includes(a.org)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
   if (s.bank === a.org) s.bank = undefined;
+  s.creditDeclined = { org: a.org, at: t, ref: ref.trim().slice(0, 80), reason: reason.trim().slice(0, 1000).replace(/[.\s]+$/, "") };
   const bank = orgName(st, a.org);
   addEvent(s, t, b(`${bank.en} declined to issue the letter of credit${refIn(ref.trim())}: ${reason.trim()}`, `اعتذر ${bank.ar} عن إصدار الاعتماد المستندي${refIn(ref.trim())}: ${reason.trim()}`), bank, "applicant");
   notify(st, "trade", s.importer, b(`${bank.en} declined the letter of credit · ${s.id}`, `اعتذر ${bank.ar} عن الاعتماد المستندي · ${s.id}`), b(`${ref.trim() ? `Reference ${ref.trim()}: ` : ""}${reason.trim()}`, `${ref.trim() ? `المرجع ${ref.trim()}: ` : ""}${reason.trim()}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
