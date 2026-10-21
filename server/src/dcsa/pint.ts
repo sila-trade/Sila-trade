@@ -144,6 +144,9 @@ export function tdFields(ctx: DcsaCtx, doc: TD) {
     grossKg: Math.round(cargo.reduce((n, c) => n + (c.cargoGrossWeight?.unit === "LBR" ? c.cargoGrossWeight.value * 0.45359237 : c.cargoGrossWeight?.value ?? 0), 0) * 1000) / 1000,
     ...(pol?.locationName || pol?.UNLocationCode ? { pol: String(pol.locationName ?? pol.UNLocationCode).slice(0, 100) } : {}),
     ...(isLocode(pol?.UNLocationCode) ? { polCode: pol.UNLocationCode as string } : {}),
+    // (the day shipped on board, and the planned arrival, where the document gives them)
+    ...(td.shippedOnBoardDate && !Number.isNaN(Date.parse(td.shippedOnBoardDate)) ? { onBoard: new Date(td.shippedOnBoardDate).toISOString() } : {}),
+    ...(td.transports?.plannedArrivalDate && !Number.isNaN(Date.parse(td.transports.plannedArrivalDate)) ? { eta: new Date(td.transports.plannedArrivalDate).toISOString() } : {}),
   };
 }
 

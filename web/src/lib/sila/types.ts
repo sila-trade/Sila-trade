@@ -391,7 +391,9 @@ export type Ebl = {
    * platform and why (a transfer, or a surrender to its carrier there); the shipper as the document names it; the
    * carrier as its own platform names it (an eBL that came from another platform); whether its carrier issued it into
    * Sila over DCSA's issuance API (and so answers surrenders over DCSA's surrender API); and what was asked of it */
-  dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper" };
+  dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper";
+    /** the day the document has the goods shipped on board, and their planned arrival, where it states them */
+    onBoard?: string; eta?: string };
   /** an eBL issued in Sila, surrendering: what its holder asked (surrender for delivery, or paper originals instead), of
    * whom (the line's agent on Sila, or the line; paper only of the line), by whom and when. It is answered in Sila */
   ask?: { why: "delivery" | "paper"; to: string; by: string; at: string };

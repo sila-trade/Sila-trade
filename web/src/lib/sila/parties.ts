@@ -94,6 +94,12 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
  * Who signs for a company on its request links: the names its authority to sign gives (Law 20/2014, Art. 11, 19), and
  * the signatory a foreign supplier gave on its checklist. Empty: Sila holds no names yet, and the signer types theirs.
  */
+/** Whether a name on a document (the shipper on a transport document, by its legal name) is this company's: its legal
+ * or short name, case, spacing and punctuation aside. */
+export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
+  const plain = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return !!o && !!plain(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => plain(x) === plain(name));
+};
 export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>
   [...new Set([...(o?.signatories ?? []), ...(o?.kyb?.given?.signatory ? [o.kyb.given.signatory] : [])].map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
 /** The papers that name who signs for a company. */

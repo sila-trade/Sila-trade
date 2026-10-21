@@ -423,7 +423,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           </div>
         )}
       </Card>
-      <Card>
+      <Card id="dates">
         <CardHeader title={tx("Key facts", "أهم المعلومات")}
           action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? tx("Change dates", "غيّر المواعيد") : tx("Add dates", "أضف المواعيد")}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">

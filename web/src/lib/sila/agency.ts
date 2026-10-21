@@ -143,8 +143,10 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 }
 
 /** The file needs this agency: one of its goods lines, or an approval on its checklist, is the agency's. */
+// (a document another body asked for is that body's question, not this agency's goods)
 export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
-  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0 || s.checklist.some((i) => agencyScope(o)?.approves.includes(i.type)));
+  !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0
+    || s.checklist.some((i) => agencyScope(o)?.approves.includes(i.type) && (!i.question || s.customs.questions.find((q) => q.id === i.question)?.org === o.id)));
 
 /**
  * The bodies whose release the file's goods need besides customs, one per authority: the agencies on Sila the file

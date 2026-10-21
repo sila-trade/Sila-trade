@@ -752,13 +752,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const toShipper = negotiable && tr.consignee === s.exporter && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.toOrder !== false);
       const reached = !!tr.ebl && (tr.ebl.holder === s.importer || tr.ebl.steps.some((x) => x.to === s.importer));
       const viaBanks = toShipper && (s.payment === "lc" || s.payment === "cad");
-      const named = (tr.consignee === s.importer || toBank || toShipper) && il.holder === s.importer;
+      // (an eBL to order that reached the importer makes it the holder entitled to the goods, whoever it was made out to)
+      const held = negotiable && tr.ebl?.form === "to_order" && reached;
+      const named = (tr.consignee === s.importer || toBank || toShipper || held) && il.holder === s.importer;
       // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
       const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${lowerFirst(docOn(s, tr.type, "short").en)} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
+          : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)

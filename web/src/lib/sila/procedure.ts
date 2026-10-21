@@ -164,7 +164,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  * accepts it, and then releases the goods (CargoX: "surrender for delivery accepted" is what allows the release; DCSA
  * eBL surrender). The delivery order follows the surrender, never comes before it.
  */
-const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
+export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
   // (to the agent, before it is surrendered to it, as its view names the holder)
   const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
   const by = e?.holder ?? s.eblHeldBy;

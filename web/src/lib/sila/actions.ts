@@ -24,7 +24,7 @@ import { isAdmin, isLicensed } from "./roles";
 import { addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canAddMeasure, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerCollection, canReleaseGoods, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel } from "./policy";
-import { NAMES_SIGNERS, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
+import { NAMES_SIGNERS, namedAs, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
 import { finalOutcome, MODES } from "./types";
@@ -1288,6 +1288,8 @@ export type ReceivedEbl = {
   pol?: string; polCode?: string;
   /** the carrier's visualisation of the eBL, when the envelope carried one */
   file?: DocFile;
+  /** the day the goods were shipped on board, and their planned arrival, where the document states them */
+  onBoard?: string; eta?: string;
 };
 
 /** The carrier of an eBL that arrived over DCSA: a company on Sila by its carrier code, or one recorded by name. */
@@ -1304,7 +1306,8 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
   const t = step.at;
   const files = st.shipments.filter((s) => !s.cancelled && (s.importer === r.holder || s.exporter === r.holder || s.broker === r.holder));
   const byNumber = files.filter((s) => s.refs.bl === r.number);
-  const open = files.filter((s) => s.mode === "sea" && blItemOf(s) && isOpen(blItemOf(s)!) && orgName(st, s.exporter).en.trim().toLowerCase() === r.shipper.trim().toLowerCase());
+  // (a transport document names the shipper by its legal name; the file may know it by its short one)
+  const open = files.filter((s) => s.mode === "sea" && blItemOf(s) && isOpen(blItemOf(s)!) && namedAs(st.orgs[s.exporter], r.shipper));
   const s = byNumber.length === 1 ? byNumber[0] : open.length === 1 ? open[0] : undefined;
   const id = uid("DOC");
   st.docs[id] = {
@@ -1318,6 +1321,10 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
   notify(st, wsOf(st, r.holder), r.holder, b(`eBL ${r.number} from ${carrier.short.en}`, `بوليصة إلكترونية ${r.number} من ${carrier.short.ar}`), s ? b(`On ${s.id}`, `في ${s.id}`) : b("Attach it to its shipment file", "أرفقها بملف شحنتها"), s ? fileHref(wsOf(st, r.holder), s.id) : "/trade/documents/", { mail: "ebl" });
   return id;
 }
+
+/** The dates a transport document states, where they are dates. */
+const dated = (r: { onBoard?: string; eta?: string }) => ({ ...(r.onBoard && !Number.isNaN(Date.parse(r.onBoard)) ? { onBoard: new Date(r.onBoard).toISOString() } : {}),
+  ...(r.eta && !Number.isNaN(Date.parse(r.eta)) ? { eta: new Date(r.eta).toISOString() } : {}) });
 
 /** An eBL that left Sila over DCSA and is now coming back (from another platform, or refused by a carrier there). */
 const away = (e: NonNullable<Doc["ebl"]>) => e.state === "elsewhere" || (e.state === "surrendered" && e.dcsa?.purpose === "surrender");
@@ -1341,7 +1348,7 @@ export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string 
     if (s) addEvent(s, t, b(`eBL back on Sila from ${r.platform}, held by ${orgName(st, r.holder).en}`, `عادت البوليصة الإلكترونية إلى صلة من ${r.platform} لدى ${orgName(st, r.holder).ar}`), b("Sila", "صلة"));
     return back.id;
   }
-  return placeEbl(st, r, carrierOf(st, r.carrier), step, b(r.platform, r.platform), { td: r.td, shipper: r.shipper, ...(r.carrierParty ? { carrier: r.carrierParty } : {}) });
+  return placeEbl(st, r, carrierOf(st, r.carrier), step, b(r.platform, r.platform), { td: r.td, shipper: r.shipper, ...(r.carrierParty ? { carrier: r.carrierParty } : {}), ...dated(r) });
 }
 
 /**
@@ -1354,11 +1361,13 @@ export function eblIssuedByCarrier(st: State, _a: Actor | null, carrierId: strin
   if (!carrier || carrier.kind !== "carrier" || !holder || holder.kind !== "trading" || !eblReady(st, r.holder)) return undefined;
   if (Object.values(st.docs).some((d) => d.ebl?.dcsa?.td === r.td)) return undefined;
   const step: EblStep = { at: now(), kind: "issued", by: carrier.id, to: r.holder };
-  return placeEbl(st, { ...r, carrier: { name: carrier.name.en }, platform: "", history: [] }, carrier, step, b("Sila", "صلة"), { td: r.td, shipper: r.shipper, api: true });
+  return placeEbl(st, { ...r, carrier: { name: carrier.name.en }, platform: "", history: [] }, carrier, step, b("Sila", "صلة"), { td: r.td, shipper: r.shipper, api: true, ...dated(r) });
 }
 
 function attachTo(st: State, s: Shipment, doc: Doc) {
   doc.shipment = s.id;
+  // a bill "to order" that names no consignee is to the shipper's order: the file's supplier, when it is the shipper
+  if (doc.ebl?.form === "to_order" && !doc.consignee && namedAs(st.orgs[s.exporter], doc.ebl.dcsa?.shipper)) doc.consignee = s.exporter;
   const it = blItemOf(s);
   if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.bankReturn; }
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
@@ -1366,6 +1375,11 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
   if (doc.vessel) s.refs.vessel ??= doc.vessel;
   if (doc.voyage) s.refs.voyage ??= doc.voyage;
   if (doc.container) s.refs.container ??= doc.container;
+  // (the day it has the goods on board, or else the day it was issued, is the day they left, and its planned arrival
+  // when they arrive, where the file doesn't know them yet)
+  const left = doc.ebl?.dcsa?.onBoard ?? doc.date;
+  if (!s.etd && left && kwDay(left) <= kwDay(now())) s.etd = left;
+  if (!s.eta && doc.ebl?.dcsa?.eta) s.eta = doc.ebl.dcsa.eta;
   addEvent(s, now(), b(`eBL ${doc.number} received from ${doc.ebl?.platform.en ?? "another platform"}`, `استُلمت البوليصة الإلكترونية ${doc.number} من ${doc.ebl?.platform.ar ?? "منصة أخرى"}`), b("Sila", "صلة"));
   recheck(st, s);
 }
@@ -2271,8 +2285,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const s = ship(st, shipId);
   needAmend(st, s, a);
   need(!c.exporter || c.exporter === s.exporter || a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
-  need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
-  need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
+  // (one Sila removed from the platform is replaced whatever it sent)
+  const gone = (org?: string) => !!org && !!st.orgs[org]?.removed;
+  need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter) || gone(s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
+  need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder) || gone(s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختر المورد من قائمتك، أو ادعُه ببريده الإلكتروني");
   need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختر وكيل الشحن من القائمة، أو اذكره ببريده الإلكتروني");
   need(!c.broker || c.broker === s.broker || inForce(st, s.importer, c.broker), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
@@ -2363,8 +2379,12 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
       changed.push(b("delivery terms", "شروط التسليم"));
     }
   }
-  if (c.exporter && c.exporter !== s.exporter && untouched(s, s.exporter)) {
-    swap(s.exporter, c.exporter); s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
+  if (c.exporter && c.exporter !== s.exporter && (untouched(s, s.exporter) || gone(s.exporter))) {
+    // (in place of one Sila removed, every document the supplier sends is asked of the new one: a seller's documents are
+    // its own; what the removed one sent stays in the file's record)
+    if (gone(s.exporter)) for (const i of s.checklist) if (i.owner === s.exporter && i.doc) { delete i.doc; i.state = "to_submit"; delete i.returnedBy; }
+    swap(s.exporter, c.exporter);
+    s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
   }
   if (c.forwarder !== undefined && (c.forwarder ?? undefined) !== s.forwarder && (!s.forwarder || untouched(s, s.forwarder))) {
     const next = c.forwarder ?? undefined, was = s.forwarder;
@@ -2798,6 +2818,10 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   need(!set.to, "already_presented", "The set was already presented", "قُدّمت المجموعة بالفعل");
   need(!!s.bank, "no_bank", `${orgName(st, s.importer).en} hasn't named its bank yet`, `لم تسمِّ ${orgName(st, s.importer).ar} بنكها بعد`);
   need(canPresentSet(st, s, a, set), "not_seller", "Only the seller that made the set presents it", "لا يقدّم المجموعة إلا البائع الذي أعدّها");
+  // a set without every document called for, or one Sila's pre-check found something in: the seller's call, on the
+  // file, and the bank examines it as it would any presentation (UCP 600 Art. 14, 16; URC 522 Art. 12)
+  const held = againstTerms(st, s, { docs: set.docs, at: now() }).filter((r) => r.ok === false);
+  if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)), "banks");
   presentSet(st, a, s, set, through);
 }
 
@@ -3027,7 +3051,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} accepted the documents as complying · ${s.id}`, `قبل ${bank.ar} المستندات مطابقةً · ${s.id}`),
       b(`${ref.trim() ? `Reference ${ref.trim()}. ` : ""}It sends you its request for payment, and releases the documents to you once you have settled.`, `${ref.trim() ? `المرجع ${ref.trim()}. ` : ""}ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.`), href, { mail: "presented" });
     else notify(st, wsOf(st, s.importer), s.importer, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
-      b(`${note.trim().replace(/[.\s]+$/, "")}.${also.en}. ${ref.trim() ? `Reference ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " Tell your bank whether you waive the discrepancies." : ""}`, `${note.trim().replace(/[.\s]+$/, "")}.${also.ar}. ${ref.trim() ? `المرجع ${ref.trim()}.` : ""}${["holding", "waiver"].includes(extra.disposal ?? "") ? " أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة." : ""}`),
+      b([note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].en : "", ref.trim() ? `Reference ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "Tell your bank whether you waive the discrepancies" : ""].filter(Boolean).map((x) => `${x}.`).join(" "),
+        [note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].ar : "", ref.trim() ? `المرجع ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة" : ""].filter(Boolean).map((x) => `${x}.`).join(" ")),
       href, { mail: "presented" });
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
@@ -5648,6 +5673,16 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       addEvent(s, at, b(`File cancelled: ${o.short.en} was removed from Sila`, `أُلغي الملف: أُزيلت ${o.short.ar} من صلة`), nameOf(st, a));
       tellParties(st, s, id, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), b(`${o.short.en} was removed from Sila.`, `أُزيلت ${o.short.ar} من صلة.`), "update");
     } else {
+      // what it was still to send goes back to whoever named it, who names another in its place: a forwarder's or a
+      // line's to the party that books the carriage, an agent's to the importer; a broker comes off the file as when its
+      // appointment ends (the supplier's stay its own until the importer names another)
+      const books = sellerCarries(s.incoterm) ? s.exporter : s.importer;
+      const back = id === s.forwarder || id === s.line ? books : id === s.agent ? s.importer : undefined;
+      if (back) for (const i of s.checklist) if (i.owner === id && isOpen(i) && !i.doc) i.owner = back;
+      if (s.forwarder === id) delete s.forwarder;
+      if (s.line === id) delete s.line;
+      if (s.agent === id) delete s.agent;
+      if (s.broker === id) brokerOff(st, s.importer, id);
       recheck(st, s);
       tellParties(st, s, id, b(`${o.short.en} was removed from Sila · ${s.id}`, `أُزيلت ${o.short.ar} من صلة · ${s.id}`), b("Name another company in its place.", "سمِّ شركة أخرى مكانها."), "update");
     }

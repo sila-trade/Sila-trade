@@ -53,6 +53,8 @@ describe("a presentation", () => {
     const s = st.bankSets!.find((x) => x.id === set)!;
     expect(s.terms.find((r) => /days of shipment/.test(r.label.en))?.ok).toBe(false);
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => x.code === "presented_late"))).toBe(true);
+    // without every document the credit calls for: the seller's call too, Sila's pre-check on the file for the bank
+    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => /^Documents called for: Not in this set/.test(x.reason.en)))).toBe(true);
   });
 
   it("of an eBL is held under a credit not subject to eUCP, and passes once it is (eUCP 2.1, field 40E)", () => {
