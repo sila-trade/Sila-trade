@@ -25,6 +25,7 @@ import { forPdf } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
+import { restorePartners } from "../ops/restore-partners";
 import { createAuthToken } from "../auth/tokens";
 import { PDFDocument } from "pdf-lib";
 import { systemCaller } from "../core/execute";
@@ -130,6 +131,24 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
         what: { en: `Removed for good: ${names}`, ar: `أزال نهائياً: ${names}` }, ws: "admin", org: w.org.id };
       await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, w.org.id, entry]);
       bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [...r.files, ...r.released] });
+    }
+    return r;
+  });
+
+  // Sila's admin finds again the companies each company worked with on files since deleted or cleared
+  // (ops/restore-partners.ts), each change recorded in the ledger: `preview` says what would be added and changes nothing
+  route("POST", "/api/admin/partners/restore", async (req) => {
+    const w = await who(pool, config, req, { write: true });
+    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const b = z.object({ preview: z.boolean() }).strict().safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const r = await restorePartners(pool, { by: w.caller.actor, preview: b.data.preview || undefined });
+    if (!b.data.preview && r.orgs.length) {
+      const id = `AU-${randomUUID()}`, at = new Date().toISOString(), n = r.orgs.length;
+      const entry = { id, at, who: { en: `${w.person.name.en} (${w.org.short.en})`, ar: `${w.person.name.ar} (${w.org.short.ar})` },
+        what: { en: `Restored the companies ${n} companies worked with on files since cleared`, ar: `أعاد الشركات التي تعاملت معها ${n} شركة في ملفات مُسحت` }, ws: "admin", org: w.org.id };
+      await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, w.org.id, entry]);
+      bus.publish({ orgs: r.orgs.map((o) => o.id), shipments: [] });
     }
     return r;
   });

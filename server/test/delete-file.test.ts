@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
@@ -11,6 +9,8 @@ import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { projection } from "../src/core/projection";
+import { checkLedger } from "../src/ledger/check";
+import { restorePartners } from "../src/ops/restore-partners";
 import { freshDb } from "./db";
 
 // Deleting a file: by the importer (or the broker who opened it), before the declaration, never with an eBL's title on
@@ -213,12 +213,24 @@ describe("deleting a file, on the server", () => {
       expect(gulf.orgs.ningbo.partners).toBeUndefined();
       const broker = await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" });
       expect(broker.orgs.gulf?.partners).toBeUndefined();
-      // files cleared before Sila kept partners: the migration finds them again in the commands that changed each file
+      // the companies keep each other through the rules: every company row still matches its ledger
+      expect((await checkLedger(pool)).problems.filter((x) => x.where.startsWith("orgs:"))).toEqual([]);
+      // files cleared before Sila kept partners: Sila's admin finds them again in the commands that changed each file,
+      // each company changed recorded in the ledger, so the ledger still matches the data
       await pool.query("update orgs set data = data - 'partners'");
-      await pool.query(fs.readFileSync(path.resolve(import.meta.dirname, "../drizzle/0031_partners.sql"), "utf8"));
-      const back = (await pool.query<{ p: string[] }>("select array(select jsonb_array_elements_text(data->'partners')) as p from orgs where id = 'gulf'")).rows[0].p;
-      expect(back).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
-      expect(back).not.toContain("kgac");
+      const partners = async () => (await pool.query<{ p: string[] }>("select array(select jsonb_array_elements_text(data->'partners')) as p from orgs where id = 'gulf'")).rows[0].p;
+      const preview = await restorePartners(pool, { by: { org: "sila", person: "p-mariam" }, preview: true });
+      expect(preview.orgs.find((o) => o.id === "gulf")?.added).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
+      expect(await partners()).toEqual([]);
+      const done = await restorePartners(pool, { by: { org: "sila", person: "p-mariam" } });
+      expect(done.events).toBeGreaterThan(0);
+      expect(await partners()).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
+      expect(await partners()).not.toContain("kgac");
+      // (the wipe above is outside the rules on purpose; every company the restore changed matches its ledger again)
+      const changed = new Set(done.orgs.map((o) => `orgs:${o.id}`));
+      expect((await checkLedger(pool)).problems.filter((x) => changed.has(x.where))).toEqual([]);
+      // run again, it adds nothing
+      expect((await restorePartners(pool, { by: { org: "sila", person: "p-mariam" } })).orgs).toEqual([]);
     } finally { setEnv({ sandbox: false }); }
   });
 });
