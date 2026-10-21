@@ -81,8 +81,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   app.addHook("onSend", async (req, reply, payload) => {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "strict-origin-when-cross-origin");
-    // the camera for Sila's own pages only (customs scans a document's QR code), never for anything they embed
-    reply.header("permissions-policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
+    reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
     if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
     if (!req.url.startsWith("/api/")) {
       // each page also carries its own script policy, its inline scripts pinned by hash (web/scripts/csp.mjs); the

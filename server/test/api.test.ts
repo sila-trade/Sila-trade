@@ -711,7 +711,7 @@ describe("what every response tells the browser (docs/compliance/SECURITY.md)", 
   it("the API: never cached, never framed, never read by another site", async () => {
     const r = await app.inject({ method: "GET", url: "/api/health" });
     expect(r.headers).toMatchObject({ "cache-control": "no-store", "x-frame-options": "DENY", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "strict-origin-when-cross-origin" });
-    expect(String(r.headers["permissions-policy"])).toMatch(/camera=\(self\), microphone=\(\), geolocation=\(\), payment=\(\)/);
+    expect(String(r.headers["permissions-policy"])).toMatch(/camera=\(\), microphone=\(\), geolocation=\(\), payment=\(\)/);
   });
   it("a page: scripts only from Sila, framed by Sila's own pages only, no plugins; over HTTPS, HSTS and every request upgraded", async () => {
     const r = await app.inject({ method: "GET", url: "/trade/" });

@@ -53,7 +53,7 @@ Each actor must see its own gain in the first meeting, in its own numbers. No pa
 | **Terminals and KPA** | Arrivals and release status unknown until late; congested yards and gates | Arrivals and release status known in advance | Yard dwell time; gate turn time | Share arrival data; later, gate slots |
 | **Land transport and borders** | Trucks queue at Nuwaiseeb and Salmi | Pre-cleared trucks go straight through | Truck hours at the border | Nothing new |
 | **Banks** | Document fraud; the same goods financed twice; slow letter-of-credit checks | Verified documents with their full history | Fraud losses; checking time | Pay per verification |
-| **MOCI and KCCI** (issuers) | Their certificates get forged | Every certificate verifiable by QR | Forgeries caught | Issue into Sila, or link their register |
+| **MOCI and KCCI** (issuers) | Their certificates get forged | Every certificate verifiable by its number | Forgeries caught | Issue into Sila, or link their register |
 | **The state** | Fragile trade under stress; trade-based money laundering; a 2030 decision coming | A resilient, Kuwait-hosted trade backbone | Clearance time; revenue; FATF progress | Sponsor the programme |
 
 ---
@@ -116,7 +116,7 @@ So the strategy does not rest on brokers. **What makes Sila hard to replace:**
 | **Sila Desk** | Customs brokers: intake, reading, checks, pre-filled declarations | 1 |
 | **Sila Advance** | Exporters and forwarders: the pre-arrival channel to Kuwait | 1–2 |
 | **Sila Customs** | KGAC and the other agencies: pre-arrival screening, lanes, permits, analytics (starts as the free zero-integration account, 05 §2) | 1–2 |
-| **Sila Verify** | Anyone: public document verification by QR or fingerprint | 1 |
+| **Sila Verify** | Anyone: public document verification by number or fingerprint | 1 |
 | **Sila Release** | Shipping agents, terminals, truckers: delivery orders, release, gate slots | 3 |
 
 ---

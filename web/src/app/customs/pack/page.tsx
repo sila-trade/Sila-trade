@@ -50,7 +50,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to customs", "غير مرسل إلى الجمارك")} sub={tx("Customs only sees files the trader sends. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يرسلها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to customs", "غير مرسل إلى الجمارك")} sub={tx("Customs only sees files the trader sends. A document can still be verified on its own by its number.", "ترى الجمارك الملفات التي يرسلها التاجر فقط. يمكن التحقق من أي مستند منفرداً برقمه.")} /></Card>;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);

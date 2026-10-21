@@ -16,11 +16,11 @@ import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
-import { verifyHost } from "../qr";
+import { verifyHost } from "../verify-host";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useTx } from "./bits";
-import { HashGlyph, Paper } from "./paper";
+import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank, setStanding } from "./bank-acts";
 
@@ -240,10 +240,6 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
               <Logo lang={lang} size="sm" />
               <h2 className="mt-3 text-[21px] font-semibold">{lc ? tx("Documents presented under a letter of credit", "مستندات مقدّمة بموجب اعتماد مستندي") : tx("Documents for collection", "مستندات للتحصيل")}</h2>
               <div className="ltr mt-1 text-start font-mono text-[13px] text-muted">{set.id}</div>
-            </div>
-            <div className="shrink-0 text-center">
-              <HashGlyph value={set.id} className="size-20" />
-              <div className="mt-1.5 max-w-[9rem] text-[10.5px] leading-snug text-muted">{tx("Scan to verify every document in this set", "امسح الرمز للتحقق من كل مستند في هذه المجموعة")}</div>
             </div>
           </div>
           <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-[12px] sm:grid-cols-2">

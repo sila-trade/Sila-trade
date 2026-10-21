@@ -18,7 +18,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
-import { Qr, verifyHost, verifyUrl } from "../qr";
+import { verifyHost } from "../verify-host";
 import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
 import { download } from "@/lib/live/api";
@@ -27,10 +27,6 @@ import { TermHelp } from "./explain";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 
-/** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
-export function HashGlyph({ value, className }: { value: string; className?: string }) {
-  return <Qr text={verifyUrl(value)} className={className} />;
-}
 
 function Seal({ text, initials }: { text: string; initials: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -194,7 +190,6 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             <div className="subhead">{tx(`Verify at ${verifyHost()}`, `تحقق عبر ${verifyHost()}`)}</div>
             <div className="ltr font-mono">{short(doc.fingerprint)}</div>
           </div>
-          <HashGlyph value={doc.fingerprint} className="size-[76px]" />
         </div>
       </div>
     </div>

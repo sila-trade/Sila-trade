@@ -10,7 +10,6 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { stage } = require("./kit.cjs");
-const { qrVideo } = require("./tools/qr-video.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
 
@@ -322,20 +321,6 @@ stage("exceptions", async (k) => {
   const look = officer.locator("main input").first();
   if (await look.count()) { await look.fill("WCFF2609881"); await officer.keyboard.press("Enter"); await officer.waitForTimeout(2000); await shot(officer, "customs-look-up"); ok(/WCFF2609881|Basmati|SF-/.test(await main(officer)), `customs looks up the rice file's bill of lading by its number (${rice})`); }
   else ok(false, `no look-up at customs: ${await seen(officer)}`);
-  // an inspector at the port scans the QR on the rice file's commercial invoice with a phone's camera
-  const inv = Object.values((await k.state(officer)).docs).find((d) => d.shipment === rice && d.type === "INV");
-  if (inv?.fingerprint) {
-    const video = qrVideo(`${B}/verify/?q=${inv.fingerprint}`, path.join(DIR, "docs", "camera-rice-invoice-qr.y4m"));
-    const camera = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${video}`] });
-    const phone = await (await camera.newContext({ viewport: { width: 390, height: 844 }, permissions: ["camera"] })).newPage();
-    await k.signIn(phone, C.CUSTOMS.shuwaikhOfficer.email, k.PW, /\/customs\//);
-    await go(phone, "/customs/lookup/?scan=1", 1500);
-    await phone.getByText("Registered and unchanged").waitFor({ timeout: 20000 }).catch(() => {});
-    await shot(phone, "customs-scan-qr");
-    const read = await main(phone);
-    ok(/Registered and unchanged/.test(read) && read.includes(inv.number), `an inspector scans the QR on the rice invoice with the phone's camera: Sila shows it registered and unchanged (${inv.number})`);
-    await camera.close();
-  } else ok(false, "the rice file has no commercial invoice for customs to scan");
   const pub = await k.page("public");
   await go(pub, "/verify/", 1500);
   const pv = pub.locator("main input").first();

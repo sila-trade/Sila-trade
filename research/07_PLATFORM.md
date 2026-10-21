@@ -29,7 +29,7 @@ CargoX works like **an email system only verified companies can use**:
 | Invite a non-member by e-mail; they must register first (note 03 §4.5) | Yes | **Request link:** a secure link to that one request in Sila, so a supplier can submit before registering, then finish a pre-filled sign-up |
 | Checks are paid extras; "CargoX does not prescribe nor check the content" (note 04 §3.1) | No | **Free checks on every document**, the core broker value |
 | A free-text message on each envelope, and an Intercom chat with CargoX support (01 §6.2, §14); no conversation between companies | The message on a sent document, yes | **Messages between parties:** a conversation between two organisations (broker and client, broker and forwarder, importer and supplier), each message tied to a file and optionally one document, kept on the record. Replaces the WhatsApp side channel; documents never travel in it |
-| Audit log with block-explorer links; no public verify page (02 §4; note 03 §5.13) | Audit log, yes | **Public Sila Verify:** scan a QR or drop a file, then see the issuer, signer, time and whether it changed |
+| Audit log with block-explorer links; no public verify page (02 §4; note 03 §5.13) | Audit log, yes | **Public Sila Verify:** enter a number or drop a file, then see the issuer, signer, time and whether it changed |
 | Declaration details uploaded as a file (note 04 §2.3.2) | No | **Declaration data built from the checked documents**, in MicroClear field order |
 | Units, pay-to-collect, eBL, banks, blockchain keys (01 §7–8, §12) | Not in the MVP | eBL and banks belong to stage 3 (05 §3). Passkeys, and Mobile ID for Kuwaiti signatories (03 §5) |
 
@@ -46,7 +46,7 @@ CargoX works like **an email system only verified companies can use**:
 | 3 | **Customs** | Kuwait General Administration of Customs (KGAC), with two roles: officer and head (§4) | Look up and verify the pack behind any declaration, see shared shipments before arrival, query the broker, read the integrity brief |
 | 4 | **Sila admin** | Our operations team | Verify companies and brokers, maintain Kuwait's document rules, review uncertain document reads, onboard customs, watch adoption and health |
 
-Plus one public page, **Sila Verify**: anyone can check a document by QR, number or file, with no account.
+Plus one public page, **Sila Verify**: anyone can check a document by number or file, with no account.
 
 **Why forwarders and suppliers sit under "Trading company":** they do the same things (submit documents to a file, keep company papers), so one workspace type covers them. The company's profile (importer, exporter or forwarder) only changes what's emphasised. Shipping agents, terminals and banks are out until stage 3 (05 §3).
 
@@ -74,7 +74,7 @@ The work customs actually distributes (auditing a declaration, inspecting goods)
 **Why no supervisor or risk analyst now:** a supervisor would have nothing to assign in Sila, and an analyst's extras (national search, watchlists) have nothing to act on until shipments are screened before arrival. **The risk analyst joins in stage 2** with the pre-arrival programme, when risk staff review shared files before the goods land. Partner agencies (food, health, standards) can join then too, seeing only the HS codes that concern them.
 
 Rules for every role:
-- **Customs sees only what traders share.** A shipment becomes visible when the broker shares it with customs, with the importer's consent given in the mandate. A QR scan needs no sharing, but only shows that one document.
+- **Customs sees only what traders share.** A shipment becomes visible when the broker shares it with customs, with the importer's consent given in the mandate. Verifying a document by its number needs no sharing, but only shows that one document.
 - **Need to know.** Officers see their own post; every view is logged and visible to the trader (Exec. Regs Arts 3–4, note 13 §2.4). Whether traders see "viewed by customs" is KGAC's call (open question).
 - **No legal decision in Sila.** No role approves, assesses duty, assigns a legal lane or releases goods. Those stay in MicroClear. Sila records the MicroClear reference and outcome (05; 06 §3).
 - **Informational until KGAC says otherwise.** A government body must consent to dealing electronically (Law 20/2014 Art. 4). Formal acceptance of Sila packs needs a KGAC instruction (note 13 §2.4, §2.7). This is the stage-2 ask.
@@ -282,7 +282,7 @@ Air at the airport is the alternative, with short cycles that are easy to measur
 - requests, including the request link;
 - upload, sign and send into checklist slots;
 - the six checks;
-- the declaration sheet with the check report and QR;
+- the declaration sheet with the check report;
 - client mandates;
 - company papers;
 - share with customs;
@@ -313,7 +313,7 @@ The demo uses a sea shipment because that is where Kuwait's advance-data gap is 
 4. **Customs (officer, pilot post):** three days before arrival the file appears in the pre-arrival queue; the officer reviews it, asks the broker one question about the CoO (the answer comes back with the document, inside Sila) and marks it reviewed. At declaration, the officer types the number and sees the exporter's invoice values next to the pack.
 5. **Customs (head):** the post's numbers show how many declarations came with a Sila pack and what was caught before filing; the brief shows a duplicate invoice caught on another file this month.
 6. **Sila admin:** the new supplier's verification is approved; the document rules show where the 8 checklist items came from.
-7. **Verify:** anyone scans the QR on the check report and sees it's genuine.
+7. **Verify:** anyone enters the check report's reference on Sila's verify page and sees it's genuine.
 
 ---
 
