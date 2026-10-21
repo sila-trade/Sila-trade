@@ -430,6 +430,8 @@ export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaid
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind }[]): Bi =>
   // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
   k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
+    // unpaid at maturity, what goes back is the accepted draft: the documents went to the drawee on its acceptance (URC 522 Art. 7)
+    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? b("Accepted draft returned to the presenter", "أُعيدت الكمبيالة المقبولة إلى مقدّمها")
     : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
 
 /**

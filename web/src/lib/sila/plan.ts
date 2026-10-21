@@ -525,8 +525,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       if (last.kind === "delivered") return mySet.instruction?.against
         ? { tone: "wait", title: tx(`Released to ${mySet.instruction.to}`, `أُفرج عنها إلى ${mySet.instruction.to}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, on your instruction. The bank remits the proceeds to you and records it here.`, `${at}${ref}، ${day(last.at, "ar")}، بتعليماتك. ويحوّل البنك الحصيلة إليك ويسجّل ذلك هنا.`), primary: open }
         : { tone: "done", title: tx(`Released to ${mySet.instruction?.to ?? ""}`, `أُفرج عنها إلى ${mySet.instruction?.to ?? ""}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, free of payment, on your instruction.`, `${at}${ref}، ${day(last.at, "ar")}، دون سداد، بتعليماتك.`), primary: open };
-      // the collection ended with the documents (or the dishonoured draft) back with the seller: the goods are still its
-      // own, to settle with the buyer outside Sila
+      // the accepted draft back with the seller, unpaid at maturity (protested where it instructed): the importer took the
+      // documents, and the goods, on its acceptance; the seller's claim on the draft is pursued outside Sila (URC 522 Art. 24, 26)
+      if (last.kind === "returned" && mySet.acts?.some((x) => x.kind === "dishonoured")) {
+        const protest = mySet.instruction?.kind === "protest" || (!mySet.instruction && s.collectionTerms?.protest);
+        return { tone: "done", title: tx(`${at} returned the accepted draft unpaid`, `أعاد ${at} الكمبيالة المقبولة دون سداد`),
+          body: tx(`${at}${ref}, ${day(last.at, "en")}${protest ? ", protested" : ""}. ${name(s.importer)} took the documents on its acceptance: your claim on the draft is pursued outside Sila.`,
+            `${at}${ref}، ${day(last.at, "ar")}${protest ? "، مع الاحتجاج" : ""}. تسلّمت ${name(s.importer)} المستندات بقبولها: مطالبتكم بالكمبيالة خارج صلة.`),
+          primary: message(s.importer), secondary: open };
+      }
+      // the collection ended with the documents back with the seller: the goods are still its own, to settle with the
+      // buyer outside Sila
       if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. The goods are still yours: agree with ${name(s.importer)} how they are paid for, or where they go.`, `${at}${ref}، ${day(last.at, "ar")}. البضاعة ما زالت ملككم: اتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.`), primary: message(s.importer), secondary: open };
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
       if (last.kind === "remitted") return { tone: "done", title: tx("Proceeds remitted to you", "حُوّلت الحصيلة إليكم"), body: tx(`${at}${ref}, ${day(last.at, "en")}.`, `${at}${ref}، ${day(last.at, "ar")}.`), primary: open };

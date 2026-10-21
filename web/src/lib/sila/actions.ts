@@ -2072,6 +2072,8 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
+  // (a party on its link with nothing left to send hears it too: its link stops working)
+  for (const o of new Set(partiesOf(s))) if (o !== a.org && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });

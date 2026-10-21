@@ -64,6 +64,17 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
   const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : { en: `${owns(imp.en)} bank`, ar: `بنك ${imp.ar}` };
+  // the collection ended without the importer: the bank sent the documents back to the seller, or released them to the
+  // party the seller named, the original bills with them
+  if (w.ended) {
+    const seller = short(st, s.exporter, { en: "the seller", ar: "البائع" });
+    return [flag("bill_at_bank", w.ended === "returned"
+      ? `${bank.en} returned the documents to ${seller.en} unpaid, the original bills of lading with them: the delivery order is issued against one handed in`
+      : `${bank.en} released the documents to another party on ${owns(seller.en)} instruction, the original bills of lading with them: the delivery order is issued against one handed in`,
+    w.ended === "returned"
+      ? `أعاد ${bank.ar} المستندات إلى ${seller.ar} دون سداد، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`
+      : `أفرج ${bank.ar} عن المستندات لطرف آخر بتعليمات ${seller.ar}، ومعها أصول بوليصة الشحن: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
+  }
   const how = w.ask === "settle" ? { en: "settles under the credit", ar: "تسدّد بموجب الاعتماد" } : w.ask === "accept" ? { en: "accepts the draft", ar: "تقبل الكمبيالة" } : { en: "pays for the documents", ar: "تدفع قيمة المستندات" };
   return [flag("bill_at_bank", `The original bills of lading are with ${bank.en} until ${imp.en} ${how.en}: the delivery order is issued against one handed in`,
     `أصول بوليصة الشحن لدى ${bank.ar} حتى ${how.ar} ${imp.ar}: يصدر إذن التسليم مقابل أصل يُسلَّم`)];
