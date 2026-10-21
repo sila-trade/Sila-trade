@@ -33,6 +33,9 @@ Every product, design and engineering decision should move us toward that goal. 
   only with the browser suites that exercise the screens changed. Never run every suite, and never chase a failure in a
   suite the change doesn't reach: name it in the report and move on. One server lane alone: `node server/scripts/test.mjs
   core|db`. Don't rerun what already passed on the same code.
+- **One release a day.** Changes collect as commits on a work-in-progress branch (pushed, which starts no CI), each with
+  only the tests it touches. `scripts/check.sh` runs once on the batch, before it merges into `sila-redesign` for one CI
+  round and one deploy, with one note of what is in it. Only a problem on hosted that blocks the owner ships at once.
 
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.
