@@ -1057,6 +1057,12 @@ export type BankSet = {
   /** with an eBL, the original certificates an agency takes on paper, received before the eBL reached the bank: the
    * set counts as received once both are in */
   paperIn?: { at: string; by: string; ref?: string };
+  /**
+   * a collection's documents the collecting bank found missing, or other than listed, on receiving the originals, which
+   * it advises at once to the seller (URC 522 Art. 12(a)); it presents the documents in the form received (Art. 5).
+   * Then the seller's record of sending the ones owed, and the bank's of receiving them, under its reference
+   */
+  short?: { docs: { doc: string; how: Short }[]; at: string; by: string; sent?: { at: string; by: string; courier: string; ref?: string }; in?: { at: string; by: string; ref?: string } };
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */
@@ -1114,6 +1120,10 @@ export type BankActKind = (typeof BANK_ACTS)[number];
 /** What a bank refusing a presentation does with the documents, as its notice must state (UCP 600 Art. 16 c iii). */
 export const DISPOSALS = ["holding", "waiver", "returning", "instructions"] as const;
 export type Disposal = (typeof DISPOSALS)[number];
+/** A collection's document the collecting bank didn't receive as its instruction lists it: missing, or other than listed
+ * (URC 522 Art. 12(a)). */
+export const SHORTS = ["missing", "other"] as const;
+export type Short = (typeof SHORTS)[number];
 export type BankAct = {
   kind: BankActKind; ref: string; at: string; by: string; note?: string;
   /** refused: the documents the discrepancies are on, returned to their senders for correction */

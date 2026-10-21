@@ -17,7 +17,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks, creditAgainstApplication } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals } from "./bank";
+import { actName, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -27,9 +27,9 @@ import { canRecordAfterFiling, canCheckCredit, canConfirmPayment, canSendAdvice,
 import { NAMES_SIGNERS, namedAs, surrenderee, titleNext, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankRole, bankSpace, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, waitsForInvoice } from "./view";
 import type { MailKind } from "./mail";
-import { finalOutcome, MODES } from "./types";
+import { finalOutcome, MODES, SHORTS } from "./types";
 import { originalsOwed, originalsWhat, paperCerts } from "./originals";
-import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, UnpaidInstruction } from "./types";
+import type { AgencyPath, BankActKind, BankSet, BlForm, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Originals, Outcome, Question, PaperFinding, Payment, Person, PostConfig, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -3097,7 +3097,10 @@ function adviceNotice(st: State, s: Shipment, set: BankSet, bank: Bi, again = fa
     : b(`${no.en}: ${list.en}. ${line.en} Then mark it ${lc ? "settled" : "paid"} in Sila: the bank releases the documents to you once it has the funds.${lc ? "" : " If you won't pay, refuse them in Sila with your reasons."}`,
         `${no.ar}: ${list.ar}. ${line.ar} ثم علّموه ${lc ? "مسوّى" : "مسدّداً"} في صلة: فيفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.${lc ? "" : " وإن لم تسدّدوا فارفضوها في صلة مع أسبابكم."}`);
   const lead = again ? b(`Presented again on ${owns(seller.en)} new terms. `, `قُدّمت مجدداً بشروط ${seller.ar} الجديدة. `) : corrected ? b("A new request in place of the last. ", "طلب جديد بدلاً من السابق. ") : b("", "");
-  notify(st, wsOf(st, s.importer), s.importer, head, b(`${lead.en}${what.en}`, `${lead.ar}${what.ar}`),
+  // presented as received: what didn't reach the bank as listed, which it advised to the seller (URC 522 Art. 5, 12(a))
+  const short = set.short && !set.short.in ? shortList(st, s, set) : undefined;
+  const lacking = short ? b(` Not as ${owns(seller.en)} instruction lists them: ${short.en}; ${bank.en} advised ${seller.en}.`, ` لم يرد كما تذكره تعليمات ${seller.ar}: ${short.ar}؛ وقد أبلغ ${bank.ar} ${seller.ar}.`) : b("", "");
+  notify(st, wsOf(st, s.importer), s.importer, head, b(`${lead.en}${what.en}${lacking.en}`, `${lead.ar}${what.ar}${lacking.ar}`),
     `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "presented" });
 }
 
@@ -3146,8 +3149,18 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   need(canSendSetOriginals(st, s, a, set), "not_now", "Only the seller records sending the originals, until the bank has them", "لا يسجّل إرسال الأصول إلا البائع، إلى أن يتسلّمها البنك");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const t = now(), bank = orgName(st, set.to!), seller = orgName(st, a.org), tracking = ref.trim().slice(0, 80);
-  set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
   const via = b(`by ${courier.trim()}${tracking ? ` (${tracking})` : ""}`, `عبر ${courier.trim()}${tracking ? ` (${tracking})` : ""}`);
+  // the ones the collecting bank advised missing or other than listed (URC 522 Art. 12(a)): sent to it now
+  if (shortOwed(set)) {
+    const list = shortList(st, s, set, false);
+    set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
+    addEvent(s, t, b(`${seller.en} sent ${bank.en} the originals it advised of on set ${set.id} (${list.en}) ${via.en}`, `أرسلت ${seller.ar} إلى ${bank.ar} الأصول التي أبلغ عنها في المجموعة ${set.id} (${list.ar}) ${via.ar}`), nameOf(st, a), "banks");
+    notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en} sent the originals you advised of · ${s.id}`, `أرسلت ${seller.ar} الأصول التي أبلغتم عنها · ${s.id}`),
+      b(`Set ${set.id}: ${list.en}, ${via.en}. Record them received once they reach you.`, `المجموعة ${set.id}: ${list.ar}، ${via.ar}. سجّلوا استلامها عند وصولها.`), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+    audit(st, a, wsOf(st, a.org), b(`Sent ${bank.en} the originals it advised of on ${set.id}`, `أرسل إلى ${bank.ar} الأصول التي أبلغ عنها في ${set.id}`));
+    return;
+  }
+  set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
   addEvent(s, t, b(`${seller.en} sent the originals of set ${set.id} to ${bank.en} ${via.en}`, `أرسلت ${seller.ar} أصول المجموعة ${set.id} إلى ${bank.ar} ${via.ar}`), nameOf(st, a), "banks");
   notify(st, wsOf(st, set.to!), set.to!, b(`${seller.en} sent the originals · ${s.id}`, `أرسلت ${seller.ar} الأصول · ${s.id}`),
     b(`Set ${set.id}, ${via.en}. Record them received once they reach you${s.payment === "lc" ? ": you examine them within five banking days of receipt" : ", then present them"}.`, `المجموعة ${set.id}، ${via.ar}. سجّلوا استلامها عند وصولها${s.payment === "lc" ? ": وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها" : "، ثم قدّموها"}.`),
@@ -3161,19 +3174,51 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
  * bill or the collection under). Under a credit its five banking days to examine them run from now (UCP 600 Art.
  * 14(b)); under a collection it presents them to the importer (URC 522 Art. 6). Originals of a credit received after
  * the last day for presenting are kept on the file for the bank to decide (Art. 14(c), 29); through a nominated bank,
- * the presentation to that bank is what counts.
+ * the presentation to that bank is what counts. A collecting bank names the documents it found missing or other than
+ * the instruction lists them, which the seller hears at once (URC 522 Art. 12(a)); then it records those received, once
+ * the seller sent them.
  */
-export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "") {
+export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "", short: { doc: string; how: Short }[] = []) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canReceiveOriginals(st, s, a, set), "not_now", "Only the bank the set went to records its originals received, once", "لا يسجّل استلام الأصول إلا البنك الذي أُرسلت إليه المجموعة، مرة واحدة");
   const t = now(), bank = orgName(st, a.org), yours = ref.trim().slice(0, 80);
+  // the originals it advised missing or other than listed, sent since: received now
+  if (shortDue(set)) {
+    const list = shortList(st, s, set, false);
+    set.short!.in = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
+    addEvent(s, t, b(`${bank.en} received the originals it advised of on set ${set.id} (${list.en})${refIn(yours)}`, `تسلّم ${bank.ar} الأصول التي أبلغ عنها في المجموعة ${set.id} (${list.ar})${refIn(yours)}`), bank, "banks");
+    for (const p of [...new Set([s.exporter, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+      notify(st, wsOf(st, p), p, b(`${bank.en} received the originals it advised of · ${s.id}`, `تسلّم ${bank.ar} الأصول التي أبلغ عنها · ${s.id}`), b(`Set ${set.id}: ${list.en}${yours ? `, reference ${yours}` : ""}.`, `المجموعة ${set.id}: ${list.ar}${yours ? `، المرجع ${yours}` : ""}.`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    audit(st, a, "trade", b(`Received the originals advised of on ${set.id}${refIn(yours)}`, `تسلّم الأصول المبلّغ عنها في ${set.id}${refIn(yours)}`));
+    return;
+  }
+  // a collecting bank checks that the documents appear as the collection instruction lists them, and advises at once
+  // any missing or other than listed (URC 522 Art. 12(a)); under a credit, a document not presented is the bank's to
+  // raise when it examines the presentation (UCP 600 Art. 14, 16)
+  const listed = [...new Map(short.map((x) => [x.doc, x])).values()];
+  need(!listed.length || s.payment === "cad", "not_collection", "Under a credit, raise a document not presented when you examine the documents", "في الاعتماد المستندي، اذكروا المستند غير المقدَّم عند فحص المستندات");
+  need(listed.every((x) => set.docs.includes(x.doc) && SHORTS.includes(x.how)), "bad_short", "Name documents of this set, each missing or other than listed", "اختاروا مستندات من هذه المجموعة، كلٌّ منها ناقص أو غير ما تذكره التعليمات");
+  need(listed.filter((x) => x.how === "missing").length < set.docs.length, "nothing_received", "None of the documents reached you: record them received once they do", "لم يصلكم أيٌّ من المستندات: سجّلوا استلامها عند وصولها");
+  const advise = () => {
+    if (!listed.length) return;
+    set.short = { docs: listed, at: t, by: a.person };
+    const list = shortList(st, s, set);
+    addEvent(s, t, b(`${bank.en} advised ${orgName(st, s.exporter).en} of documents not as the collection instruction lists them: ${list.en}`, `أبلغ ${bank.ar} ${orgName(st, s.exporter).ar} بمستندات لم ترد كما تذكرها تعليمات التحصيل: ${list.ar}`), bank, "banks");
+    // the advice goes to whoever the collection came from: the seller, and its remitting bank where it is on Sila
+    for (const p of [...new Set([s.exporter, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+      notify(st, wsOf(st, p), p, b(`${bank.en}: documents not as listed · ${s.id}`, `${bank.ar}: مستندات لم ترد كما في القائمة · ${s.id}`),
+        b(`Set ${set.id}: ${list.en}. It presents the documents to ${orgName(st, s.importer).en} as it received them.${p === s.exporter ? " Send it what it lacks, and record it here." : ""}`,
+          `المجموعة ${set.id}: ${list.ar}. ويقدّم المستندات إلى ${orgName(st, s.importer).ar} كما وصلته.${p === s.exporter ? " أرسلوا إليه ما ينقصه وسجّلوا ذلك هنا." : ""}`),
+        `${fileHref(wsOf(st, p), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "correction" });
+  };
   // with an eBL, the paper certificates reach the bank apart from it: the set counts as received once the eBL has too
   const title = s.docs.map((d) => st.docs[d]?.ebl).find((e) => !!e);
   if (title && !title.steps.some((x) => x.to === a.org)) {
     set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
     addEvent(s, t, b(`${bank.en} received the original certificates of set ${set.id}${refIn(yours)}; the documents count as received once the eBL reaches it`, `تسلّم ${bank.ar} أصول الشهادات للمجموعة ${set.id}${refIn(yours)}؛ وتُعدّ المستندات مستلمة حين تصله البوليصة الإلكترونية`), bank, "banks");
+    advise();
     audit(st, a, "trade", b(`Received the original certificates of ${set.id}${refIn(yours)}`, `تسلّم أصول الشهادات للمجموعة ${set.id}${refIn(yours)}`));
     return;
   }
@@ -3183,9 +3228,11 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)], "banks");
   const examine = s.payment === "lc" ? examineBy(set) : undefined;
   addEvent(s, t, b(`${bank.en} received the originals of set ${set.id}${refIn(yours)}`, `تسلّم ${bank.ar} أصول المجموعة ${set.id}${refIn(yours)}`), bank, "banks");
+  advise();
   const then = s.payment === "lc" ? b(`It examines them by ${fmtDate(examine, "en")}.`, `ويفحصها بحلول ${fmtDate(examine, "ar")}.`)
     : b(`It presents them to ${orgName(st, s.importer).en}.`, `ويقدّمها إلى ${orgName(st, s.importer).ar}.`);
-  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
+  // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
+  for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
     notify(st, wsOf(st, p), p, b(`${bank.en} received the originals · ${s.id}`, `تسلّم ${bank.ar} الأصول · ${s.id}`), b(`Set ${set.id}${yours ? `, reference ${yours}` : ""}. ${then.en}`, `المجموعة ${set.id}${yours ? `، المرجع ${yours}` : ""}. ${then.ar}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, "trade", b(`Received the originals of ${set.id}${refIn(yours)}`, `تسلّم أصول ${set.id}${refIn(yours)}`));
 }

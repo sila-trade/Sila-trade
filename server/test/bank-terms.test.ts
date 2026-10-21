@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { againstTerms, creditOf, examineBy, nextActs, presentBy, dueFrom } from "@core/bank";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -25,6 +27,13 @@ const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const credit = () => st.docs[itemOf("LC").doc!];
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
+// what Sila tells a party to do on the file now, as its screens show it
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+function planOf(org: string) {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, Date.parse(AT), words as never);
+}
 
 describe("a credit's own terms", () => {
   it("set the days to present within and the tolerance on its amount", () => {
@@ -115,5 +124,52 @@ describe("a collection against acceptance", () => {
     COMMANDS.recordBankAct(st, bank, FILE, set, "remitted", "QB-REM-1");
     expect(f.bankSettled).toBeDefined();
     expect(nextActs(f, s)).toEqual([]);
+  });
+});
+
+describe("a collection's documents not as its instruction lists them", () => {
+  it("are advised to the seller at once, presented as received, and those owed recorded as they come (URC 522 Art. 12(a))", () => {
+    const f = file();
+    f.payment = "cad"; f.collection = "dp";
+    // (the seed's certificate of origin waits on the seller's confirmation of a stamp read with low confidence)
+    COMMANDS.resolveReview(st, seller, "RV-0415-COO");
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-2");
+    const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
+    const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const set = () => st.bankSets!.find((x) => x.id === id)!;
+    // only documents of the set, and not all of them missing: then nothing reached the bank
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: "DOC-NONE", how: "missing" }])).toThrow(expect.objectContaining({ code: "bad_short" }));
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: inv, how: "missing" }, { doc: bl, how: "missing" }])).toThrow(expect.objectContaining({ code: "nothing_received" }));
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-2", [{ doc: inv, how: "missing" }]);
+    expect(set().received?.ref).toBe("QB-IN-2");
+    expect(set().short?.docs).toEqual([{ doc: inv, how: "missing" }]);
+    // the seller hears it at once, and is asked to send what the bank lacks
+    expect(st.notices.some((n) => n.org === "siam" && /documents not as listed/.test(n.title.en) && /\(missing\)/.test(n.body.en))).toBe(true);
+    expect(planOf("siam").title).toBe("Send Qibla Bank what it lacks");
+    // the bank presents the documents as received, meanwhile
+    expect(nextActs(f, set())).toEqual(["presented"]);
+    // nothing to record before the seller sent it; then once
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.sendSetOriginals(st, seller, FILE, id, "DHL", "DHL-77");
+    expect(set().short?.sent).toMatchObject({ courier: "DHL", ref: "DHL-77" });
+    expect(() => COMMANDS.sendSetOriginals(st, seller, FILE, id, "DHL")).toThrow(expect.objectContaining({ code: "not_now" }));
+    // presenting comes first (URC 522 Art. 6: without delay); then the documents the seller sent
+    expect(planOf("qibla").title).toBe("Present the documents to Kuwait Auto Parts");
+    advise(bank, FILE, id, "QB-P-2");
+    expect(set().acts?.map((x) => x.kind)).toEqual(["presented"]);
+    // the importer's request says what didn't reach the bank as listed
+    expect(st.notices.some((n) => n.org === f.importer && /Not as .* instruction lists them: commercial invoice .*\(missing\)/i.test(n.body.en))).toBe(true);
+    expect(planOf("qibla").title).toBe("Record the documents you advised of received");
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-3");
+    expect(set().short?.in?.ref).toBe("QB-IN-3");
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("under a credit, are the bank's to raise when it examines the documents (UCP 600 Art. 14, 16)", () => {
+    const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
+    const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-4", [{ doc: inv, how: "missing" }])).toThrow(expect.objectContaining({ code: "not_collection" }));
   });
 });

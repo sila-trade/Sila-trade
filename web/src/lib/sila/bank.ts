@@ -1,7 +1,7 @@
-import { type Bi, arDaysOf, enDays } from "../i18n";
+import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, ORIGINAL_CERTS, PAPER_TYPES } from "./catalog";
 import { addDays, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, isDeclared } from "./engine";
-import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, State } from "./types";
+import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -333,6 +333,22 @@ export const DISPOSAL: Record<Disposal, Bi> = {
   returning: b("Returning the documents", "تعيد المستندات"),
   instructions: b("Acting on instructions received earlier from the presenter", "تتصرف وفق تعليمات سابقة من مقدّمها"),
 };
+/** What a collecting bank says of a document it didn't receive as the collection instruction lists it (URC 522 Art. 12(a)). */
+export const SHORT: Record<Short, Bi> = {
+  missing: b("Missing", "ناقص"),
+  other: b("Other than listed", "غير ما تذكره التعليمات"),
+};
+/** The documents the bank advised missing or other than listed, still to send it: while it holds the documents. */
+export const shortOwed = (set: Pick<BankSet, "short" | "acts" | "replacedBy" | "declined">) => !!set.short?.docs.length && !set.short.sent && !set.replacedBy && !set.declined
+  && !(set.acts ?? []).some((x) => x.kind === "released" || x.kind === "accepted" || x.kind === "returned" || x.kind === "delivered");
+/** Sent by the seller: for the bank to record received. */
+export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !set.short.in;
+/** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
+export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
+  const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how] }));
+  return b(each.map(({ d, how }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)})` : ""}`).join(", "),
+    each.map(({ d, how }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar})` : ""}`).join("، "));
+}
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the
  * draft) or say why not (URC 522 Art. 26); under a credit whose documents comply, to settle with its bank, which honoured

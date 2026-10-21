@@ -106,7 +106,8 @@ const FORMS_OF_BILL: Pace[] = ["telex", "straight"];
  * for delivery, or for paper originals. The banks: the seller making a set for its own bank outside Sila, or presenting
  * a set of what it has before the rest (the bank refuses it, and the full set follows); Sila's check holding the
  * presentation (an invoice in another currency than the credit's), the seller presenting as they are or correcting the
- * invoice; the importer closing its bank's space once the bank's part is done. After filing, the broker's examination
+ * invoice; the importer closing its bank's space once the bank's part is done; a collecting bank finding a document the
+ * collection instruction lists missing from the originals, advising the seller, which sends it. After filing, the broker's examination
  * record and customs' release; a body's exemption from a document its law lets it lift (PAAF on plants); documents the
  * parties add beyond the checklist, and a new version of one; the broker confirming the codes. The companies and people:
  * the importer or the broker ending the appointment (the importer appoints another); the importer's consent to send
@@ -125,7 +126,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
-  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed"];
+  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff", "tariff-changed", "originals-short"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -179,6 +180,8 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
+  // (a collecting bank checks the documents against the collection instruction; under a credit, the bank examines them)
+  ...(pay === "dp" || pay === "da" ? ["originals-short"] as Pace[] : []),
   // (under D/A the bank's space has run out by the draft's maturity: there is nothing left to close)
   ...(pay === "lc" || pay === "dp" ? ["space-closed"] as Pace[] : []),
   ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short"] as Pace[] : []),
@@ -248,6 +251,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "release", "broker"], (c) => c.pace !== "auto-off" || (c.release === "auto" && c.broker !== "opens")],
   [["pace", "supplier", "carriage"], (c) => c.pace !== "verification-refused" || (c.supplier === "new" && c.carriage === "sea-ebl")],
   [["pace", "bank"], (c) => c.pace !== "bank-staff" || c.bank === "account"],
+  // (an eBL reaches the bank on the register, the set received with it: no originals on paper to find one missing from)
+  [["pace", "carriage"], (c) => c.pace !== "originals-short" || c.carriage !== "sea-ebl"],
   // the banks' choices on files paid through them; a credit's own terms under a credit (eUCP with the eBL), a
   // collection's under a collection, a deposit when paid in advance
   [["bank", "pay"], (c) => c.bank === "account" || ["lc", "dp", "da"].includes(c.pay)],
@@ -389,7 +394,8 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "after-filing" | "exemption" | "adds-document" | "codes-confirmed"
   | "broker-ended" | "broker-quits" | "sharing-off" | "supplier-suspended" | "broker-suspended" | "forwarder-removed" | "supplier-removed"
   | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
-  | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed";
+  | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff" | "tariff-changed"
+  | "originals-short";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
 /** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
@@ -1491,7 +1497,14 @@ function moveOnce(): boolean {
   // the banks: what the bank records next on the documents presented to it, the importer's answer first
   const set = sets()[0];
   // the originals reach the importer's bank: it records them under its reference before it examines or presents
-  if (set && s.bank && set.to && set.originalsSent && !set.received && !set.acts?.length) { doing(set.to, "records the originals received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`)); return true; }
+  if (set && s.bank && set.to && set.originalsSent && !set.received && !set.acts?.length) {
+    // the turn: the invoice's original isn't among those that reached the collecting bank, which advises the seller at
+    // once (URC 522 Art. 12(a)) and presents the documents as received
+    const lacking = pace === "originals-short" && !turned && s.payment === "cad" && set.docs.length > 1 ? set.docs.find((d) => st.docs[d]?.type === "INV") : undefined;
+    if (lacking) { told(set.to, "records the originals received"); taking(set.to, "records the originals received without the invoice, and advises the seller", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`, [{ doc: lacking, how: "missing" }])); return true; }
+    doing(set.to, "records the originals received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN-${step}`)); return true;
+  }
+  if (set?.to && set.short?.sent && !set.short.in && /advised of received/.test(planOf(set.to)?.title ?? "")) { doing(set.to, "records the documents it advised of received", () => COMMANDS.receiveOriginals(st, actor(set.to!), id, set.id, `QB-IN2-${step}`)); return true; }
   if (set && s.bank) {
     // the bank's advice to the importer, its own document: under a collection, sending it presents the documents (again,
     // on the seller's new terms); under a credit, it follows the documents taken up as complying
