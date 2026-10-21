@@ -1096,6 +1096,8 @@ export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.f
 export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
 /** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
+/** The law barring goods of this origin outright (the boycott law), if it does. */
+export const barredOrigin = (cc?: string) => (cc ? BARRED_ORIGINS.find((x) => x.countries.includes(cc))?.r : undefined);
 const joinBi = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
   ar: xs.map((x) => x.ar).join(" و"),

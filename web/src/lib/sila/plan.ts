@@ -212,6 +212,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (ban) return { tone: "fix", title: tx("Imports of these goods are suspended", "استيراد هذه البضاعة موقوف"),
     body: `${L(ban.detail)} ${tx("Only the body that set it lifts it; the file shows when it does.", "لا يرفعه إلا الجهة التي فرضته، ويُظهر الملف ذلك عند رفعه.")}`,
     primary: isBroker ? message(s.importer) : message(s.broker) };
+  // ---- goods of an origin the law bars outright (a line on the invoice or the certificate of origin says so): the
+  // declaration can't be approved; the supplier corrects a document that misstates it, or the importer cancels the file
+  const barred = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === "origin" && c.state === "fail" && !c.docs.length) : undefined;
+  // (the document that states it: the invoice, else the certificate of origin)
+  const stating = barred && s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && !!i.doc);
+  if (barred && isImporter) return { tone: "fix", title: tx("These goods can't be imported", "لا يمكن استيراد هذه البضاعة"),
+    body: `${sentence(L(barred.detail))}${tx(`If ${stating ? doc(stating) : "a document"} states the origin wrongly, send it back to ${name(s.exporter)} for correction; if not, cancel the file.`, `إن ذكرت ${stating ? doc(stating) : "المستندات"} المنشأ خطأً فأعِدها إلى ${name(s.exporter)} للتصحيح؛ وإلا فألغِ الملف.`)}`,
+    primary: stating ? { kind: "sheet", key: stating.key, label: tx(`Open ${doc(stating)}`, `افتح ${doc(stating)}`) } : message(s.exporter), ...(stating ? { secondary: message(s.exporter) } : {}) };
+  if (barred) return { tone: "wait", title: tx("These goods can't be imported", "لا يمكن استيراد هذه البضاعة"),
+    body: `${sentence(L(barred.detail))}${tx(`The declaration can't be approved. ${name(s.importer)} has the document corrected or cancels the file.`, `لا يمكن اعتماد البيان. تطلب ${name(s.importer)} تصحيح المستند أو تلغي الملف.`)}`,
+    primary: message(s.importer) };
   // ---- the supplier declined the order: the importer names another supplier, or cancels the file
   const answer = orderOf(s);
   if (answer?.answer === "declined") {

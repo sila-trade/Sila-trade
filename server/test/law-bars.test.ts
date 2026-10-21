@@ -91,11 +91,14 @@ describe("the origins the law bars", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
 
-  it("come from the registry: goods of Israeli origin fail the origin check, naming the boycott law; other origins don't", () => {
-    const c = check(open(["940542000000"], "IL"), "origin")!;
+  it("come from the registry: goods of Israeli origin open no file, naming the boycott law; stated so on the invoice, they fail the origin check; other origins don't", () => {
+    expect(() => open(["940542000000"], "IL")).toThrow(expect.objectContaining({ code: "prohibited", message: expect.stringContaining("Boycott Law 21/1964") }));
+    const id = open(["940542000000"], "CN");
+    expect(check(id, "origin")!.state).not.toBe("fail");
+    invoice(id, [{ desc: { en: "LED lamps", ar: "LED lamps" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: "IL" }]);
+    const c = check(id, "origin")!;
     expect(c.state).toBe("fail");
     expect(c.detail.en).toContain("Boycott Law 21/1964");
-    expect(check(open(["940542000000"], "CN"), "origin")!.state).not.toBe("fail");
   });
 });
 

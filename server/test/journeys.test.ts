@@ -3,6 +3,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { actName, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
 import { goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { fileMeets, REQUIREMENTS } from "@core/regulation";
+import { tariffLines } from "@core/tariff";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { creditAgainstApplication } from "@core/credit";
@@ -174,7 +176,44 @@ const PAIRS = pairwise(DIMS, validCombo, picked);
 // (journeys-pairs-<k>.test.ts each a share of the generated combinations, journeys-paths.test.ts the paths that go wrong);
 // left unset, the picked walks
 const PART = (globalThis as { journeys?: string }).journeys ?? "picked";
-const [SHARE, SHARES] = PART.startsWith("pairs:") ? PART.slice(6).split("/").map(Number) : [0, 0];
+const [SHARE, SHARES] = PART.includes(":") ? PART.split(":")[1].split("/").map(Number) : [0, 0];
+
+// Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
+// tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
+// an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
+// mix regimes. Goods Kuwait prohibits never open a file; goods of a barred origin open one that can't be declared.
+const REGULATED: Record<string, string[]> = {
+  orangutans: ["010611100001"], "pesticide (Rotterdam)": ["380859000000"], methanol: ["290511000000"], "ivory handles": ["821191200000"], bees: ["010641000000"],
+  tobacco: ["240110100000"], "radioactive compounds": ["284443110000"], fireworks: ["360410100000"], HBFC: ["382712000000"], "radio transmitters": ["851771000001"],
+  "vehicle parts": ["870892100001"], drones: ["880623200000"], antiques: ["970610000000"], locusts: ["010649000001"], trout: ["030211000000"], "animal guts": ["050400110000"],
+  "ground pepper": ["090422000000"], "frankincense seeds": ["120799300000"], turkey: ["160231000000"], caviar: ["160431000000"], oranges: ["200830200000"],
+  "pet food": ["230910000000"], sulphur: ["250300000001"], peat: ["270300100001"], "cinema film": ["370610100000"], "printed cards": ["490110100000"], pearls: ["710110000000"],
+  coins: ["711810000000"], fans: ["841451100001"], printers: ["844331000000"], buses: ["870210000000"], "armoured vehicles": ["871000000001"],
+  // several regimes on one file: a conformity product, chilled meat and a cosmetic; a food, a chemical and a vehicle; a
+  // plant, an animal product and telecoms equipment
+  "lamps, beef and lipstick": ["940542000000", "020130000000", "330410000000"], "biscuits, methanol and buses": ["190531000000", "290511000000", "870210000000"],
+  "tomatoes, guts and routers": ["070200000000", "050400110000", "851762100000"],
+};
+/** Goods the tariff marks prohibited: live swine, and asbestos (Kuwait's ban on its import) */
+const PROHIBITED: Record<string, string> = { "live swine": "010310000000", asbestos: "252410000000" };
+const REG_DIMS = { goods: Object.keys(REGULATED), carriage: Object.keys(CARRIAGE), seller: Object.keys(SELLERS), pay: Object.keys(PAYS), agencies: ["seed", "all"], arrival: ["2026", "2027"] };
+// (a credit is issued for a shipment in this walk's months: a 2027 arrival is walked on the other payments)
+const regValid = (c: Combo) => VALID.slice(0, 4).every(([ks, f]) => ks.some((k) => c[k] === undefined) || f({ ...c, post: c.post ?? regPost(c) }))
+  && !(c.arrival === "2027" && c.pay === "lc");
+/** the post a regulated walk's goods come in at: by its carriage, and by road from Iraq through Abdali */
+function regPost(c: Combo) { const m = c.carriage ? CARRIAGE[c.carriage].mode : undefined; return !m ? undefined : m === "sea" ? "shuwaikh" : m === "air" ? "airport" : c.seller === "basra" ? "abdali" : c.seller ? "nuwaiseeb" : undefined; }
+const REG_PAIRS = pairwise(REG_DIMS, regValid);
+/** a regulated walk's opening: CIF by sea, CIP by air, DAP by road, the goods as they are named */
+function regOpening(c: Combo): [Partial<NewShipment>, Setup] {
+  const x = SELLERS[c.seller], post = regPost(c)!, mode = CARRIAGE[c.carriage].mode, term = mode === "sea" ? "CIF" : mode === "air" ? "CIP" : "DAP";
+  const place = POSTS[post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
+  const dates = c.arrival === "2027" ? { etd: "2027-01-05T09:00:00.000Z", eta: "2027-01-25T09:00:00.000Z" } : {};
+  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${term} ${place}`, codes: REGULATED[c.goods], ...dates },
+    { ...SETUP, agencies: c.agencies as Setup["agencies"] }];
+}
+/** what a combination's file reads in the registry's triggers: its goods lines, carriage, origin and arrival day */
+const factsOfCombo = (c: Combo, codes: string[]) => ({ kw: tariffLines(codes.map((hs) => ({ hs }))), facts: { mode: CARRIAGE[c.carriage].mode, origin: SELLERS[c.seller].country,
+  originGroup: SELLERS[c.seller].country === "SA" ? "gcc" as const : ["EG", "IQ"].includes(SELLERS[c.seller].country) ? "arab" as const : "other" as const, on: c.arrival === "2027" ? "2027-01-25" : "2026-10-31" } });
 const on = (part: string) => (part === PART.split(":")[0] ? describe : describe.skip);
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
@@ -187,6 +226,9 @@ const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
 // the checks on every party's screen at every step; the release gate (scripts/check.sh --full) and CI run those too
 const QUICK = process.env.SILA_WALKS === "quick";
+/** the generated walks a run takes: all of them at the release gate (scripts/check.sh --full, CI); a fixed third of them
+ * before a commit, to keep that gate quick (the pairs and the requirements they meet are checked in full either way) */
+const sampled = <T,>(xs: T[]) => (QUICK ? xs.filter((_, i) => i % 3 === 0) : xs);
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -208,7 +250,7 @@ const exercised = new Set<string>();
 // agrees (the file closes) or keeps the credit (it stands, and the file runs on).
 type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invoice" | "broker-declines" | "customs-asks" | "waived" | "not-waived" | "unpaid-again" | "dishonoured" | "bank-declines"
   | "amended" | "supplier-declines" | "forwarder-declines" | "cancelled" | "arrival-moves" | "credit-cancelled" | "credit-kept" | "telex" | "straight";
-let pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
+let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** a supplier new to Sila, in the seller's country, named by its e-mail */
 const newSupplier = (country: string) => COMMANDS.inviteOrg(st, actor("gulf"), country === "IQ" ? "Basra Date Packing Co" : "Fresh Source Trading", country, country === "IQ" ? "sales@basra-dates.example" : "sales@fresh-source.example") as string;
 
@@ -283,7 +325,7 @@ const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", 
 // what the walk's parties type in their own words (a reason, an instruction): shown as they wrote it, in any language
 const TYPED = ["No capacity this month", "Invoice description differs from the credit", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
   "The order fell through", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk",
-  "The goods are made; we ship as agreed", "The sale is off: the collection ended unpaid"];
+  "The goods are made; we ship as agreed", "The sale is off: the collection ended unpaid", "Goods of a barred origin"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -468,14 +510,17 @@ function taking(org: string, what: string, f: () => void) {
 
 function entered(type: string): Entered {
   const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
-  const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: s.origin.country }));
-  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, total: 1000, ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}) } as Entered;
+  const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: lineOrigin ?? s.origin.country,
+    // (a vehicle's year of manufacture, which the law asks on its invoice: made last year)
+    year: new Date(now).getUTCFullYear() - 1 }));
+  const total = lines.reduce((x, l) => x + l.value, 0);
+  if (type === "INV" || type === "PROFORMA") return { ...base, currency: "USD", incoterm: s.incoterm, lines, total, ...(type === "PROFORMA" && how.deposit ? { advance: 300 } : {}) } as Entered;
   // paid in advance: the transfer for what the proforma asks before shipment (the deposit, or all of it)
-  if (type === "SETTLE" && s.payment === "advance") return { ...base, currency: "USD", total: how.deposit ? 300 : 1000 };
+  if (type === "SETTLE" && s.payment === "advance") return { ...base, currency: "USD", total: how.deposit ? 300 : total };
   // food's batch and expiry on the list, and the health certificate's reference to verify it: the law asks both
   if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) };
   if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` };
-  if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10, grossKg: 110, pol: "Origin", pod: "Kuwait" };
+  if (TRANSPORT.includes(type)) return { ...base, consignee: s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer, packages: 10 * lines.length, grossKg: 110 * lines.length, pol: "Origin", pod: "Kuwait" };
   if (type === "LC") {
     // available with the seller's bank where the seller presents through it, else with any bank
     const plain = { ...base, currency: "USD", total: 100_000, latestShipment: iso(ETD + 10 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: how.sellerBank ? SELLER_BANK.name : "Any bank" };
@@ -714,6 +759,8 @@ function moveOnce(): boolean {
   // sale is off, and the importer cancels the file, as its step says
   const over = planOf(imp);
   if (over?.tone === "fix" && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
+  if (over?.tone === "fix" && over.title === "These goods can't be imported") { doing(imp, "cancels the file: the goods are of a barred origin", () => COMMANDS.cancelShipment(st, actor(imp), id, "Goods of a barred origin")); return true; }
   // the supplier declines the order when first asked for its documents, and the importer names another, invited by its e-mail
   if (pace === "supplier-declines" && !turned && isDo(s.exporter) && canDeclineOrder(s, actor(s.exporter))) { taking(s.exporter, "declines the order", () => COMMANDS.answerOrder(st, actor(s.exporter), id, false, "We can't make the goods by the date asked")); return true; }
   const imPlan = planOf(imp);
@@ -905,7 +952,7 @@ function moveOnce(): boolean {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
-  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; supplier = undefined; declined = new Set(); setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; declined = new Set(); setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -1002,7 +1049,7 @@ on("pairs")("every pair of choices a file is opened with, walked", () => {
     c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "", c.deposit === "part" ? "deposit" : "",
     c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.optional === "none" ? "" : `optional ${c.optional}`, c.details === "full" ? "full details" : "",
     c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
-  for (const c of PAIRS.filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
+  for (const c of sampled(PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
     const [opening, setup] = openingOf(c);
     walk(label(c).replace(/, /g, "-").replace(/ /g, "_"), opening, c.pace as Pace, setup);
   });
@@ -1025,6 +1072,36 @@ function openFile(pay: Pay, form: Form) {
   COMMANDS.acceptShipment(st, actor("mirqab"), id);
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };
+
+on("regulated")("goods bringing in every requirement of the registry, walked", () => {
+  (SHARE === 1 ? it : it.skip)("the walks bring in every requirement: by their goods, origin, carriage and arrival; a prohibited line refused at opening, a barred origin's file", () => {
+    installServerEnv(); loadTariffFile(tariffPath());
+    const walked = [...REG_PAIRS.map((c) => [c, REGULATED[c.goods]] as const), ...[...picked, ...PAIRS].map((c) => [{ ...c, arrival: "2026" }, GOODS[c.goods]] as const)];
+    const hit = new Set(REQUIREMENTS.filter((r) => walked.some(([c, codes]) => { const { kw, facts } = factsOfCombo(c, codes); return !!kw && fileMeets(r.when, kw, facts) === true; })).map((r) => r.id));
+    // (the prohibited lines never open a file: their requirements are met by the refusal; the boycott by the barred origin's walk)
+    for (const code of Object.values(PROHIBITED)) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", originGroup: "other" }) === true) hit.add(r.id);
+    for (const r of REQUIREMENTS) if ("country" in r.when && r.when.country.includes("IL")) hit.add(r.id);
+    expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
+  });
+  (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {
+    for (const [what, code] of Object.entries(PROHIBITED)) {
+      expect(() => COMMANDS.createShipment(st, actor("gulf"), { currency: "USD", share: true, mode: "sea", billKind: "paper", post: "shuwaikh", country: "CN", exporter: "ningbo", incoterm: "CIF Shuwaikh", codes: [code], broker: "mirqab" } as NewShipment), what)
+        .toThrow(expect.objectContaining({ code: "prohibited" }));
+    }
+  });
+  (SHARE === 1 ? it : it.skip)("goods of an origin the law bars open no file; stated so on the supplier's invoice, the file stops there and the importer cancels it", () => {
+    expect(() => COMMANDS.createShipment(st, actor("gulf"), { currency: "USD", share: true, mode: "sea", billKind: "paper", post: "shuwaikh", country: "IL", from: "CN", exporter: "ningbo", incoterm: "CIF Shuwaikh", codes: ["940542000000"], broker: "mirqab" } as NewShipment))
+      .toThrow(expect.objectContaining({ code: "prohibited" }));
+    lineOrigin = "IL";
+    walk("reg-barred-origin-on-invoice", { ...PAYS.open, mode: "sea", billKind: "paper", post: "shuwaikh", exporter: "ningbo", country: "CN", incoterm: "CIF Shuwaikh", codes: ["940542000000"] }, "as-told", SETUP);
+    expect(file().cancelled?.reason.en).toBe("Goods of a barred origin");
+  });
+  const label = (c: Combo) => [c.goods, c.pay, c.carriage, `from ${c.seller}`, c.agencies === "all" ? "every agency" : "", c.arrival === "2027" ? "arrives 2027" : ""].filter(Boolean).join(", ");
+  for (const c of sampled(REG_PAIRS).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
+    const [opening, setup] = regOpening(c);
+    walk(`reg-${label(c).replace(/, /g, "-").replace(/ /g, "_")}`, opening, "as-told", setup);
+  });
+});
 
 on("paths")("the paths that go wrong", () => {
   it("a file whose bank acts on its credit isn't cancelled from under it", () => {

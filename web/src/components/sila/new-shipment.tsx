@@ -8,7 +8,8 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { BILL_CHOICES, billHint, countriesBy, COUNTRY, DOC, docOn, MILESTONE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
-import { buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { barredOrigin, buildChecklist, goodsOf, landIn, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { citeText } from "@/lib/sila/law";
 import { INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
@@ -186,6 +187,8 @@ function Wizard() {
   const claims = !!supplierCountry && originGroup(supplierCountry) !== "other";
   const country = f.origin || (claims ? "" : supplierCountry);
   const group = country ? originGroup(country) : undefined;
+  // goods of an origin the law bars outright open no file either (the boycott law)
+  const barred = barredOrigin(country);
   const mode = f.mode || undefined;
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port
@@ -247,8 +250,8 @@ function Wizard() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country,
-    goods: codesOk && (!forBroker || !!country),
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred,
+    goods: codesOk && (!forBroker || (!!country && !barred)),
     deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
     broker: brokerOk,
@@ -360,7 +363,8 @@ function Wizard() {
         {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
       </select>
       {!country && (claims || forBroker) && <p className="text-[12px] text-muted">{tx("Where the goods were made, as the certificate of origin will state: a GCC or Arab origin is duty-free.", "حيث صُنعت البضاعة كما ستذكر شهادة المنشأ: المنشأ الخليجي أو العربي معفى من الرسوم.")}</p>}
-      {group && (() => {
+      {barred && <p role="alert" className="text-[12px] text-bad">{L(barred.what)} ({L(citeText(barred.cite))}).</p>}
+      {group && !barred && (() => {
         // the origin's certificate, as its rule states it
         const r = RULES.find((x) => x.layer === "origin" && x.type === "COO" && x.when.origin === group);
         return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p> : null;

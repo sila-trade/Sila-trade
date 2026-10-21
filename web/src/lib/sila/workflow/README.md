@@ -34,7 +34,11 @@ An order with no `when` holds for every file.
   importer naming another by its e-mail (registering and verified by Sila where an eBL passes through it), the file
   cancelled once the order falls through, a file whose credit is issued cancelled through its bank with the seller's
   agreement (or the seller keeping the credit, and the file running on), and the arrival moved by the carrier's side once the goods are under way.
-  A cancelled file must leave no link asking and every party told. Every walk is checked
+  `journeys-regulated-<k>.test.ts` (three shares) walk goods that bring in each import requirement of the registry (the
+  agencies' approvals, certificates and permits, by tariff code, origin, mode and arrival date) paired with the carriage,
+  seller, payment and agencies' pace, and check that every requirement is brought in by some walk; prohibited goods and
+  goods of a barred origin open no file. Before a commit a fixed third of the generated walks runs; all of them, with
+  the screen checks below, at the release gate. A cancelled file must leave no link asking and every party told. Every walk is checked
   against every order that holds for it, and every order must be reached by some walk. At every step, what the
   broker's screen and each sender's screen hold a step for must be what Sila holds it for; nobody sees a document the
   routing matrix says they never should (`sees.ts`); and each notice and e-mail goes once, to a company with a part in
