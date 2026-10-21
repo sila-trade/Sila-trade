@@ -234,6 +234,15 @@ async function start() {
     await p.goto(`${B}/request/?t=${token}`); await p.waitForURL(/\/trade\/shipment\//, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(1800);
     return p;
   };
+  /** the line or its agent accepts an eBL surrendered to it for delivery, signed: the delivery order is then its to issue */
+  const acceptSurrender = async (p, token, pw) => {
+    await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    const b = p.getByRole("button", { name: /^Accept the surrender$/ });
+    await b.first().waitFor({ timeout: 10000 }).catch(() => {});
+    if (!(await b.count())) return false;
+    await b.first().click(); await p.waitForTimeout(400); await signHere(p, pw, "Sign and send"); await p.waitForTimeout(1500);
+    return true;
+  };
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
   const openOnLink = async (p, token, name) => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
@@ -395,7 +404,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, pages, page, file, main, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
+  return { B, OUT, out, ok, errs, browser, pages, page, file, main, keycloak, signHere, state, until, takeShipment, mailTo, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl };
 }
 
 /**

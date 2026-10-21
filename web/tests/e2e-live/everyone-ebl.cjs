@@ -144,7 +144,9 @@ let t;
 
   // ================================================================ the forwarder issues the bill of lading in Sila as an eBL
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+  // (a forwarder with its account on Sila issues it there)
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl|trade\/bl/); await fw.waitForTimeout(1200);
+  const blPage = fw.url();
   const fill = fw.getByRole("button", { name: /Fill in the form/ });
   if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
   // a full container of the supplier's own (FCL): not a share of a consolidation
@@ -157,7 +159,7 @@ let t;
   await fw.getByRole("button", { name: /Send to Deccan Grain/ }).click(); await fw.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);
-  await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
+  await fw.goto("about:blank"); await fw.goto(blPage); await fw.waitForTimeout(1800);
   ok(!(await fw.locator("input[name=bl-kind]").first().isDisabled()), "with both companies verified, the eBL the file asks for can be issued");
   await fw.locator("label").filter({ hasText: "eBL to order" }).click();
   // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
@@ -215,7 +217,7 @@ let t;
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
   // the permit is decided in PAAF's own system; the importer puts it on the file with its reference
-  await submitOwn(col, PW.colleague, "/trade/shipment/", "Agriculture permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
+  await submitOwn(col, PW.colleague, "/trade/shipment/", "Import permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
   // the importer's own permit goes on to customs
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
@@ -258,6 +260,9 @@ let t;
   const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.state !== "active", 20000);
   const e3 = Object.values(gone.docs).find((d) => d.number === "NSCM2609881");
   ok(e3?.ebl?.state !== "active" && e3?.ebl?.steps.some((x) => x.kind === "surrendered"), `the importer surrenders the eBL to the agent (${e3?.ebl?.state})`);
+  ok(await t.acceptSurrender(ag, agentReq?.token, "gulf-gateway-2026-q"), "the agent accepts the surrender once its charges are settled, signed");
+  const taken = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.state === "surrendered", 20000);
+  ok(Object.values(taken.docs).find((d) => d.number === "NSCM2609881")?.ebl?.state === "surrendered", "the eBL is surrendered: title ends with the agent");
   await fwdDoc("Delivery order", "NSCM-DO-26-9881");
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in: the goods are here");

@@ -48,7 +48,27 @@ let t;
   // asked to verify its company for it (only an eBL passing through it would)
   const sp = await page("supplier"); sp.link = tok(sup);
   await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
-  ok(/Commercial invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its documents, not its company's details");
+  ok(/Proforma invoice/.test(await main(sp)) && !(await sp.getByRole("button", { name: "Give the details" }).count()), "the supplier's link asks for its proforma invoice first, not its company's details");
+
+  // paid in advance, in the trade's order: the proforma, the importer's transfer through its bank, the seller's
+  // confirmation the money arrived; then the shipping documents
+  await t.proformaOnLink(sp, tok(sup), "Faisal Al-Qahtani", { number: "JSF-PI-26-0814", currency: "SAR", desc: "Steel office desks, 160 x 80 cm", hs: "940310100000", qty: 60, unitPrice: 640, origin: "SA", bank: "Saudi National Bank", bic: "NCBKSAJE" });
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  const mt103 = col.locator("li").filter({ hasText: "Bank transfer confirmation" }).getByRole("button", { name: /^(Submit|Upload)$/ });
+  if (await mt103.count()) {
+    await mt103.first().click(); await col.waitForTimeout(500);
+    await col.locator("input[type=file]").first().setInputFiles(t.file("MT103.pdf")); await col.waitForTimeout(1500);
+    for (const [sel, v] of [["#e-number", "SNB-MT103-26-0814"], ["#e-date", day(0)], ["#e-total", "38400"]]) if (await col.locator(sel).count()) await col.fill(sel, v);
+    if (await col.locator("#e-currency").count()) await col.selectOption("#e-currency", "SAR");
+    ok(await send(col, PW.colleague, "the transfer confirmation"), "the importer pays through its bank and uploads the transfer confirmation (MT103), signed");
+  } else ok(false, `the importer has no transfer confirmation to upload: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+  const arrived = sp.getByRole("button", { name: /^Confirm the payment arrived$/ });
+  if (await arrived.count()) { await arrived.click(); await sp.waitForTimeout(300); await sp.locator("#payment").getByRole("button", { name: /^Confirm$/ }).click(); await sp.waitForTimeout(1200); }
+  const paid = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.advanceReceived);
+  ok(!!paid.shipments.find((x) => x.id === fileId)?.advanceReceived, "the supplier confirms the payment arrived: it is asked for its shipping documents now");
+  // the forwarder is asked now too, on its own link
+  const fwdTok = paid.requests.find((r) => r.shipment === fileId && r.to === fwd?.id && r.state === "open")?.token ?? tok(fwd);
 
   // the supplier's documents: a GCC certificate of origin makes the goods duty-free
   const docOnLink = async (who, token, signer, name, fill) => {
@@ -75,8 +95,8 @@ let t;
     { const producer = sp.getByText("as the producer", { exact: false }); if (await producer.count()) await producer.first().click(); }
   });
   // the forwarder's CMR consignment note, with the truck
-  const fw = await page("forwarder"); fw.link = tok(fwd);
-  await docOnLink(fw, tok(fwd), "Saeed Al-Dosari", "CMR", async () => {
+  const fw = await page("forwarder"); fw.link = fwdTok;
+  await docOnLink(fw, fwdTok, "Saeed Al-Dosari", "CMR", async () => {
     await fw.fill("#e-number", "DOT-CMR-26-55102"); if (await fw.locator("#e-plate").count()) await fw.fill("#e-plate", "KSA 4721 RBA");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "60"); await fw.fill("#l0-grossKg", "3720"); }
@@ -84,7 +104,7 @@ let t;
   });
   // terms that leave the transport to the buyer: the haulage to Kuwait is part of the customs value
   if ((await t.state(col)).shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "FREIGHT")) {
-    await t.freightOnLink(fw, tok(fwd), "Saeed Al-Dosari", { number: "DOT-FI-26-55102", issuer: "Dammam Overland Transport", currency: "SAR", total: 2900 });
+    await t.freightOnLink(fw, fwdTok, "Saeed Al-Dosari", { number: "DOT-FI-26-55102", issuer: "Dammam Overland Transport", currency: "SAR", total: 2900 });
   }
   const sent = await until(col, (st) => { const x = st.shipments.find((y) => y.id === fileId); return ["INV", "PL", "COO", "CMR"].every((ty) => x?.checklist.find((i) => i.type === ty)?.state === "checked"); });
   const s1 = sent.shipments.find((x) => x.id === fileId);

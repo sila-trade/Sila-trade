@@ -1,7 +1,7 @@
 // The turns a file takes when something is wrong, from an empty database, each party on its own screens: the importer
 // releases the supplier's documents to its broker, who sends the invoice back for correction, and the supplier sends a
-// corrected one, which goes to the importer first; the supplier asks the
-// forwarder to change the draft bill before approving it; the bank uploads the credit from its link and the importer
+// corrected one, which goes to the importer first; the broker sends the bill of lading back and the forwarder sends a
+// corrected one; the bank uploads the credit from its link and the importer
 // closes the bank's space, after which the link shows nothing; the importer shares the file with customs, whose officer asks the
 // broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
 // the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
@@ -115,45 +115,40 @@ let t;
   const seen2 = await until(brk, (st) => { const it = fileOf(st)?.checklist.find((i) => i.type === "INV"); return !it?.held && st.docs[it?.doc]?.number === "HD-INV-26-0311-A"; });
   ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");
 
-  // ================================================================ the draft bill, changed once before it is approved
+  // ================================================================ the bill of lading, sent back once for correction
   const fw = await page("forwarder"); fw.link = tok(credited, fwd);
-  const draft = async (marks) => {
-    await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
-    const fill = fw.getByRole("button", { name: /Fill in the form/ });
-    if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
-    // the form states no container until someone does: the forwarder adds its own
-    if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
-    const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-    for (const [id, v] of [["#bl-number", "PRFSZ2605120"], ["#bl-booking", "PRF-BK-265120"], ["#bl-vessel", "COSCO NEBULA"], ["#bl-voyage", "071W"], ["#bl-p0", "150"], ["#bl-w0", "5700"], ["#bl-m0", "42.5"], ["#bl-c0", "CSNU6184409"], ["#bl-s0", "PR5120771"], ["#bl-marks", marks]]) if (ids.includes(id.slice(1))) await fw.fill(id, v); await t.blPort(fw, "Shekou");
-    const go = fw.getByRole("button", { name: /Send to Foshan Hongda/ });
-    if (!(await go.count()) || await go.isDisabled()) return ok(false, `the forwarder can't send the draft: ${(await main(fw)).split("\n").slice(-6).join(" / ")}`);
-    await go.click(); await fw.waitForTimeout(1200); return true;
+  const bill = async (voyage) => {
+    if (!(await openOnLink(fw, fw.link, "Bill of lading"))) return ok(false, `the forwarder's link has no bill of lading: ${(await main(fw)).split("\n").slice(0, 20).join(" / ")}`);
+    for (const [sel, v] of [["#e-number", "PRFSZ2605120"], ["#e-date", day(0)], ["#e-vessel", "COSCO NEBULA"], ["#e-voyage", voyage], ["#e-container", "CSNU6184409"], ["#e-packages", "150"], ["#e-grossKg", "5700"]]) if (await fw.locator(sel).count()) await fw.fill(sel, v);
+    if (await fw.locator("#e-pol").count() && !(await fw.locator("#e-pol").inputValue()).trim()) await t.pickPort(fw, "Shenzhen").catch(() => {});
+    if (await fw.locator("#e-pod").count()) await fw.selectOption("#e-pod", "shuwaikh").catch(() => {});
+    // a credit's bill to the order of the issuing bank; the forwarder's agent at Shuwaikh issues the delivery order
+    const bankOf = fileOf(await state(col))?.bank;
+    if (await fw.locator("#e-consignee").count() && bankOf) await fw.selectOption("#e-consignee", bankOf).catch(() => {});
+    if (await fw.locator("#sail-agent").count() && !(await fw.locator("#sail-agent").inputValue())) { await fw.selectOption("#sail-agent", "__new"); await fw.fill("#sail-agent-name", "Pearl River Kuwait Agencies"); await fw.fill("#sail-agent-email", "do@pearlriver-kw.example"); }
+    return send(fw, "Liang Wei", "the bill of lading");
   };
-  ok(await draft("HONGDA / KUWAIT"), "the forwarder drafts the bill of lading and sends it to the supplier");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
-  const change = sp.getByRole("button", { name: "Ask for a change" });
-  if (await change.count()) {
-    await change.click(); await sp.waitForTimeout(300);
-    await sp.fill("#bl-change", "Marks should read BAYAN / SHUWAIKH, as on the cartons.");
-    await sp.getByRole("button", { name: "Send to the issuer" }).click(); await sp.waitForTimeout(1000);
-  } else ok(false, `the supplier's link has no draft to answer: ${(await main(sp)).slice(0, 300)}`);
-  const asked = await until(col, (st) => fileOf(st)?.bl?.state === "changes");
-  ok(fileOf(asked)?.bl?.state === "changes" && (fileOf(asked)?.bl?.notes ?? []).some((n) => /BAYAN \/ SHUWAIKH/.test(n.text)), `the supplier asks for a change, and the draft goes back to the forwarder (${fileOf(asked)?.bl?.state})`);
-  await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
-  ok(/BAYAN \/ SHUWAIKH/.test(await main(fw)), "the forwarder sees what to change");
-  ok(await draft("BAYAN / SHUWAIKH"), "the forwarder corrects the marks and sends the draft again");
-  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
-  const approve = sp.getByRole("button", { name: "Approve the draft" });
-  if (await approve.count()) { await approve.click(); await sp.waitForTimeout(1200); ok(true, "the supplier approves the corrected draft"); }
-  else ok(false, `no corrected draft to approve: ${(await main(sp)).slice(0, 300)}`);
-  await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
-  await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
-  const issue = fw.getByRole("button", { name: /Sign and issue/ });
-  if (await issue.isEnabled()) { await issue.click(); await fw.waitForTimeout(400); await signHere(fw, "Liang Wei"); }
-  else ok(false, `the forwarder can't issue: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
-  const issued = await until(col, (st) => fileOf(st)?.bl?.state === "issued" && fileOf(st)?.checklist.find((i) => i.type === "BL")?.state === "checked", 30000);
-  const bl = issued.docs[fileOf(issued)?.bl?.doc];
-  ok(fileOf(issued)?.bl?.state === "issued" && fileOf(issued)?.bl?.marks === "BAYAN / SHUWAIKH", `the bill of lading is issued with the corrected marks (${bl?.number}: ${fileOf(issued)?.bl?.marks})`);
+  ok(await bill("071W"), "the forwarder sends the bill of lading it issued on paper, signed");
+  await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "BL")?.doc);
+  await release(col, PW.colleague, fileId);
+  await until(brk, (st) => !fileOf(st)?.checklist.find((i) => i.type === "BL")?.held);
+  // the broker reads it against the booking and sends it back
+  await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}#documents`); await brk.waitForTimeout(2000);
+  { const doneRows = brk.getByRole("button", { name: /^Done/ }); if (await doneRows.count()) { await doneRows.first().click(); await brk.waitForTimeout(400); } }
+  const backBl = brk.locator("li").filter({ hasText: "Bill of lading" }).getByRole("button", { name: "Return for correction" });
+  if (await backBl.count()) {
+    await backBl.first().click(); await brk.waitForTimeout(400);
+    await brk.locator("[role=dialog] textarea").fill("The voyage should read 072W, as on the booking confirmation.");
+    await brk.getByRole("button", { name: "Send back" }).click(); await brk.waitForTimeout(800);
+  } else ok(false, `the broker has no way to send the bill back: ${(await main(brk)).split("\n").slice(0, 20).join(" / ")}`);
+  const asked = await until(col, (st) => fileOf(st)?.checklist.find((i) => i.type === "BL")?.state === "needs_correction");
+  ok(/voyage should read 072W/.test(fileOf(asked)?.checklist.find((i) => i.type === "BL")?.reason?.en ?? ""), "the broker sends the bill of lading back for correction, with the reason");
+  await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${fw.link}`); await fw.waitForTimeout(1800);
+  ok(/voyage should read 072W/.test(await main(fw)), "the forwarder sees what to correct on its link");
+  ok(await bill("072W"), "the forwarder sends the corrected bill, signed");
+  const issued = await until(col, (st) => { const it = fileOf(st)?.checklist.find((i) => i.type === "BL"); return it?.state === "checked" && st.docs[it.doc]?.voyage === "072W"; }, 30000);
+  const bl = issued.docs[fileOf(issued)?.checklist.find((i) => i.type === "BL")?.doc];
+  ok(bl?.voyage === "072W" && bl?.version > 1, `the corrected bill replaces it and is checked (${bl?.number}, voyage ${bl?.voyage}, version ${bl?.version})`);
 
   // ================================================================ customs asks the broker a question before arrival
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);

@@ -110,14 +110,30 @@ let t;
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
   ok(!!bankUrl, "Sila e-mails the bank its link to the collection");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
+  // its link opens on its clients' files: the file it acts on, opened from there
+  const openBankFile = async () => {
+    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    const row = bk.locator("main a").filter({ hasText: fileId }).first();
+    if (await row.count()) { await row.click(); await bk.waitForTimeout(1800); }
+  };
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const asked = await main(bk);
     ok(/'s documentary collection/.test(asked) && /Take on the collection/.test(asked) && !/documents received/.test(asked), `named, the bank is asked on its link to take the collection on; nothing reaches it before (${asked.split("\n").slice(0, 4).join(" / ")})`);
     await bk.getByRole("button", { name: /^Take on the collection$/ }).click(); await bk.waitForTimeout(1500);
-    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    // the seller's documents go for collection with its collection instruction (URC 522 Art. 4), given on its link
+    await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+    const terms = sp.locator("#ct-account");
+    ok(await terms.count() > 0, "the bank named, the supplier is asked for its collection instruction on its link");
+    if (await terms.count()) {
+      await terms.fill("CN58 BKCH 4520 0000 1234 5678"); await sp.fill("#ct-bank", "Bank of China, Shenzhen Branch");
+      await sp.getByRole("button", { name: /^Give the instruction$/ }).click(); await sp.waitForTimeout(400);
+      await signHere(sp, "Chen Hao", "Sign and send");
+      await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.collectionTerms);
+    }
+    await openBankFile();
     const bt = await main(bk);
-    ok(/You took on the collection/.test(bt) && /documents received/.test(bt) && /Sila sent them for/.test(bt), `taken on with one click, the documents are presented to it at once, in the seller's name (${bt.split("\n").slice(0, 12).join(" / ")})`);
+    ok(/You took on the collection/.test(bt) && /Sila sent them for/.test(bt) && /Commercial invoice/.test(bt) && /Record them received/.test(bt), `taken on, the documents are presented to it with the instruction, in the seller's name, for the originals to be checked against (${bt.split("\n").slice(0, 16).join(" / ")})`);
     ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
     await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
 
@@ -126,7 +142,7 @@ let t;
     await bk.locator("input[id^=or-]").first().fill("BB-IN-1");
     await bk.getByRole("button", { name: /^Record them received$/ }).first().click();
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-1"));
-    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    await openBankFile();
     // it presents them to the importer by uploading its request for payment, as its own system issues it, with its
     // number, the amount it asks and the currency confirmed (URC 522 Art. 5, 6)
     await bk.getByRole("button", { name: /^Upload the request$/ }).first().click(); await bk.waitForTimeout(500);
@@ -151,7 +167,7 @@ let t;
     const paid = await until(col, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay));
     ok(paid?.bankSets?.some((x) => x.shipment === fileId && x.drawee?.pay), "the importer marks the bank's request as paid");
     // the bank sees it, confirms the funds in its own system, and records the release, then the proceeds sent to the seller
-    await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    await openBankFile();
     const bt2 = await main(bk);
     ok(/marked your request as paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the request marked paid, and its step is to confirm and release");
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");

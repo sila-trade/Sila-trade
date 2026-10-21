@@ -85,7 +85,8 @@ let t;
   // uploads the credit there
   const ib = await claim("the issuing bank", bkToken, "Hamad Al-Ghanim", BANK_PW, "tradefinance@burgan.example");
   ib.link = bkToken;
-  if (bkToken) await t.creditOnLink(ib, bkToken, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 19200, latest: day(10), expiry: day(30),
+  // (its account made, the bank signs as the person in its seat: its password)
+  if (bkToken) await t.creditOnLink(ib, bkToken, BANK_PW, { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 19200, latest: day(10), expiry: day(30),
     calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
   const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc);
   ok(credited.docs[fileOf(credited)?.checklist.find((i) => i.type === "LC")?.doc]?.total === 19200, "the issuing bank uploads the credit for USD 19,200 from its link");
@@ -171,7 +172,9 @@ let t;
     await signHere(p, secret);
   };
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${fwdToken}`); await fw.waitForTimeout(1800);
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
+  // (a forwarder with its account on Sila issues it there)
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl|trade\/bl/); await fw.waitForTimeout(1200);
+  const blPage = fw.url();
   { const fill = fw.getByRole("button", { name: /Fill in the form/ }); if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); } }
   { const shared = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]"); if (await shared.count() && await shared.isChecked()) { await shared.uncheck(); await fw.waitForTimeout(300); } }
   if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
@@ -180,7 +183,7 @@ let t;
   await fw.getByRole("button", { name: /Send to Foshan Hongda/ }).click(); await fw.waitForTimeout(1500);
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1800);
   await sp.getByRole("button", { name: "Approve the draft" }).click(); await sp.waitForTimeout(1200);
-  await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fwdToken}`); await fw.waitForTimeout(1800);
+  await fw.goto("about:blank"); await fw.goto(blPage); await fw.waitForTimeout(1800);
   await fw.locator("label").filter({ hasText: "eBL to order" }).click();
   await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Gulf Gateway Shipping Agencies"); await fw.fill("#bl-agent-email", "do@gulfgateway-kw.example");
   { const terms = fw.getByText("We accept Sila's eBL terms", { exact: false }); if (await terms.count()) await terms.first().click(); }
@@ -257,6 +260,9 @@ let t;
   if (await surrender.count()) { await surrender.first().click(); await col.waitForTimeout(400); await signHere(col, PW.colleague, "Surrender for delivery"); await col.waitForTimeout(1500); }
   const gone = await until(col, (st) => eblOf(st)?.ebl?.state !== "active", 20000);
   ok(eblOf(gone)?.ebl?.steps.some((x) => x.kind === "surrendered"), "the importer surrenders the eBL to the agent");
+  ok(await t.acceptSurrender(ag, agentReq?.token, "gulf-gateway-2026-q"), "the agent accepts the surrender once its charges are settled, signed");
+  const taken = await until(col, (st) => eblOf(st)?.ebl?.state === "surrendered", 20000);
+  ok(eblOf(taken)?.ebl?.state === "surrendered", `the eBL is surrendered: title ends with the agent (${eblOf(taken)?.ebl?.state})`);
   await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
   const row = ag.locator("li").filter({ hasText: "Delivery order" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
   if (await row.count()) {

@@ -208,7 +208,7 @@ stage("rice", async (k) => {
   ok(!sig || sig.state === "checked", `the importer's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
   // PAAF's import permit is the importer's to bring, decided in PAAF's own system: it puts it on the file with its reference
   const paafItem = F.item(await k.state(col), id, "PAAF");
-  if (paafItem) await F.onFile(col, "/trade/shipment/", id, paafItem.label?.en ?? "Agriculture permit (PAAF)", await k.pdf("rice-paaf.pdf", C.kuwaitPaper(C.SANABEL, { title: "Agricultural import permit", titleAr: "إذن استيراد زراعي", number: "PAAF-PR-26-30417", date: day(0), validUntil: day(30), issuer: "Public Authority for Agriculture Affairs and Fish Resources", issuerAr: "الهيئة العامة لشؤون الزراعة والثروة السمكية", text: "Permission to import 24,000 kg of milled rice from India, subject to phytosanitary inspection on arrival.", textAr: "يسمح باستيراد الأرز المضروب من الهند." })),
+  if (paafItem) await F.onFile(col, "/trade/shipment/", id, paafItem.label?.en ?? "Import permit (PAAF)", await k.pdf("rice-paaf.pdf", C.kuwaitPaper(C.SANABEL, { title: "Agricultural import permit", titleAr: "إذن استيراد زراعي", number: "PAAF-PR-26-30417", date: day(0), validUntil: day(30), issuer: "Public Authority for Agriculture Affairs and Fish Resources", issuerAr: "الهيئة العامة لشؤون الزراعة والثروة السمكية", text: "Permission to import 24,000 kg of milled rice from India, subject to phytosanitary inspection on arrival.", textAr: "يسمح باستيراد الأرز المضروب من الهند." })),
     F.certFields("PAAF-PR-26-30417", "PAAF, plant resources", day(30), day(0)), "the importer");
   // the broker confirms the tariff codes it will declare
   await go(brk, `/broker/file/?id=${id}#goods`, 2000);
