@@ -87,7 +87,18 @@ const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCom
 export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
 
 /** The plan for one file, for one person: worked out from the file alone, so lists can show it for every file. */
-export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan {
+export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
+  const p = planOf(s, me, now, words);
+  // the importer's import licence runs out before the goods arrive: renewed with the Ministry of Commerce and Industry
+  // and added to its account's papers, the file takes it; told once nothing else on the file is its to do now
+  const lic = s.checks.find((c) => c.key === "licence" && c.state === "fail");
+  if (!lic || me.org.id !== s.importer || s.cancelled || isDeclared(s) || p.tone === "do" || p.tone === "fix") return p;
+  return { tone: "fix", title: words.tx("Renew your import licence", "جدّد رخصة الاستيراد"),
+    body: `${words.L(lic.detail).replace(/: [^:]*$/, ".")} ${words.tx("Renew it with the Ministry of Commerce and Industry and add the renewed licence to your company's papers: the file takes it, and the declaration can be approved.", "جدّدها لدى وزارة التجارة والصناعة وأضف الرخصة المجدّدة إلى أوراق شركتك: يأخذها الملف، ويمكن اعتماد البيان.")}`,
+    primary: { kind: "link", href: "/trade/papers/", label: words.tx("Renew the licence", "جدّد الرخصة") } };
+}
+
+function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan {
   const st = me.st, d = s.declaration;
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
@@ -243,6 +254,19 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       primary: { kind: "details", label: tx("Name another supplier", "سمِّ مورّداً آخر") } };
     return { tone: "wait", title: tx(`${name(s.exporter)} was removed from Sila`, `أُزيلت ${name(s.exporter)} من صلة`),
       body: tx(`${name(s.importer)} names another supplier or cancels the file.`, `تسمّي ${name(s.importer)} مورّداً آخر أو تلغي الملف.`), primary: message(s.importer) };
+  }
+  // ---- the supplier or the broker suspended on Sila (a sanctions listing confirmed, a lapsed licence): the importer
+  // decides whether to go on with it, name another or cancel; Sila leads no one to deal with it meanwhile
+  const barredParty = [s.exporter, s.broker].find((o) => !!o && !!st.orgs[o]?.suspended && o !== me.org.id);
+  if (barredParty && !isDeclared(s) && me.org.id !== s.exporter) {
+    const why = sentence(st.orgs[barredParty]!.suspended!.reason);
+    const supplier = barredParty === s.exporter;
+    if (supplier ? amends(st, s, me.actor) : me.org.id === s.importer) return { tone: "fix", title: tx(`${name(barredParty)} is suspended on Sila`, `عُلّقت ${name(barredParty)} في صلة`),
+      body: `${why}${supplier ? tx("Name another supplier for this file, or cancel it; or wait until Sila reinstates it.", "سمِّ مورّداً آخر لهذا الملف، أو ألغِه؛ أو انتظر حتى تعيد صلة تفعيله.") : tx("Give the file to another broker, or wait until Sila reinstates it.", "أسند الملف إلى مخلّص آخر، أو انتظر حتى تعيد صلة تفعيله.")}`,
+      primary: { kind: "details", label: supplier ? tx("Name another supplier", "سمِّ مورّداً آخر") : tx("Give it to another broker", "أسنده إلى مخلّص آخر") } };
+    // (its broker waits for the importer's decision; the others' own steps go on)
+    if (supplier && me.org.id === s.broker) return { tone: "wait", title: tx(`${name(barredParty)} is suspended on Sila`, `عُلّقت ${name(barredParty)} في صلة`),
+      body: `${why}${tx(`${name(s.importer)} decides how the file goes on.`, `تقرّر ${name(s.importer)} كيف يمضي الملف.`)}`, primary: message(s.importer) };
   }
   // ---- a file the broker opened: the supplier is the importer's to name, and its request goes from it
   if (!s.exporter) {
@@ -1293,6 +1317,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   function verifyStep(): Plan | undefined {
     if (me.org.id !== s.exporter || s.billKind !== "ebl" || s.bl?.doc || eblReady(st, me.org.id) || !me.org.kyb) return undefined;
     const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
+    // its application refused: what it gave doesn't verify it, and it gives again
+    const refused = me.org.kyb.refused;
+    if (refused) return { tone: "fix", title: tx("Sila couldn't verify your company", "تعذّر على صلة توثيق شركتك"),
+      body: `${sentence(refused.reasons.map((r) => L(r)).join(lang === "ar" ? "؛ " : "; "))}${tx("Correct it and give what verifies your company again: the eBL is issued to you once Sila has verified it.", "صحّح ذلك وقدّم ما يوثّق شركتك مجدداً: تصدر البوليصة الإلكترونية إليك بعد أن توثّقها صلة.")}`,
+      ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}#verify`, label: tx("Give the details again", "قدّم البيانات مجدداً") } } : {}), secondary: message(s.importer) };
     if (me.org.kyb.given) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتك"),
       body: tx("The eBL is issued to you once Sila's reviewer has verified it.", "تصدر البوليصة الإلكترونية إليك بعد أن يتحقق منها مراجع صلة."), primary: message(s.importer) };
     return { tone: "do", title: tx("Verify your company on Sila", "وثّق شركتك في صلة"),

@@ -439,7 +439,8 @@ function releasedTo(st: State, org: string): State {
         if (!shown(e)) return [];
         return n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e];
       }),
-      checks: s.checks.filter((c) => c.docs.every(ok)),
+      // (a sender Sila couldn't verify says nothing of what its documents say: the check stays, on the ones seen)
+      checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
       // named from the lines the file opened with where the invoice isn't seen
       goods: s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,

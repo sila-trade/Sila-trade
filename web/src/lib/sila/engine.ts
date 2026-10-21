@@ -738,6 +738,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {
+    // the licence in force on the day the goods arrive (through its last day), or today while the arrival isn't known:
+    // the importer's to renew on its account, nothing on the file to send back
+    const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
+    const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
+    if (il && runsOut) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
+      detail: b(`Import licence ${il.number} ${ran ? "ran out" : "runs out"} on ${fmtDate(il.validUntil!, "en")}${s.eta && !ran ? ", before the goods arrive" : ""}: ${st.orgs[s.importer]?.short.en ?? "the importer"} renews it on its account`,
+        `رخصة الاستيراد ${il.number} ${ran ? "انتهت" : "تنتهي"} في ${fmtDate(il.validUntil!, "ar")}${s.eta && !ran ? "، قبل وصول البضاعة" : ""}: ${st.orgs[s.importer]?.short.ar ?? "المستورد"} يجدّدها في حسابه`), docs: [] });
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
@@ -755,12 +762,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // (an eBL to order that reached the importer makes it the holder entitled to the goods, whoever it was made out to)
       const held = negotiable && tr.ebl?.form === "to_order" && reached;
       const named = (tr.consignee === s.importer || toBank || toShipper || held) && il.holder === s.importer;
-      // valid on the day the goods arrive (a licence is valid through its last day), or today while the arrival isn't known
-      const valid = !il.validUntil || kwDay(il.validUntil) >= kwDay(s.eta ?? clock());
       const imp = st.orgs[s.importer]?.short;
-      checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
+      checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named ? "pass" : "fail",
         detail: !named ? b(`The ${lowerFirst(docOn(s, tr.type, "short").en)} names another consignee, not ${imp?.en}`, `${docOn(s, tr.type, "short").ar} يذكر مرسلاً إليه غير ${imp?.ar}`)
-          : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
           : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
           : toShipper ? b(`To the shipper's order, endorsed ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !reached && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، وتُظهَّر ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !reached && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
@@ -769,6 +773,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : b(`${imp?.en} on the ${docOn(s, tr.type, "short").en}; licence ${il.number} valid`, `${imp?.ar} في ${docOn(s, tr.type, "short").ar}؛ الرخصة ${il.number} سارية`),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
+      // (one that runs out says so in its own check)
+      if (runsOut) { const c = checks[checks.length - 1]; c.detail = b(c.detail.en.replace(`; licence ${il.number} valid`, ""), c.detail.ar.replace(`؛ الرخصة ${il.number} سارية`, "")); }
     }
   }
   // 5. no paper issued for one consignment is on another file
@@ -1378,7 +1384,7 @@ export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correcti
  * document). The declaration isn't approved on one until it is put right.
  */
 export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods"].includes(c.key) || (c.key === "origin" && !c.docs.length));
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

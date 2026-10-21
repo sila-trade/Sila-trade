@@ -23,6 +23,7 @@ import { agencyDecides, approveBlockers, outcomeBlockers, prepareBlockers, refus
 import { signalsOf } from "@core/signals";
 import { finalOutcome, type State } from "@core/types";
 import { seed } from "@core/seed";
+import { reportIdOf } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
 import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
@@ -113,7 +114,10 @@ const FORMS_OF_BILL: Pace[] = ["telex", "straight"];
  * from Sila (another named in its place); the person who acted for the importer leaving (a colleague made admin
  * first); the licensed broker's licence lapsing (a colleague's recorded); the supplier's name corrected, the importer's
  * contact, customs code and a person's own e-mail changed; the supplier's account changed; every file cleared in a
- * sandbox.
+ * sandbox. The importer's choices as the file runs: sent to customs after all, or withdrawn; its documents switched to
+ * go automatically, or held for it to send; its import licence running out before arrival, renewed. Sila's monitoring:
+ * a possible sanctions match and a news report on the supplier, cleared, or confirmed (the supplier suspended, the sale
+ * called off); a supplier's application refused once and given again; the bank's people changed by Sila's team.
  */
 const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-declined", "credit-declined", "amendment-declined", "amendment-rejected",
   "returns-every", "broker-returns", "customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "bank-asks", "reminders",
@@ -121,7 +125,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-away-back", "ebl-from-platform", "ebl-attached", "ebl-from-carrier", "ebl-carrier-paper", "set-made", "set-presented", "presents-as-is", "corrects-for-bank", "presents-short", "space-closed",
   "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off", "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed",
-  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared"];
+  "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared", "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "bank-staff"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -171,9 +175,10 @@ const pacesOf = (pay: string): Pace[] => [...timingsOf(pay), "returns-invoice", 
   "deleted", "cancel-at-opening", "cancel-shared", "cancel-drafted", "cancel-arrived", "cancel-ebl", "corrects-goods", "corrects-payment", "corrects-terms", "corrects-bill", "corrects-broker", "dates-moved", "messages",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "after-filing", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
+  "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
-  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made"] as Pace[] : []),
+  ...(["lc", "dp", "da"].includes(pay) ? ["bank-asks", "set-made", "bank-staff"] as Pace[] : []),
   // (under D/A the bank's space has run out by the draft's maturity: there is nothing left to close)
   ...(pay === "lc" || pay === "dp" ? ["space-closed"] as Pace[] : []),
   ...(pay === "lc" ? ["set-presented", "presents-as-is", "corrects-for-bank", "presents-short"] as Pace[] : []),
@@ -235,6 +240,14 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "share"], (c) => c.pace !== "sharing-off" || c.share === "yes"],
   [["pace", "books"], (c) => c.pace !== "forwarder-removed" || c.books === "forwarder"],
   [["pace", "seller"], (c) => c.pace !== "account-changed" || c.seller === "ningbo"],
+  // a file not sent to customs at opening, to send later; one sent, to withdraw; documents sent by hand to switch to
+  // automatic, and the other way; a supplier new to Sila verifying itself for an eBL; the bank's people on its account
+  [["pace", "share", "broker"], (c) => c.pace !== "shared-later" || c.share === "no"],
+  [["pace", "share", "broker"], (c) => c.pace !== "withdrawn" || (c.share === "yes" && c.broker !== "signed" && c.broker !== "later")],
+  [["pace", "release", "broker"], (c) => c.pace !== "auto-later" || c.release === "hand" || c.broker === "opens"],
+  [["pace", "release", "broker"], (c) => c.pace !== "auto-off" || (c.release === "auto" && c.broker !== "opens")],
+  [["pace", "supplier", "carriage"], (c) => c.pace !== "verification-refused" || (c.supplier === "new" && c.carriage === "sea-ebl")],
+  [["pace", "bank"], (c) => c.pace !== "bank-staff" || c.bank === "account"],
   // the banks' choices on files paid through them; a credit's own terms under a credit (eUCP with the eBL), a
   // collection's under a collection, a deposit when paid in advance
   [["bank", "pay"], (c) => c.bank === "account" || ["lc", "dp", "da"].includes(c.pay)],
@@ -368,7 +381,10 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "set-made" | "set-presented" | "presents-as-is" | "corrects-for-bank" | "presents-short" | "space-closed"
   | "after-filing" | "exemption" | "adds-document" | "codes-confirmed"
   | "broker-ended" | "broker-quits" | "sharing-off" | "supplier-suspended" | "broker-suspended" | "forwarder-removed" | "supplier-removed"
-  | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared";
+  | "person-leaves" | "licence-lapsed" | "details-changed" | "account-changed" | "files-cleared"
+  | "shared-later" | "withdrawn" | "auto-later" | "auto-off" | "licence-renewed" | "monitoring-cleared" | "monitoring-confirmed" | "verification-refused" | "bank-staff";
+/** the importer a broker opens its file for, where it isn't Gulf Horizon (a client the broker invited to Sila) */
+let client: string | undefined;
 let lineOrigin: string | undefined, pace: Pace = "as-told", turned = false, how: Setup = SETUP, supplier: string | undefined, declined = new Set<string>();
 /** what the walk did once and doesn't again: documents sent back, reminders sent, a question replied to */
 let once = new Set<string>();
@@ -470,7 +486,7 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "The applicant's credit line is fully used", "The new date runs past the applicant's facility", "The marks and numbers differ from the packing list",
   "Show the discount line by line", "The contract of sale, for the price agreed", "The invoice in the file already shows the discount", "We need the corrected invoice itself",
   "Then what list price is the discount taken from?", "The list price is USD 12; the discount is 2 a piece for the volume", "The certificate of conformity for the model shipped",
-  "Imports of these goods are suspended", "A document the credit calls for was not presented", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
+  "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
@@ -643,6 +659,25 @@ function regulate(): boolean {
   }
   return false;
 }
+/** a party working from its link opens it before it first acts on it */
+function opens(org: string) {
+  if (!st.orgs[org] || st.orgs[org].member) return;
+  for (const r of st.requests.filter((x) => x.shipment === id && x.to === org && !x.opened)) COMMANDS.openedLink(st, actor(org), r.token);
+}
+/**
+ * Sila's daily round, as the server runs it each morning (main.ts): the reminders of what is due, then the day's e-mail
+ * of what is new (the importer has read its notices). Each digest says what is new in both languages, and only that.
+ */
+function dailyRound(where: string) {
+  const imp = file().importer, mails = st.mails.length;
+  if (st.orgs[imp]?.member) COMMANDS.markRead(st, actor(imp), "trade");
+  COMMANDS.remindDue(st, null as never);
+  COMMANDS.sendDigests(st, null as never);
+  for (const m of st.mails.slice(0, st.mails.length - mails).filter((x) => x.kind === "digest")) {
+    if (m.to === imp && m.lines?.some((l) => /·/.test(l.en) && st.notices.some((n) => n.org === imp && n.read && l.en.startsWith(n.title.en)))) problems.push(`${where}: ${nm(imp)}'s digest repeats what it has read`);
+    for (const l of [m.subject, ...(m.lines ?? [])]) { const left = english(l.ar); if (left.length) problems.push(`${where}: the digest to ${nm(m.to)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${l.ar.slice(0, 160)}"`); }
+  }
+}
 /** the party about to act was told to (Sila's own acts aside) */
 function told(org: string, what: string) {
   const p = planOf(org);
@@ -650,6 +685,7 @@ function told(org: string, what: string) {
 }
 function doing(org: string, what: string, f: () => void) {
   told(org, what);
+  opens(org);
   f();
   snapshot(`${nm(org)}: ${what}`);
 }
@@ -661,6 +697,7 @@ function ofItsOwn(org: string, what: string, f: () => void) {
 /** a turn a party takes of its own accord (sends a document back, declines, asks): nobody tells it to, once per walk */
 function taking(org: string, what: string, f: () => void) {
   turned = true;
+  opens(org);
   f();
   snapshot(`${nm(org)}: ${what}`);
 }
@@ -869,9 +906,15 @@ const PAPER: Record<string, Entered> = { CR: { number: "CR-445120", validUntil: 
 function verifyMove(): boolean {
   for (const org of parties()) {
     const o = st.orgs[org], p = planOf(org);
-    if (!o || o.verified === "verified" || !p || p.tone !== "do") continue;
+    if (!o || o.verified === "verified" || !p || (p.tone !== "do" && p.tone !== "fix")) continue;
     if (/^Verify your company on Sila/.test(p.title) && o.kyb && !o.kyb.given) {
-      doing(org, "gives what verifies it, on its link", () => COMMANDS.giveKyb(st, actor(org), { registryNo: "91330212MA2H000077", authority: "Market Regulation Administration", signatory: "Li Na", title: "Legal representative", iban: "6222 0210 0112 3456 777", bank: "Bank of Ningbo, BKNBCN2N" }, PDF("extract.pdf"), PDF("letter.pdf")));
+      // (given from a link, Sila carries where it stands to the supplier's other files: api.ts)
+      doing(org, "gives what verifies it, on its link", () => { COMMANDS.giveKyb(st, actor(org), { registryNo: "91330212MA2H000077", authority: "Market Regulation Administration", signatory: "Li Na", title: "Legal representative", iban: "6222 0210 0112 3456 777", bank: "Bank of Ningbo, BKNBCN2N" }, PDF("extract.pdf"), PDF("letter.pdf")); if (!o.member) COMMANDS.kybCarried(st, null, org); });
+      return true;
+    }
+    // (refused: it gives again, with what was wrong put right)
+    if (/^Sila couldn't verify your company/.test(p.title) && o.kyb) {
+      doing(org, "gives what verifies it again, corrected", () => { COMMANDS.giveKyb(st, actor(org), { registryNo: "91330212MA2H000077", authority: "Market Regulation Administration", signatory: "Li Na", title: "Legal representative", iban: "6222 0210 0112 3456 777", bank: "Bank of Ningbo, BKNBCN2N" }, PDF("extract-2.pdf")); if (!o.member) COMMANDS.kybCarried(st, null, org); });
       return true;
     }
     if (/^Register on Sila/.test(p.title) && !o.member) { doing(org, "registers from its link", () => COMMANDS.claimAccount(st, actor(org), org, "Operations desk")); return true; }
@@ -907,6 +950,13 @@ function verifyMove(): boolean {
     return true;
   }
   for (const c of handChecks(st, v)) if (!c.done) COMMANDS.checkByHand(st, sila, v.id, c.key);
+  // (or refuses it once: what it gave doesn't verify it, and it gives again)
+  if (pace === "verification-refused" && !turned && o.kyb) {
+    turned = true;
+    COMMANDS.decideVerification(st, sila, v.id, false, "The registry extract doesn't name the signatory");
+    snapshot(`Sila's reviewer refuses ${owns(nm(o.id))} application`);
+    return true;
+  }
   COMMANDS.decideVerification(st, sila, v.id, true, highOn(st, v) ? "Checked with its issuer" : "", o.kyb ? "maker" : undefined);
   snapshot(`Sila's reviewer verifies ${nm(o.id)}`);
   return true;
@@ -999,7 +1049,10 @@ function moveOnce(): boolean {
   if (pace === "person-leaves" && !turned && started) {
     const [first, second] = Object.values(st.people).filter((p) => p.org === imp && !p.left);
     if (first && second) {
-      taking(imp, `${first.name.en} leaves: ${second.name.en} is made admin, and removes ${owns(first.name.en)} access`, () => {
+      // (a colleague added in their place first, who signs in and joins)
+      taking(imp, `${first.name.en} adds a colleague, who joins; then leaves: ${second.name.en} is made admin, and removes ${owns(first.name.en)} access`, () => {
+        const joins = COMMANDS.addMember(st, { org: imp, person: first.id }, { name: "Noura Al-Saleh", email: "noura@gulfhorizon.com.kw" })!;
+        COMMANDS.joined(st, { org: imp, person: joins });
         COMMANDS.setAccess(st, { org: imp, person: first.id }, second.id, { admin: true }); COMMANDS.removeMember(st, { org: imp, person: second.id }, first.id);
       });
       return true;
@@ -1022,6 +1075,53 @@ function moveOnce(): boolean {
     return true;
   }
   if (pace === "account-changed" && !turned && started && st.orgs[s.exporter]?.kyb && st.orgs[s.exporter].member) { taking(s.exporter, "changes the account its invoices are paid to", () => COMMANDS.changeAccount(st, actor(s.exporter), "6222021001129876543", "Bank of China, BKCHCNBJ")); return true; }
+  // ---- what the importer chooses as the file runs: to send it to customs after all, or to withdraw it; its documents
+  // sent automatically from now, or held for it to send
+  if (pace === "shared-later" && !turned && started && !s.customs.shared && rules.canShare(st, actor(imp), s)) { taking(imp, "sends the file to customs before arrival", () => COMMANDS.setShared(st, actor(imp), id, true)); return true; }
+  if (pace === "withdrawn" && !turned && atCustoms(s) && s.declaration.state === "not_ready") { taking(imp, "withdraws the file from customs", () => COMMANDS.setShared(st, actor(imp), id, false)); return true; }
+  if (pace === "auto-later" && !turned && started && !s.autoRelease && rules.canSetDistribution(st, actor(imp), s)) { taking(imp, "sets the file to send its documents automatically", () => COMMANDS.setDistribution(st, actor(imp), id, true)); return true; }
+  if (pace === "auto-off" && !turned && started && s.autoRelease) { taking(imp, "sets the file to hold its documents for it to send", () => COMMANDS.setDistribution(st, actor(imp), id, false)); return true; }
+  // ---- Sila's monitoring: its daily screening finds a possible match for the supplier on a sanctions list, and its due
+  // diligence a news report; Sila's reviewer looks at both: another company of that name (cleared), or the same company
+  // (confirmed: the supplier is suspended, and the importer calls the sale off while no bank is bound to it)
+  const watch = pace === "monitoring-cleared" || pace === "monitoring-confirmed" ? s.exporter : undefined;
+  if (watch && st.orgs[watch] && !turned && started && !rules.bankHolds(st, s) && !isDeclared(s)) {
+    const o = st.orgs[watch];
+    taking("sila", `Sila's daily screening finds a possible sanctions match for ${nm(watch)}, and its due diligence a news report`, () => {
+      COMMANDS.screened(st, null, watch, { name: o.name.en, matches: [{ list: "un", ref: "QDe.161", listed: o.name.en.toUpperCase() }] });
+      COMMANDS.diligenced(st, null, watch, { checks: [{ key: "media", state: "found", at: iso(now), source: { en: "News search", ar: "بحث الأخبار" }, note: { en: "A report names a company of this name", ar: "تقرير يذكر شركة بهذا الاسم" }, read: [] }] } as never);
+    });
+    return true;
+  }
+  const alert = watch ? [...(st.orgs[watch]?.kyb?.alerts ?? []), ...(st.orgs[watch]?.alerts ?? [])].find((x) => x.state === "open") : undefined;
+  if (watch && turned && alert) {
+    const clear = pace === "monitoring-cleared", note = clear ? "Another company of the same name" : "The same company, listed by the Security Council";
+    ofItsOwn("sila", clear ? "Sila's reviewer clears the match and the report: another company of that name" : `Sila's reviewer confirms the match: ${nm(watch)} is suspended`, () => {
+      COMMANDS.decideAlert(st, actor("sila"), watch, alert.id, clear, note);
+      if (st.orgs[watch]?.dd?.checks.some((c) => c.key === "media" && c.state === "found" && !c.review)) COMMANDS.reviewFinding(st, actor("sila"), watch, "media", !clear, note);
+    });
+    return true;
+  }
+  if (pace === "monitoring-confirmed" && turned && st.orgs[s.exporter]?.suspended && !rules.bankHolds(st, s)) { doing(imp, "calls the sale off: the file is cancelled", () => COMMANDS.cancelShipment(st, actor(imp), id, "The supplier is on a sanctions list")); return true; }
+  // ---- the bank's people, kept by Sila's team (a bank joins by getting in touch): someone added, their name corrected,
+  // and the person who acted for it until now removed
+  if (pace === "bank-staff" && !turned && s.bank && st.orgs[s.bank]?.member && started) {
+    const k = s.bank, was = Object.values(st.people).find((p) => p.org === k && !p.left);
+    if (was) {
+      taking("sila", `adds a person at ${nm(k)}, who joins; corrects their name, and removes ${owns(was.name.en)} access`, () => {
+        const p = COMMANDS.addPersonAt(st, actor("sila"), k, { name: "Trade Finance Desk", email: `tfdesk@${k}.example`, admin: true })!;
+        COMMANDS.joined(st, { org: k, person: p });
+        COMMANDS.renamePersonAt(st, actor("sila"), k, p, { en: "Trade finance operations", ar: "عمليات تمويل التجارة" });
+        COMMANDS.removePersonAt(st, actor("sila"), k, was.id);
+      });
+      return true;
+    }
+  }
+  // the importer renews its import licence when its step says so, on its account's papers
+  if (pace === "licence-renewed" && !turned && /import licence/i.test(planOf(imp)?.title ?? "") && planOf(imp)?.primary?.kind === "link") {
+    doing(imp, "renews its import licence on its account", () => COMMANDS.renewPaper(st, actor(imp), "IL", PDF("IL-renewed.pdf"), { number: "IL-2027-120044", validUntil: iso(ETA + 360 * DAY) } as Entered)); turned = true;
+    return true;
+  }
   // ---- a body's exemption, documents added beyond the checklist, the codes confirmed
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
   if (lift) { taking(imp, `records PAAF's exemption from the ${lift.label.en}`, () => COMMANDS.recordExemption(st, actor(imp), id, lift.key, `PAAF-EX-${step}`, iso(now))); return true; }
@@ -1164,7 +1264,7 @@ function moveOnce(): boolean {
   if (pace === "returns-invoice" && !turned && inv?.doc && inv.state === "checked") { taking(imp, "sends the commercial invoice back for correction", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The unit price differs from the proforma", ar: "سعر الوحدة يختلف عن الفاتورة المبدئية" })); return true; }
   // customs asks a question on the file sent to it before arrival
   if (pace === "customs-asks" && !turned && atCustoms(s) && s.declaration.state === "not_ready") { taking(CUSTOMS, "asks the importer a question", () => COMMANDS.askQuestion(st, actor(CUSTOMS), id, { en: "What is the unit price before the discount?", ar: "ما سعر الوحدة قبل الخصم؟" })); return true; }
-  if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, true, id)); return true; }
+  if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, how.share, id)); return true; }
   // and checks the credit once its bank issues it, before the seller ships under it (or asks its bank to amend it)
   const credit = s.checklist.find((i) => i.type === "LC");
   if (["amended", "amendment-declined", "amendment-rejected"].includes(pace) && !turned && credit && (signing?.tone === "do" || signing?.tone === "fix") && signing.primary?.kind === "link" && signing.primary.href === "#credit-check") {
@@ -1425,7 +1525,8 @@ function moveOnce(): boolean {
     const d = s.declaration, p = planOf(s.broker), go = !!p && (p.tone === "do" || p.tone === "fix");
     if (go && d.state === "not_ready" && /prepare/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
     if (go && d.state === "draft" && /approve/i.test(p!.title) && !refusals(approveBlockers(st, s, licensed(s.broker))).length) { doing(s.broker, "approves the declaration", () => COMMANDS.approveDeclaration(st, licensed(s.broker!), id)); return true; }
-    if (go && d.state === "approved") { doing(s.broker, "records the MicroClear filing", () => COMMANDS.recordFiled(st, actor(s.broker!), id, "TD-26-0001")); return true; }
+    // (with the filing package Sila made on the server for the file's check report: api.ts)
+    if (go && d.state === "approved") { doing(s.broker, "downloads the filing package and records the MicroClear filing", () => { COMMANDS.recordPackagePdf(st, null, id, reportIdOf(file()), { sha256: (n++).toString(16).padStart(64, "0"), size: 240_000, pages: 12 }); COMMANDS.recordFiled(st, actor(s.broker!), id, "TD-26-0001"); }); return true; }
     // what MicroClear shows after filing, recorded on the file: the broker the examination (the goods differed), and
     // customs (or the broker, on a file customs doesn't see) the release
     if (pace === "after-filing" && d.state === "filed" && !d.examination) { const k = s.broker; taking(k, "records the examination: the goods differed", () => COMMANDS.recordAfterFiling(st, actor(k), id, "examination", { result: "differs", note: "Two cartons more than declared", on: iso(now) })); return true; }
@@ -1446,10 +1547,10 @@ function moveOnce(): boolean {
   // time: the goods are loaded, then arrive; a draft accepted falls due
   // (on the day the booking has them loaded, where it is later than planned)
   const loading = Math.max(ETD, Date.parse(s.etd ?? iso(ETD)));
-  if (now < loading + DAY) { now = loading + DAY; snapshot("the goods are loaded"); return true; }
+  if (now < loading + DAY) { now = loading + DAY; dailyRound("the goods are loaded"); snapshot("the goods are loaded"); return true; }
   // (the day the goods were first due, when the carrier's side moved their arrival: nothing that waits for them is asked yet)
-  if (pace === "arrival-moves" && turned && now < ETA + DAY && arrival() > ETA + DAY) { now = ETA + DAY; snapshot("the day the goods were first due"); return true; }
-  if (now < arrival() + DAY) { now = arrival() + DAY; snapshot("the goods arrive"); return true; }
+  if (pace === "arrival-moves" && turned && now < ETA + DAY && arrival() > ETA + DAY) { now = ETA + DAY; dailyRound("the day the goods were first due"); snapshot("the day the goods were first due"); return true; }
+  if (now < arrival() + DAY) { now = arrival() + DAY; dailyRound("the goods arrive"); snapshot("the goods arrive"); return true; }
   // a document due that nobody is told to send
   for (const it of s.checklist) {
     if (!isOpen(it) || it.type === "MANDATE" || !st.orgs[it.owner] || !isActionable(it, s, now)) continue;
@@ -1459,14 +1560,14 @@ function moveOnce(): boolean {
   }
   // a draft accepted falls due
   const maturity = set?.acts?.find((x) => x.kind === "accepted")?.maturity;
-  if (maturity && now < Date.parse(maturity) - 7 * DAY && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) - 7 * DAY; snapshot("a week before the draft falls due"); return true; }
-  if (maturity && now <= Date.parse(maturity) && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) + DAY; snapshot("the draft falls due"); return true; }
+  if (maturity && now < Date.parse(maturity) - 7 * DAY && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) - 7 * DAY; dailyRound("a week before the draft falls due"); snapshot("a week before the draft falls due"); return true; }
+  if (maturity && now <= Date.parse(maturity) && nextActs(s, set, st.bankSets).includes("paid")) { now = Date.parse(maturity) + DAY; dailyRound("the draft falls due"); snapshot("the draft falls due"); return true; }
   return false;
 }
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); });
 beforeEach(() => {
-  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; log = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; declined = new Set(); once = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   seenNotices = st.notices.length; seenMails = st.mails.length;
@@ -1491,6 +1592,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "corrects-broker") st.mandates.push({ id: "MDT-GULF-BAHAR", importer: "gulf", broker: "bahar", state: "active", from: iso(AT - 100 * DAY), shareWithCustoms: true } as State["mandates"][number]);
   // the importer's bank working from its link, Sila's team not having opened its account
   if (setup.bank === "link") st.orgs.qibla = { ...st.orgs.qibla, member: false };
+  // the importer's import licence, on its account, runs out five days before the goods arrive
+  if (p === "licence-renewed") for (const x of st.papers.filter((y) => y.org === "gulf" && y.type === "IL")) { x.validUntil = iso(ETA - 5 * DAY); st.docs[x.doc] = { ...st.docs[x.doc], validUntil: x.validUntil }; }
   const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.optional === "opening" ? { asked: st.rules.filter((r) => r.optional).map((r) => r.id) } : {}), ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
   // a supplier new to Sila is named by its e-mail (a maker in Iraq always is)
   if (o.exporter && (setup.supplier === "new" || o.exporter === "basra")) o.exporter = newSupplier(o.from ?? o.country!);
@@ -1499,7 +1602,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   let by = "gulf";
   if (setup.broker === "api") o.broker = "mirqab";
   else if (setup.broker === "invited") o.awaitingBroker = COMMANDS.inviteBroker(st, actor("gulf"), "Najm Customs Brokerage", "ops@najm-brokerage.example") as string;
-  else if (setup.broker === "opens") { by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: "gulf", broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === "gulf" && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
+  else if (setup.broker === "opens") { const k = client ?? "gulf"; by = "mirqab"; supplier = o.exporter; Object.assign(o, { importer: k, broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === k && m.broker === "mirqab")?.shareWithCustoms }); delete o.exporter; delete o.autoRelease; }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
   if (setup.broker === "signed" || setup.broker === "later") o.share = false;
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
@@ -1640,6 +1743,21 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
 });
 
 on("paths")("the paths that go wrong", () => {
+  it("a client its broker invites to Sila registers, gives its papers, is verified, signs the appointment, and its broker opens its first file", () => {
+    const k = COMMANDS.inviteClient(st, actor("mirqab"), "Wafra Trading", "ops@wafra-trading.example")!;
+    const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120",
+      person: { name: "Noura Al-Wafra", role: "Director", email: "noura@wafra-trading.example" } }, k);
+    const me = { org: k, person: reg.person };
+    for (const t of rules.papersMissing(st, k)) COMMANDS.addPaper(st, me, t, PDF(`${t}.pdf`), { number: `${t}-55120`, validUntil: iso(AT + 400 * DAY) } as Entered, t === "SIG" ? { signatories: ["Noura Al-Wafra"] } : undefined);
+    const v = st.verifications.find((x) => x.org === k && !x.person && x.state === "pending_review")!;
+    for (const c of handChecks(st, v)) if (!c.done) COMMANDS.checkByHand(st, actor("sila"), v.id, c.key);
+    COMMANDS.decideVerification(st, actor("sila"), v.id, true, "Papers match their issuers");
+    expect(COMMANDS.appointBroker(st, me, "mirqab", true)).toBe("active");
+    client = k;
+    const { label: _l, ...d } = FORMS.paper;
+    walk("open-paper-invited-client", { ...PAYS.open, ...d }, "as-told", { ...SETUP, broker: "opens", books: PICKED.paper.books as Books });
+  });
+
   it("a file whose bank acts on its credit isn't cancelled from under it", () => {
     openFile("lc", "paper");
     upTo(presented);

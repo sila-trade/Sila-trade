@@ -5474,6 +5474,9 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   const letter = letterFile ? bankLetter(st, a, o, g.iban!, g.bank, letterFile) : moved.bank ? undefined : prev?.letter;
   const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, iban, bank: g.bank?.trim() || undefined };
   o.kyb.given = given;
+  // given again after Sila's reviewer refused it: a new application, the refusal kept on the one it decided
+  const again = !!o.kyb.refused;
+  delete o.kyb.refused;
   const waiting = (en: string, ar: string): KybCheck => ({ state: "pending", at: now(), source: b(en, ar) });
   if (o.kyb.checks.registry.state !== "ok" || moved.registry) o.kyb.checks.registry = waiting(`${given.authority}, no. ${given.registryNo}: given by the company, to be checked`, `${given.authority}، رقم ${given.registryNo}: قدّمته الشركة، للتحقق`);
   if (o.kyb.checks.signatory.state !== "ok" || moved.signatory) o.kyb.checks.signatory = waiting(`${given.signatory}${given.title ? `, ${given.title}` : ""}: to be checked against the extract`, `${given.signatory}${given.title ? `، ${given.title}` : ""}: للتحقق مقابل المستخرج`);
@@ -5488,6 +5491,8 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   const made = bankByRules(st, o);
   if (made.length) kybChecked(st, o, made);
   applicationOf(st, o);
+  // (the files it is on no longer show the refusal: those loaded now, its others once Sila carries it, kybCarried)
+  if (again) for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
   audit(st, a, wsOf(st, a.org), b("Gave what verifies the company", "قدّم ما يوثّق الشركة"));
 }
 
