@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewShipment } from "@core/actions";
 import { actName, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, presentBy } from "@core/bank";
-import { hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
+import { goodToAdd, hasArrived, isActionable, isDeclared, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
 import { creditAgainstApplication } from "@core/credit";
@@ -56,9 +56,9 @@ const CARRIAGE: Record<string, Partial<NewShipment>> = {
 };
 // a maker in China, a maker in Saudi Arabia (GCC origin), a trader in Jebel Ali selling goods of Egyptian origin (Arab), a
 // maker in Iraq new to Sila (Arab, by road through Abdali): `country` the goods' origin, `from` the seller's
-const SELLERS: Record<string, { exporter: string; country: string; from: string; city: string }> = {
-  ningbo: { exporter: "ningbo", country: "CN", from: "CN", city: "Ningbo" }, najd: { exporter: "najd", country: "SA", from: "SA", city: "Riyadh" },
-  jebel: { exporter: "jebel", country: "EG", from: "AE", city: "Jebel Ali" }, basra: { exporter: "basra", country: "IQ", from: "IQ", city: "Basra" },
+const SELLERS: Record<string, { exporter: string; country: string; from: string; city: string; locode: string }> = {
+  ningbo: { exporter: "ningbo", country: "CN", from: "CN", city: "Ningbo", locode: "CNNBO" }, najd: { exporter: "najd", country: "SA", from: "SA", city: "Riyadh", locode: "SARUH" },
+  jebel: { exporter: "jebel", country: "EG", from: "AE", city: "Jebel Ali", locode: "AEJEA" }, basra: { exporter: "basra", country: "IQ", from: "IQ", city: "Basra", locode: "IQBSR" },
 };
 // lamps (KUCAS), rice (PAFN), tomatoes (PAFN and PAAF's plant quarantine), lipstick (MOH Decision 211/2022), routers
 // (KUCAS and CITRA), beef (PAFN, halal), biscuits (PAFN); every other requirement in the registry comes with REGULATED
@@ -98,13 +98,19 @@ type CreditTerms = "plain" | "terms" | "eucp";
  * from its link, or another the importer asks), and the line a supplier names (on Sila, or by its e-mail).
  */
 type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean; agencies: "seed" | "all";
-  bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; deposit: boolean; agent: "sila" | "link" | "asked"; line: "sila" | "email" };
+  bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; deposit: boolean; agent: "sila" | "link" | "asked"; line: "sila" | "email";
+  /** the documents no rule requires that help the goods through: none asked, asked as the file opens, or later */
+  optional: "none" | "opening" | "later";
+  /** what the opening gives beyond the goods and the deal: where the goods leave from, the terms' place by its code, the
+   * approximate value and the booking's reference */
+  details: boolean };
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
-  bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila" };
+  bank: "account", sellerBank: false, credit: "plain", collect: "plain", deposit: false, agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
   books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "opens"], supplier: ["account", "new"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
-  collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
+  collect: ["plain", "terms"], deposit: ["full", "part"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
+  pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
 /** the paces a payment's parties may keep (the picked walks keep these) */
 const timingsOf = (pay: string): Pace[] => (pay === "dp" || pay === "da" ? ["as-told", "bank-late", "takes-late", "pays-late"] : pay === "lc" ? ["as-told", "pays-late"] : ["as-told"]);
 /** and the turns its file may take (the generated walks take these too) */
@@ -148,9 +154,12 @@ const validCombo = (c: Combo) => VALID.every(([ks, f]) => ks.some((k) => c[k] ==
 /** What a generated combination opens the file with, and how. */
 function openingOf(c: Combo): [Partial<NewShipment>, Setup] {
   const x = SELLERS[c.seller], place = buyerBooks(c) ? x.city : POSTS[c.post].name.en.replace(/ (Port|border)$/, "").replace("Kuwait International Airport", "Kuwait");
-  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods] },
+  const named = buyerBooks(c) ? x.locode : POSTS[c.post].locode;
+  const full = c.details === "full" ? { locode: x.locode, ...(named ? { termsCode: named } : {}), value: 1000, transportRef: "BK-778120" } : {};
+  return [{ ...PAYS[c.pay as Pay], ...CARRIAGE[c.carriage], post: c.post, exporter: x.exporter, country: x.country, from: x.from, incoterm: `${c.term} ${place}`, codes: GOODS[c.goods], ...full },
     { books: c.books as Books, broker: c.broker as BrokerWay, supplier: c.supplier as Setup["supplier"], release: c.release as Setup["release"], share: c.share === "yes", dates: c.dates === "known", agencies: c.agencies as Setup["agencies"],
-      bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], deposit: c.deposit === "part", agent: c.agent as Setup["agent"], line: c.line as Setup["line"] }];
+      bank: c.bank as Setup["bank"], sellerBank: c.sellerBank === "named", credit: c.credit as CreditTerms, collect: c.collect as Setup["collect"], deposit: c.deposit === "part", agent: c.agent as Setup["agent"], line: c.line as Setup["line"],
+      optional: c.optional as Setup["optional"], details: c.details === "full" }];
 }
 // the picked walks, as combinations: what they meet counts toward the pairs
 const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
@@ -158,7 +167,7 @@ const PICKED: Record<Form, Omit<Combo, "pay" | "pace">> = {
   ebl: { term: "CIF", carriage: "sea-ebl", post: "shuwaikh", goods: "lamps", seller: "ningbo", books: "line" }, eblfob: { term: "FOB", carriage: "sea-ebl", post: "shuwaikh", goods: "rice", seller: "ningbo", books: "forwarder" },
   air: { term: "CIP", carriage: "air", post: "airport", goods: "routers", seller: "ningbo", books: "self" }, land: { term: "DAP", carriage: "land", post: "nuwaiseeb", goods: "biscuits", seller: "najd", books: "self" },
 };
-const PLAIN = { broker: "api", supplier: "account", release: "auto", share: "yes", dates: "known", agencies: "seed", bank: "account", sellerBank: "none", credit: "plain", collect: "plain", deposit: "full", agent: "sila", line: "sila" };
+const PLAIN = { broker: "api", supplier: "account", release: "auto", share: "yes", dates: "known", agencies: "seed", bank: "account", sellerBank: "none", credit: "plain", collect: "plain", deposit: "full", agent: "sila", line: "sila", optional: "none", details: "plain" };
 const picked = (Object.keys(PAYS) as Pay[]).flatMap((pay) => (Object.keys(FORMS) as Form[]).flatMap((form) => timingsOf(pay).map((pace) => ({ pay, pace, ...PICKED[form], ...PLAIN }) as Combo)));
 const PAIRS = pairwise(DIMS, validCombo, picked);
 // which walks this file runs: the files beside it set it before loading this one, so the walks share the machine's cores
@@ -677,6 +686,10 @@ function moveOnce(): boolean {
   if (how.sellerBank && !s.sellerBank && rules.canNameSellerBank(st, s, actor(s.exporter)) && (s.payment === "lc" ? !!s.creditChecked : !!s.bank)) {
     ofItsOwn(s.exporter, "names its own bank to present through", () => COMMANDS.nameSellerBank(st, actor(s.exporter), id, { ...SELLER_BANK, country: st.orgs[s.exporter].country })); return true;
   }
+  // the importer asks for the documents no rule requires that help the goods through, once the deal stands
+  if (how.optional === "later" && proformaIn && goodToAdd(st, s).length) {
+    ofItsOwn(imp, "asks for the documents that help the goods through", () => { for (const r of goodToAdd(st, s)) COMMANDS.askOptional(st, actor(imp), id, r.id); }); return true;
+  }
   // the importer asks another agent at arrival for the delivery order, once the transport document named the line's
   if (how.agent === "asked" && s.agent && st.orgs[s.agent]?.name.en !== ASKED_AGENT.name && s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && rules.canAskForOrder(s, actor(imp))) {
     ofItsOwn(imp, "asks another agent for the delivery order", () => COMMANDS.askForOrder(st, actor(imp), id, ASKED_AGENT)); return true;
@@ -915,7 +928,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (setup.agencies === "all") everyBody();
   // the importer's bank working from its link, Sila's team not having opened its account
   if (setup.bank === "link") st.orgs.qibla = { ...st.orgs.qibla, member: false };
-  const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
+  const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.optional === "opening" ? { asked: st.rules.filter((r) => r.optional).map((r) => r.id) } : {}), ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
   // a supplier new to Sila is named by its e-mail (a maker in Iraq always is)
   if (o.exporter && (setup.supplier === "new" || o.exporter === "basra")) o.exporter = newSupplier(o.from ?? o.country!);
   // the importer's forwarder named at opening, under E and F terms, only where it booked with one already
@@ -987,7 +1000,8 @@ on("pairs")("every pair of choices a file is opened with, walked", () => {
   const label = (c: Combo) => [c.pay, c.term, c.carriage, c.post, c.goods, `from ${c.seller}`, `books ${c.books}`, `broker ${c.broker}`, `supplier ${c.supplier}`, `release ${c.release}`,
     c.share === "no" ? "not shared" : "", c.dates === "later" ? "dates later" : "", c.agencies === "all" ? "every agency" : "", c.bank === "link" ? "bank by link" : "",
     c.sellerBank === "named" ? "seller's bank" : "", c.credit === "plain" ? "" : `credit ${c.credit}`, c.collect === "terms" ? "collection terms" : "", c.deposit === "part" ? "deposit" : "",
-    c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
+    c.agent === "sila" ? "" : `agent ${c.agent}`, c.line === "email" ? "line by e-mail" : "", c.optional === "none" ? "" : `optional ${c.optional}`, c.details === "full" ? "full details" : "",
+    c.pace === "as-told" ? "" : c.pace].filter(Boolean).join(", ");
   for (const c of PAIRS.filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => {
     const [opening, setup] = openingOf(c);
     walk(label(c).replace(/, /g, "-").replace(/ /g, "_"), opening, c.pace as Pace, setup);

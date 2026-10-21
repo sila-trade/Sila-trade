@@ -1259,6 +1259,18 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   { const p = bankPlan(); if (p) return p; }
   // under a credit the supplier's proforma comes first: the importer applies to its bank with it
   if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBankPlan();
+  // (before waiting on its broker's answer) under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
+  // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
+  // the file, the booking is made
+  const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
+  if (toBook) return {
+    tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
+    body: s.incoterm === "EXW"
+      ? tx(`Under EXW you contract the carriage: book it with a carrier or a forwarder, and tell ${name(s.exporter)} when your carrier collects the goods from it. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب EXW تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأبلغ ${name(s.exporter)} بموعد استلام ناقلك للبضاعة منها. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`)
+      : tx(`Under ${s.incoterm} you contract the carriage: book it with a carrier or a forwarder, and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
+        `بموجب ${s.incoterm} تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`),
+    primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمِّ وكيل الشحن") } };
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: s.brokerAskedAt ? tx("The shipment is in their requests. You're told when they answer.", "الشحنة في طلباتهم، ويصلك ردّهم حين يجيبون.") : tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
@@ -1342,18 +1354,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: tx("Waiting for the letter of credit", "بانتظار الاعتماد المستندي"),
     body: tx(`${name(s.exporter)} is asked for its documents once ${owns(name(s.importer))} letter of credit is in. Nothing for you to do yet.`, `يُطلب من ${name(s.exporter)} مستنداته بعد ورود اعتماد ${name(s.importer)} المستندي. لا شيء عليك الآن.`),
     primary: message(s.importer) };
-  // under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
-  // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
-  // the file, the booking is made
-  const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
-  if (toBook) return {
-    tone: "do", offline: true, title: tx("Book the carriage", "احجز الشحن"),
-    body: s.incoterm === "EXW"
-      ? tx(`Under EXW you contract the carriage: book it with a carrier or a forwarder, and tell ${name(s.exporter)} when your carrier collects the goods from it. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
-        `بموجب EXW تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأبلغ ${name(s.exporter)} بموعد استلام ناقلك للبضاعة منها. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`)
-      : tx(`Under ${s.incoterm} you contract the carriage: book it with a carrier or a forwarder, and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked: the documents' deadlines count from them. A forwarder that books it for you is named on the file, for its freight invoice.`,
-        `بموجب ${s.incoterm} تتعاقد أنت على النقل: احجزه لدى ناقل أو وكيل شحن، وأعطِ ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. أضف المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات. وإن حجزه لك وكيل شحن فسمِّه في الملف لفاتورة الشحن.`),
-    primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمِّ وكيل الشحن") } };
   if (othersNow.length) {
     const owner = othersNow[0].owner;
     const all = othersNow.filter((i) => i.owner === owner);
