@@ -29,8 +29,8 @@ Every product, design and engineering decision should move us toward that goal. 
   work yourself.
 
 - **Test only what the change touches.** `scripts/check.sh` before a commit (typecheck, lint of changed files, the
-  server core tests with a fixed third of the generated walks; every walk, and their checks on every party's screen at
-  every step, run at the release gate: under two minutes). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
+  server core tests with a fixed fifth of the generated walks and one walk per turn; every walk, and their checks on
+  every party's screen at every step, run at the release gate: about two minutes). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
   (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI.
   Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
   on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.

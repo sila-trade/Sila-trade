@@ -2081,6 +2081,9 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, "update");
   // (a party on its link with nothing left to send hears it too: its link stops working)
   for (const o of new Set(partiesOf(s))) if (o !== a.org && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
+  // and the line asked to issue its bill (or that issued it), which isn't one of its parties
+  for (const o of [...new Set([s.line, s.bl?.issuer])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
+    notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
@@ -4398,7 +4401,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
  * examination and its result, or their release with MicroClear's reference. An officer or the file's broker records
  * it, and the importer's side and customs read it on the file; the decision stays customs', in MicroClear (docs/adr/0028).
  */
-export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "examination" | "release", d: { result?: "matches" | "differs"; note?: string; ref?: string; on?: string }) {
+export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "examination" | "release" | "reexport" | "destroy", d: { result?: "matches" | "differs"; note?: string; ref?: string; on?: string }) {
   const s = ship(st, shipId);
   need(canRecordAfterFiling(st, a, s), "not_yours", "Customs or the file's broker records what MicroClear shows, once the declaration is filed", "تسجّل الجمارك أو مخلّص الملف ما يظهر في مايكروكلير بعد تقديم البيان");
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخل اليوم الذي حدث فيه، لا يوماً قادماً");
@@ -4411,10 +4414,17 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
     s.declaration.examination = { result: d.result!, ...(note ? { note } : {}), on, ...who };
     what = d.result === "matches" ? b("Physical examination: the goods match the declaration", "المعاينة: البضاعة مطابقة للبيان")
       : b(`Physical examination: ${note}`, `المعاينة: ${note}`);
-  } else {
+  } else if (kind === "release") {
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference MicroClear shows", "أدخل مرجع الإفراج كما يظهر في مايكروكلير");
     s.declaration.release = { ref: ref!, on, ...who };
     what = b(`Released by customs · MicroClear ${ref}`, `أفرجت الجمارك عن البضاعة · مايكروكلير ${ref}`);
+  } else {
+    // goods an agency refused: what the broker filed in MicroClear for them, the re-export or the destruction
+    need(Object.values(s.agencies ?? {}).some((x) => !!x.outcome && isRefusal(x.outcome.kind)), "not_refused", "No agency refused these goods", "لم ترفض أي جهة هذه البضاعة");
+    need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference MicroClear shows", "أدخل المرجع كما يظهر في مايكروكلير");
+    s.declaration.disposal = { how: kind, ref: ref!, on, ...who };
+    what = kind === "reexport" ? b(`Re-export declared · MicroClear ${ref}`, `بيان إعادة التصدير · مايكروكلير ${ref}`)
+      : b(`Destruction under customs' supervision · MicroClear ${ref}`, `الإتلاف تحت إشراف الجمارك · مايكروكلير ${ref}`);
   }
   addEvent(s, t, what, nameOf(st, a), "gov");
   tellDeclarant(st, s, a.org, b(`${what.en.split(/[:·]/)[0].trim()} · ${s.id}`, `${what.ar.split(/[:·]/)[0].trim()} · ${s.id}`), what, kind === "examination" && d.result === "differs" ? "decision" : "update");

@@ -231,7 +231,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), onFile, { ws: ["broker"] }),
-  recordAfterFiling: spec(t(id, z.enum(["examination", "release"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile, { ws: ["customs", "broker"] }),
+  recordAfterFiling: spec(t(id, z.enum(["examination", "release", "reexport", "destroy"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile, { ws: ["customs", "broker"] }),
 
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),

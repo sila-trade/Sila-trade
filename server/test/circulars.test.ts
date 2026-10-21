@@ -78,10 +78,10 @@ describe("a ban the reviewer records from a body's circular", () => {
     expect(file(hit).events.some((e) => e.action.en.includes("Circular 31/2026"))).toBe(true);
     const signals = signalsOf(st, file(hit)).filter((x) => x.key.startsWith("measure") || x.key === "check-measures");
     expect(signals.map((x) => x.key.startsWith("measure-"))).toEqual([true]);
-    // and the importer's file leads with it, whatever else is open
+    // and the importer's file leads with it, whatever else is open: it waits on the body to lift it (or cancels the file)
     const v = viewFor(st, "gulf"), me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: importer, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
     const plan = planFor(v.shipments.find((x) => x.id === hit)!, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
-    expect(plan.tone).toBe("fix");
+    expect(plan).toMatchObject({ tone: "wait", title: "Imports of these goods are suspended" });
     expect(plan.body).toContain("Circular 31/2026");
     COMMANDS.liftBan(st, reviewer, "kgac", "Circular 31/2026");
     expect(runChecks(st, file(hit)).find((x) => x.key === "measures")).toBeUndefined();

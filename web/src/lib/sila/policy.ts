@@ -297,7 +297,8 @@ export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; repl
  */
 export const creditStands = (st: St, s: Shipment, at = clock()) => {
   const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined;
-  return !!k && !!d && st.orgs[d.submittedBy]?.kind === "bank" && !s.creditCancel?.outcome?.cancelled
+  // (drawn and settled, it is used: nothing is left under it to cancel)
+  return !!k && !!d && st.orgs[d.submittedBy]?.kind === "bank" && !s.creditCancel?.outcome?.cancelled && !s.bankSettled
     && (!k.expiry || kwDay(k.expiry) >= kwDay(new Date(at).toISOString()));
 };
 /** The bank that issued the file's credit (its last version in force). */

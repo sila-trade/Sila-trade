@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { isRefusal } from "@/lib/sila/agency";
 import { canRecordAfterFiling } from "@/lib/sila/policy";
 import { kwDayOf, fmtDate } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
@@ -22,19 +23,23 @@ export function AfterFiling({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, string][] = [];
   if (d.examination) rows.push([tx("Physical examination", "المعاينة"), `${d.examination.result === "matches" ? tx("Matches the declaration", "مطابقة للبيان") : d.examination.note ?? ""} · ${fmtDate(d.examination.on, lang)} · ${who(d.examination.by, d.examination.org)}`]);
   if (d.release) rows.push([tx("Released", "الإفراج"), `${d.release.ref} · ${fmtDate(d.release.on, lang)} · ${who(d.release.by, d.release.org)}`]);
+  if (d.disposal) rows.push([d.disposal.how === "reexport" ? tx("Re-export declared", "بيان إعادة التصدير") : tx("Destruction under customs' supervision", "الإتلاف تحت إشراف الجمارك"), `${d.disposal.ref} · ${fmtDate(d.disposal.on, lang)} · ${who(d.disposal.by, d.disposal.org)}`]);
   const can = canRecordAfterFiling(me.st, me.actor, s);
   if (d.state !== "filed" || (!rows.length && !can)) return null;
   return (
     <div className="space-y-2.5 text-[12.5px]">
       {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
-      {can && !d.release && <More show={tx("Record what MicroClear shows (optional)", "سجّل ما يظهر في مايكروكلير (اختياري)")} hide={tx("Hide", "إخفاء")}><RecordForm s={s} me={me} /></More>}
+      {can && !d.release && !d.disposal && <More show={tx("Record what MicroClear shows (optional)", "سجّل ما يظهر في مايكروكلير (اختياري)")} hide={tx("Hide", "إخفاء")}><RecordForm s={s} me={me} /></More>}
     </div>
   );
 }
 
 function RecordForm({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
-  const [kind, setKind] = useState<"examination" | "release">(s.declaration.examination ? "release" : "examination");
+  // goods an agency refused are re-exported or destroyed, not released: what the broker filed for them is recorded instead
+  const refused = Object.values(s.agencies ?? {}).some((x) => !!x.outcome && isRefusal(x.outcome.kind));
+  const kinds = refused ? (["examination", "reexport", "destroy"] as const) : (["examination", "release"] as const);
+  const [kind, setKind] = useState<(typeof kinds)[number]>(s.declaration.examination ? kinds[1] : "examination");
   const [result, setResult] = useState<"matches" | "differs">("matches");
   const [note, setNote] = useState("");
   const [ref, setRef] = useState("");
@@ -45,10 +50,10 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-2 space-y-2.5">
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">{tx("What to record", "ما يُسجَّل")}</legend>
-        {(["examination", "release"] as const).map((k) => (
+        {kinds.map((k) => (
           <label key={k} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
             <input type="radio" name="after" checked={kind === k} onChange={() => setKind(k)} className="size-4" />
-            {k === "examination" ? tx("Physical examination", "المعاينة") : tx("Release", "الإفراج")}
+            {{ examination: tx("Physical examination", "المعاينة"), release: tx("Release", "الإفراج"), reexport: tx("Re-export declared", "بيان إعادة التصدير"), destroy: tx("Destruction", "الإتلاف") }[k]}
           </label>
         ))}
       </fieldset>
@@ -60,7 +65,7 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
           ))}
         </fieldset>
         {result === "differs" && <div><label htmlFor="exam-note" className={label}>{tx("What differed", "ما اختلف")}</label><input id="exam-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} /></div>}
-      </> : <div><label htmlFor="rel-ref" className={label}>{tx("Release reference in MicroClear", "مرجع الإفراج في مايكروكلير")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
+      </> : <div><label htmlFor="rel-ref" className={label}>{kind === "release" ? tx("Release reference in MicroClear", "مرجع الإفراج في مايكروكلير") : tx("Reference in MicroClear", "المرجع في مايكروكلير")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor="after-on" className={label}>{tx("On", "بتاريخ")}</label><input id="after-on" type="date" value={on} max={kwDayOf(new Date().toISOString())} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Record it", "سجّله")}</button>
     </div>

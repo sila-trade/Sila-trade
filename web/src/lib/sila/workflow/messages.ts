@@ -16,8 +16,11 @@ function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boo
     || docsOn(s).some((d) => st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org));
 }
 
-/** What is wrong with the notices and e-mails a step sent about the file (`notices` and `mails`: only that step's). */
-export function messageProblems(st: State, s: Shipment, notices: Notice[], mails: Mail[]): string[] {
+/**
+ * What is wrong with the notices and e-mails a step sent about the file (`notices` and `mails`: only that step's). `was`:
+ * the companies with a part in it before the step (one the step took off it hears so: a broker given another file).
+ */
+export function messageProblems(st: State, s: Shipment, notices: Notice[], mails: Mail[], was: string[] = []): string[] {
   const out: string[] = [];
   const about = (n: Notice) => n.href.includes(`id=${s.id}`) || n.title.en.includes(s.id) || n.body.en.includes(s.id);
   const mine = notices.filter(about), sent = mails.filter((m) => m.shipment === s.id);
@@ -27,8 +30,8 @@ export function messageProblems(st: State, s: Shipment, notices: Notice[], mails
   for (const k of twice(mine, (n) => `${n.org}|${n.person ?? ""}|${n.title.en}`)) out.push(`told twice in one step: ${k.split("|")[2]} (${name(k.split("|")[0])})`);
   for (const k of twice(sent, (m) => `${m.to}|${m.email}|${m.subject.en}`)) out.push(`e-mailed twice in one step: ${k.split("|")[2]} (${name(k.split("|")[0])})`);
   // only to a company with a part in the file
-  for (const n of mine) if (!partOf(st, s, n.org)) out.push(`${name(n.org)} is told "${n.title.en}" about a file it has no part in`);
-  for (const m of sent) if (!partOf(st, s, m.to)) out.push(`${name(m.to)} is e-mailed "${m.subject.en}" about a file it has no part in`);
+  for (const n of mine) if (!partOf(st, s, n.org) && !was.includes(n.org)) out.push(`${name(n.org)} is told "${n.title.en}" about a file it has no part in`);
+  for (const m of sent) if (!partOf(st, s, m.to) && !was.includes(m.to)) out.push(`${name(m.to)} is e-mailed "${m.subject.en}" about a file it has no part in`);
   // customs and the agencies get no e-mail per file: their desks list the files
   for (const m of sent) if (m.to === CUSTOMS || st.orgs[m.to]?.kind === "agency") out.push(`${name(m.to)} is e-mailed "${m.subject.en}" for one file`);
   // "X sent you the Y": the one told sees a Y on the file

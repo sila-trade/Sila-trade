@@ -508,6 +508,8 @@ export type Declaration = {
    * decision stays customs', in MicroClear (docs/adr/0028). */
   examination?: { result: "matches" | "differs"; note?: string; on: string; by: string; org: string; at: string };
   release?: { ref: string; on: string; by: string; org: string; at: string };
+  /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
+  disposal?: { how: "reexport" | "destroy"; ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one) */
   package?: { report: string; sha256: string; size: number; pages: number; at: string };
 };

@@ -209,8 +209,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- a ban a body put on these goods from their origin (its circular, recorded with its reference): where the file
   // stands for the importer and its broker, whatever else is open; it is the body's to lift
   const ban = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === "measures" && c.state === "fail") : undefined;
-  if (ban) return { tone: "fix", title: tx("Imports of these goods are suspended", "استيراد هذه البضاعة موقوف"),
-    body: `${L(ban.detail)} ${tx("Only the body that set it lifts it; the file shows when it does.", "لا يرفعه إلا الجهة التي فرضته، ويُظهر الملف ذلك عند رفعه.")}`,
+  // (nothing in the file lifts it: the importer waits for the body, or cancels the file)
+  if (ban) return { tone: "wait", title: tx("Imports of these goods are suspended", "استيراد هذه البضاعة موقوف"),
+    body: `${L(ban.detail)} ${tx("Only the body that set it lifts it; the file shows when it does.", "لا يرفعه إلا الجهة التي فرضته، ويُظهر الملف ذلك عند رفعه.")}${isImporter ? tx(" Or cancel the file.", " أو ألغِ الملف.") : ""}`,
     primary: isBroker ? message(s.importer) : message(s.broker) };
   // ---- goods of an origin the law bars outright (a line on the invoice or the certificate of origin says so): the
   // declaration can't be approved; the supplier corrects a document that misstates it, or the importer cancels the file
@@ -731,10 +732,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const decided = deciders(st, s).map((x) => (x.org ? { org: x.org, out: s.agencies?.[x.org.id]?.outcome } : undefined));
     const refusal = decided.find((x) => !!x?.out && isRefusal(x.out.kind));
     if (refusal && (isImporter || (isBroker && s.broker === me.org.id))) {
-      const out = refusal.out!, ag = L(refusal.org.short), what = L(outcomeName(refusal.org, out.kind));
-      return { tone: "fix", offline: true, title: tx(`${ag} refused the goods`, `رفضت ${ag} البضاعة`),
-        body: `${what} (${out.ref}, ${day(out.at, lang)}). ${out.note ? sentence(out.note) : ""}${isBroker ? tx("File what it decided in MicroClear: the re-export declaration, or the destruction under customs' supervision, within the time it gives.", "قدّم ما قرّرته في مايكروكلير: بيان إعادة التصدير، أو الإتلاف تحت إشراف الجمارك، خلال المهلة التي حدّدتها.") : tx(`${broker} files what it decided in MicroClear, within the time it gives.`, `يقدّم ${broker} ما قرّرته في مايكروكلير خلال المهلة التي حدّدتها.`)}`,
+      const out = refusal.out!, ag = L(refusal.org.short), what = L(outcomeName(refusal.org, out.kind)), gone = d.disposal;
+      // filed in MicroClear and recorded here: Sila's part done
+      if (gone) return { tone: "done", title: tx(`${ag} refused the goods`, `رفضت ${ag} البضاعة`),
+        body: `${what} (${out.ref}). ${gone.how === "reexport" ? tx(`Re-export declared in MicroClear (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم بيان إعادة التصدير في مايكروكلير (${gone.ref}، ${day(gone.on, "ar")}).`)
+          : tx(`Destruction under customs' supervision filed in MicroClear (${gone.ref}, ${day(gone.on, "en")}).`, `قُدّم الإتلاف تحت إشراف الجمارك في مايكروكلير (${gone.ref}، ${day(gone.on, "ar")}).`)}`,
         primary: message(isBroker ? s.importer : s.broker ?? refusal.org.id) };
+      return { tone: "fix", offline: true, title: tx(`${ag} refused the goods`, `رفضت ${ag} البضاعة`),
+        body: `${what} (${out.ref}, ${day(out.at, lang)}). ${out.note ? sentence(out.note) : ""}${isBroker ? tx("File what it decided in MicroClear: the re-export declaration, or the destruction under customs' supervision, within the time it gives. Then record its reference here.", "قدّم ما قرّرته في مايكروكلير: بيان إعادة التصدير، أو الإتلاف تحت إشراف الجمارك، خلال المهلة التي تحددها. ثم سجّل مرجعه هنا.") : tx(`${broker} files what it decided in MicroClear, within the time it gives.`, `تقدّم ${broker} ما قرّرته في مايكروكلير خلال المهلة التي تحددها.`)}`,
+        primary: isBroker ? { kind: "link", href: sheet, label: tx("Record the MicroClear reference", "سجّل مرجع مايكروكلير") } : message(s.broker ?? refusal.org.id), ...(isBroker ? { secondary: message(s.importer) } : {}) };
     }
     // the agencies still deciding (or re-testing): the broker's part isn't done while they are
     // (a body not on Sila decides in its own system, and Sila doesn't hear of it: nothing to wait on here)
