@@ -29,7 +29,7 @@ import { bankAtWork, bankSpace, CUSTOMS, needsDoc, releasePlan, seesDoc, viewFor
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
-import { type Combo, complete, pairwise, unmet } from "@core/workflow/combos";
+import { type Combo, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -295,6 +295,13 @@ const USUAL = { ...DIMS, term: ["CIF", "FOB", "CIP", "FCA", "DAP", "CFR", "CPT",
 // (a pair counts only where the whole opening can be completed around it: the rules on the choices left out hold too)
 const turnValid = (c: Combo) => validCombo(c) && !!complete(USUAL, validCombo, c);
 const TURN_PAIRS = running === "turns" ? pairwise(TURN_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
+// The deal in full: every payment with every Incoterms rule, every carriage and whoever books it, as far as they go
+// together; and every turn under every payment and every carriage it can be taken with. The rest of each opening is
+// completed as above, so a defect that needs the three together to show is met.
+const DEAL_DIMS = { pay: DIMS.pay, term: TERMS, carriage: DIMS.carriage, books: DIMS.books };
+const DEALS = running === "deals" ? every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
+const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, pace: [...DIMS.pace, ...MORE_TURNS] };
+const TRIPLES = running === "triples" ? every(TRIPLE_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!) : [];
 // Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
 // tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
 // an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
@@ -1707,6 +1714,25 @@ on("turns")("every turn a file can take, paired with every other choice", () => 
     expect(TURN_PAIRS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
   });
   for (const c of sampled(TURN_PAIRS, (x) => x.pace).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
+});
+
+on("deals")("every deal a file can be opened on, walked", () => {
+  (SHARE === 1 ? it : it.skip)("the walks take every payment with every Incoterms rule, carriage and way of booking they go with", () => {
+    expect(DEALS.length).toBeGreaterThan(0);
+    expect(DEALS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
+    // every Incoterms rule and every carriage is walked under every payment
+    for (const pay of DIMS.pay) expect([new Set(DEALS.filter((c) => c.pay === pay).map((c) => c.term)).size, new Set(DEALS.filter((c) => c.pay === pay).map((c) => c.carriage)).size]).toEqual([TERMS.length, DIMS.carriage.length]);
+  });
+  for (const c of sampled(DEALS, (x) => x.term).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
+});
+
+on("triples")("every turn under every payment and carriage it can be taken with, walked", () => {
+  (SHARE === 1 ? it : it.skip)("every turn is walked, under every payment and carriage it can be taken with", () => {
+    expect(TRIPLES.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
+    // a turn no file can take is dead
+    expect(TRIPLE_DIMS.pace.filter((p) => !TRIPLES.some((c) => c.pace === p))).toEqual([]);
+  });
+  for (const c of sampled(TRIPLES, (x) => `${x.pay} ${x.carriage}`).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });
 
 // ---- the paths that go wrong: a credit's refusal, waiver and return; a collection unpaid, instructed and returned; a
