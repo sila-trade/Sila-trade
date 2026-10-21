@@ -103,8 +103,13 @@ const checksum = (v) => sha(canonical(v));
   await imp.getByRole("link", { name: "Add a passkey" }).click();
   await imp.locator("#registerWebAuthn, #kc-form-login").first().waitFor({ timeout: 20000 });
   if (await imp.locator("#kc-form-login").count()) await kc.keycloak(imp, null, PW);
-  await imp.locator("#registerWebAuthn").click();
-  await imp.waitForURL(/\/account\/\?done=1/, { timeout: 20000 }).catch(() => {});
+  // (Keycloak wires its button from a module script: a click before that script has run does nothing, so the page is
+  // let load first, and the button clicked once more if the page didn't move on)
+  await imp.locator("#registerWebAuthn").waitFor({ timeout: 20000 }); await imp.waitForLoadState("load");
+  for (let i = 0; i < 2 && !/\/account\/\?done=1/.test(imp.url()); i++) {
+    if (await imp.locator("#registerWebAuthn").count()) await imp.locator("#registerWebAuthn").click().catch(() => {});
+    await imp.waitForURL(/\/account\/\?done=1/, { timeout: 15000 }).catch(() => {});
+  }
   // (her account page lists her passkeys once it has them from Keycloak: wait for it, not a fixed time)
   await imp.locator("main").getByText("Laptop").first().waitFor({ timeout: 20000 }).catch(() => {});
   ok(/Laptop/.test(await imp.locator("main").innerText()), "she adds a passkey to her account, on Keycloak's page");
