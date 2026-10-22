@@ -16,7 +16,7 @@ import { heldBy } from "@/lib/sila/bank";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, useFocusTrap } from "../ui";
+import { btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
 import { verifyHost } from "../verify-host";
 import { OpenFile } from "../live/file";
@@ -388,6 +388,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل الإصدار ${prev.version}`) : `v${doc.version}`],
   ];
   return (
+    <Layer>
     <div className="fixed inset-0 z-50 flex">
       <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
       {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
@@ -428,6 +429,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
       </div>
       {printing > 0 && <PrintDocs key={printing} ids={[doc.id]} st={st} onDone={() => setPrinting(0)} />}
     </div>
+    </Layer>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { createElement, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
   ArrowLeft, ChevronDown, MessageSquareText, Package, Send, ShieldCheck, Users, X,
@@ -259,6 +260,14 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
   }, [active, ref]);
 }
 
+/**
+ * An overlay drawn on the screen, not inside the page: a fixed element inside a frosted card (backdrop-filter) or
+ * an animated one (transform) is placed and clipped by that card, which on a phone left a panel inside a card.
+ */
+export function Layer({ children }: { children: React.ReactNode }) {
+  return typeof document === "undefined" ? null : createPortal(children, document.body);
+}
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean | "page" }) {
   const { lang } = useT();
   const id = useId();
@@ -272,6 +281,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
+    <Layer>
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
@@ -283,6 +293,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>
+    </Layer>
   );
 }
 

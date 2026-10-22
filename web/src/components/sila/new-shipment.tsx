@@ -18,7 +18,7 @@ import { appointBroker, createShipment, inviteBroker, inviteClient, inviteOrg } 
 import { InvitationLink } from "./share-link";
 import { SignDrawer } from "../sign-drawer";
 import type { BlKind, Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
-import { autoRoute, CUSTOMS } from "@/lib/sila/view";
+import { autoRoute } from "@/lib/sila/view";
 import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
@@ -310,7 +310,8 @@ function Wizard() {
     ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل شحنك"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
   } } as State;
   const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
-  const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder, CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o): o is string => !!o));
+  // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
+  const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? { en: "", ar: "" }) : pick === "invite" ? f.ibName.trim() : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
 
   // each way of paying on this deal: when the supplier is paid and how the original documents reach the importer. Under
@@ -570,7 +571,7 @@ function Wizard() {
                   <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                     <input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                     <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                      <span className="block text-[12.5px] text-muted">{tx("Customs officers and the agencies that approve these goods see it before arrival, once the broker accepts. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة قبل الوصول، بعد قبول المخلّص. وتطّلع على كل مرة تفتحه فيها الجمارك.")}</span></span>
+                      <span className="block text-[12.5px] text-muted">{tx("Customs officers and the agencies that approve these goods see it, with the documents each uses, before arrival, once the broker accepts. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة، مع المستندات التي تستخدمها كل جهة، قبل الوصول، بعد قبول المخلّص. وتطّلع على كل مرة تفتحه فيها الجمارك.")}</span></span>
                   </label>
                 )}
                 {pick === "invite" && (
@@ -584,7 +585,7 @@ function Wizard() {
                 <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                   <input type="checkbox" checked={f.share && mandate.shareWithCustoms} disabled={!mandate.shareWithCustoms} onChange={(e) => set({ share: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                   <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Customs officers and the agencies that approve these goods see it before arrival. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة قبل الوصول، وتطّلع على كل مرة تفتحه فيها الجمارك.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
+                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Customs officers and the agencies that approve these goods see it, with the documents each uses, before arrival. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة، مع المستندات التي تستخدمها كل جهة، قبل الوصول، وتطّلع على كل مرة تفتحه فيها الجمارك.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
                 </label>
               )}
             </div>
@@ -647,7 +648,6 @@ function Wizard() {
                         <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
                           {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(draft, t))).join(tx(", ", "، "))}</li>)}
                         </ul>
-                        {!willShare && <span className="block text-[12px] text-faint">{tx("Customs and the agencies get theirs once you send the file to customs.", "تصل إلى الجمارك والجهات مستنداتها بعد إرسال الملف إلى الجمارك.")}</span>}
                       </span>
                     </label>
                   </div>
