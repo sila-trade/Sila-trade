@@ -40,17 +40,17 @@ functions.
 
 ## Steps no test shows
 
-Eight of the step texts a party can be shown appeared in no walk and no test. Each is a state a party can be in.
+Eight of the step texts a party can be shown appeared in no walk and no test (line numbers as measured on 22 October). What each turned out to be:
 
 | Line | The step | Verdict | The turn that walks it |
 |---|---|---|---|
-| plan.ts 310 | "Confirm the (field) on your (document)" | Reachable. Only the reader opens a field for its sender to confirm, and the walks enter documents' fields as the forms do, without the reader. | A document read with one field below the confidence line: its sender confirms it, or corrects it. |
+| plan.ts 310 | "Confirm the (field) on your (document)" | Unreachable on the real platform: only the retired demo's seed opens a field to confirm after upload. The sender confirms what Sila read with low confidence in the upload form, before signing (Autofill), so no command opens a review. It goes, with `resolveReview`, when the demo is retired. | None. |
 | plan.ts 504 | The seller's "Present the documents to (bank)" | Reachable. The walker makes the set and presents it in one move, so the state between is never seen. | A seller that makes its set one day and presents it the next. |
 | plan.ts 550 | "Corrected: they go to (bank) again" | Reachable under a credit: after a refusal naming documents, once each is corrected and before the set goes again. To confirm the walker re-presents in the same move. | A refusal under a credit, the documents corrected on one day and presented on the next. |
 | plan.ts 554 | "(Bank) returned the documents" (credit) | Walked since 22 Oct, and a defect fixed on the way: under a refusal "returning the documents" (UCP 600 Art. 16(c)(iii)(c)) the corrected documents went again before the bank had sent the first back, so the return was never recorded. They now go again once it is. | The "refused, returning" walks, by every carriage. |
 | plan.ts 912 | "Waiting for (bank)'s release" (goods consigned to the bank) | Possibly unreachable: walked by air under a collection, the bank's release of the documents gives its release for the goods in the same act ("Qibla Bank gave its release to Gulf Maritime Agencies for you"), and until then the bank's own step leads. To confirm for a credit, then remove the branch if no state reaches it. | A credit by air or road with goods consigned to the issuing bank, settled. |
-| plan.ts 934 | "Waiting for the original bills of lading" | Reachable: paper bills sent through the banks, the bank returns the documents to the seller (URC 522 Art. 26 on its instructions), and nobody holds an original to hand in. | Under a collection with paper bills, the importer refuses and the bank returns the documents. |
-| plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | To examine: the walks' agency asks either name no issuer or are passed on in the same move. | An agency asks for a document its issuer must give; the importer leaves it a day, then passes it on. |
+| plan.ts 934 | "Waiting for the original bills of lading" | Reachable only after an eBL is switched to paper under a credit or a collection (the one place Sila records the originals travelling through the banks), then returned unpaid. For a paper bill from the start, the broker reads the same from another branch ("Waiting for an original bill of lading", walked). The two should become one. | An eBL switched to paper under a collection, then unpaid and returned; then merge the branches. |
+| plan.ts 1156 | "(Agency) asks for (n) documents" (the importer passes the ask on or sends the documents itself) | Unreachable, removed on 22 Oct: the branch at line 292 already leads with every open ask owned by the importer or its broker, with the same title and actions (walked in the customs and agency ask turns). | None. |
 | plan.ts 1520 | "Next: (document)" | To examine: a document applied for with another's, while the other is still to come (a certificate of origin applied for with the invoice). | A walk where the broker's only documents left wait on another party's. |
 
 ## Commands and rules no core test calls

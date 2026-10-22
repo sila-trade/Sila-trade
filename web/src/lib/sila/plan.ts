@@ -1170,17 +1170,6 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           : tx(`For the collection. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `للتحصيل المستندي. ${asked.length > 1 ? "ارفعها هنا وترسلها" : "ارفعه هنا وترسله"} صلة إلى البنك.`),
         primary: { kind: "submit", key: i.key, label: tx(`Upload ${lowerFirst(L(docOn(s, i.type)))}`, `ارفع ${L(docOn(s, i.type))}`) }, secondary: message(i.askedBy) };
     }
-    // asked for by customs or an agency, with the importer to decide: ask whoever issues it (all it asks of them at
-    // once), or send it yourself
-    if (i.question && i.from) {
-      const keys = mineNow.filter((x) => x.question && x.from === i.from).map((x) => x.key);
-      const q = s.customs.questions?.find((x) => x.id === i.question);
-      const by = q?.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : L(partyLabel(st, s, CUSTOMS));
-      return { tone: "do", title: keys.length > 1 ? tx(`${by} asks for ${keys.length} documents`, `${by} تطلب ${arDocsOf(keys.length, true)}`) : tx(`${by} asks for ${askedDoc(i)}`, `${by} تطلب ${askedDoc(i)}`),
-        body: `${i.reason ? `${tx(`"${L(i.reason).replace(/[.。\s]+$/, "")}."`, `«${L(i.reason).replace(/[.。\s]+$/, "")}».`)} ` : ""}${due(i.dueAt, true, i.due)}.${more >= keys.length ? tx(` Then ${more - keys.length + 1} more.`, ` ثم ${more - keys.length + 1} أخرى.`) : ""}`,
-        primary: { kind: "passOn", keys, label: keys.length > 1 ? tx(`Ask ${name(i.from)} for them`, `اطلبها من ${name(i.from)}`) : tx(`Ask ${name(i.from)} for it`, `اطلبه من ${name(i.from)}`) },
-        secondary: { kind: "submit", key: i.key, label: tx("Submit it yourself", "قدّمه بنفسك") } };
-    }
     // the credit asked of a bank: whether to issue it is the bank's decision; the importer's date is what it needs
     if (i.type === "LC" && me.org.kind === "bank") return { tone: "do", title: tx("Issue the letter of credit, or decline it", "أصدروا الاعتماد المستندي أو اعتذروا عنه"),
       body: tx(`${name(s.importer)} applied for it${i.dueAt ? `, and needs it by ${day(i.dueAt, "en")} for the goods to ship${s.etd ? ` on ${day(s.etd, "en")}` : ""}` : ""}. Upload the credit as issued (its number, amount, latest shipment date, expiry and the documents it calls for), or decline the application with your reason.`, `تقدّمت ${name(s.importer)} بطلبه${i.dueAt ? `، وتحتاجه بحلول ${day(i.dueAt, "ar")} لشحن البضاعة${s.etd ? ` في ${day(s.etd, "ar")}` : ""}` : ""}. ارفعوا الاعتماد كما صدر (رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها)، أو اعتذروا عن الطلب مع ذكر السبب.`),
